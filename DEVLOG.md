@@ -145,3 +145,84 @@ Result: BLOCKED. There are no stored credentials and no env vars. `secret-tool` 
 ## 2026-12-11 · Stage 1 · Rules notes
 
 Jarvis read the rules page in a browser and supplied the facts. They are recorded in `RULES-NOTES.md`, marked "re-check before submitting". New spike **S9 (graceful degradation)** added to the stage 1 list.
+
+## 2026-12-11 · Stage 1E · Spike research (docs) while login was pending
+
+Read the Forge, Rovo, MCP, Teamwork Graph, scopes and limits docs on developer.atlassian.com, all HTTP 200 except: `/platform/forge/forge-pricing/` returned 404 (the real page is `/forge-platform-pricing/`), and the Jira/Confluence REST reference pages rendered empty in the fetcher. Findings, with page names and dates, are in `SPIKES.md` and marked **DOCS**.
+
+## 2026-12-11 · Stage 1E · S5 `forge lint` attempt
+
+Command: `cd spikes/s5-scopes && npm install && forge lint` (manifest declares `scopes: []`)
+Output:
+```
+@forge/api: 8.6.0
+Error: Not logged in. Run forge login, or set the FORGE_EMAIL and FORGE_API_TOKEN environment variables before trying again.
+lint exit=1
+```
+Result: BLOCKED at the time (login missing). To be rerun now that login works.
+
+## 2026-12-11 · Stage 1E · S6 300-node canvas graph (local)
+
+Commands: `cd spikes/s6-graph && npm install && npm run build`, then `npx vite preview --port 4173`, opened in Chrome. Results read from `window.__s6` after about 30 s.
+Build output:
+```
+build/index.html                  0.43 kB │ gzip: 0.30 kB
+build/assets/index-C4noVypL.css   0.21 kB │ gzip: 0.18 kB
+build/assets/index-DlyCJ5-a.js   16.92 kB │ gzip: 6.92 kB
+total bytes: 17553   files: 3
+```
+(The `d3-force` version line errored because the package doesn't export `package.json`; cosmetic. `npm ls` shows `vite@7.3.8`.)
+Run 1:
+```
+"nodes":300,"links":397,
+"simulating":{"avgFps":100,"frames":1379,"p95FrameMs":7.1,"worstFrameMs":4137.8},
+"settled":{"avgFps":143.1,"frames":2671,"p95FrameMs":7.1,"worstFrameMs":27.9}
+ua: Chrome/159.0.0.0 (Windows), viewport 2048x905 @ DPR 0.9375, visibility "visible"
+```
+Run 2 (after reload):
+```
+"simulating":{"avgFps":93.2,"frames":1356,"p95FrameMs":7.1,"worstFrameMs":1006.8},
+"settled":{"avgFps":143.5,"frames":3001,"p95FrameMs":7.1,"worstFrameMs":34.8}
+```
+Result: PASS locally. Measured outside the Atlassian iframe; to be re-measured inside `jira:globalPage`. The single long frame in each simulating phase is unexplained (it coincides with load and the automation tool attaching).
+
+## 2026-12-11 22:15 · Stage 1B · Login confirmed
+
+Script: `. ~/.config/fault-line/forge.env; forge whoami` (file mode `-rw-------`, outside the repo)
+Output:
+```
+FORGE_EMAIL set: yes  FORGE_API_TOKEN set: yes
+Logged in as <name masked> (<email>)
+```
+Result: PASS. All WSL scripts source the creds file through a shared `env.sh` and never print it.
+
+## 2026-12-11 22:18 · Stage 1D · Demo site
+
+Command: `forge site provision --non-interactive`
+Output:
+```
+Provisioning your demo site...
+ℹ Status: RUNNING
+Provisioning timed out. You can close this window — the job will continue in the background.
+exit=0
+```
+Rerun at about 22:30:
+```
+✔ You already have a demo site. Here are its details:
+│ Site name      │ Site URL                             │ Status │ Expires    │
+│ <masked>       │ https://<masked>.atlassian.net       │ active │ 2027-03-11 │
+```
+Result: PASS. We used a **demo site** (`forge site provision`), not a go.atlassian.com/cloud-dev developer site. No payment prompt. It expires 2027-03-11, well after judging. The site name is masked in this public log.
+
+## 2026-12-11 22:32 · Stage 1E · `forge create` needs a Developer Space + terms
+
+Command: `forge create --non-interactive -t no-such-template probe-app` (and the same with `--personal`)
+Output (identical for both):
+```
+Error: [MISSING_INPUT] Missing required inputs for non-interactive mode.
+ • -s, --developer-space-id <Developer Space id>   find one with: forge developer-spaces list --json
+ • -y, --accept-terms                              accepts the Developer Terms, Privacy Policy and usage pricing
+```
+`forge developer-spaces list` gave: `You are not currently a member of a Developer Space.`
+`forge developer-spaces create --help` gave: `creates a Developer Space, making you its admin and billing admin`
+Result: BLOCKED on Joani's decision. Creating a space makes Joani billing admin, and app creation requires accepting the Developer Terms, Privacy Policy and usage pricing.

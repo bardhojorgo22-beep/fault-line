@@ -25,6 +25,6 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 - [x] A. Node and Forge CLI in WSL
 - [ ] B. Atlassian API token and `forge login` (done by Joani)
 - [x] C. Public repo `bardhojorgo22-beep/fault-line` with MIT license
-- [ ] D. Dev site
+- [x] D. Dev site (Forge demo site via `forge site provision`, active until 2027-03-11)
 - [ ] E. Scaffold and spikes S1 to S9 (S9 = graceful degradation when Rovo / MCP / Teamwork Graph are missing on a judge's site)
 - [ ] F. Summary and review gate

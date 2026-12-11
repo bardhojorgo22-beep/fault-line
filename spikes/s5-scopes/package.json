@@ -1,0 +1,8 @@
+{
+  "name": "s5-scopes",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@forge/api": "latest"
+  }
+}
