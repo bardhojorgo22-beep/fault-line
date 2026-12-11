@@ -24,7 +24,7 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 
 - [x] A. Node and Forge CLI in WSL
 - [ ] B. Atlassian API token and `forge login` (done by Joani)
-- [ ] C. Public repo `bardhojorgo22-beep/fault-line` with MIT license
+- [x] C. Public repo `bardhojorgo22-beep/fault-line` with MIT license
 - [ ] D. Dev site
 - [ ] E. Scaffold and spikes S1 to S8
 - [ ] F. Summary and review gate

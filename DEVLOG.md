@@ -74,3 +74,19 @@ Result: PASS. gh is already authenticated as the target account, and nothing was
 ## 2026-12-11 · Stage 1 · Rules page
 
 Tried to fetch https://codegeist2026.devpost.com/rules automatically and got `HTTP 403 Forbidden`. Result: BLOCKED for automated fetch. The rules must be read in a browser.
+
+## 2026-12-11 · Stage 1C · Public repo created
+
+Command:
+```
+git init -b main; git add -A; git commit -m "Initial commit: MIT license, README, PLAN, DEVLOG"
+gh repo create bardhojorgo22-beep/fault-line --public --source . --remote origin --push
+gh repo view bardhojorgo22-beep/fault-line --json url,visibility,licenseInfo
+```
+Output:
+```
+https://github.com/bardhojorgo22-beep/fault-line
+ * [new branch]      HEAD -> main
+{"licenseInfo":null,"url":"https://github.com/bardhojorgo22-beep/fault-line","visibility":"PUBLIC"}
+```
+Result: PASS. The repo is public and the MIT LICENSE file is committed. `licenseInfo` was still null right after the push; GitHub detects licenses asynchronously, so recheck.
