@@ -8,7 +8,7 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 
 ## Stages
 
-- [ ] 1. Setup and spikes (environment, token and login, repo, dev site, scaffold, spikes S1 to S8 in SPIKES.md)
+- [x] 1. Setup and spikes (review gate passed 2026-12-11; S3 OAuth and S9 no-Rovo test still open) (environment, token and login, repo, dev site, scaffold, spikes S1 to S8 in SPIKES.md)
 - [ ] 2. Data model and the synthetic "Northwind" seed generator
 - [ ] 3. Cascade engine, tests, explainable reason chains
 - [ ] 4. Rovo agent with actions
@@ -26,10 +26,19 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 - [ ] B. Atlassian API token and `forge login` (done by Joani)
 - [x] C. Public repo `bardhojorgo22-beep/fault-line` with MIT license
 - [x] D. Dev site (Forge demo site via `forge site provision`, active until 2027-03-11)
-- [ ] E. Scaffold and spikes S1 to S9: scaffold done, deployed and installed; S1, S5, S6 (local), S7, S8 PASS; S2, S3, S4, S9 partly open (need sign-in, admin toggles, OAuth)
-- [ ] F. Summary and review gate
+- [x] E. Scaffold and spikes S1 to S9: scaffold done, deployed and installed; S1, S5, S6 (local), S7, S8 PASS; S2, S3, S4, S9 partly open (need sign-in, admin toggles, OAuth)
+- [x] F. Summary and review gate (accepted by Jarvis)
 
-## Plan changes from the spikes (proposed, awaiting review gate)
+## BLOCKED ON JOANI (do these first when back)
+
+1. **MCP OAuth consent (finishes S3).** In a Claude Code session in `C:\Users\HP`:
+   - type `/mcp`, choose **fault-line**, then **Authenticate**.
+   - A browser tab opens on Atlassian's consent screen. Pick the demo site, review the scopes and the tool "Simulate outage", then click **Accept/Allow**.
+   - Back in Claude Code, `/mcp` should show fault-line as connected. Then tell Ultron, who will call the tool and log the result.
+   - Note: the admin toggle is already done ("Expose tools to MCP-compatible apps: Enabled").
+2. Nothing else is blocked right now. The browser was already signed in to the demo site, so the in-Jira probes and the connector setup are done.
+
+## Plan changes from the spikes (APPROVED 2026-12-11)
 
 1. **Backbone = Jira and Confluence REST + KVS.** Every person-work relationship we need is readable through GA REST (S5). The Teamwork Graph is a bonus layer: read-only as the user (no `asApp`), Preview, and writes limited to predefined object types (S4).
 2. **Teamwork Graph write plan:** publish findings as predefined **Document** objects associated with the Jira work items they cover (documented shape). Custom "backup for" relationship types are unproven; test them, and if they are rejected keep "backup for" in our store and say so honestly.

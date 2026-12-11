@@ -316,3 +316,111 @@ Result: S5 PASS, S8 PASS.
 ## 2026-12-11 22:44 · Stage 1E · UI probes blocked on sign-in
 
 Opened the app's global page in Chrome. The tab was redirected to `id.atlassian.com/login`. Claude does not type passwords, so I closed the tab. S2 chat, the S4 read as the user, S6 inside the iframe and the S9 `rovo.isEnabled()` check wait for Joani to sign in to the demo site in that Chrome profile.
+
+---
+# Session 2 (2026-12-11 night): review gate passed; admin steps, scope freeze, stages 2–3
+
+Jarvis passed on the review approval in chat: plan changes approved; admin changes on **our demo site only** (enable the Fault Line MCP tools, create the connector connection); `claude mcp add` for Atlassian's endpoint only; OAuth consent and any sign-in are Joani's.
+
+## 2026-12-11 ~22:55–23:08 · Admin console (demo site org only)
+
+- Opened admin.atlassian.com in Chrome. **The browser already had a signed-in session**; no password or 2FA was entered by Claude. The org is the demo site's own org.
+- **Connector connection.** Path: Connectors → All connectors → Add connector → search "Fault Line" → "Fault Line [development] by third-party" → name "Fault Line spike" → Connect.
+  - The page warned "Capabilities … Not declared by the developer" (data permissions, change handling, sync mode). To do: declare `capabilities` in the manifest.
+  - Clicking Connect included the standard connector data terms shown on that screen. No card or billing step appeared.
+  - Result: "Fault Line [development] by third-party is now connected!", Added on Dec 11, 2026, 11:03 PM GMT+1.
+- **MCP tools.** Path: admin → (site) → Connected apps → fault-line (DEV) → View app details → Tools → "Expose tools to MCP-compatible apps: Disabled" → Enable tools → confirm Enable. Result: **"Enabled"**.
+  - The support article's path ("Apps > Sites > site > Connected apps") was correct, but the site page sidebar only rendered on a direct load of `/s/<siteId>/access-requests`.
+  - Left untouched: the org "Atlassian MCP server" page (domain allowlist, API tokens). That was not part of the approval.
+- Cookie banner on the Jira page: chose **Only necessary**.
+
+## 2026-12-11 23:03 · S4 write: hands-on result
+
+`op=s4write&issue=CLSD-6` through the web trigger (output trimmed, connectionId masked):
+```
+"setObjects": { "success": true, "results": { "accepted": [ { "entityType": "atlassian:document",
+   "entityId": { "entityId": "fl-risk-spike-1" },
+   "thirdPartyAri": "ari:third-party:…fault-line-connector::document/fl-risk-spike-1" } ], "rejected": [] } }
+"setRelationships": {
+  "external-document-backup-for-jira-work-item": { "success": false, … "errors":[{"message":"'type' is not valid.","key":"relationship.type.invalid"}] }
+  "fault-line-backup-for":                       { "success": false, … "errors":[{"message":"'type' is not valid.","key":"relationship.type.invalid"}] } }
+[http 200, 3.81s]
+```
+Result:
+- **Document objects (with an association to a Jira issue) are accepted.**
+- **Custom relationship types are rejected** by the server. "backup for" stays in our own store, as planned.
+- The connector page showed "Indexed objects 0" right after; indexing may lag. To recheck.
+
+## 2026-12-11 ~23:05 · S2, S4 read, S6 in iframe, S9 probe: hands-on via the spike page in Jira
+
+The page loaded inside Jira at Apps → Fault Line (spike). Panel output (screenshots in `docs/evidence/2026-12-11_*`):
+```
+s6: nodes 300, links 397, viewport [1216,679,1.25]
+    simulating: frames 1316, avgFps 94.7, p95FrameMs 7.1, worstFrameMs 1000.1
+    settled:    frames 2341, avgFps 141.2, p95FrameMs 7.1, worstFrameMs 319.6   (first reading)
+s9: rovoEnabled true; context { moduleKey "fault-line-page", product "jira:globalPage", environmentType "DEVELOPMENT", license null, theme "light" }
+    connector { connectionIdStored true, lastEvent { action "CREATED", at "2026-12-11T22:03:33.598Z", name "Fault Line spike" } }
+s4read: twgEchoAsUser { status 200, body: {"errors":[{"message":"You must set an operation name of the shape `[company]_[operation]` with company >= 3 chars and operation >= 4 chars and max length 100", … "DataFetchingException"}]} }
+```
+- S6 caveat, stated honestly: later readings of the *same* run, taken while my tool scrolled and screenshotted the page, showed settled avgFps falling to 119.3, then 111, 87.3 and 79.5, with worst frames of about 1,007 to 1,016 ms. **p95 stayed 7.1 ms in every reading.** The drops coincide with my automation, but I haven't proven that's the cause.
+- S4 read as the user reaches the graph API (HTTP 200), but it needs an operation name like `faultline_echo`. Fixed in the next deploy; re-check pending.
+- **S2:** clicked "Open Fault Line agent" (`rovo.open`). Rovo Chat opened the Fault Line agent with the prompt "What happens if Ada Okafor (synthetic) disappears?" and answered:
+  - "Note: This data is SYNTHETIC demo data and the model used is a heuristic, not a direct measurement of impact."
+  - The red and amber items with reason chains, exactly matching the action output.
+  - **S2 PASS.**
+- **Honesty finding:** Rovo rendered "Ada Okafor" as a person link to `/people/ari:cloud:identity::user/712020:8675309-ada-okafor`, which is **not a real account id**; the model fabricated it. Fix: the agent prompt now says synthetic people have no accounts, so write names as plain text and never link them. To recheck after deploy.
+
+## 2026-12-11 23:09–23:11 · SCOPE FREEZE: final list, reasoning, upgrade path tested
+
+Final `permissions.scopes` (20):
+
+| Scope | Why (feature) |
+|---|---|
+| `storage:app` | KVS + custom entities: graph snapshots, scenarios, findings, connector state |
+| `read:jira-work` | search, issues, changelog, comments, watchers, issue links, projects (S5, lint-confirmed) |
+| `read:jira-user` | display names for account ids |
+| `write:jira-work` | STRETCH healing loop: create backup/handover tasks, issue links, assign backups; optional demo-data materialize |
+| `read:page:confluence` | v2 pages, versions (editors), likes, children |
+| `read:space:confluence` | v2 spaces |
+| `read:comment:confluence` | v2 footer and inline comments (commenters) |
+| `read:confluence-user` | Confluence user lookup when an id isn't a Jira user |
+| `write:page:confluence` | STRETCH: draft handover pages |
+| `read:graph:user:atlassian`, `read:graph:team:atlassian` | Teamwork Graph: people, and **teams** for "remove a team" on live sites |
+| `read:graph:issue:jira`, `read:graph:project:jira`, `read:graph:page:confluence`, `read:graph:space:confluence` | Teamwork Graph traversal (intermediate node types need scopes too) |
+| `write:object:jira`, `read:object:jira`, `delete:object:jira` | connector: publish findings as Document objects linked to work items; delete them on uninstall or reset |
+
+Deliberately **not** requested:
+- Classic `read:confluence-content.all`, `read:confluence-space.summary`, `write:confluence-content` (v2 rejects them at runtime).
+- `read:email-address:*` (account ids are enough; privacy).
+- `manage:jira-configuration` (we won't create projects; materialize goes into an existing project).
+- Any egress.
+- `permissions.content.styles: unsafe-inline` (CSS moved to a file; it hurts Runs on Atlassian eligibility).
+
+Modules that need no scopes and will be added later: `jira:issuePanel` and a Confluence page byline or panel (STRETCH), a scheduled trigger (weekly scan), async event queues.
+
+Upgrade-path test on the demo site:
+```
+forge lint  → approval: This deployment triggers a major version upgrade … Change due to scope modification
+forge deploy (no --approve) → The deploy failed due to 1 approval requested.
+forge deploy --approve MAJOR_VERSION_RULE → ✔ Deployed … version [4.0.0]
+forge install list (before) → 6b988dff-… │ development │ … Jira (required) │ 3 │ Outdated app
+forge install --upgrade … --confirm-scopes (23:10:16) → ✔ Upgrade complete!
+forge install list (after)  → … │ 4 │ Up-to-date
+regression (op=s5, 23:10:52) → {"jira":200,"issues":25,"pages":200,"pageCount":25,"versions":200,"comments":200,"spaces":200}
+code-only change → forge lint "No issues found." → ✔ Deployed … [4.1.0] → install list "4 │ Up-to-date"
+```
+Result:
+- All 6 `read:graph:*` scope names are valid (deploy accepted them).
+- The upgrade path works.
+- Dropping the classic Confluence scopes broke nothing.
+- **Code-only changes are minor versions that need no admin action.** The scope list is FROZEN at major version 4.
+
+## 2026-12-11 23:12 · MCP client registered (OAuth pending)
+
+Command shown to the user first, then run:
+```
+claude mcp add --transport http fault-line https://mcp.atlassian.com/forge/4b1b98e7-d930-432a-a6c5-5b600b7ce319
+→ Added HTTP MCP server fault-line with URL: https://mcp.atlassian.com/forge/4b1b98e7-d930-432a-a6c5-5b600b7ce319 to local config
+claude mcp list → fault-line: https://mcp.atlassian.com/forge/4b1b98e7-… (HTTP) - ! Needs authentication
+```
+Result: BLOCKED ON JOANI (OAuth consent). See PLAN.md.

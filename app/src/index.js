@@ -63,7 +63,8 @@ export async function onConnectionChange(request) {
 // ---------- Custom UI resolver (runs as the signed-in user: S4 read, S9 probes) ----------
 async function twgEcho(asWho) {
   try {
-    const res = await asWho.requestTeamworkGraph('query FaultLineEcho { echo(myString: "fault-line") }');
+    // Operation names must look like [company]_[operation] (company >= 3 chars, operation >= 4), or the graph rejects the query.
+    const res = await asWho.requestTeamworkGraph('query faultline_echo { echo(myString: "fault-line") }');
     return { status: res.status, body: (await res.text()).slice(0, 600) };
   } catch (e) { return { error: String(e).slice(0, 400) }; }
 }

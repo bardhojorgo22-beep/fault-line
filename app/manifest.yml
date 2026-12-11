@@ -18,6 +18,7 @@ modules:
         The action returns affected work items, each with a chain of reasons back to the removed person.
         Always say that the data is SYNTHETIC demo data and that the model is a heuristic, not a measurement.
         Present each affected item with its reason chain, most severe first. Do not invent items that the action did not return.
+        People in the synthetic data have no Atlassian accounts: write their names as plain text and never create profile links or mentions for them.
       conversationStarters:
         - What happens if Ada Okafor (synthetic) disappears?
         - Who is a single point of failure in the Northwind demo team?
@@ -73,29 +74,33 @@ resources:
   - key: icons
     path: static/icons
 permissions:
+  # FROZEN scope list (decided 2026-12-11, reasoning in DEVLOG "Scope freeze"). Any addition = major version upgrade on every site.
   scopes:
+    # --- our own storage (KVS + custom entities)
     - storage:app
+    # --- Jira: read the work graph (S5) ---
     - read:jira-work
     - read:jira-user
+    # --- Jira: healing loop creates tasks, issue links, assigns backups; optional demo-data materialize ---
     - write:jira-work
-    - read:confluence-content.all
-    - read:confluence-space.summary
-    - read:confluence-user
-    - write:confluence-content
-    # Confluence REST v2 rejects the classic scopes at runtime ("Unauthorized; scope does not match"); granular ones are needed.
+    # --- Confluence REST v2 (granular; classic scopes are rejected at runtime by v2) ---
     - read:page:confluence
     - read:space:confluence
     - read:comment:confluence
+    - read:confluence-user
+    # --- Confluence: healing loop drafts handover pages ---
     - write:page:confluence
+    # --- Teamwork Graph reads (as the user only) ---
     - read:graph:user:atlassian
+    - read:graph:team:atlassian
     - read:graph:issue:jira
+    - read:graph:project:jira
     - read:graph:page:confluence
+    - read:graph:space:confluence
+    # --- Teamwork Graph connector writes (Document objects linked to Jira work items) ---
     - write:object:jira
     - read:object:jira
     - delete:object:jira
-  content:
-    styles:
-      - unsafe-inline
 app:
   runtime:
     name: nodejs24.x

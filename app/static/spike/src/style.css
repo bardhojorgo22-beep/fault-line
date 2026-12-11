@@ -1,0 +1,8 @@
+/* External stylesheet (no inline <style>) so the app needs no 'unsafe-inline' CSP permission. */
+html, body { margin: 0; height: 100%; background: #0b0f14; overflow: hidden; color: #cfe0f2; font: 14px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+#panel { position: fixed; top: 10px; left: 10px; width: 560px; max-height: calc(100vh - 20px); overflow: auto; background: rgba(11,15,20,0.88); border: 1px solid #23303d; border-radius: 8px; padding: 10px 12px; }
+#panel h1 { font-size: 15px; margin: 0 0 6px; color: #fff; }
+#panel .tag { color: #ffb4a8; }
+pre { margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; font-size: 13px; }
+button { background: #1d2a38; color: #e6f0fa; border: 1px solid #36506a; border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; margin: 4px 6px 0 0; }

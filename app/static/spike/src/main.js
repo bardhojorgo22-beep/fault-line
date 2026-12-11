@@ -1,4 +1,5 @@
 // Stage-1 spike UI: S6 graph and frame-rate probe inside the Atlassian iframe, plus S9 and S4 capability probes.
+import './style.css';
 import { invoke, rovo, view } from '@forge/bridge';
 import { forceSimulation, forceLink, forceManyBody, forceCenter, forceCollide } from 'd3-force';
 

@@ -12,14 +12,14 @@ Every spike lists the question, the experiment, the real result, a verdict and a
 | # | Spike | Verdict now | Evidence |
 |---|---|---|---|
 | S1 | Payment needed? | **PASS with a condition**: no card was asked for anywhere. App creation needs a Developer Space (you become billing admin) and acceptance of usage pricing | HANDS-ON |
-| S2 | Rovo agent + action | PARTIAL: an app with `rovo:agent` deploys and installs on the demo site, and the action's code runs on Forge and returns reason chains. **Chatting with the agent is not done yet** | HANDS-ON (deploy, install, action), chat PENDING (Chrome sign-in) |
-| S3 | `rovo:mcp` from an external client | PARTIAL: the `rovo:mcp` module deploys and installs (needs `app.rovo` metadata). External call PENDING: admin toggle + OAuth | HANDS-ON (deploy) + DOCS |
-| S4 | Teamwork Graph read and write | PARTIAL / AT RISK: `graph:connector` deploys and installs. `requestTeamworkGraph` **does not exist on `asApp()`** (user-only). Read as the user and writes PENDING | HANDS-ON (partial) + DOCS |
+| S2 | Rovo agent + action | **PASS**: the agent answered in Rovo Chat using our action, with SYNTHETIC and heuristic disclaimers. Found: Rovo **fabricated a profile link** for a synthetic person; prompt fixed, recheck pending | HANDS-ON (2026-12-11 23:05) |
+| S3 | `rovo:mcp` from an external client | PARTIAL: deployed; admin toggle **Enabled**; `claude mcp add` done; **OAuth consent BLOCKED ON JOANI** | HANDS-ON |
+| S4 | Teamwork Graph read and write | PARTIAL, with the plan confirmed: **Document objects accepted** (linked to a Jira issue); **custom relationship types rejected** (`'type' is not valid.`). Read as the user reaches the API but needed a `company_operation` query name (fixed; recheck pending). `asApp()` has no graph access | HANDS-ON |
 | S5 | Person-work relationships + scopes | **PASS** | HANDS-ON (`forge lint` + live reads on the demo site) |
-| S6 | Full-page view, 300-node graph | **PASS** (locally). Re-measure inside the iframe PENDING (Chrome sign-in) | HANDS-ON |
+| S6 | Full-page view, 300-node graph | **PASS**, locally and **inside the Jira iframe**: p95 frame 7.1 ms in both. In-iframe settled avg 141.2 FPS on the first reading, falling to 79.5 while my tool was screenshotting | HANDS-ON |
 | S7 | Limits; KVS vs SQL | **PASS**: numbers recorded, recommendation made | DOCS |
 | S8 | Seeding on an empty site | **PASS**: the app created a Jira issue (201) and a Confluence page (200). People can't be created, so a synthetic layer is still required | HANDS-ON |
-| S9 | Graceful degradation | PARTIAL: an install with all optional modules succeeds on a Rovo site; the probe UI is built. No-Rovo site not tested | HANDS-ON (partial) + DOCS |
+| S9 | Graceful degradation | PARTIAL: on the Rovo site, `rovo.isEnabled()` returns `true` and the connector state is detected. **Site without Rovo: not tested yet** (scheduled last, per Jarvis) | HANDS-ON (partial) |
 
 ---
 
