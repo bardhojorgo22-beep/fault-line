@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.*
+!.env.example
+*.local
+*.log
+.DS_Store
+# Forge local tunnel / CLI state
+.forge/
+# never commit credentials
+secrets/
