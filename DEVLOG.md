@@ -90,3 +90,58 @@ https://github.com/bardhojorgo22-beep/fault-line
 {"licenseInfo":null,"url":"https://github.com/bardhojorgo22-beep/fault-line","visibility":"PUBLIC"}
 ```
 Result: PASS. The repo is public and the MIT LICENSE file is committed. `licenseInfo` was still null right after the push; GitHub detects licenses asynchronously, so recheck.
+
+## 2026-12-11 · Stage 1A · Confirm the stray Windows-side Forge CLI is gone
+
+Command (PowerShell):
+```
+Get-Command node, npm, forge; npm ls -g --depth=0
+Test-Path "$env:APPDATA\npm\forge.cmd"; Test-Path "$env:APPDATA\npm\node_modules\@forge"
+```
+Output:
+```
+node -> C:\Program Files\nodejs\node.exe
+npm -> C:\Program Files\nodejs\npm.ps1
+forge -> NOT FOUND
+C:\Users\HP\AppData\Roaming\npm
++-- @github/copilot@1.0.65
+`-- vercel@68.5.0
+forge.cmd exists: False
+forge folder exists: True
+```
+`npm uninstall` had left an **empty** `@forge` folder behind, so it was not fully gone yet. Follow-up:
+```
+items inside: 0
+after removal, exists: False
+```
+Result: PASS. There is no Forge CLI on the Windows side now: no package in the global list, no `forge.cmd` shim, no `@forge` folder.
+
+## 2026-12-11 · Stage 1A · Which Node/npm/forge each shell uses
+
+| Shell | node | npm | forge |
+|---|---|---|---|
+| PowerShell (Windows) | `C:\Program Files\nodejs\node.exe` v22.20.0 | `C:\Program Files\nodejs\npm.ps1` 10.9.3 | NOT FOUND |
+| Git Bash (Windows) | `/c/Program Files/nodejs/node` v22.20.0 | `/c/Program Files/nodejs/npm` | NOT FOUND |
+| WSL Ubuntu, interactive login shell (`bash -lic`) | `/home/hp/.nvm/versions/node/v24.22.3/bin/node` v24.22.3 | `.../v24.22.3/bin/npm` 11.19.1 | `.../v24.22.3/bin/forge` 16.1.0 |
+
+`type -a npm` in WSL also lists `/mnt/c/Program Files/nodejs/npm` **after** the nvm one. A plain non-login `bash -c` that does not source nvm falls through to that Windows npm, which caused the earlier mistake. Rule: **all project commands run in WSL, with nvm loaded** (`. ~/.nvm/nvm.sh` in every script).
+
+## 2026-12-11 · Stage 1B · `forge whoami` hangs, not logged in yet
+
+Script: `timeout 45 forge whoami --verbose </dev/null` (WSL, nvm loaded)
+Output:
+```
+FORGE_EMAIL set:   FORGE_API_TOKEN set:
+ls: cannot access '/home/hp/.forge': No such file or directory
+ls: cannot access '/home/hp/.config/forge': No such file or directory
+--- keyring bits:
+/usr/bin/dbus-launch
+DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+--- timeout 45 forge whoami --verbose </dev/null
+(no output; the whole call was still running after 90 s and was stopped)
+```
+Result: BLOCKED. There are no stored credentials and no env vars. `secret-tool` and `gnome-keyring-daemon` are not installed, so no Secret Service sits on the D-Bus session. A known WSL problem is that the CLI blocks when it tries to reach the OS keychain. Decision: authenticate with the `FORGE_EMAIL` / `FORGE_API_TOKEN` environment variables, kept in `~/.config/fault-line/forge.env` (chmod 600, outside the repo), instead of the keychain. This waits on Joani creating the API token.
+
+## 2026-12-11 · Stage 1 · Rules notes
+
+Jarvis read the rules page in a browser and supplied the facts. They are recorded in `RULES-NOTES.md`, marked "re-check before submitting". New spike **S9 (graceful degradation)** added to the stage 1 list.
