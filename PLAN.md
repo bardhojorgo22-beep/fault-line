@@ -26,5 +26,18 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 - [ ] B. Atlassian API token and `forge login` (done by Joani)
 - [x] C. Public repo `bardhojorgo22-beep/fault-line` with MIT license
 - [x] D. Dev site (Forge demo site via `forge site provision`, active until 2027-03-11)
-- [ ] E. Scaffold and spikes S1 to S9 (S9 = graceful degradation when Rovo / MCP / Teamwork Graph are missing on a judge's site)
+- [ ] E. Scaffold and spikes S1 to S9: scaffold done, deployed and installed; S1, S5, S6 (local), S7, S8 PASS; S2, S3, S4, S9 partly open (need sign-in, admin toggles, OAuth)
 - [ ] F. Summary and review gate
+
+## Plan changes from the spikes (proposed, awaiting review gate)
+
+1. **Backbone = Jira and Confluence REST + KVS.** Every person-work relationship we need is readable through GA REST (S5). The Teamwork Graph is a bonus layer: read-only as the user (no `asApp`), Preview, and writes limited to predefined object types (S4).
+2. **Teamwork Graph write plan:** publish findings as predefined **Document** objects associated with the Jira work items they cover (documented shape). Custom "backup for" relationship types are unproven; test them, and if they are rejected keep "backup for" in our store and say so honestly.
+3. **One action set, three surfaces:** `simulate_outage`, `who_can_cover` and `explain` are `action` modules shared by the Rovo agent *and* `rovo:mcp`, with `app.rovo` metadata included.
+4. **No Forge LLM API:** it has no free allowance. Natural language comes from Rovo, billed to the customer org.
+5. **Storage = KVS + custom entities**; long scans run as async event chains (900 s each).
+6. **Full-page view = `jira:globalPage` with `layout: blank`** (GA), not the Preview `global:fullPage`.
+7. **Synthetic Northwind is mandatory** (judges' sites may be nearly empty, and apps can't create people). The demo site's real seeded data (25 projects, 75 people) lets us also prove "live" mode.
+8. **Capability panel** (S9): Rovo, MCP, Teamwork Graph and connector each shown as Available / Not enabled / Unknown. The core never depends on them.
+9. **Scope hygiene:** granular Confluence scopes (v2 rejects classic ones at runtime), bounded JQL, and scopes frozen before the judges' link (scope changes force a major-version upgrade).
+10. **Remove the spike web trigger** before the judges' build (it blocks Runs on Atlassian eligibility).

@@ -12,3 +12,6 @@ coverage/
 .forge/
 # never commit credentials
 secrets/
+
+# Atlassian template guidance file (third-party text, kept local)
+app/AGENTS.md

@@ -226,3 +226,93 @@ Error: [MISSING_INPUT] Missing required inputs for non-interactive mode.
 `forge developer-spaces list` gave: `You are not currently a member of a Developer Space.`
 `forge developer-spaces create --help` gave: `creates a Developer Space, making you its admin and billing admin`
 Result: BLOCKED on Joani's decision. Creating a space makes Joani billing admin, and app creation requires accepting the Developer Terms, Privacy Policy and usage pricing.
+
+## 2026-12-11 22:24 · CORRECTION to two entries above
+
+The entries "Stage 1D · Demo site" and "`forge create` needs a Developer Space" give clock times of "about 22:30" and "22:32". **Those times were my estimates and they are wrong.** The real clock (from `date -Is` in the next script) was `2026-12-11T22:24:41+01:00` when the Developer Space was created, so both earlier steps happened before 22:24. The outputs in those entries are real; only the times were wrong. From now on, every entry takes its time from a `date -Is` line in the same script.
+
+## 2026-12-11 22:24 · Stage 1E · Developer Space created (Joani approved in chat)
+
+Command: `forge developer-spaces create "Fault Line" --json --non-interactive`
+Output:
+```
+2026-12-11T22:24:41+01:00
+Creating a Developer Space makes you its admin and the billing admin for its linked transaction account. As the admin, you'll be responsible for managing access and paying for any usage charges.
+{ "id": "7cac79a1-f96a-4063-802e-6ce39ab78b98", "name": "Fault Line" }
+```
+Result: PASS, with no payment method requested.
+
+## 2026-12-11 22:24 · Stage 1E · App scaffolded
+
+Command: `forge create fault-line -t blank -d app -s 7cac79a1-… --accept-terms --non-interactive`
+Output (trimmed):
+```
+2026-12-11T22:24:59+01:00
+✔ You are contributing to this Developer Space: Fault Line.
+✔ Terms accepted. Continuing with app creation...
+ℹ Registering app
+ℹ Creating environments
+✔ Created fault-line
+We created 3 environments you can deploy to: production, staging, development.
+```
+Result: PASS. App id `ari:cloud:ecosystem::app/4b1b98e7-d930-432a-a6c5-5b600b7ce319`, runtime `nodejs24.x`.
+
+## 2026-12-11 22:35 · Stage 1E · Spike app: lint, secret, first deploy attempts
+
+- `forge lint` passed except one warning: `The "app.rovo" field is now required when using rovo:skill or rovo:mcp modules. Update your manifest before 5 Jan 2027`. Fixed by adding `app.rovo` (tag, description, keywords), after which it printed `No issues found.`
+- `forge variables set --encrypt SPIKE_KEY <value>` failed: `The value of an encrypted variable can't be passed as an argument. Use --read-secret-value`. Rerun with `--read-secret-value < secrets/spike.key` (the file is gitignored), and `forge variables list` shows `SPIKE_KEY ****`.
+- `forge deploy` failed: `Bundling failed: Module parse failed: 'import' and 'export' may appear only with 'sourceType: module'` (`npm init` had written `"type": "commonjs"`). Setting `"type": "module"` deployed, but every call then failed at runtime with `TypeError: resolver_out_namespaceObject is not a constructor` (seen in `forge logs`). **Fix:** remove the `"type"` field entirely, the way Forge's templates do.
+- `forge lint` in `spikes/s5-scopes` with the placeholder app id: `Invalid ari string … violates … regex`. Fixed by using the real app id (lint only reads).
+
+## 2026-12-11 22:36 · Stage 1E · S5 `forge lint` scope map (manifest declares `scopes: []`)
+
+Output (trimmed to the scope names; 25 errors in total, all `permission-scope-required`):
+```
+GET /rest/api/3/search/jql requires "read:jira-work"
+GET /rest/api/3/issue/{issueIdOrKey}[/changelog|/comment|/watchers|/worklog] requires "read:jira-work"
+GET /rest/api/3/issueLinkType, /project/search, /project/{key}/components requires "read:jira-work"
+GET /rest/api/3/users/search, /user requires "read:jira-user"
+POST /rest/api/3/issue, /issueLink requires "write:jira-work"
+POST /rest/api/3/project requires "manage:jira-configuration"
+Confluence GET /pages, /pages/{id}, /versions, /likes/users, /children requires "read:page:confluence"
+Confluence GET /pages/{id}/footer-comments, /inline-comments requires "read:comment:confluence"
+Confluence GET /spaces requires "read:space:confluence"
+Confluence GET /wiki/rest/api/user requires "read:confluence-user"
+Confluence POST /pages requires "write:page:confluence"; POST /spaces requires "write:space:confluence"
+```
+
+## 2026-12-11 22:36–22:38 · Stage 1E · Deploy + install on the demo site
+
+```
+✔ Deployed  (development, version 2.0.0)
+ℹ … not eligible for the Runs on Atlassian program.  [forge eligibility: "App is using a webtrigger module that can egress data"]
+forge install --demo-site -p Jira  -e development --confirm-scopes   → ✔ Install in Jira complete!
+forge install --demo-site -p Confluence -e development --confirm-scopes → ✔ Install in Confluence complete!
+forge install list → 6b988dff-… │ development │ Site │ <demo-site>: Jira (required) + Confluence │ 2 │ Up-to-date
+```
+Result: PASS. An app with `rovo:agent`, `action`, `rovo:mcp`, `graph:connector`, `jira:globalPage` and `webtrigger` installs on a Rovo-enabled demo site. The web trigger is spike-only and will be removed, which should restore Runs on Atlassian eligibility (to verify).
+
+## 2026-12-11 22:39–22:43 · Stage 1E · Backend probes through the web trigger (secret header)
+
+- Right after each deploy, some calls still hit the old build and returned `HTTP 424 Failed Dependency` with the old error in the logs. A retry about 20 s later succeeded. Note: rollout is not instant.
+- No secret header gives `{"error":"unauthorized"} [http 401]`.
+- `op=action&name=Ada` gives HTTP 200, 0.61 s, 5 affected items with reason chains (2 red, 3 amber; longest chain 3 steps). SYNTHETIC data.
+- `op=s5` (first run): JQL `order by updated DESC` returned HTTP 400 `Unbounded JQL queries are not allowed here. Please add a search restriction to your query.` Confluence v2 `/pages` and `/spaces` returned HTTP 401 `Unauthorized; scope does not match` with classic `read:confluence-content.all` (which `forge lint` had accepted).
+- `op=s4readApp`: `{"error": "TypeError: asWho.requestTeamworkGraph is not a function"}`, so Teamwork Graph is not available on `asApp()`.
+- `op=s8`: `jiraCreateIssue {status 201, key CLSD-6}`; Confluence skipped (spaces 401); `POST /project` 401 (scope not declared, expected). A second run created `CLSD-7` (my mistake: I reran the full op). Both are labeled synthetic.
+- Fix: JQL `updated >= -3650d order by updated DESC`, plus granular Confluence scopes. `forge deploy` then refused: `This deployment triggers a major version upgrade … Change due to scope modification … Run forge deploy --approve MAJOR_VERSION_RULE`. Rerun with `--approve`: `✔ Deployed … version [3.0.0]`, then `forge install --upgrade` gave `✔ Upgrade complete!` (Jira) and `✔ Site is already at the latest version` (Confluence shares the installation).
+- `op=s5` (after the fix), HTTP 200 in 9.8 s:
+```
+jiraSearch: 200, issues 25, withAssignee 23, withReporter 25, withCreator 25, withIssueLinks 1, withComments 1, assigneeEmailVisible false
+issueDetail: changelog 33 entries / 3 authors; comments 1 / 1 author; watchers 2
+projects 25 (25 with lead); users 200 (75 human); 16 link types
+confluencePages: 200, 25 pages, 25 with authorId, 25 with ownerId, mentionsInBodies 4
+pageDetail: versions 1 / 1 author; footer 0; inline 0; likes 0; children 0 (all 200); spaces 15
+```
+- `op=s8c` (Confluence only): `confluenceCreatePage {status 200, id 2916353}`.
+
+Result: S5 PASS, S8 PASS.
+
+## 2026-12-11 22:44 · Stage 1E · UI probes blocked on sign-in
+
+Opened the app's global page in Chrome. The tab was redirected to `id.atlassian.com/login`. Claude does not type passwords, so I closed the tab. S2 chat, the S4 read as the user, S6 inside the iframe and the S9 `rovo.isEnabled()` check wait for Joani to sign in to the demo site in that Chrome profile.

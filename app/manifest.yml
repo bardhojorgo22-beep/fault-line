@@ -1,0 +1,116 @@
+# Fault Line: stage-1 SPIKE manifest. One app that exercises every platform question in SPIKES.md.
+# Not the product. All data used by the action is SYNTHETIC and labeled as such.
+modules:
+  jira:globalPage:
+    - key: fault-line-page
+      resource: main
+      resolver:
+        function: resolver
+      title: Fault Line (spike)
+      layout: blank
+  rovo:agent:
+    - key: fault-line-agent
+      name: Fault Line
+      description: Explains how losing a person would cascade through work. Spike build using synthetic demo data.
+      prompt: |
+        You are Fault Line, a resilience analyst for teams.
+        When the user asks what happens if a person becomes unavailable, call the simulate-outage action with that person's name.
+        The action returns affected work items, each with a chain of reasons back to the removed person.
+        Always say that the data is SYNTHETIC demo data and that the model is a heuristic, not a measurement.
+        Present each affected item with its reason chain, most severe first. Do not invent items that the action did not return.
+      conversationStarters:
+        - What happens if Ada Okafor (synthetic) disappears?
+        - Who is a single point of failure in the Northwind demo team?
+      actions:
+        - simulate-outage
+  action:
+    - key: simulate-outage
+      name: Simulate outage
+      function: simulateOutage
+      actionVerb: GET
+      description: |
+        Simulate the sudden unavailability of one person in the synthetic Northwind demo team and return the cascade:
+        every affected work item, its severity, and the chain of reasons linking it back to that person.
+      inputs:
+        personName:
+          title: Person name
+          type: string
+          required: true
+          description: Name of the person to remove, for example "Ada Okafor".
+  rovo:mcp:
+    - key: fault-line-mcp
+      name: Fault Line MCP
+      tools:
+        - simulate-outage
+  webtrigger:
+    - key: spike-trigger
+      function: spikeTrigger
+      response:
+        type: dynamic
+  graph:connector:
+    - key: fault-line-connector
+      name: Fault Line
+      icons:
+        light: resource:icons;fault-line.svg
+        dark: resource:icons;fault-line.svg
+      objectTypes:
+        - atlassian:document
+      datasource:
+        onConnectionChange:
+          function: onConnectionChange
+  function:
+    - key: resolver
+      handler: index.resolver
+    - key: simulateOutage
+      handler: index.simulateOutage
+    - key: spikeTrigger
+      handler: index.spikeTrigger
+    - key: onConnectionChange
+      handler: index.onConnectionChange
+resources:
+  - key: main
+    path: static/spike/build
+  - key: icons
+    path: static/icons
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - read:jira-user
+    - write:jira-work
+    - read:confluence-content.all
+    - read:confluence-space.summary
+    - read:confluence-user
+    - write:confluence-content
+    # Confluence REST v2 rejects the classic scopes at runtime ("Unauthorized; scope does not match"); granular ones are needed.
+    - read:page:confluence
+    - read:space:confluence
+    - read:comment:confluence
+    - write:page:confluence
+    - read:graph:user:atlassian
+    - read:graph:issue:jira
+    - read:graph:page:confluence
+    - write:object:jira
+    - read:object:jira
+    - delete:object:jira
+  content:
+    styles:
+      - unsafe-inline
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/4b1b98e7-d930-432a-a6c5-5b600b7ce319
+  rovo:
+    tag: faultln
+    description: Simulates what breaks when a person, team or vendor disappears, with reasons.
+    keywords:
+      - resilience
+      - bus-factor
+      - handover
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false

@@ -1,0 +1,16 @@
+{
+  "name": "fault-line",
+  "version": "0.1.0",
+  "description": "Fault Line: chaos engineering for teams (Atlassian Forge app). Stage-1 spike build.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build:ui": "npm --prefix static/spike run build"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/kvs": "^2.1.4",
+    "@forge/resolver": "^2.0.2",
+    "@forge/teamwork-graph": "^5.4.2"
+  }
+}

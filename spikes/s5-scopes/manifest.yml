@@ -15,6 +15,7 @@ resources:
 app:
   runtime:
     name: nodejs22.x
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  # Real app id (lint validates the format and looks it up; lint only reads, nothing is deployed from here)
+  id: ari:cloud:ecosystem::app/4b1b98e7-d930-432a-a6c5-5b600b7ce319
 permissions:
   scopes: []

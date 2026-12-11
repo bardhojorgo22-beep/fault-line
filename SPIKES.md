@@ -5,19 +5,21 @@ Every spike lists the question, the experiment, the real result, a verdict and a
 **Evidence labels** (please read these; they matter):
 - **HANDS-ON:** we ran it, and the output is in DEVLOG.md.
 - **DOCS:** read from developer.atlassian.com on 2026-12-11, with the page named. It is *not yet verified on a real site*.
-- **PENDING:** the hands-on part needs a deployed app. Login works (since 2026-12-11 22:15). `forge create` is blocked until Joani decides about creating a Developer Space and accepting the Forge terms and usage pricing (see S1).
+- **PENDING:** the hands-on part still needs a human step: signing in to the demo site in Chrome (Claude never types passwords), an admin toggle, or an OAuth consent. The exact step is named in each spike.
+
+**Spike app:** `app/`, Forge app `fault-line` in Developer Space "Fault Line". It is deployed to *development* (major version 3) and installed on the demo site in Jira (required) and Confluence (optional), installation `6b988dff-…`. Modules: `jira:globalPage` (Custom UI), `rovo:agent`, `action`, `rovo:mcp`, `graph:connector`, `webtrigger` (spike-only, secret-guarded), and functions.
 
 | # | Spike | Verdict now | Evidence |
 |---|---|---|---|
-| S1 | Payment needed? | PARTIAL: demo site needed no payment (hands-on); **app creation needs a Developer Space (billing admin) + acceptance of usage pricing** | HANDS-ON + DOCS |
-| S2 | Rovo on dev site, agent + action | PARTIAL: demo sites ship with Rovo per docs | DOCS, hands-on PENDING |
-| S3 | `rovo:mcp` from an external client | PARTIAL: documented path exists (Preview); needs admin toggle and OAuth | DOCS, hands-on PENDING |
-| S4 | Teamwork Graph read and write | PARTIAL / AT RISK: read OK (Preview); writes limited to predefined types, Jira only | DOCS, hands-on PENDING |
-| S5 | Person-work relationships + scopes | PARTIAL: scopes identified; per-endpoint mapping not yet linted | DOCS, `forge lint` PENDING |
-| S6 | Full-page view, 300-node graph | **PASS** (locally) | HANDS-ON |
+| S1 | Payment needed? | **PASS with a condition**: no card was asked for anywhere. App creation needs a Developer Space (you become billing admin) and acceptance of usage pricing | HANDS-ON |
+| S2 | Rovo agent + action | PARTIAL: an app with `rovo:agent` deploys and installs on the demo site, and the action's code runs on Forge and returns reason chains. **Chatting with the agent is not done yet** | HANDS-ON (deploy, install, action), chat PENDING (Chrome sign-in) |
+| S3 | `rovo:mcp` from an external client | PARTIAL: the `rovo:mcp` module deploys and installs (needs `app.rovo` metadata). External call PENDING: admin toggle + OAuth | HANDS-ON (deploy) + DOCS |
+| S4 | Teamwork Graph read and write | PARTIAL / AT RISK: `graph:connector` deploys and installs. `requestTeamworkGraph` **does not exist on `asApp()`** (user-only). Read as the user and writes PENDING | HANDS-ON (partial) + DOCS |
+| S5 | Person-work relationships + scopes | **PASS** | HANDS-ON (`forge lint` + live reads on the demo site) |
+| S6 | Full-page view, 300-node graph | **PASS** (locally). Re-measure inside the iframe PENDING (Chrome sign-in) | HANDS-ON |
 | S7 | Limits; KVS vs SQL | **PASS**: numbers recorded, recommendation made | DOCS |
-| S8 | Seeding on an empty site | PARTIAL: app can create issues and pages but not people, so a synthetic layer is required | DOCS, hands-on PENDING |
-| S9 | Graceful degradation | PARTIAL: detection methods found; design written; not tested on a second site | DOCS, hands-on PENDING |
+| S8 | Seeding on an empty site | **PASS**: the app created a Jira issue (201) and a Confluence page (200). People can't be created, so a synthetic layer is still required | HANDS-ON |
+| S9 | Graceful degradation | PARTIAL: an install with all optional modules succeeds on a Rovo site; the probe UI is built. No-Rovo site not tested | HANDS-ON (partial) + DOCS |
 
 ---
 
@@ -40,7 +42,11 @@ Every spike lists the question, the experiment, the real result, a verdict and a
   - Inside the free threshold the monthly cost is $0, and there is no fee for the space itself.
   - If usage ever exceeds the free threshold with no payment method: 14 days of retries, then the apps in the space stop working for customers.
   - A space can be deleted only when it has no apps.
-- **Verdict:** PARTIAL. No payment is needed for the demo site. **Creating an app requires a Developer Space (with you as billing admin) and accepting usage pricing.** A card *may* be requested during onboarding. Expected cost at our scale: $0 (inside the free allowance).
+- **Follow-up (HANDS-ON, with Joani's OK in chat):**
+  - `forge developer-spaces create "Fault Line" --json --non-interactive` printed "makes you its admin and the billing admin for its linked transaction account … responsible for … paying for any usage charges" and returned id `7cac79a1-…`. **No card was asked for.**
+  - `forge create fault-line -t blank -d app -s <space> --accept-terms --non-interactive` printed `✔ Terms accepted`, `✔ Created fault-line`, and made 3 environments (production, staging, development).
+  - `forge deploy` and `forge install` then worked with no payment step.
+- **Verdict:** **PASS with a condition.** No payment method or paid plan was needed to create, deploy or install. You must own a Developer Space (as billing admin) and accept the usage pricing. Expected cost at our scale is $0 (inside the free allowance). Avoid the Forge LLM API, which has zero free allowance.
 - **Workaround / plan impact:** stay inside the free allowance, which our scale makes easy. **Do not use the Forge LLM API**: it costs money from the first call and its availability is unclear. Let the **Rovo agent** do the natural-language work, so it runs on the judges' Rovo, at no cost to us.
 
 ## S2. Is Rovo available on the dev site? Minimal `rovo:agent` with one action
@@ -52,7 +58,14 @@ Every spike lists the question, the experiment, the real result, a verdict and a
     - **Automation-triggered agents will not run CREATE, UPDATE, DELETE or TRIGGER actions.**
     - Never trust inputs for authorization; use `context.accountId`.
   - Rovo needs Standard, Premium or Enterprise; it is not on Free. An org admin activates it. Demo sites include Rovo (enterprise editions). Traditional developer sites (go.atlassian.com/cloud-dev): Rovo availability is not stated.
-- **Verdict:** PARTIAL (docs positive, hands-on pending).
+- **Result (HANDS-ON so far):**
+  - The manifest with `rovo:agent` `fault-line-agent` and action `simulate-outage` passed lint, **deployed**, and **installed** on the demo site.
+  - Calling the action's handler through the web trigger (`op=action&name=Ada`) returned HTTP 200 in 0.61 s with 5 affected items:
+    - red: `NW-101`, `DOC-7`, with chain "Ada Okafor is the only owner of …"
+    - amber: `NW-102`, `NW-104`, `NW-103`, with chains up to 3 steps long: "Ada Okafor is the only owner of NW-101" → "NW-102 depends on NW-101" → "NW-103 depends on NW-102"
+  - All of this is SYNTHETIC spike data.
+- **Still PENDING:** finding the agent in Rovo Chat and talking to it. This needs a signed-in browser session on the demo site; my automated tab was sent to the Atlassian login page, and Claude never types passwords.
+- **Verdict:** PARTIAL (deploy, install and action are proven; the chat round-trip is not).
 - **Workaround:** use the **demo site** for development and the video. The judges' sites may lack Rovo; see S9.
 
 ## S3. `rovo:mcp`: can an external MCP client (Claude Code) call our tool?
@@ -66,6 +79,14 @@ Every spike lists the question, the experiment, the real result, a verdict and a
   - **Admin step (off by default):** admin.atlassian.com → Apps → Sites → *site* → Connected apps → the app → turn on the tools to expose. This is set per site.
   - The tools also appear to Rovo Studio custom agents (Tools → Add tools → Connected apps).
   - From **Jan 5 2027**, apps with `rovo:mcp` must define `app.rovo` metadata. That is after our deadline, but we add it anyway so judges testing later don't hit it.
+- **Result (HANDS-ON so far):**
+  - `forge lint` warned: `The "app.rovo" field is now required when using rovo:skill or rovo:mcp modules. Update your manifest before 5 Jan 2027`.
+  - After adding `app.rovo` (`tag: faultln`, a description, 3 keywords), lint reported "No issues found", and the app deployed and installed with `rovo:mcp` exposing `simulate-outage`.
+- **Still PENDING:**
+  1. A site admin enables the tool in admin.atlassian.com → Apps → Sites → *demo site* → Connected apps → Fault Line.
+  2. `claude mcp add --transport http fault-line https://mcp.atlassian.com/forge/4b1b98e7-d930-432a-a6c5-5b600b7ce319`. This changes Claude Code's own config, so it needs Joani's OK.
+  3. `/mcp` → OAuth consent in the browser (Joani).
+  4. Call the tool.
 - **Verdict:** PARTIAL (path documented, hands-on pending).
 - **Workaround / plan impact:** the judges' instructions must include the admin toggle, with screenshots. `simulate_outage`, `who_can_cover` and `explain` become three `action` modules that the agent *and* the MCP server share, which is one implementation for both bonus prizes.
 
@@ -87,7 +108,14 @@ Every spike lists the question, the experiment, the real result, a verdict and a
     - **Relationships:** `graph.setRelationships({ relationships:[{from,to,type}], connectionId })`, max 100 per call. The type naming convention is `external-{source}-{action}-{target}`, and the docs say types "may need to be registered". **No documented way to define custom types such as "backup for".** Associations through `setObjects` (`issueIdOrKeys`, `atlassian:<type>`, max 500 per object) are documented.
     - Rate limit: setObject is 100 per request and 1,500 objects per minute. Relationship rate limits are not stated.
     - **No allowlist is mentioned**, but the read API is Preview and connectors are "under active development".
-- **Verdict:** PARTIAL / AT RISK. Reading is feasible. Writing *our own* object and relationship types ("fragile", "backup for") is **not documented as possible**.
+- **Result (HANDS-ON so far):**
+  - `graph:connector` (objectTypes `atlassian:document`, icons as `resource:icons;fault-line.svg`) **passed lint, deployed and installed**. The SDK installed is `@forge/teamwork-graph@5.4.2`; its type definitions list `setObjects`, `setRelationships`, `deleteRelationship`, `setUsers`, `mapUsers` and more.
+  - The SDK does **not** check relationship type names on the client (`validateSetRelationshipsRequest` only checks array length ≤ 100), so only the server decides.
+  - `api.asApp().requestTeamworkGraph(...)` throws **`TypeError: asWho.requestTeamworkGraph is not a function`**. **Teamwork Graph reads are available only as the user** (`asUser()`, from a UI resolver or the bridge), never from background jobs as the app.
+- **Still PENDING:**
+  - Read as the user: the UI probe, which needs a Chrome sign-in.
+  - Write: needs an admin to create a connection for the Fault Line connector in admin.atlassian.com → Connected apps → Connections. That fires `onConnectionChange`, which stores the `connectionId` in KVS. Then `op=s4write` tries `setObjects` (a Document associated with `CLSD-6`) and two custom relationship types.
+- **Verdict:** PARTIAL / AT RISK. Reading is feasible, but only as the user. Writing *our own* object and relationship types ("fragile", "backup for") is **not documented as possible**.
 - **Workaround (to confirm hands-on):**
   1. Write findings as predefined **Document** objects (a "Fault Line resilience report" per fragile item). Each one is *associated* with the Jira work items it covers through `issueIdOrKeys` (documented), with `owners` and `createdBy` set to the people involved. That puts "fragile" into the graph using supported shapes.
   2. Try `setRelationships` with `external-document-backup-for-...` and log whether it is accepted. If it is rejected, "backup for" stays in our own store and is shown in our UI, and the write-up says so honestly.
@@ -112,7 +140,37 @@ Every spike lists the question, the experiment, the real result, a verdict and a
   | likes | `/wiki/api/v2/pages/{id}/likes/users` | **unknown** (no likes scope found) |
 
   Emails are hidden by profile visibility unless `read:email-address:*` is granted. **We don't need emails** (account IDs are enough), so we don't request that scope.
-- **Verdict:** PARTIAL until `forge lint` confirms each row.
+- **Result (HANDS-ON 1): `forge lint` on `spikes/s5-scopes`** (declares no scopes, so lint names the scope each call needs). All 25 endpoints were reported:
+
+  | Endpoint | Scope reported by lint |
+  |---|---|
+  | `GET /rest/api/3/search/jql`, `/issue/{key}`, `/changelog`, `/comment`, `/watchers`, `/worklog`, `/issueLinkType`, `/project/search`, `/project/{key}/components` | `read:jira-work` |
+  | `GET /rest/api/3/users/search`, `/user` | `read:jira-user` |
+  | `POST /rest/api/3/issue`, `/issueLink` | `write:jira-work` |
+  | `POST /rest/api/3/project` | `manage:jira-configuration` |
+  | Confluence v2 `GET /pages`, `/pages/{id}`, `/versions`, `/likes/users`, `/children` | `read:page:confluence` |
+  | Confluence v2 `GET /pages/{id}/footer-comments`, `/inline-comments` | `read:comment:confluence` |
+  | Confluence v2 `GET /spaces` | `read:space:confluence` |
+  | `GET /wiki/rest/api/user` (v1) | `read:confluence-user` |
+  | Confluence v2 `POST /pages` | `write:page:confluence` |
+  | Confluence v2 `POST /spaces` | `write:space:confluence` |
+
+- **Result (HANDS-ON 2): live reads on the demo site, `asApp()`, through the spike web trigger.**
+  - JQL search with fields `assignee`, `reporter`, `creator`, `issuelinks`, `watches`, `comment`, last 25 issues:
+    - HTTP 200, 25 issues: 23 with an assignee, 25 with a reporter, 25 with a creator, 1 with issue links, 1 with comments.
+    - **Assignee email is not visible** (as expected without `read:email-address`).
+  - One issue in detail:
+    - changelog: 33 entries, 3 distinct authors
+    - comments: 1, from 1 author
+    - watchers: 2
+  - Projects: 25, all with a lead. Users: 200 returned, **75 human accounts** (the demo site's seeded people). 16 issue link types.
+  - Confluence pages: 25, all with `authorId` and `ownerId`, and **4 mention nodes** found in the `atlas_doc_format` bodies.
+    - One page in detail: 1 version (1 author), 0 footer comments, 0 inline comments, 0 likes, 0 children, all HTTP 200.
+    - 15 spaces.
+- **Two surprises, both real:**
+  1. **Unbounded JQL is rejected:** HTTP 400, "Unbounded JQL queries are not allowed here. Please add a search restriction to your query." Every query needs a restriction (we used `updated >= -3650d`).
+  2. **Confluence v2 rejects classic scopes at runtime:** HTTP 401, "Unauthorized; scope does not match". This happened with `read:confluence-content.all`, *even though `forge lint` passed that manifest*. Adding the granular scopes (`read:page:confluence`, `read:space:confluence`, `read:comment:confluence`, `write:page:confluence`) fixed it. **Rule: use granular scopes for Confluence v2.**
+- **Verdict:** **PASS.** Every person-work relationship we need is readable: assignee, reporter, creator, changelog authors, commenters, watchers, issue links, project leads, page authors, owners and version authors, page comments, and mentions in page bodies.
 - **Workaround:** none needed. Data comes from REST (GA, works on every site). The Teamwork Graph is an extra source, not the backbone; that's the key design decision from S4 and S9.
 
 ## S6. Full-page Custom UI with a 300-node graph: frame rate and bundle size
@@ -179,7 +237,14 @@ Sources: limits-invocation (Sep 1 2026), limits-async-events (Feb 26 2026), limi
   - The **"Northwind" dataset** (synthetic people, teams, vendors, issues, pages and links) is generated deterministically and stored in KVS. It is labeled **SYNTHETIC** everywhere it appears, and the engine runs on it with no Jira data at all.
   - **Optional "materialize" button**, behind human approval: creates a small labeled Jira project and Confluence space so the Rovo agent and the healing loop have real objects to act on.
   - **"Live" mode** reads the real site through REST (S5) and works the same way on a populated site.
-- Hands-on (create one issue and one page from a resolver): PENDING.
+- **Result (HANDS-ON, `asApp()`, demo site):**
+  - `POST /rest/api/3/issue` returned **201** and created `CLSD-6`.
+    - The second run of the probe created `CLSD-7`. Both are labeled `fault-line-spike` and `synthetic`, with summary "[Fault Line spike] SYNTHETIC test issue: safe to delete".
+  - `POST /wiki/api/v2/pages` returned **200** and created page id `2916353`, titled "[Fault Line spike] SYNTHETIC test page …". This only worked after adding `write:page:confluence`; with classic scopes the space lookup returned 401.
+  - `POST /rest/api/3/project` returned **401**. That is expected, because `manage:jira-configuration` was not declared; it shows scope enforcement, not a platform ban.
+  - These test items stay on the demo site, clearly labeled, until cleanup in stage 9.
+- **Also learned:** the demo site is *not* empty. It has 25 projects, 15 spaces and 75 human accounts of realistic seeded data. **The judges' sites may be nearly empty**, so the synthetic Northwind layer stays mandatory. The demo site's seeded data also lets us test "live" mode for real.
+- **Verdict:** **PASS** (the app can seed issues and pages; people still have to be synthetic).
 
 ## S9. Graceful degradation (judge sites without Rovo, MCP or Teamwork Graph)
 
@@ -192,8 +257,13 @@ Sources: limits-invocation (Sep 1 2026), limits-async-events (Feb 26 2026), limi
 - **Design rule:**
   - The **core** (hero view, cascade simulation, reason chains, the synthetic Northwind dataset, live REST reads) depends only on GA Jira and Confluence APIs and KVS. It never calls Rovo, MCP or Teamwork Graph on its critical path.
   - A **capability panel** probes each optional piece at load and shows **Available / Not enabled on this site / Unknown**, with a one-line "how to enable" for each.
+- **Result (HANDS-ON so far):**
+  - **Install with every optional module succeeds** on a Rovo-enabled site: `rovo:agent`, `action`, `rovo:mcp`, `graph:connector` and Teamwork Graph read scopes, in Jira (required) plus Confluence (optional), under one installation ID.
+  - `forge install` printed the scope list and asked for no admin step beyond the install itself.
+  - Changing scopes forces a **major version** (`forge deploy` refuses until `--approve MAJOR_VERSION_RULE`), and every install must then be upgraded. On judges' sites that means "update the app" prompts, so **freeze scopes before we generate the judges' link**.
+  - The probe page (`app/static/spike`) shows `rovo.isEnabled()`, `view.getContext()`, the Teamwork Graph echo as the user, and the connector state. It's built and deployed, but **not yet viewed** (Chrome sign-in).
 - **Hands-on (planned):**
-  1. Install on the demo site (Rovo on).
+  1. Install on the demo site (Rovo on). **Done.**
   2. Install on a traditional developer site from go.atlassian.com/cloud-dev (Rovo possibly absent), recording whether install succeeds with `rovo:agent` and `graph:connector` in the manifest.
   3. Use an admin toggle to deactivate Rovo on one site and record the app's behavior.
 
