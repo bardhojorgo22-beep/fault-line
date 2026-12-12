@@ -73,7 +73,7 @@ function publicJob(j) {
       links: { done: j.linksDone, total: plan.links.length },
       status: { done: j.statusDone, total: plan.issues.filter(i => i.status !== 'todo').length },
       pages: { done: Object.keys(j.pages).length, total: j.spaceId ? plan.docs.length : 0 },
-      removed: j.removed || 0,
+      removed: j.removed || 0, removedItems: j.removedItems || 0, removedPages: j.removedPages || 0,
     },
     warnings: j.warnings.slice(-8), error: j.error || null,
   };
@@ -246,7 +246,8 @@ export async function seedRemoveStart({ confirm }) {
   if (confirm !== true) throw new SeedError('Nothing was removed: the confirmation is missing.');
   const job = await kvs.get(JOB);
   if (!job || job.status === 'removed') throw new SeedError('There is no demo data to remove.');
-  job.status = 'removing'; job.removed = 0; job.error = null;
+  // Seed-time notes ("Link direction checked …") do not belong in the removal result.
+  job.status = 'removing'; job.removed = 0; job.removedItems = 0; job.removedPages = 0; job.warnings = []; job.error = null;
   await kvs.set(JOB, job);
   return publicJob(job);
 }
@@ -264,7 +265,7 @@ async function removeStep(job) {
         if (ok.has(v.key)) {
           const r = await call('jira', route`/rest/api/3/issue/${v.id}?deleteSubtasks=false`, { method: 'DELETE' });
           if (!r.ok && r.status !== 404) { job.warnings.push(`${v.key} was not deleted (${r.status}).`); return; }
-          job.removed++;
+          job.removed++; job.removedItems = (job.removedItems || 0) + 1;
         } else job.warnings.push(`${v.key} was left alone: it no longer carries the synthetic label.`);
         delete job.created[ref];
       }));
@@ -278,7 +279,7 @@ async function removeStep(job) {
       if ((p.json?.results || [])[0]?.value?.org) {
         // Moves the page to the space's trash (recoverable), not a purge.
         const r = await call('confluence', route`/wiki/api/v2/pages/${id}`, { method: 'DELETE' });
-        if (!r.ok && r.status !== 404) job.warnings.push(`Page ${id} was not removed (${r.status}).`); else job.removed++;
+        if (!r.ok && r.status !== 404) job.warnings.push(`Page ${id} was not removed (${r.status}).`); else { job.removed++; job.removedPages = (job.removedPages || 0) + 1; }
       } else if (p.status !== 404) job.warnings.push(`Page ${id} was left alone: its synthetic marker is missing.`);
       if (ref === 'parent') job.parentPageId = null; else delete job.pages[ref];
     }

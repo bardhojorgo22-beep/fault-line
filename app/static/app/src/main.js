@@ -56,6 +56,7 @@ export async function load(dataset) {
   if (!r.ok) return showEmpty(r.error);
   $('empty').hidden = true;
   $('legend').hidden = false;
+  if (dataset === 'site') $('scanBtn').textContent = 'Rescan';
   S.graph = r.graph; S.notes = r.notes || []; S.scannedAt = r.scannedAt;
   analyse();
   buildMap();
@@ -456,6 +457,7 @@ function showEmpty(error) {
   S.graph = null; S.nodes = []; S.links = []; if (S.sim) S.sim.stop(); S.sim = null;
   $('hero').hidden = true;
   $('legend').hidden = true;
+  $('scanBtn').textContent = 'Scan';
   const ctxNoScan = /No scan|scan this site|Scan/i.test(error || '');
   $('empty').hidden = false;
   $('empty').innerHTML = `<div class="box"><h2>${ctxNoScan ? 'This site has not been scanned yet' : 'Nothing to show'}</h2>
@@ -485,7 +487,7 @@ export async function scan(resume = false) {
   for (;;) {
     const s = await invoke('scanStep').catch(() => null);
     const j = s?.job;
-    if (!j) { if (++fails > 5) { say('Scan stopped: the app did not answer. Press Rescan to resume.'); if (b) b.disabled = false; return false; } continue; }
+    if (!j) { if (++fails > 5) { say(`Scan stopped: the app did not answer. Press ${$('scanBtn').textContent} to resume.`); if (b) b.disabled = false; return false; } continue; }
     if (j.status === 'failed') { if (b) b.disabled = false; say(`Scan failed: ${j.error}`); return false; }
     if (j.status === 'done') break;
     say(scanProgressText(j, resume && j.startedAt ? new Date(j.startedAt).toLocaleString() : null));
