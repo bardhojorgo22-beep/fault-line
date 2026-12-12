@@ -1816,3 +1816,20 @@ max possible drop if all her items went to fragility 1: 6.4 points
 - The "49 → 46" in Jarvis's screenshot is **This site** mode (live-scan resilience is 49; the demo company starts at 67). It's not the demo company, which fits polish item 4: judges should land on demo.
 - Why the drop is small: resilience is criticality-weighted 1 − fragility over *all* items, measured **before** anyone leaves. Priya's 18 items are already priced in as single-contributor fragile (fragility 0.67 of a possible 1 on average). The ceiling is ~6.4 points on demo, even if all her items went to fragility 1, and she only holds ~20% of the criticality.
 - So stalled and missed counts barely move resilience by design. It's a standing property of the org, while the impact score and the tiles describe the scenario. Neither formula nor seed is "wrong". The fix is wording: say on screen what each number means, and lead with the headline (stalls / misses), not the resilience delta. **No formula tuning and no seed change** (a seed change would only be justified if the story were wrong, and it isn't).
+
+## 2026-12-12T19:43:03+01:00: second site, retry after "access done": still refused; cause found (Jira role is "User", not admin)
+Jarvis: bardhojorgo22 accepted the invite and is Site admin. Two retries (19:41 and 19:42, main fbbf724), same command:
+```
+$ forge install -e development --site dunhillgri22-1797086032867.atlassian.net --product jira --non-interactive
+Error: Insufficient permissions to install app (requestId: 1f1655c29d734d05a90153a1b16ef104)
+...
+Error: Failed to install into the following Atlassian apps: Jira.
+exit 1          (second retry: requestId b1092331f7744393a2ff50903d430811, same result)
+```
+Same checks as before, both times: Jira `mypermissions` → `ADMINISTER: False`; groups unchanged (no admin group); `/wiki/rest/api/space` → **401** (the site has no Confluence, as stated).
+
+**Read-only look in admin.atlassian.com** (Chrome, signed in as the same account; `/rest/api/3/myself` in the browser returns the same accountId as the CLI):
+- Users list: this account shows **"Site admin · Active"**. There is also a **second, pending invite to a misspelled address** (`…@gmai.com`, missing the "l"), also marked Site admin. I left it alone; it's not ours to remove.
+- The account's app page, roles per app: Insights **App admin, User**. Assets, Goals, **Jira** and Projects: **User** only. Jira plan: Standard.
+- **Cause:** the "Site admin" label doesn't give admin rights in Jira here. Jira grants the account only the *User* role, Jira's own permission check says ADMINISTER false, and Forge refuses to install into Jira. I changed no roles or settings (it's account administration, Joani's call). Nothing was installed or created on that site.
+- Still not tested: steps 2–5 (the Confluence-less check first, then demo data in KAN, the scan, cascade, agent, capability panel, screenshots).

@@ -1,5 +1,8 @@
 # STATUS (updated 2026-12-12T16:09:11+01:00)
 
+## UPDATE 2026-12-12T19:43:03+01:00 (second site, retry)
+- The install is still refused (403). The account is "Site admin" in the user list, but its **Jira role is User**, not App admin, so Jira's ADMINISTER permission is false. **BLOCKED ON JOANI 5:** set the Jira role to App admin (exact steps in PLAN). Steps 2–5 not run; nothing created on that site.
+
 ## UPDATE 2026-12-12T16:21:38+01:00 (Jarvis: second site)
 - **Merged:** release/judges is in main (e8f7ffc, tag v1.0.0-rc1) after a green fresh clone (61/61, build, lint "No issues found."). The Teamwork Graph claim is scaled down in README and RULES-NOTES. No production deploy.
 - **Second site:** `forge install -e development` was refused, 403 "Insufficient permissions to install app". bardhojorgo22 is a Jira user on dunhillgri22-1797086032867 but **not site admin** (ADMINISTER false, no site-admins group). **BLOCKED ON JOANI 5** (PLAN). Steps 2–5 of the second-site order wait on it; nothing was created on that site.
