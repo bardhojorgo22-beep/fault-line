@@ -1249,3 +1249,13 @@ Evidence (demo data only, cropped to the app frame, no account details): `2026-1
 
 ## 2026-12-12T02:50:20+01:00: correction to the entry above
 The heading "Run on our demo site (02:55–03:05 …)" carries times **I estimated instead of taking from `date -Is`**, and they are wrong: that entry was written at 02:50:01+01:00. The page itself recorded the site measurement at 01:48:05Z (02:48 local), and the seed run came before it. I will not estimate times again.
+
+## 2026-12-12T02:52:01+01:00: fresh-run test before merging feat/xray into main
+Fresh clone of feat/xray into a temp dir, `npm ci`, `npm test`, UI `npm ci` plus `npm run build:ui`, then `forge lint`:
+```
+ℹ tests 29 / ℹ pass 29 / ℹ fail 0
+✓ built in 519ms   (build/ contains index.html, assets)
+No issues found.
+```
+- My mistake: the first fresh run printed a lint error, because my script linted before the build had finished in that clone (`missing resource 'static/app/build'`). After building, lint is clean.
+- The PII grep matched only the public repo handle (`<owner>/fault-line`, which is the repo URL itself) and git metadata. The commit author email is the configured git identity; that is for Jarvis to decide (STATUS.md).
