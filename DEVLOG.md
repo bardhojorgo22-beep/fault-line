@@ -1943,3 +1943,68 @@ Press Ctrl+C to cancel.
 No issues found.
 ```
 Merged feat/polish into main (--no-ff).
+
+## 2026-12-12T20:53:12+01:00: scope bisect with a throwaway app: the two Teamwork Graph READ scopes block a site-admin install
+Joani registered "FL scope test (throwaway, delete)" (app e4d05cd6-9a01-4a75-a86b-3d673147df8c, Fault Line Developer Space).
+- **The app:** one `jira:globalPage` with static HTML, no function. Before running, the script checked the manifest id wasn't the real app's.
+- **Each layer:** rewrite the scopes, `forge deploy -e development --non-interactive --approve MAJOR_VERSION_RULE` (throwaway only), `forge install -e development --site dunhillgri22-1797086032867.atlassian.net --product jira --non-interactive` as bardhojorgo22, then uninstall.
+- **The account:** site admin + Jira App admin + Jira User access admin, **not** org admin. Its roles didn't change during the test.
+
+**First attempt (20:38–20:43): invalid, and not counted.** For B–D the deploy printed only the major-version "approval" notice and no "✔ Deployed". A non-interactive deploy stops there, so B–D re-installed layer A's build. My filter also hid the install-time scope list. I noticed both and re-ran every layer with `--approve` and the printed scope list captured.
+
+**Second attempt (real output; the scope list is what Forge printed at install time):**
+```
+LAYER A (20:44:09)  deploy exit 0 "✔ Deployed … with 1 approval acknowledged"
+  scopes: storage:app
+  ✔ Install in Jira complete!   → install exit 0, then "✔ Uninstalled"
+LAYER B (20:45:37)  deploy exit 0
+  scopes: storage:app read:jira-work read:jira-user write:jira-work write:object:jira read:object:jira delete:object:jira
+  ✔ Install in Jira complete!   → install exit 0, then "✔ Uninstalled"
+LAYER C (20:47:13)  deploy exit 0
+  scopes: B + read:page:confluence read:space:confluence read:comment:confluence write:page:confluence read:confluence-user
+  ✔ Install in Jira complete!   → install exit 0, then "✔ Uninstalled"
+LAYER D (20:48:53)  deploy exit 0
+  scopes: C + read:graph:user:atlassian read:graph:team:atlassian
+  Error: Insufficient permissions to install app (requestId: 7f4371ce9d44463ebee5f3fd6b914ab8)
+  Error: Failed to install into the following Atlassian apps: Jira.   → install exit 1
+CONTROL E (20:49:31) deploy exit 0
+  scopes: storage:app read:graph:user:atlassian read:graph:team:atlassian
+  Error: Insufficient permissions to install app (requestId: 70b48df99fa94ca4bc7f6a5eb8e1bc5f)   → install exit 1
+```
+**Result:**
+- The blocker is **`read:graph:user:atlassian` + `read:graph:team:atlassian`**. With them, a site admin who isn't an org admin can't install, even with only `storage:app` besides them (control E).
+- Jira (7), Teamwork Graph **object write** (`*:object:jira`) and Confluence (5) scopes all install as site admin only, and Confluence scopes install fine on a site **without Confluence** (layer C).
+- This matches the docs note in SPIKES.md (org admin for Teamwork Graph scopes), now narrowed to the **read** scopes.
+
+**Cleanup:**
+- `forge install list` for the throwaway app afterwards: none.
+- Deleted in the developer console (Settings → Delete app → confirm "once you've deleted an app, it can't be restored"). "My apps" now shows **1** app, `fault-line`.
+- Local scaffold `/home/hp/fl-scopetest` removed.
+- Nothing remains on dunhillgri22-1797086032867 from this test.
+
+**Jarvis's decision rule applied** ("graph scopes are the blocker"): branch `feat/no-graph-read` (9094ed8, pushed, **not merged, not deployed**):
+- **manifest:** `read:graph:user:atlassian` and `read:graph:team:atlassian` removed. 12 scopes left: storage:app, read:jira-work, read:jira-user, write:jira-work, read:page/space/comment:confluence, read:confluence-user, write:page:confluence, write/read/delete:object:jira.
+- **Code removed:** `readTeams`/`scanTeams` (service.js), the `scanTeams` resolver (index.js), the page step "Reading teams from the Teamwork Graph…" (main.js), the Teamwork Graph read capability probe (capabilities.js), engine `teams.js`, plus `teams.test.js` and `readteams.test.js`. `withTeams` (pure engine) stays.
+- **Docs:** README says plainly that Fault Line writes findings to the graph and reads nothing from it, and why. RULES-NOTES marks the Teamwork Graph bonus **Weak (said plainly)**. The install note says site admin is enough (based on this test).
+- **Fresh clone of origin/feat/no-graph-read:**
+```
+=== 2026-12-12T20:52:27+01:00 fresh clone of origin/feat/no-graph-read
+HEAD 9094ed8; node v24.22.3
+app npm ci exit 0
+npm test exit 0
+ℹ tests 61
+ℹ pass 61
+ℹ fail 0
+static/app npm ci exit 0
+build:ui exit 0
+✓ built in 511ms
+forge lint exit 1
+The linter checks the app code for known errors. Warnings are issues you should fix, but they won't stop the app code from building.
+0:0     approval This deployment triggers a major version upgrade in the default environment because: Change due to scope modification
+⚠ 1 issue (0 errors, 0 warnings, 1 approval)
+scopes: storage:app read:jira-work read:jira-user write:jira-work read:page:confluence read:space:confluence read:comment:confluence read:confluence-user write:page:confluence write:object:jira read:object:jira delete:object:jira 
+graph read refs in code: 0
+```
+- **`forge lint` exit 1 is the expected scope-change approval** (`0 errors, 0 warnings, 1 approval`, "Change due to scope modification"). It clears once the change is deployed to development with `--approve MAJOR_VERSION_RULE`, which is a scope change to the real app and **waits for Jarvis's OK**.
+- **Still unproven:** the throwaway app had no `graph:connector` module, which the real app does have. Only installing the real branch build on the second site shows whether site admin is enough for the real app. That's the first step after the OK.
+- **What we lose:** real-team scenarios on This site (one real team, 9 of 23 people, in today's live scan). The demo company and Tarnwick demo data keep their teams.

@@ -54,7 +54,7 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
    - There's no workaround: a development app can only be installed from the CLI by a site admin, and an install link needs a production deploy, which isn't allowed yet. Steps 2–4 of Jarvis's second-site order (open the app, load demo data into KAN, scan, screenshots) wait on this.
 4. **Distribution consent** (RELEASE part B step 3): if the developer console asks for terms or consent when generating the install link, Joani accepts it.
 
-## PROPOSAL (awaiting Jarvis, 2026-12-12 19:55): drop the two remaining Teamwork Graph read scopes
+## PROPOSAL (2026-12-12 19:55): bisect shows the graph READ scopes are the blocker. Prepared on feat/no-graph-read (not merged or deployed). WAITING: Jarvis OK to deploy that scope change to development and test the real app on the second site.: drop the two remaining Teamwork Graph read scopes
 **Why:** the judges' build (development 5.1.0) is still refused, 403 "Insufficient permissions to install app", on dunhillgri22-1797086032867 for an account that's site admin + Jira App admin + Jira User access admin, but not org admin. The docs say an app with Teamwork Graph scopes needs an org admin to install (SPIKES.md lines 103 and 256). Judges will be site admins, not org admins.
 
 **Not proven yet:** the error doesn't name the scopes. **Cheap test first (needs Jarvis's OK, because it registers a second Forge app on our developer account):** `forge create` a throwaway "hello" Jira app with only `storage:app` (no graph scopes), deploy it to development, and install it on the same site as the same account.
@@ -74,7 +74,7 @@ Afterwards I'd uninstall and delete the throwaway app, which is ours and labelle
 
 **Alternative (no scope change):** keep the scopes and state firmly in README and the submission that installing needs an **organization admin**. That risks judges who are only site admins.
 
-## BLOCKED ON JOANI 6 (2026-12-12 20:00): register the throwaway scope-test app (Developer Terms + billing clause)
+## ~~BLOCKED ON JOANI 6~~ DONE 20:50: bisect ran, the throwaway app is deleted (DEVLOG). (2026-12-12 20:00): register the throwaway scope-test app (Developer Terms + billing clause)
 Jarvis approved the scope bisect. `forge register` stops at "I agree to the Atlassian Developer Terms and the Privacy Policy. If any Forge app added to this Developer Space exceeds the free usage allowance, I agree to be billed…". Ultron doesn't accept terms or billing. **Joani**, in a WSL terminal:
 ```
 cd /home/hp/fl-scopetest && set -a && . ~/.config/fault-line/forge.env && set +a
