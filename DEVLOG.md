@@ -1452,3 +1452,156 @@ scanMeta: ms 144855, workItems 1000 of about 48388, people 48, docs 100, edges 1
   - REST read-back: HWDS 150, labelled 150, synthetic label on the whole site 150 (nothing landed elsewhere), assigned 0.
 - **Not tested:** a user who lacks CREATE_ISSUES in some projects (it needs a second account set up for that). The guard is server-side and fails closed.
 - Evidence: `docs/evidence/2026-12-12-seed-picker-default.png`, `2026-12-12-seed-confirm-step.png`.
+
+## 2026-12-12T15:22:30+01:00 — State of play (Jarvis review) and fresh-clone proof of origin/main
+
+All branches below are merged into `origin/main` (checked with `git merge-base --is-ancestor`). Tests: `npm test` in app/ → 34/34; every test name is in DEVLOG. "No automated test" means only live runs logged in DEVLOG cover it.
+
+| Step | Status | Branch → main | Automated tests | Evidence (docs/evidence) | Gaps |
+|---|---|---|---|---|---|
+| a) Permission-leak fix | **DONE** | committed on main: 40468de | visibility.test.js (3): per-user visible sets; "two users, same question"; finding audience = intersection | none (the two-user test and the real Rovo call are logged as text in DEVLOG; screenshots would show real accounts) | No screenshot. Pages are checked only for the person asking (scope proposal open) |
+| b) Load demo data, confirmed, on an empty site | **DONE on an empty *project***; an empty *site* is **not proven** | 74fddb3, 2c44781 on main; dialog in feat/xray (a1d3d22); picker in feat/seed-picker (a7d2032) | seedplan.test.js (4): plan, two round trips, label+property rule. **The Jira write/remove code (demoseed.js) has no automated test** | load-demo-data-confirm(-tarnwick).png, seed-picker-default.png, seed-confirm-step.png | Empty-site run needs the second site (RELEASE part C) |
+| c) Real UI on feat/xray: x-ray, cascade, scrubber, explain, presets, foreground measurement, screenshots | **DONE** | feat/xray → a1d3d22 | No UI tests; the engine underneath has 21 (cascade, reason chains, criticality, resilience, determinism) | xray-landing-(demo/tarnwick).png (map, presets, score), xray-cascade-explain-(demo/tarnwick).png (ripple, scrubber at day 56, explain chain), perf-322-nodes-site-in-frame.png | Perf: p95 8.3–8.5 ms in the frame, foreground; ~0.5 s stalls are not app JS, cause unproven (Joani's normal-Chrome run pending) |
+| d) Teamwork Graph team data (45 min) | **DONE (team read only)** | committed on main: 06abe2f; applied after the scan via feat/scan-steps (3a24fa5) | withteams.test.js (2), pure apply only. **The GraphQL read (`readTeams`) has no automated test** | **none showing it working.** twg-introspection.jpg is the stage-5b schema dump from *before* the read worked (`AtlassianUserInTeamsResponse: []`), so it doesn't count | No screenshot (site views show real names). Live result in DEVLOG: 1 real team, 9 of 23 real people |
+| e) Background scan with cap and "scanned N of M" | **DONE** | feat/scan-steps → 3a24fa5; provenance added in a7d2032 | **No automated test for scanstep.js** | scan-progress-in-frame.png: "Scanning (access lists): 1000 of 1000 · 1000 work items so far" | Real runs: 144.9–149 s for 1000; 0 hidden after the retry queue. `SCAN_CAP = 1000` is defined twice (service.js, scanstep.js), same value; a trap, not yet fixed |
+| f) Stretch: healing | **PARTIAL** | stretch/healing → 39cf10a | heal.test.js (3), engine only. **The Jira task create/remove code (healing.js) has no automated test** | heal-panel-priya-synthetic.png (ticked handovers, 49→51, 25→11, 24→12, "Create 6 handover task(s)…") | Built: suggestions, before/after, approved Jira handover tasks and exact removal. **Not built:** Confluence handover docs, issue/page panels, weekly scheduled scan |
+
+**(d) exactly.**
+- *Read, as the user who pressed Scan, right after the scan (`scanTeams` → `readTeams`, service.js):* for up to 60 scanned real people (those with account ids, not synthetic), `atlassianUserInTeams(userId: "ari:cloud:identity::user/<accountId>", first: 25)`, selecting only `... on AtlassianTeam { id displayName }`.
+- *How teams are formed:* a team's members are the scanned people who list it. Each person gets one team, the one with the most scanned members. Teams with fewer than 2 scanned members are dropped. Failures become a warning, never an error.
+- *Not read:* team members who weren't scanned; `atlassianTeamMembers` (used only in the About → diagnostics probe, `twgIntrospect`); names or emails of members; teams beyond the first 25 per person (no paging); people beyond the first 60; work items, pages, projects or spaces through the graph (all of those come from REST).
+- So the scopes `read:graph:issue:jira`, `read:graph:project:jira`, `read:graph:page:confluence` and `read:graph:space:confluence` are declared but used by no query (decision in RELEASE part A step 3).
+- *No background reads:* `asApp()` has no graph access (S4).
+- *Writes (stage 5, not part of d):* findings as `atlassian:document` objects through the connector, linked to their work items.
+
+**(e) exactly.** The cap is the 1000 most recently updated work items (`updated >= -3650d order by updated DESC`). M comes from `POST /rest/api/3/search/approximate-count`. The person who started the scan sees "Scanning (<phase>): N of M (capped at the 1000 most recently updated of about X) · K work items so far"; everyone else sees a percentage. The phases are: work items, page links, access lists, pages, saving. The scan resumes after the page closes (now labelled "resumed"), retries 429/5xx, and runs a slow retry queue for access lists.
+
+**(f) exactly.** Engine: `app/src/engine/heal.js`. Server writes: `app/src/healing.js` (checks CREATE_ISSUES as the user, then creates as the app; label `fault-line-healing`; links "relates to"; exact removal). UI: `app/static/app/src/heal.js` (scenario panel → Heal → Suggest handovers; About → Handover tasks…).
+
+**Fresh clone of origin/main into a new empty directory: complete output.** The temp path is shown as <tmp>, and one maintainer email inside an npm deprecation notice is shown as <email>; nothing else is changed.
+```
+=== 2026-12-12T15:19:22+01:00 fresh clone of origin/main into new empty dir <tmp>
+entries in dir before clone: 0
+Cloning into '<tmp>/fl'...
+HEAD: 9f930a5 (STATUS update)
+node v24.22.3, npm 11.19.1, forge 16.1.0
+=== cd app && npm ci
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+npm warn deprecated glob@13.0.7: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting <email>
+
+added 56 packages, and audited 57 packages in 5s
+
+23 packages are looking for funding
+  run `npm fund` for details
+
+7 moderate severity vulnerabilities
+
+To address all issues, run:
+  npm audit fix
+
+Run `npm audit` for details.
+exit 0
+=== npm test
+
+> fault-line@0.1.0 test
+> node --test src/engine/test/*.test.js
+
+✔ adapter builds a valid graph with the expected entities and edges (2.433577ms)
+✔ the engine runs unchanged on adapter output (2.776579ms)
+✔ app and bot accounts are never counted as knowledge holders (1.444781ms)
+✔ adapter rejects bad input (0.348765ms)
+[heal demo] Priya Raman {"items":12,"handovers":8,"noBackup":4,"heuristic":true,"before":{"resilience":67,"impactScore":18.9,"stalled":14,"delayed":25,"atRisk":15,"orphanedDocs":6},"after":{"resilience":71,"impactScore":15.5,"stalled":11,"delayed":26,"atRisk":12,"orphanedDocs":6}}
+✔ healingPlan lists the top person's sole critical items, most critical first, with backups where they exist (1.540902ms)
+✔ applyHealing adds one modelled edge per distinct assignment and keeps the graph valid, input untouched (1.368493ms)
+✔ healingImpact: handovers never make things worse and improve resilience for the top person (7.900834ms)
+✔ demo company: valid, labelled synthetic, about 25 people / 150 issues / 40 docs (2.454016ms)
+✔ determinism: same seed gives identical graph and identical simulation (23.346644ms)
+✔ removing someone with no sole-held items changes nothing (22.739173ms)
+✔ every reason chain starts at the affected item, follows real edges, and ends at a removed person (57.322544ms)
+✔ stalled items carry no delay number; every other delay is a non-negative number (45.924331ms)
+✔ the engine finds the hidden hero on its own: Priya ranks first by a wide margin (34.498371ms)
+✔ team and vendor scenarios remove every member (1.354955ms)
+✔ config: unknown keys and wrong types are rejected (0.409177ms)
+✔ results are JSON-safe (2.157013ms)
+✔ seed plan: one issue per demo work item, all labelled synthetic, property carries the fictional owners (3.006201ms)
+✔ seed round trip: the cascade from seeded Jira issues equals the in-memory demo (installer ignored) (67.6249ms)
+✔ seed round trip: dates shift with "today", the story stays the same (5.843228ms)
+✔ without the label, the property is ignored (no one can fake synthetic owners on real work by label alone or property alone) (4.052423ms)
+✔ criticality by hand: priority + urgency + 0.5 x open dependents (2.73972ms)
+✔ resilience by hand (1.420614ms)
+✔ sole holder WITH a backup: ramp-up delay, propagates downstream, due dates compared (3.180171ms)
+✔ sole holder WITHOUT a backup: stalls on day 0 and everything downstream stalls (0.401999ms)
+✔ dependency slack absorbs upstream delay (0.312232ms)
+✔ orphaned doc: linked work loses docLossDays, or docRampUpDays when a sibling-doc author exists (0.48288ms)
+✔ shared knowledge: losing one of two contributors weakens but does not delay (knowledgeLossDays = 0) (0.289759ms)
+✔ dependency cycles terminate (0.247297ms)
+✔ finished work never slips (0.224531ms)
+✔ visibleWorkFor: per-user sets from access lists; unknown lists and unknown users see nothing (1.027866ms)
+✔ two users, same question: the restricted item, its doc and its chain exist only for the user who may see them (4.486171ms)
+✔ finding audience is the intersection of every work item the finding mentions (1.297311ms)
+✔ withTeams applies teams, keeps synthetic teams, replaces earlier Teamwork Graph teams, does not mutate (1.612211ms)
+✔ withTeams with no teams clears earlier Teamwork Graph teams only (0.189504ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 273.393032
+exit 0
+=== (cd static/app && npm ci) && npm run build:ui
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+npm warn deprecated glob@13.0.7: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting <email>
+
+added 150 packages, and audited 151 packages in 5s
+
+32 packages are looking for funding
+  run `npm fund` for details
+
+12 vulnerabilities (7 moderate, 5 high)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts   iframe-resizer@4.4.5 (postinstall: node bin/post.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+exit 0
+
+> fault-line@0.1.0 build:ui
+> npm --prefix static/app run build
+
+
+> build
+> vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 243 modules transformed.
+rendering chunks...
+computing gzip size...
+build/index.html                   2.05 kB │ gzip:  0.85 kB
+build/assets/index-DPmnhzn0.css    6.83 kB │ gzip:  2.23 kB
+build/assets/index-DEVtyEzj.js    30.04 kB │ gzip: 10.88 kB
+build/assets/index-UY2Xvkab.js   136.99 kB │ gzip: 45.86 kB
+✓ built in 503ms
+exit 0
+=== forge lint (in <tmp>/fl/app)
+The linter checks the app code for known errors. Warnings are issues you should fix, but they won't stop the app code from building.
+Press Ctrl+C to cancel.
+
+No issues found.
+
+exit 0
+=== 2026-12-12T15:19:39+01:00 done
+```
+Reading: tests 34/34, UI build OK, **forge lint: "No issues found." (exit 0)**. Flagged for the freeze plan: npm audit (app: 7 moderate; static/app: 7 moderate + 5 high) and two UI packages with install scripts (esbuild, iframe-resizer). Not changed before Jarvis's review.
+
+**Docs written this session (no code changes):** README rewritten (judge section marked DRAFT until the install-link test; the developer steps had gone stale: they still built `static/spike` and opened "Fault Line (spike)"), RULES-NOTES category line, `docs/RELEASE.md` (judges' build, production deploy, install-link test checklist), and the code freeze plan plus BLOCKED ON JOANI items 3–4 in PLAN.md.

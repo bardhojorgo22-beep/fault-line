@@ -1,4 +1,31 @@
-# STATUS (updated 2026-12-12T15:08:33+01:00)
+# STATUS (updated 2026-12-12T15:22:30+01:00)
+
+## STATE OF PLAY (2026-12-12T15:22:30+01:00, from files and git, for Jarvis's review)
+
+All branches below are merged into `origin/main` (checked with `git merge-base --is-ancestor`). Tests: `npm test` in app/ → 34/34; every test name is in DEVLOG. "No automated test" means only live runs logged in DEVLOG cover it.
+
+| Step | Status | Branch → main | Automated tests | Evidence (docs/evidence) | Gaps |
+|---|---|---|---|---|---|
+| a) Permission-leak fix | **DONE** | committed on main: 40468de | visibility.test.js (3): per-user visible sets; "two users, same question"; finding audience = intersection | none (the two-user test and the real Rovo call are logged as text in DEVLOG; screenshots would show real accounts) | No screenshot. Pages are checked only for the person asking (scope proposal open) |
+| b) Load demo data, confirmed, on an empty site | **DONE on an empty *project***; an empty *site* is **not proven** | 74fddb3, 2c44781 on main; dialog in feat/xray (a1d3d22); picker in feat/seed-picker (a7d2032) | seedplan.test.js (4): plan, two round trips, label+property rule. **The Jira write/remove code (demoseed.js) has no automated test** | load-demo-data-confirm(-tarnwick).png, seed-picker-default.png, seed-confirm-step.png | Empty-site run needs the second site (RELEASE part C) |
+| c) Real UI on feat/xray: x-ray, cascade, scrubber, explain, presets, foreground measurement, screenshots | **DONE** | feat/xray → a1d3d22 | No UI tests; the engine underneath has 21 (cascade, reason chains, criticality, resilience, determinism) | xray-landing-(demo/tarnwick).png (map, presets, score), xray-cascade-explain-(demo/tarnwick).png (ripple, scrubber at day 56, explain chain), perf-322-nodes-site-in-frame.png | Perf: p95 8.3–8.5 ms in the frame, foreground; ~0.5 s stalls are not app JS, cause unproven (Joani's normal-Chrome run pending) |
+| d) Teamwork Graph team data (45 min) | **DONE (team read only)** | committed on main: 06abe2f; applied after the scan via feat/scan-steps (3a24fa5) | withteams.test.js (2), pure apply only. **The GraphQL read (`readTeams`) has no automated test** | **none showing it working.** twg-introspection.jpg is the stage-5b schema dump from *before* the read worked (`AtlassianUserInTeamsResponse: []`), so it doesn't count | No screenshot (site views show real names). Live result in DEVLOG: 1 real team, 9 of 23 real people |
+| e) Background scan with cap and "scanned N of M" | **DONE** | feat/scan-steps → 3a24fa5; provenance added in a7d2032 | **No automated test for scanstep.js** | scan-progress-in-frame.png: "Scanning (access lists): 1000 of 1000 · 1000 work items so far" | Real runs: 144.9–149 s for 1000; 0 hidden after the retry queue. `SCAN_CAP = 1000` is defined twice (service.js, scanstep.js), same value; a trap, not yet fixed |
+| f) Stretch: healing | **PARTIAL** | stretch/healing → 39cf10a | heal.test.js (3), engine only. **The Jira task create/remove code (healing.js) has no automated test** | heal-panel-priya-synthetic.png (ticked handovers, 49→51, 25→11, 24→12, "Create 6 handover task(s)…") | Built: suggestions, before/after, approved Jira handover tasks and exact removal. **Not built:** Confluence handover docs, issue/page panels, weekly scheduled scan |
+
+**(d) exactly.**
+- *Read, as the user who pressed Scan, right after the scan (`scanTeams` → `readTeams`, service.js):* for up to 60 scanned real people (those with account ids, not synthetic), `atlassianUserInTeams(userId: "ari:cloud:identity::user/<accountId>", first: 25)`, selecting only `... on AtlassianTeam { id displayName }`.
+- *How teams are formed:* a team's members are the scanned people who list it. Each person gets one team, the one with the most scanned members. Teams with fewer than 2 scanned members are dropped. Failures become a warning, never an error.
+- *Not read:* team members who weren't scanned; `atlassianTeamMembers` (used only in the About → diagnostics probe, `twgIntrospect`); names or emails of members; teams beyond the first 25 per person (no paging); people beyond the first 60; work items, pages, projects or spaces through the graph (all of those come from REST).
+- So the scopes `read:graph:issue:jira`, `read:graph:project:jira`, `read:graph:page:confluence` and `read:graph:space:confluence` are declared but used by no query (decision in RELEASE part A step 3).
+- *No background reads:* `asApp()` has no graph access (S4).
+- *Writes (stage 5, not part of d):* findings as `atlassian:document` objects through the connector, linked to their work items.
+
+**(e) exactly.** The cap is the 1000 most recently updated work items (`updated >= -3650d order by updated DESC`). M comes from `POST /rest/api/3/search/approximate-count`. The person who started the scan sees "Scanning (<phase>): N of M (capped at the 1000 most recently updated of about X) · K work items so far"; everyone else sees a percentage. The phases are: work items, page links, access lists, pages, saving. The scan resumes after the page closes (now labelled "resumed"), retries 429/5xx, and runs a slow retry queue for access lists.
+
+**(f) exactly.** Engine: `app/src/engine/heal.js`. Server writes: `app/src/healing.js` (checks CREATE_ISSUES as the user, then creates as the app; label `fault-line-healing`; links "relates to"; exact removal). UI: `app/static/app/src/heal.js` (scenario panel → Heal → Suggest handovers; About → Handover tasks…).
+
+**Next (unblocked, docs only until the review):** README judge section (DRAFT), docs/RELEASE.md, freeze plan in PLAN.md: all done this session. Waiting on Jarvis's review before any code; waiting on Joani for the second account (PLAN, BLOCKED ON JOANI 3–4).
 
 ## MORNING REPORT (session after the overnight crash, 2026-12-12 afternoon)
 
@@ -30,10 +57,10 @@
 - a) permission fix · b) seed · c) UI · d) Teamwork Graph teams · e) capped resumable scan · f) healing stretch (partial) · Tarnwick Labs rename and reseed · demo-data picker and confirmation · scan provenance.
 
 ## In progress
-- Nothing.
+- Nothing. Waiting for Jarvis's state-of-play review before code.
 
 ## BLOCKED
-- Items 1, 4 and 6 above, and S9 (Rovo-off test).
+- Items 1, 4 and 6 above, S9 (Rovo-off test), and the install-link test (second account, PLAN BLOCKED ON JOANI 3).
 
 ## Last commit
 a7d2032 Merge feat/seed-picker: safer demo-data picker and confirmation, scan provenance (fresh-run test passed)

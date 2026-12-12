@@ -14,8 +14,8 @@ Tue Dec 22 2026, 12:00 Pacific = 21:00 Tirana.
 - It must not have been built with financial or preferential support from Atlassian or Devpost.
 
 ## Categories
-- Apps for Software Teams
-- Apps for Business Teams (current choice, revisit after spikes)
+- Apps for Software Teams (**chosen**, decided by Jarvis 2026-12-12)
+- Apps for Business Teams (earlier choice, replaced)
 - Apps for Specialized Industries
 
 ## Bonus prizes ($1,500 each)

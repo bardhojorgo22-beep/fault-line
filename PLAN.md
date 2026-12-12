@@ -45,7 +45,27 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
    - A browser tab opens on Atlassian's consent screen. Pick the demo site, review the scopes and the tool "Simulate outage", then click **Accept/Allow**.
    - Back in Claude Code, `/mcp` should show fault-line as connected. Then tell Ultron, who will call the tool and log the result.
    - Note: the admin toggle is already done ("Expose tools to MCP-compatible apps: Enabled").
-2. Nothing else is blocked right now. The browser was already signed in to the demo site, so the in-Jira probes and the connector setup are done.
+2. ~~Nothing else is blocked right now.~~ (superseded 2026-12-12, see 3)
+3. **Second account and clean site for the install-link test (docs/RELEASE.md part C).** Joani: an Atlassian account that is site admin on a *separate* cloud site with Jira, ideally nearly empty, and ideally one with Rovo off (that also closes S9). Sign it in to the Chrome profile Claude uses (Claude never creates accounts or types passwords). Also tell Ultron whether the permission-test account from 40468de may be used as the "non-admin user" in step 14. Needed by **Tue Dec 15**.
+4. **Distribution consent** (RELEASE part B step 3): if the developer console asks for terms or consent when generating the install link, Joani accepts it.
+
+## Code freeze plan (written 2026-12-12; Jarvis to confirm)
+
+Freeze: **Mon Dec 21, 20:00 Tirana.** Deadline: Tue Dec 22, 21:00 Tirana. Target submit: **Tue Dec 22, 18:00 Tirana** (3 h buffer).
+
+| Date | Work | Gate / owner |
+|---|---|---|
+| Sat Dec 12 | State of play, fresh clone of origin/main, judge README (DRAFT), RELEASE.md, this plan | Jarvis reviews the state of play; **no new features before that** |
+| Sun Dec 13 | After review: fix whatever the review finds. Proposal (not started): automated tests for the untested server paths (seed, scan step, healing writes) with a mocked `requestJira` | Jarvis |
+| Mon Dec 14 | Judges' build on `release/judges` (RELEASE part A): remove the spike trigger, the TWG probe and `twgIntrospect`. **Scope decision due today** (unused `read:graph:*` scopes; the `read:content.permission:confluence` proposal). Dependency audit (npm reports 7 moderate in app/, 7 moderate + 5 high in static/app/): review, update only if no breaking change | Jarvis decides scopes |
+| Tue Dec 15 | Production deploy and install link (part B). Install-link test on the clean site (part C) | 👤 Joani: second account |
+| Wed Dec 16 – Thu Dec 17 | Fix only what part C finds; re-run part C after each fix. README judge steps verified, screenshots (demo data only) | |
+| Fri Dec 18 | **Feature freeze review** (Jarvis): from here, bug fixes only. Ultron runs the demo script on the demo site for the video | Jarvis |
+| Sat Dec 19 – Sun Dec 20 | Buffer. Frame-rate check in a normal Chrome (👤 Joani, About → Measure frame rate) | |
+| **Mon Dec 21, 20:00** | **Code freeze**: final fresh clone of origin/main and log, final production deploy (only if something changed), tag `v1.0.0`, part C steps 1–4 re-checked with the final link | Jarvis |
+| Tue Dec 22 | Submission text and video (Jarvis); Ultron checks every claim against DEVLOG; submit by 18:00 | |
+
+Rules after the freeze: no code changes. A production deploy after the freeze needs Jarvis's explicit OK and a full part C re-run. Scopes never change after the install link exists.
 
 ## Plan changes from the spikes (APPROVED 2026-12-11)
 

@@ -1,49 +1,72 @@
 # Fault Line
 
-Chaos engineering for teams. Fault Line reads who works on what in Jira and Confluence, finds fragile spots (work and knowledge held by a single person), and simulates "what if this person, team or vendor disappears?" as a cascade through the work graph. Every affected item comes with a chain of reasons you can follow.
+Chaos engineering for teams. Fault Line reads who works on what in Jira and Confluence, finds fragile spots (work and knowledge held by a single person), and simulates "what if this person, team or vendor is suddenly unavailable?" as a cascade through the work graph. Every affected item comes with a chain of reasons you can follow.
 
-Built on [Atlassian Forge](https://developer.atlassian.com/platform/forge/) for Codegeist 2026.
+Built on [Atlassian Forge](https://developer.atlassian.com/platform/forge/) for Codegeist 2026 (category: Apps for Software Teams).
 
-> **Status: setup and spikes.** The app in `app/` is a stage-1 *spike* build that probes platform capabilities (see SPIKES.md). It is not the product yet. This README only lists steps that have been verified, and it is updated whenever they change.
+> **Honesty note:** The cascade model is a **heuristic**, not a measurement: it shows the consequences of the assumptions listed under "Engine model" below. All demo data (the fictional software company "Tarnwick Labs", name set in `app/src/engine/org.js`) is **synthetic** and labelled that way everywhere it appears.
 
-> **Honesty note:** The cascade model is a heuristic, not a measurement. All demo data (the fictional software company "Tarnwick Labs", name set in `app/src/engine/org.js`) is synthetic and labeled that way in the app.
+## What it does
 
-## Prerequisites (verified on WSL Ubuntu 26.04)
+- **Org x-ray** (Jira → Apps → Fault Line): a map of people, work items and pages. Work that only one person holds glows; people are sized by the critical work only they hold. A resilience score (0–100) sits beside it.
+- **Scenarios:** click a person, or a preset ("<person> is out tomorrow", "Team <team> is unavailable", "Vendor <vendor> pulls out"). The cascade ripples outward in reason-chain order, and a time scrubber plays the days until due dates are missed.
+- **Explain:** click any affected item to see why: the chain of edges from the item back to the people removed.
+- **Heal (with your approval):** "Suggest handovers" proposes a backup per item and shows the before/after score. Only after you confirm the exact list does it create unassigned, labelled handover tasks in Jira, and they can be removed again in one step.
+- **Two datasets:** *Demo company* (synthetic, works on any site, needs no data) and *This site* (a scan of your own Jira and Confluence). On a nearly empty site, **Demo data…** creates the synthetic company as real Jira work items in a project you choose, after a confirmation.
+- **Rovo agent and MCP tools:** the same five actions (find fragile spots, simulate outage, explain impact, who can cover, publish findings) are available to the Fault Line Rovo agent and to external MCP clients.
+- **Teamwork Graph:** teams are read from the Teamwork Graph as the signed-in user. Findings can be published to the graph as documents linked to the affected work items.
 
-- Node.js 22.x or 24.x (we use 24.22.3 through nvm)
-- Forge CLI: `npm install -g @forge/cli` (no sudo; verified with 16.1.0)
-- An Atlassian account and an API token for `forge login`. Keep the token in an environment variable, never in this repo.
+## For judges: install and try it (DRAFT)
 
-## Build and install (developers; verified 2026-12-11 on the stage-1 spike build)
+> **DRAFT: not yet verified end to end.** These steps will be checked one by one on a clean second site through the real install link before submission (see `docs/RELEASE.md`). Until then, treat them as the intended steps, not tested ones.
 
-> Judges will get a sharing link and their own short instructions in stage 9. The steps below are for building from source.
+**You need:** a Jira Cloud site where you are a site admin (Confluence optional; Rovo optional).
 
-1. Log the Forge CLI in. Keep credentials **outside** the repo, for example in `~/.config/fault-line/forge.env` (chmod 600), loaded by your shell:
+1. **Install** with the installation link from the submission. Approve the requested permissions (listed below). Installing an app with Teamwork Graph scopes needs an org admin.
+2. **Open it:** Jira → **Apps** → **Fault Line**.
+3. **See it work with no data at all:** press **Demo company**. Try the preset "Priya Raman is out tomorrow", drag the time scrubber, and click an affected item to read its reason chain. Everything here is synthetic.
+4. **(Optional) Real Jira objects:** create an empty project first (any template), then **Demo data…** → choose that project (the list shows only projects you can create work items in) → **Continue** → the confirmation names the project and says how many work items will be created → **Create**. It takes about two minutes. Then **Scan this site**. Remove it again with **Demo data… → Remove demo data**: it deletes only the items it created that still carry the label `fault-line-synthetic`.
+5. **(Optional) Your own data:** **This site → Scan this site**. The scan covers the 1000 most recently updated work items (it shows "N of M" while it runs, about 2.5 minutes for 1000) and resumes if you close the page. Everyone sees only the items they can open.
+6. **(Optional) Rovo:** if Rovo is on for your site, open Rovo chat → agents → **Fault Line**, and try a conversation starter.
+7. **(Optional) MCP:** a site admin enables the tools in admin.atlassian.com → Apps → Sites → *your site* → Connected apps → Fault Line (off by default). Then connect an MCP client to `https://mcp.atlassian.com/forge/4b1b98e7-d930-432a-a6c5-5b600b7ce319` and approve the consent screen. Tool names may carry an environment suffix.
+8. **(Optional) Publish findings to the Teamwork Graph:** an admin creates a connection for the Fault Line connector in admin.atlassian.com → Connected apps → Connections.
+9. **Capabilities:** the **?** button → About shows which optional pieces (Rovo, MCP, Teamwork Graph, connector) are available on your site. The core never depends on them.
+
+**What it reads:** Jira work items (fields, links, comments, who can browse each item), projects and users; Confluence pages, versions and comments; your teams in the Teamwork Graph. **What it writes, only when you confirm:** synthetic demo work items, handover tasks, and (if you publish) finding documents in the Teamwork Graph. It never assigns or notifies anyone.
+
+**Permissions (scopes):** `read:jira-work`, `read:jira-user`, `write:jira-work`, `read:page:confluence`, `read:space:confluence`, `read:comment:confluence`, `read:confluence-user`, `write:page:confluence`, `read:graph:user:atlassian`, `read:graph:team:atlassian`, `read:graph:issue:jira`, `read:graph:project:jira`, `read:graph:page:confluence`, `read:graph:space:confluence`, `write:object:jira`, `read:object:jira`, `delete:object:jira`, `storage:app`.
+
+## Build from source (developers; verified 2026-12-12 by a fresh clone, see DEVLOG)
+
+Prerequisites (verified on WSL Ubuntu): Node.js 24.x (we use 24.22.3 through nvm) and the Forge CLI (`npm install -g @forge/cli`, verified with 16.1.0).
+
+1. Log the Forge CLI in. Keep credentials **outside** the repo, for example in `~/.config/fault-line/forge.env` (chmod 600), and source it in every shell or script that calls `forge` (non-interactive shells don't load it on their own):
    ```
    export FORGE_EMAIL="you@example.com"
    export FORGE_API_TOKEN="<Atlassian API token with Forge scope>"
    ```
-   Check with `forge whoami`. On WSL, `forge login` can hang because there is no OS keychain; the environment variables avoid that.
+   Check with `forge whoami`.
 2. Forge apps must belong to a **Developer Space**: `forge developer-spaces list`, or `forge developer-spaces create "<name>"` (this makes you its billing admin; usage inside the free allowance costs $0).
-3. The `app.id` in `app/manifest.yml` belongs to the original author. To deploy your own copy, run `forge register` inside `app/` to give it a new app id in your Developer Space.
-4. Install dependencies and build the Custom UI:
+3. The `app.id` in `app/manifest.yml` belongs to the original author. To deploy your own copy, run `forge register` inside `app/`.
+4. Install, test and build:
    ```
    cd app
-   npm install
-   npm --prefix static/spike install
-   npm --prefix static/spike run build
-   ```
-5. Lint, deploy and install (a demo site is the simplest target: `forge site provision`):
-   ```
+   npm ci
+   npm test
+   npm --prefix static/app ci
+   npm run build:ui
    forge lint
+   ```
+5. Deploy and install (a demo site is the simplest target: `forge site provision`):
+   ```
    forge deploy --non-interactive -e development
    forge install --non-interactive --demo-site -p Jira -e development --confirm-scopes
    forge install --non-interactive --demo-site -p Confluence -e development --confirm-scopes
    ```
    If you changed scopes, `forge deploy` asks for `--approve MAJOR_VERSION_RULE`, and then `forge install --upgrade …`.
-6. Open Jira → **Apps** → **Fault Line (spike)**.
+6. Open Jira → **Apps** → **Fault Line**.
 
-The spike build also contains a secret-guarded web trigger used for backend probes. Set its secret with `forge variables set --encrypt --read-secret-value -e development SPIKE_KEY < your-secret-file`. It will be removed before the judges' build.
+The development build still contains a secret-guarded web trigger used for backend tests (`spike-trigger`). It will be removed before the judges' build (see `docs/RELEASE.md`).
 
 ## Run the engine locally (no Atlassian account needed)
 
@@ -58,9 +81,6 @@ npm run simulate -- --vendor lumen         # remove a vendor's contractors
 npm run simulate -- --rank                 # simulate everyone, rank by impact
 npm run simulate -- --remove priya --json --config '{"rampUpDays":10}'
 ```
-
-All demo data is **synthetic** (fictional people, issues and documents generated from a fixed seed).
-The simulation is a **heuristic**: it shows the consequences of the assumptions below, not a measurement.
 
 ## Engine model (formulas)
 
@@ -119,7 +139,7 @@ Every assumption lives in one object: `DEFAULT_CONFIG` in `app/src/engine/config
 - 0.5 if it has one contributor and a backup;
 - otherwise 0.5 × (concentration − 0.5) ÷ 0.5 when concentration is above 0.5, and 0 when it isn't.
 
-The CLI reports the score before and after the removal.
+**Healing (heuristic).** An approved handover is modelled as the backup gaining `handoverWeight` (3) of contribution on the item; the before/after scores re-run the same cascade.
 
 **Live data.** `app/src/engine/adapter.js` builds the same graph from Jira REST v3 and Confluence REST v2 responses: issues, issue links, comments, remote links to pages, and page authors, versions and comments. It is a pure transform, tested with fixtures.
 
