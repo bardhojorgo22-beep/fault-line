@@ -29,7 +29,14 @@ async function boot() {
   await load(S.dataset);
   // Resume an unfinished scan this user started.
   const st = await invoke('scanStatus').catch(() => null);
-  if (st?.job?.status === 'running' && st.job.mine) scan(true);
+  if (st?.job?.status === 'running' && st.job.mine) {
+    // Never resume silently: record it, and say whose scan this is and when it started.
+    await invoke('scanResumed').catch(() => null);
+    const at = st.job.startedAt ? new Date(st.job.startedAt).toLocaleString() : 'earlier';
+    $('notice').className = 'site';
+    $('notice').textContent = `Resuming the scan you started at ${at}…`;
+    scan(true);
+  }
 }
 
 export async function load(dataset) {
@@ -432,8 +439,9 @@ export async function scan(resume = false) {
     if (!j) { if (++fails > 5) { say('Scan stopped: the app did not answer. Press Rescan to resume.'); if (b) b.disabled = false; return false; } continue; }
     if (j.status === 'failed') { if (b) b.disabled = false; say(`Scan failed: ${j.error}`); return false; }
     if (j.status === 'done') break;
+    const resumed = resume && j.startedAt ? ` (resumed; you started it at ${new Date(j.startedAt).toLocaleString()})` : '';
     say(j.mine && j.total != null
-      ? `Scanning (${j.phase}): ${j.done} of ${j.total}${j.phase === 'work items' && j.siteTotal != null && j.siteTotal > j.cap ? ` (capped at the ${j.cap} most recently updated of about ${j.siteTotal})` : ''} · ${j.scanned} work items so far. Keep this page open; if you close it, the scan resumes next time.`
+      ? `Scanning${resumed} (${j.phase}): ${j.done} of ${j.total}${j.phase === 'work items' && j.siteTotal != null && j.siteTotal > j.cap ? ` (capped at the ${j.cap} most recently updated of about ${j.siteTotal})` : ''} · ${j.scanned} work items so far. Keep this page open; if you close it, the scan resumes next time.`
       : `Scanning (${j.phase}): ${j.percent}%.`);
     if (S.dataset === 'demo') { /* the demo stays usable meanwhile */ }
   }

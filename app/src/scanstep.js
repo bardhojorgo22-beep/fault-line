@@ -48,17 +48,40 @@ const slim = is => {
 const rawGet = async k => (await kvs.get(`${RAW}:${k}`)) ?? null;
 const rawSet = (k, v) => kvs.set(`${RAW}:${k}`, v);
 
-export async function scanBegin({ siteUrl, accountId, force = false }) {
+// Provenance (added after an unexplained leftover scan, see DEVLOG 2026-12-12): every job records how it was started
+// and when it was resumed, and the last 10 jobs survive in scan:history (no account ids, only "page" or "harness").
+const HISTORY = 'scan:history';
+async function noteHistory(job) {
+  const h = (await kvs.get(HISTORY)) || [];
+  const entry = { startedAt: job.startedAt, via: job.startedVia || null, status: job.status, phase: job.phase, finishedAt: job.finishedAt || null, resumes: job.resumes || [] };
+  const i = h.findIndex(e => e.startedAt === job.startedAt);
+  if (i >= 0) h[i] = entry; else h.push(entry);
+  await kvs.set(HISTORY, h.slice(-10));
+}
+export const scanHistory = async () => (await kvs.get(HISTORY)) || [];
+
+/** The page calls this when it picks up an unfinished scan on load (recorded, so a resume is never silent). */
+export async function scanResumed(accountId) {
+  const job = await kvs.get(JOB);
+  if (!job || job.status !== 'running' || job.startedBy !== accountId) return publicJob(job, accountId);
+  job.resumes = [...(job.resumes || []), new Date().toISOString()].slice(-20);
+  await kvs.set(JOB, job);
+  await noteHistory(job);
+  return publicJob(job, accountId);
+}
+
+export async function scanBegin({ siteUrl, accountId, force = false, via = 'page' }) {
   const cur = await kvs.get(JOB);
   if (!force && cur?.status === 'running' && Date.now() - Date.parse(cur.updatedAt) < 10 * 60000) return publicJob(cur, accountId);
   let siteTotal = null;
   try { const c = await getJson('jira', route`/rest/api/3/search/approximate-count`, { method: 'POST', body: { jql: 'updated >= -3650d' } }); siteTotal = Number.isFinite(c?.count) ? c.count : null; } catch { /* optional */ }
   const job = {
-    status: 'running', phase: 'work items', siteUrl: siteUrl || null, startedBy: accountId || null, startedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    status: 'running', phase: 'work items', siteUrl: siteUrl || null, startedBy: accountId || null, startedVia: via, resumes: [], startedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     cap: SCAN_CAP, siteTotal, total: siteTotal == null ? SCAN_CAP : Math.min(SCAN_CAP, siteTotal), issueChunks: 0, issues: 0, token: null, moreIssues: true,
     linksDone: 0, aclDone: 0, pagesDone: 0, pageCount: null, warnings: [],
   };
   await kvs.set(JOB, job);
+  await noteHistory(job);
   return publicJob(job, accountId);
 }
 
@@ -92,6 +115,7 @@ export async function scanStep(accountId) {
   delete job.inFlight;
   job.updatedAt = new Date().toISOString();
   await kvs.set(JOB, job);
+  if (job.status !== 'running') await noteHistory(job);
   return publicJob(job, accountId);
 }
 

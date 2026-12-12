@@ -29,23 +29,44 @@ const adf = paragraphs => ({ type: 'doc', version: 1, content: paragraphs.map(t 
 /** What the confirmation panel shows: the targets the user may pick, and exactly what will be created. */
 export async function seedOptions() {
   const job = await kvs.get(JOB);
-  const projects = await call('jira', route`/rest/api/3/project/search?action=create&maxResults=50&orderBy=name`, { as: 'user' });
+  const projects = await creatableProjects();
   let spaces = { ok: false, json: null };
   try { spaces = await call('confluence', route`/wiki/api/v2/spaces?limit=50&type=global&status=current`, { as: 'user' }); } catch (e) { if (e?.name === 'NEEDS_AUTHENTICATION_ERR') throw e; /* no Confluence */ }
   const plan = seedPlan(generateDemoCompany(), { today: today() });
   return {
     org: ORG_NAME,
     job: job ? publicJob(job) : null,
-    projects: (projects.json?.values || []).map(p => ({ id: p.id, key: p.key, name: p.name, style: p.style })),
+    projects,
     spaces: (spaces.json?.results || []).map(s => ({ id: s.id, key: s.key, name: s.name })),
     counts: { issues: plan.issues.length, links: plan.links.length, pages: plan.docs.length, fictionalPeople: new Set(plan.issues.flatMap(i => i.property.contributors.map(c => c.id))).size },
     label: SYN_LABEL,
   };
 }
 
+// Only projects the signed-in user may create work items in (`action=create`, read AS THE USER), all pages of them.
+const MAX_PROJECTS = 500;
+async function creatableProjects() {
+  const out = [];
+  for (let startAt = 0; startAt < MAX_PROJECTS; startAt += 50) {
+    const r = await call('jira', route`/rest/api/3/project/search?action=create&maxResults=50&startAt=${startAt}&orderBy=name`, { as: 'user' });
+    if (!r.ok) throw new SeedError(`Could not list your projects (${r.status}).`);
+    const vals = r.json?.values || [];
+    out.push(...vals.map(p => ({ id: p.id, key: p.key, name: p.name, style: p.style })));
+    if (r.json?.isLast !== false || !vals.length) break;
+  }
+  return out;
+}
+
+// Second, explicit check at start time: the user holds CREATE_ISSUES in exactly this project.
+async function userCanCreateIn(projectKey) {
+  const r = await call('jira', route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=CREATE_ISSUES`, { as: 'user' });
+  return !!(r.ok && r.json?.permissions?.CREATE_ISSUES?.havePermission);
+}
+
 function publicJob(j) {
   const plan = planFor(j);
   return {
+    org: j.org || null, projectName: j.projectName || null,
     status: j.status, phase: j.phase, projectKey: j.projectKey, spaceKey: j.spaceKey || null, startedAt: j.startedAt, finishedAt: j.finishedAt || null,
     progress: {
       issues: { done: Object.keys(j.created).length, total: plan.issues.length },
@@ -65,9 +86,10 @@ export async function seedStart({ projectKey, spaceId, confirm, expectIssues }, 
   if (existing && existing.status !== 'removed') throw new SeedError(`Demo data was already loaded in ${existing.projectKey} (${existing.status}). Remove it first.`);
   const plan = seedPlan(generateDemoCompany(), { today: today() });
   if (expectIssues !== plan.issues.length) throw new SeedError('The confirmation does not match what would be created. Reload the page and try again.');
+  if (!projectKey) throw new SeedError('Nothing was created: choose a project first.');
   const opts = await seedOptions();
   const project = opts.projects.find(p => p.key === projectKey);
-  if (!project) throw new SeedError('You cannot create work items in that project (or it does not exist). Pick another one.');
+  if (!project || !(await userCanCreateIn(project.key))) throw new SeedError('You cannot create work items in that project (or it does not exist). Pick another one.');
   const space = spaceId ? opts.spaces.find(s => s.id === String(spaceId)) : null;
   if (spaceId && !space) throw new SeedError('That Confluence space was not found. Pick another one, or none.');
   const types = await call('jira', route`/rest/api/3/issue/createmeta/${project.key}/issuetypes?maxResults=50`);
@@ -78,7 +100,7 @@ export async function seedStart({ projectKey, spaceId, confirm, expectIssues }, 
   const priorityIds = Object.fromEntries((pr.json?.values || []).map(p => [p.name, p.id]));
   const job = {
     status: 'running', phase: 'issues', today: today(), startedBy: accountId || null, startedAt: new Date().toISOString(),
-    projectKey: project.key, projectId: project.id, issueTypeId: type.id, spaceId: space?.id || null, spaceKey: space?.key || null,
+    org: ORG_NAME, projectKey: project.key, projectId: project.id, projectName: project.name, issueTypeId: type.id, spaceId: space?.id || null, spaceKey: space?.key || null,
     priorityIds, dropFields: [], created: {}, linksDone: 0, linkSwap: null, statusDone: 0, pages: {}, parentPageId: null, warnings: [],
   };
   await kvs.set(JOB, job);

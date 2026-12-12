@@ -27,20 +27,45 @@ function form(o) {
       <li>Removal is one click, and it deletes only the items it created that still carry the label.</li>
     </ul>
     ${o.projects.length ? `
-      <label for="proj">Project for the work items (an empty project is best)</label>
-      <select id="proj">${o.projects.map(p => `<option value="${esc(p.key)}">${esc(p.name)} (${esc(p.key)})</option>`).join('')}</select>
+      <label for="proj">Project for the work items (an empty project is best). Only projects you can create work items in are listed.</label>
+      <select id="proj"><option value="" selected>Choose a project…</option>${o.projects.map(p => `<option value="${esc(p.key)}">${esc(p.name)} (${esc(p.key)})</option>`).join('')}</select>
       <label for="space">Confluence space for the pages</label>
       <select id="space"><option value="">No pages</option>${o.spaces.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.key)})</option>`).join('')}</select>
       <p class="small">Tip: create an empty project named "${esc(o.org)} demo" first, so the demo stays separate from real work.</p>
-      <div class="row"><button class="primary" id="go">Create ${c.issues} synthetic work items</button><button id="cancel">Cancel</button></div>`
+      <div class="row"><button class="primary" id="go" disabled>Continue</button><button id="cancel">Cancel</button></div>`
     : `<p class="note">You cannot create work items in any project on this site. Create a project first (Jira → Projects → Create project, any template), then come back.</p>
        <div class="row"><button id="cancel">Close</button></div>`}`);
   card.querySelector('#cancel').onclick = closeModal;
   const go = card.querySelector('#go');
-  if (go) go.onclick = async () => {
-    go.disabled = true; go.textContent = 'Starting…';
-    const r = await invoke('seedStart', { projectKey: card.querySelector('#proj').value, spaceId: card.querySelector('#space').value || null, confirm: true, expectIssues: c.issues }).catch(e => ({ ok: false, error: String(e) }));
-    if (!r.ok) { go.disabled = false; go.textContent = `Create ${c.issues} synthetic work items`; card.insertAdjacentHTML('beforeend', `<p class="note">${esc(r.error)}</p>`); return; }
+  if (!go) return;
+  const proj = card.querySelector('#proj');
+  proj.onchange = () => { go.disabled = !proj.value; };
+  go.onclick = () => {
+    const project = o.projects.find(p => p.key === proj.value);
+    if (!project) return;
+    const spaceId = card.querySelector('#space').value || null;
+    confirmSeed(o, project, spaceId ? o.spaces.find(s => s.id === spaceId) : null);
+  };
+}
+
+// Second step: says exactly where and how much, before anything is written.
+function confirmSeed(o, project, space) {
+  const c = o.counts;
+  const card = modal(`
+    <h2>Create demo data in ${esc(project.key)}?</h2>
+    <p>Project: <b>${esc(project.key)}</b> · ${esc(project.name)}</p>
+    <ul>
+      <li><b>${c.issues}</b> new work items will be created in <b>${esc(project.key)}</b>, with <b>${c.links}</b> dependency links between them.</li>
+      <li>Every item is labelled <code>${esc(o.label)}</code> and belongs to the fictional company ${esc(o.org)}. Nobody is assigned or notified.</li>
+      <li>${space ? `<b>${c.pages}</b> Confluence pages in <b>${esc(space.name)}</b> (${esc(space.key)}).` : 'No Confluence pages.'}</li>
+    </ul>
+    <div class="row"><button class="primary" id="ok">Create ${c.issues} work items in ${esc(project.key)}</button><button id="back">Back</button></div>`);
+  card.querySelector('#back').onclick = () => form(o);
+  const ok = card.querySelector('#ok');
+  ok.onclick = async () => {
+    ok.disabled = true; ok.textContent = 'Starting…';
+    const r = await invoke('seedStart', { projectKey: project.key, spaceId: space?.id || null, confirm: true, expectIssues: c.issues }).catch(e => ({ ok: false, error: String(e) }));
+    if (!r.ok) { ok.disabled = false; ok.textContent = `Create ${c.issues} work items in ${project.key}`; card.insertAdjacentHTML('beforeend', `<p class="note">${esc(r.error)}</p>`); return; }
     progress(r.job);
   };
 }
@@ -74,7 +99,7 @@ async function progress(job) {
 
 function loaded(o, job) {
   const card = modal(`<h2>Demo data</h2>
-    <p>${job.status === 'done' ? `${esc(o.org)} demo data is loaded in <b>${esc(job.projectKey)}</b> (${job.progress.issues.done} work items${job.progress.pages.done ? `, ${job.progress.pages.done} pages` : ''}).` : `The last run stopped: ${esc(job.error || '')}`}</p>
+    <p>${job.status === 'done' ? `${esc(job.org || o.org)} demo data is loaded in <b>${esc(job.projectKey)}</b>${job.projectName ? ` · ${esc(job.projectName)}` : ''} (${job.progress.issues.done} work items${job.progress.pages.done ? `, ${job.progress.pages.done} pages` : ''}).` : `The last run stopped: ${esc(job.error || '')}`}</p>
     <p>Removing it deletes the work items it created, if they still carry the label <code>${esc(o.label)}</code>, and moves its pages to the space trash. <b>Deleted work items cannot be restored.</b></p>
     <div class="row"><button class="danger" id="rm">Remove demo data</button><button id="cancel">Close</button></div>`);
   card.querySelector('#cancel').onclick = closeModal;
