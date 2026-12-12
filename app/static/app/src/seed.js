@@ -21,7 +21,7 @@ function form(o) {
     <h2>Load demo data</h2>
     <p>Creates the fictional software company <b>${esc(o.org)}</b> as real work items on this site, so you can try Fault Line on real Jira data.</p>
     <ul>
-      <li><b>${c.issues}</b> work items and <b>${c.links}</b> dependency links, labelled <code>${esc(o.label)}</code>, created in your name.</li>
+      <li><b>${c.issues}</b> work items and <b>${c.links}</b> dependency links, labelled <code>${esc(o.label)}</code>, created by the Fault Line app at your request (you must be allowed to create work items in the project).</li>
       <li><b>${c.fictionalPeople}</b> fictional people, stored on each work item. No accounts are created.</li>
       <li>Optional: <b>${c.pages}</b> Confluence pages under one parent page.</li>
       <li>Removal is one click, and it deletes only the items it created that still carry the label.</li>

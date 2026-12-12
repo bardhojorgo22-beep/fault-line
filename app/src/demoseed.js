@@ -1,5 +1,7 @@
 // "Load demo data": creates the SYNTHETIC demo company as real Jira issues (and optional Confluence pages),
-// step by step, AS THE USER who confirmed it (api.asUser: their permissions, their name in the audit log).
+// step by step. Who may do it is checked AS THE USER (they must be allowed to create work items in the chosen
+// project); the writes themselves run as the app (so no extra per-user consent is needed, and the app account,
+// which the scan never counts as a knowledge holder, is the reporter).
 // Never runs on its own: only the confirmed UI action starts it. "Remove demo data" deletes exactly what this
 // created, and only items that still carry the synthetic label / marker.
 import api, { route } from '@forge/api';
@@ -11,8 +13,8 @@ const JOB = 'seed:job';
 const PER_STEP = { issues: 30, links: 24, status: 24, docs: 6, remove: 30 };
 export class SeedError extends Error {}
 
-async function call(product, path, { method = 'GET', body } = {}) {
-  const u = api.asUser();
+async function call(product, path, { method = 'GET', body, as = 'app' } = {}) {
+  const u = as === 'user' ? api.asUser() : api.asApp();
   const opts = { method, headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) };
   const res = product === 'jira' ? await u.requestJira(path, opts) : await u.requestConfluence(path, opts);
   const text = await res.text();
@@ -27,9 +29,9 @@ const adf = paragraphs => ({ type: 'doc', version: 1, content: paragraphs.map(t 
 /** What the confirmation panel shows: the targets the user may pick, and exactly what will be created. */
 export async function seedOptions() {
   const job = await kvs.get(JOB);
-  const projects = await call('jira', route`/rest/api/3/project/search?action=create&maxResults=50&orderBy=name`);
+  const projects = await call('jira', route`/rest/api/3/project/search?action=create&maxResults=50&orderBy=name`, { as: 'user' });
   let spaces = { ok: false, json: null };
-  try { spaces = await call('confluence', route`/wiki/api/v2/spaces?limit=50&type=global&status=current`); } catch { /* no Confluence */ }
+  try { spaces = await call('confluence', route`/wiki/api/v2/spaces?limit=50&type=global&status=current`, { as: 'user' }); } catch (e) { if (e?.name === 'NEEDS_AUTHENTICATION_ERR') throw e; /* no Confluence */ }
   const plan = seedPlan(generateDemoCompany(), { today: today() });
   return {
     org: ORG_NAME,
@@ -98,6 +100,7 @@ export async function seedStep() {
     else if (job.phase === 'status') await statusStep(job);
     else if (job.phase === 'docs') await docsStep(job);
   } catch (e) {
+    if (e?.name === 'NEEDS_AUTHENTICATION_ERR') { delete job.inFlight; await kvs.set(JOB, job); throw e; }
     job.status = 'failed';
     job.error = String(e.message || e).slice(0, 300);
   }

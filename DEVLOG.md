@@ -1199,3 +1199,50 @@ spike object fl-risk-spike-1 (deleted)  -> {"exists":true,"permissions":{"princi
   The note "Confluence pages are left out…" did **not** appear. In a real call, the live page check as the user (`asUser` v2 pages) succeeded, while from the web trigger, which has no user, it fails closed (see the earlier entry).
 - I didn't take a screenshot for docs/evidence: the answer shows a real account name. The user B view can't be shown in Rovo, because nobody can sign in as B; B is proven by the harness output above.
 - Same tab, foreground, inside the Atlassian frame: the stage-1 300-node graph panel reported settled `avgFps 139.1, p95FrameMs 7.1` (first reading). A second reading taken while the Rovo panel streamed was `avgFps 113, p95FrameMs 7.1, worstFrameMs 1007.2`. The worst frame came while the chat was rendering. This is the old spike panel, not the new UI; the new UI will be measured on its own.
+
+---
+# Session 3 (continued): rename, seed, first real UI (Jarvis overnight list, steps b and c)
+
+## Rename (commit 14e4e9f)
+The demo company is now **Halden Works**, a fictional software company. The name lives in one constant, `ORG_NAME` in `app/src/engine/org.js`. The manifest's agent prompt no longer names the company, because YAML cannot import a constant; every action notice carries the name instead.
+
+## Seed plan (commit 74fddb3)
+Apps cannot create people, so each seeded work item stores its fictional owners, team, simulated status and estimate in an issue property `fault-line.synthetic`, next to the label `fault-line-synthetic`. The scan accepts the property only when **both** markers are present (test: `without the label, the property is ignored`).
+
+New test `seed round trip`: it fakes the Jira responses after seeding, with the *installer* as real assignee and reporter of every issue, and checks:
+- the cascade summary equals the in-memory demo exactly, both on the seed date and with dates shifted 37 days;
+- the installer is not counted as a knowledge holder.
+
+29/29 tests pass.
+
+## "Load demo data" (commits 2c44781, plus the asApp change below)
+- It never runs on its own. The dialog shows the exact counts; the server rejects a start without `confirm: true` **and** the issue count the user was shown.
+- It runs step by step, each step well under the 25 s resolver limit (bulk create of 30 issues, then links, then statuses, then optional pages), with on-screen progress.
+- **Removal** deletes only issues in this job's own list that still carry the label (checked by JQL right before deleting). Pages go to the space trash, never purged.
+- **Empty site:** projects cannot be created without the scope `manage:jira-project`, a scope change, so that is NOT done; proposal in PLAN.md. If the user cannot create work items in any project, the dialog says to create a project first.
+- **My mistake, fixed:** the first try failed with `Unexpected error: Authentication Required`. The writes ran `asUser`, this user has not granted write consent, and my error wrapper swallowed `NEEDS_AUTHENTICATION_ERR`, so Forge could not show its "Allow access" prompt.
+  - Fix: that error is now rethrown, so the platform prompts.
+  - Writes now run `asApp`. Permission is still checked as the user, because the project list comes from `project/search?action=create` called `asUser`.
+  - The app account is the reporter, and the adapter never counts app accounts.
+
+## Run on our demo site (02:55–03:05, Chrome, foreground tab, Joani's signed-in session)
+- Created an empty team-managed project **"Halden Works demo (synthetic)"**, key HWDS (Kanban template). I invited nobody and connected nothing.
+- Pressed **Demo data… → project HWDS → Create 150 synthetic work items**. Result on screen: "Demo data created. 150 work items in HWDS." Warning shown: "Link direction checked on HWDS-1 -> HWDS-2: reversed and fixed."
+- **My mistake, found by that check:** `POST /issueLink` with `outwardIssue: A, inwardIssue: B` makes **B block A**. The permission-test link from `op=permsetup` was therefore created backwards: it reads "CLSD-8 blocks FLPTS-1", not "FLPTS-1 blocks CLSD-8" as logged. The leak test still holds, because the leaked facts came from FLPTS-1's sole ownership, not from the link. The seed calibrates the direction once at run time and fixes the first link.
+- **Scan and show this site:** the map shows site data with "Includes SYNTHETIC demo issues (fictional people)" in the notice. Priya Raman (fictional) ranks first, at 25 stalled and 24 due dates missed. That differs from the demo's 14 and 15: the scan takes the 200 most recently updated issues across the whole site, and no pages were seeded, because none of the existing spaces is ours.
+
+## First real UI (branch feat/xray, commit 391ecbe and later)
+- The org x-ray landing view, the cascade ripple ordered by reason-chain depth, the time scrubber, the explain panel and the preset scenarios (top person, most exposed team, vendor).
+- The engine runs in the browser, on the graph the `graph` resolver returns, which the server has already filtered for the caller.
+- Two bugs I caused and fixed:
+  - `#modal{display:flex}` overrode `[hidden]`, so an empty dialog dimmed the page;
+  - the scrubber stopped at day 30 while 4 of 15 due-date misses fall later. It now runs to the last miss, and the label reads "N of M due dates missed".
+
+## Performance, measured INSIDE the Atlassian frame, in a foreground tab (About → "Measure frame rate", 10 s while the top scenario plays)
+```
+2026-12-12T01:37:40Z dataset demo  nodes 215 links 767 viewport 1216x623@1.25 visibleWholeTime true focusedWholeTime true layoutMs 71  analysisMs 37 simulateMs 2  frames 649 avgFps 62   p95FrameMs 8.3 worstFrameMs 510.9
+2026-12-12T01:48:05Z dataset site  nodes 322 links 743 viewport 1216x623@1.25 visibleWholeTime true focusedWholeTime true layoutMs 114 analysisMs 45 simulateMs 2  frames 798 avgFps 78.9 p95FrameMs 8.3 worstFrameMs 517
+```
+(The UTC times are when the page recorded them.) Both runs had one frame of about 0.5 s; the cause is **unexplained so far**. The average FPS differs between runs (62 vs 78.9) with the same p95, so it should not be read as a throughput number. p95 of 8.3 ms means 95% of frames finished within 8.3 ms. Evidence: `docs/evidence/2026-12-12-perf-322-nodes-site-in-frame.png`.
+
+Evidence (demo data only, cropped to the app frame, no account details): `2026-12-12-xray-landing-demo.png`, `2026-12-12-xray-cascade-explain-demo.png`, `2026-12-12-load-demo-data-confirm.png`. Site-data screenshots show real account names, so I kept none.
