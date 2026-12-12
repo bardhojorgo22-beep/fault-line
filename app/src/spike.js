@@ -155,11 +155,87 @@ export async function spikeTrigger(request) {
     if (op === 'act') {
       const fn = actions[q('fn')];
       if (typeof fn !== 'function') return json(400, { error: 'unknown fn' });
-      return json(200, await fn({ target: q('target'), targetType: q('targetType'), item: q('item'), dataset: q('dataset') }, {}));
+      // Test harness: as=A|B makes the call on behalf of the stored test user (same context shape as Rovo/MCP calls);
+      // targetUser=A|B names the stored user as the target, so no real names pass through the command line.
+      const tu = (await kvs.get('test:users')) || {};
+      const asId = q('as') === 'A' ? tu.userA : q('as') === 'B' ? tu.userB : undefined;
+      let target = q('target');
+      if (q('targetUser')) {
+        const { _rawSnapshotForTests } = await import('./service.js');
+        const id = q('targetUser') === 'A' ? tu.userA : tu.userB;
+        target = (await _rawSnapshotForTests())?.graph.people.find(p => p.accountId === id)?.name;
+      }
+      const ctx = asId ? { principal: { accountId: asId } } : {};
+      const payloadCtx = asId ? { context: { accountId: asId, cloudId: 'test', moduleKey: q('fn') } } : {};
+      // _mask: real names the test script must replace before anything is printed or logged (the site's people are real).
+      const { _rawSnapshotForTests: raw } = await import('./service.js');
+      let names = [];
+      try { names = ((await raw())?.graph.people || []).map(p => p.name); } catch { /* no snapshot */ }
+      return json(200, { ...(await fn({ target, targetType: q('targetType'), item: q('item'), dataset: q('dataset'), ...payloadCtx }, ctx)), _mask: names, _targetName: target });
     }
     if (op === 'deleteFindings') return json(200, await deleteFindings());
     if (op === 'findingStatus') return json(200, await findingStatus(q('id')));
     if (op === 'seen') return json(200, { mcp: (await kvs.get('seen:mcp')) || null, last: (await kvs.get('seen:last-invocation')) || null });
+    if (op === 'findingAudienceCheck') {
+      // For each published finding: is user A / user B among its USER principals? (no account ids printed)
+      const tu = (await kvs.get('test:users')) || {};
+      const { connectorState } = await import('./graphwrite.js');
+      const { connectionId } = await connectorState();
+      const out = [];
+      for (const id of ((await kvs.get('graph:published')) || []).slice(-30)) {
+        const o = await graph.getObjectByExternalId({ objectType: 'atlassian:document', externalId: id, connectionId });
+        const pr = [o?.object?.permissions].flat().flatMap(p => p?.accessControls || []).flatMap(a => a?.principals || []);
+        const has = uid => pr.some(p => Object.values(p).some(v => typeof v === 'string' && uid && v.includes(uid)));
+        out.push({ id, name: o?.object?.displayName, principals: pr.length, principalShape: pr[0] ? Object.fromEntries(Object.entries(pr[0]).map(([k, v]) => [k, v === null ? 'null' : typeof v === 'string' ? `string(${v.length})` : typeof v])) : null,
+          userA: has(tu.userA), userB: has(tu.userB), everyone: pr.some(p => p.type === 'EVERYONE'), error: o?.success ? undefined : o?.error });
+      }
+      return json(200, out);
+    }
+    if (op === 'permsetup') {
+      // Two labelled SYNTHETIC test issues for the permission test: R (private space FLPTS) blocks P (open space CLSD).
+      const J = async (path, body, method = 'POST') => { const r = await api.asApp().requestJira(path, { method, headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: body && JSON.stringify(body) }); const t = await r.text(); return { status: r.status, body: t ? JSON.parse(t) : null }; };
+      const proj = async key => (await J(route`/rest/api/3/project/${key}?expand=lead`, null, 'GET'));
+      const priv = await proj('FLPTS');
+      const pub = await proj('CLSD');
+      if (priv.status !== 200) return json(200, { step: 'read FLPTS as app', status: priv.status, body: priv.body });
+      const userA = priv.body.lead?.accountId;
+      const typeOf = async pid => ((await J(route`/rest/api/3/issue/createmeta/${pid}/issuetypes`, null, 'GET')).body?.issueTypes || []).find(t => !t.subtask)?.id;
+      const mk = async (project, summary, due) => J(route`/rest/api/3/issue`, { fields: { project: { id: project.id }, issuetype: { id: await typeOf(project.id) }, summary, labels: ['fault-line-permission-test', 'synthetic'], duedate: due, assignee: { accountId: userA } } });
+      const d = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+      const R = await mk(priv.body, '[Fault Line permission test] RESTRICTED synthetic issue: only members of this private space can see it', d(7));
+      const P = await mk(pub.body, '[Fault Line permission test] PUBLIC synthetic issue, blocked by a restricted one', d(10));
+      const link = R.body?.key && P.body?.key ? await J(route`/rest/api/3/issueLink`, { type: { name: 'Blocks' }, outwardIssue: { key: R.body.key }, inwardIssue: { key: P.body.key } }) : null;
+      // user B: a human who can browse P but not R, and is not user A.
+      const who = async key => ((await J(route`/rest/api/3/user/permission/search?permissions=BROWSE_PROJECTS&issueKey=${key}&maxResults=1000`, null, 'GET')).body || []).filter(u => u.accountType === 'atlassian').map(u => u.accountId);
+      const canR = new Set(await who(R.body.key));
+      const canP = await who(P.body.key);
+      const candidatesB = canP.filter(id => !canR.has(id) && id !== userA);
+      await kvs.set('test:users', { userA, userB: candidatesB[0] || null, restricted: R.body.key, public: P.body.key });
+      return json(200, { restricted: { status: R.status, key: R.body?.key, errors: R.body?.errors }, public: { status: P.status, key: P.body?.key, errors: P.body?.errors }, link: link && { status: link.status },
+        humansWhoCanBrowseRestricted: canR.size, userAIsAmongThem: canR.has(userA), humansWhoCanBrowsePublic: canP.length, candidatesForUserB: candidatesB.length });
+    }
+    if (op === 'permprobe') {
+      // Can the app check what ANOTHER user may browse? People are reported by index only (real names stay out of logs).
+      const { _rawSnapshotForTests } = await import('./service.js');
+      const { graph: g } = await _rawSnapshotForTests();
+      const ids = g.workItems.map(w => w.id.replace(/^w-/, '')).map(Number);
+      const out = { issues: ids.length, people: [] };
+      for (const [i, p] of g.people.entries()) {
+        const res = await api.asApp().requestJira(route`/rest/api/3/permissions/check`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ accountId: p.accountId, projectPermissions: [{ permissions: ['BROWSE_PROJECTS'], issues: ids }] }) });
+        const body = await res.json().catch(() => null);
+        const allowed = body?.projectPermissions?.[0]?.issues?.length;
+        out.people.push({ person: i, status: res.status, canBrowse: allowed, error: res.ok ? undefined : JSON.stringify(body).slice(0, 200) });
+      }
+      const key = g.workItems[0]?.key;
+      const u = await api.asApp().requestJira(route`/rest/api/3/user/permission/search?permissions=BROWSE_PROJECTS&issueKey=${key}&maxResults=1000`);
+      const ub = await u.json().catch(() => null);
+      out.usersWhoCanBrowseFirstIssue = { status: u.status, count: Array.isArray(ub) ? ub.length : null, humans: Array.isArray(ub) ? ub.filter(x => x.accountType === 'atlassian').length : null };
+      const projects = await api.asApp().requestJira(route`/rest/api/3/project/search?maxResults=100&expand=permissions`);
+      const pb = await projects.json().catch(() => null);
+      out.projects = { status: projects.status, count: pb?.values?.length, private: (pb?.values || []).filter(x => x.isPrivate).length };
+      return json(200, out);
+    }
     return json(400, { error: 'unknown op', ops: ['s5', 's8', 's8c', 's4write', 's4readApp', 'scan', 'act', 'deleteFindings', 'findingStatus'] });
   } catch (e) {
     return json(500, { error: String(e?.stack || e).slice(0, 1500) });

@@ -29,6 +29,11 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 - [x] E. Scaffold and spikes S1 to S9: scaffold done, deployed and installed; S1, S5, S6 (local), S7, S8 PASS; S2, S3, S4, S9 partly open (need sign-in, admin toggles, OAuth)
 - [x] F. Summary and review gate (accepted by Jarvis)
 
+## Permission model (2026-12-12, Jarvis step 1): done
+- Answers are filtered to the caller's browse lists (Jira, read at scan time) plus a live per-caller page check (Confluence). With no caller identity, there is no site data.
+- Findings: USER principals = the intersection of the browse lists of every item mentioned.
+- PROPOSAL (scope change, NOT deployed): add `read:content.permission:confluence` so pages can be checked for any user (needed for page-based findings and for proving page filtering with two users). Without it, pages are checked only for the person asking, and pages never appear in published findings. Jarvis decides.
+
 ## BLOCKED ON JOANI (do these first when back)
 
 1. ~~**MCP OAuth consent (finishes S3).**~~ DONE by Joani 2026-12-12; S3 PASS. In a Claude Code session in `C:\Users\HP`:

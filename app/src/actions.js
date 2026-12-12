@@ -2,7 +2,7 @@
 // Each handler returns { dataset, notice, text, data }: `text` is what an agent should read and relay;
 // `data` is the structured version for clients that want it. Payloads stay small on purpose.
 import { simulate, rankPeople, resilience, indexGraph, resolveConfig, computeCriticality, itemKnowledge, backupCandidates, toJSON } from './engine/index.js';
-import { loadGraph } from './service.js';
+import { loadGraph, UserFacingError } from './service.js';
 import { publishFindings } from './graphwrite.js';
 
 const NOTICE = {
@@ -64,16 +64,22 @@ function itemLine(a, nm) {
 }
 
 // ---------- actions ----------
-async function simulateCore({ target, targetType, dataset }) {
-  const { graph, dataset: ds } = await loadGraph(dataset);
-  const remove = resolveTarget(graph, target, targetType);
-  const r = simulate(graph, { remove });
-  return { graph, ds, r };
+// Who is asking. The platform's principal comes first; Rovo also repeats it in payload.context.
+// Without an identity, site data is never returned (loadGraph refuses).
+export function callerOf(payload, context) {
+  return { accountId: context?.principal?.accountId || payload?.context?.accountId || null };
 }
 
-export async function simulateOutageAction(payload) {
+async function simulateCore({ target, targetType, dataset }, caller) {
+  const { graph, dataset: ds, acl, notes } = await loadGraph(dataset, caller);
+  const remove = resolveTarget(graph, target, targetType);
+  const r = simulate(graph, { remove });
+  return { graph, ds, r, acl, notes };
+}
+
+export async function simulateOutageAction(payload, context) {
   return run(async () => {
-    const { graph, ds, r } = await simulateCore({ target: payload?.target ?? payload?.personName, targetType: payload?.targetType, dataset: payload?.dataset });
+    const { graph, ds, r, notes } = await simulateCore({ target: payload?.target ?? payload?.personName, targetType: payload?.targetType, dataset: payload?.dataset }, callerOf(payload, context));
     const nm = namer(graph);
     const s = r.summary;
     const shown = r.affected.filter(a => a.state !== 'weakened').slice(0, MAX_ITEMS);
@@ -84,13 +90,13 @@ export async function simulateOutageAction(payload) {
       shown.length ? `Most severe ${shown.length} of ${r.affected.length} affected:` : 'Nothing stalls or slips in this scenario: everything this person touched is shared with others.',
       ...shown.map(a => itemLine(a, nm)),
     ].join('\n');
-    return reply(ds, text, { summary: s, scenario: r.meta.scenario, affected: toJSON(shown).map(slim) });
+    return reply(ds, text, { summary: s, scenario: r.meta.scenario, affected: toJSON(shown).map(slim) }, notes);
   });
 }
 
-export async function whoCanCoverAction(payload) {
+export async function whoCanCoverAction(payload, context) {
   return run(async () => {
-    const { graph, dataset: ds } = await loadGraph(payload?.dataset);
+    const { graph, dataset: ds, notes } = await loadGraph(payload?.dataset, callerOf(payload, context));
     const cfg = resolveConfig();
     const idx = indexGraph(graph, cfg);
     const nm = namer(graph);
@@ -118,17 +124,17 @@ export async function whoCanCoverAction(payload) {
     const rows = ids.map(id => ({ id, name: nm.name(id), candidates: backupCandidates(idx, id, excluded).map(c => ({ personId: c.personId, name: nm.name(c.personId), score: c.score, via: c.via.slice(0, 2).map(v => nm.name(v.itemId)) })) }));
     const text = [heading, ...rows.map(r => `- ${r.name}: ${r.candidates.length ? r.candidates.map(c => `${c.name} (score ${c.score}, knows ${c.via.join(', ')})`).join('; ') : 'NOBODY nearby: this would stall.'}`),
       'Backup candidates are people who worked on neighbouring items (dependencies, related items, linked pages). Score = their contribution there.'].join('\n');
-    return reply(ds, text, { items: rows });
+    return reply(ds, text, { items: rows }, notes);
   });
 }
 
-export async function explainImpactAction(payload) {
+export async function explainImpactAction(payload, context) {
   return run(async () => {
-    const { graph, ds, r } = await simulateCore(payload || {});
+    const { graph, ds, r, notes } = await simulateCore(payload || {}, callerOf(payload, context));
     const nm = namer(graph);
     const id = findItem(graph, payload?.item);
     const a = r.affected.find(x => x.id === id);
-    if (!a) return reply(ds, `${nm.name(id)} is not affected when ${r.meta.scenario.label} is unavailable: ${r.meta.scenario.label} did not contribute to it, or to anything it depends on.`, { affected: false });
+    if (!a) return reply(ds, `${nm.name(id)} is not affected when ${r.meta.scenario.label} is unavailable: ${r.meta.scenario.label} did not contribute to it, or to anything it depends on.`, { affected: false }, notes);
     const text = [
       itemLine(a, nm),
       `All reasons (${a.reasons.length}):`,
@@ -140,13 +146,13 @@ export async function explainImpactAction(payload) {
           : 'No backup candidate was found next to this item.',
       `Criticality ${a.criticality} (priority + due-date urgency + work waiting on it).`,
     ].join('\n');
-    return reply(ds, text, { item: slim(toJSON(a)) });
+    return reply(ds, text, { item: slim(toJSON(a)) }, notes);
   });
 }
 
-export async function findFragileSpotsAction(payload) {
+export async function findFragileSpotsAction(payload, context) {
   return run(async () => {
-    const { graph, dataset: ds } = await loadGraph(payload?.dataset);
+    const { graph, dataset: ds, notes } = await loadGraph(payload?.dataset, callerOf(payload, context));
     const idx = indexGraph(graph, resolveConfig());
     const res = resilience(idx);
     const ranked = rankPeople(graph).filter(p => p.impactScore > 0).slice(0, 5);
@@ -158,29 +164,32 @@ export async function findFragileSpotsAction(payload) {
       'Most fragile items:',
       ...res.topCosts.slice(0, 5).map(c => `- ${nm.name(c.id)}: ${c.why}${c.holder ? ` (${nm.name(c.holder)})` : ''}; criticality ${c.criticality}.`),
     ].join('\n');
-    return reply(ds, text, { resilience: res.score, people: ranked, items: res.topCosts.slice(0, 5) });
+    return reply(ds, text, { resilience: res.score, people: ranked, items: res.topCosts.slice(0, 5) }, notes);
   });
 }
 
 export async function publishFindingsAction(payload, context) {
   return run(async () => {
-    const { graph, ds, r } = await simulateCore(payload || {});
-    if (ds !== 'site') throw new UserError('Findings can only be published for this site\'s own data (the demo dataset has no real work items to link to). Ask with dataset "site" after a scan.');
-    const out = await publishFindings(graph, r);
-    return reply(ds, out.text, out);
+    if (normDataset(payload?.dataset) === 'demo') throw new UserError('Findings can only be published for this site\'s own data (the demo dataset has no real work items to link to). Ask with dataset "site" after a scan.');
+    // Computed on what the PUBLISHER can see; each finding is then readable only by people who can see every item it mentions.
+    const { graph, ds, r, acl, notes } = await simulateCore({ ...(payload || {}), dataset: 'site' }, callerOf(payload, context));
+    const out = await publishFindings(graph, r, acl);
+    return reply(ds, out.text, out, notes);
   });
 }
+const normDataset = d => (['demo', 'synthetic', 'northwind', 'sample'].includes(String(d || '').toLowerCase().trim()) ? 'demo' : d);
 
 // ---------- plumbing ----------
 function slim(a) {
   return { id: a.id, key: a.kind === 'work' ? a.name : undefined, title: a.title, state: a.state, delayDays: a.delayDays, atRisk: a.atRisk, slipDate: a.slipDate, reason: a.reasons?.[0]?.text, path: a.reasons?.[0]?.path };
 }
-function reply(dataset, text, data) {
-  return { dataset, notice: NOTICE[dataset], text: `${NOTICE[dataset]}\n\n${text}`, data };
+function reply(dataset, text, data, notes = []) {
+  const extra = notes.length ? `\n\nNote: ${notes.join(' ')}` : '';
+  return { dataset, notice: NOTICE[dataset], text: `${NOTICE[dataset]}\n\n${text}${extra}`, data, notes };
 }
 async function run(fn) {
   try { return await fn(); } catch (e) {
-    if (e instanceof UserError || /No scan of this site/.test(e.message)) return { error: e.message };
+    if (e instanceof UserError || e instanceof UserFacingError) return { error: e.message };
     console.error('action failed', e);
     return { error: 'Fault Line hit an internal error. Please try again; if it repeats, the app logs have details.' };
   }

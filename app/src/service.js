@@ -3,7 +3,7 @@
 //  - "site": a read-only snapshot of this site's Jira + Confluence, built by scanSite() and kept in KVS.
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { generateNorthwind, fromAtlassian } from './engine/index.js';
+import { generateNorthwind, fromAtlassian, visibleSubgraph, visibleWorkFor } from './engine/index.js';
 
 export const DATASETS = Object.freeze({ demo: 'demo', site: 'site' });
 const CHUNK = 90000; // characters per KVS value (limit is 240 KiB per value; stay far below for multi-byte names)
@@ -44,17 +44,57 @@ export function normaliseDataset(d) {
   return null;
 }
 
-/** Returns { graph, dataset } or throws an Error with a user-facing message. */
-export async function loadGraph(requested) {
+export class UserFacingError extends Error {}
+const NO_SCAN = 'No scan of this site exists yet. Open Fault Line (Apps menu in Jira) and press "Scan this site", or ask about the demo dataset instead.';
+
+/**
+ * The graph the CALLER may see. `caller` = { accountId } of the person asking (Rovo, MCP or the page).
+ *  - demo: the synthetic company, same for everyone.
+ *  - site: filtered to the issues whose browse list (read at scan time) contains the caller, and to the pages
+ *    Confluence confirms for the caller right now (checked as that user). No caller identity = nothing.
+ * Returns { dataset, graph, scannedAt?, acl?, notes[] }.
+ */
+export async function loadGraph(requested, caller) {
   const dataset = normaliseDataset(requested) || (await getSettings()).dataset;
-  if (dataset === DATASETS.demo) return { dataset, graph: generateNorthwind() };
+  if (dataset === DATASETS.demo) return { dataset, graph: generateNorthwind(), notes: [] };
+  if (!caller?.accountId) throw new UserFacingError('Fault Line could not tell who is asking, so it shows nothing from this site. Ask from inside Jira or Rovo while signed in, or ask about the demo dataset.');
   const snap = await getChunked('snapshot');
-  if (!snap) throw new Error('No scan of this site exists yet. Open Fault Line (Apps menu in Jira) and press "Scan this site", or ask about the demo dataset instead.');
-  return { dataset, graph: snap.graph, scannedAt: snap.scannedAt };
+  if (!snap) throw new UserFacingError(NO_SCAN);
+  const notes = [];
+  const work = visibleWorkFor(snap.acl, caller.accountId);
+  let docs = new Set();
+  if (snap.graph.docs.length) {
+    try { docs = await pagesVisibleToCurrentUser(snap.graph.docs); } catch (e) {
+      notes.push('Confluence pages are left out of this answer: Fault Line could not confirm which pages you may see.');
+    }
+  }
+  const hiddenWork = snap.graph.workItems.length - work.size;
+  if (hiddenWork > 0 || docs.size < snap.graph.docs.length) notes.push('Only work items and pages you can open are included; risk that runs through items you cannot see is not shown.');
+  return { dataset, graph: visibleSubgraph(snap.graph, { work, docs }), scannedAt: snap.scannedAt, acl: snap.acl, notes };
 }
 
+/** Pages the CURRENT user (api.asUser) may read, among the scanned ones. Throws if the check cannot be made. */
+async function pagesVisibleToCurrentUser(docs) {
+  const ids = docs.map(d => d.id.replace(/^d-/, ''));
+  const visible = new Set();
+  for (let i = 0; i < ids.length; i += 100) {
+    const chunk = ids.slice(i, i + 100).join(',');
+    const res = await api.asUser().requestConfluence(route`/wiki/api/v2/pages?id=${chunk}&limit=250`, { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`page check ${res.status}`);
+    for (const p of (await res.json())?.results || []) visible.add(`d-${p.id}`);
+  }
+  return visible;
+}
+
+/** Scan metadata safe to show anyone: no counts (counts would reveal how much exists that a user cannot see). */
 export async function scanInfo() {
-  return (await kvs.get('snapshot:info')) || null;
+  const info = await kvs.get('snapshot:info');
+  return info ? { scannedAt: info.scannedAt, asOf: info.asOf, warnings: info.warnings } : null;
+}
+
+/** INTERNAL ONLY (spike test harness): the unfiltered snapshot. Never return its content to a user. */
+export async function _rawSnapshotForTests() {
+  return getChunked('snapshot');
 }
 
 // ---------- live scan (asApp, read-only) ----------
@@ -110,13 +150,38 @@ export async function scanSite({ siteUrl } = {}) {
     warnings.push(`Confluence was not read (${e.status === 404 ? 'not installed on this site' : `error ${e.status || ''}`.trim()}); the analysis uses Jira only.`);
   }
 
+  // Who may browse each issue (respects project permissions AND issue security). Lists that cannot be read
+  // completely are stored as 'unknown', and such issues are hidden from everyone (fail closed).
+  const users = [];
+  const userIdx = new Map();
+  const ix = id => { if (!userIdx.has(id)) { userIdx.set(id, users.length); users.push(id); } return userIdx.get(id); };
+  const aclIssues = {};
+  await inBatches(issues, 10, async is => {
+    try {
+      const list = [];
+      let complete = false;
+      for (let start = 0, page = 0; page < 10; page++) {
+        const arr = await getJson('jira', route`/rest/api/3/user/permission/search?permissions=BROWSE_PROJECTS&issueKey=${is.key}&startAt=${start}&maxResults=1000`);
+        const batch = Array.isArray(arr) ? arr : [];
+        for (const u of batch) if (u.accountType === 'atlassian' || u.accountType === 'customer') list.push(u.accountId);
+        if (batch.length < 1000) { complete = true; break; }
+        start += batch.length;
+      }
+      aclIssues[`w-${is.id}`] = complete ? list : 'unknown';
+    } catch { aclIssues[`w-${is.id}`] = 'unknown'; }
+  });
+  const acl = { users, issues: Object.fromEntries(Object.entries(aclIssues).map(([k, v]) => [k, Array.isArray(v) ? v.map(ix) : v])) };
+  const unknownAcl = Object.values(acl.issues).filter(v => v === 'unknown').length;
+  if (unknownAcl) warnings.push(`${unknownAcl} issue(s) are hidden from everyone because Fault Line could not read who may see them.`);
+
   const asOf = new Date().toISOString().slice(0, 10);
   const graph = fromAtlassian({ asOf, issues, remoteLinks, pages, pageVersions, pageComments, spaces });
   const info = {
     scannedAt: new Date().toISOString(), asOf, ms: Date.now() - t0, warnings,
     counts: { people: graph.people.length, workItems: graph.workItems.length, docs: graph.docs.length, edges: graph.edges.length },
+    acl: { users: users.length, unknown: unknownAcl },
   };
-  await putChunked('snapshot', { graph, scannedAt: info.scannedAt });
+  await putChunked('snapshot', { graph, acl, scannedAt: info.scannedAt });
   await kvs.set('snapshot:info', info);
   if (siteUrl) await saveSettings({ siteUrl });
   return info;

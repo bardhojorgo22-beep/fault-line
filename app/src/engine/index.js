@@ -6,3 +6,4 @@ export { generateNorthwind, NORTHWIND_SEED, NORTHWIND_AS_OF, mulberry32, addDays
 export { itemKnowledge, backupCandidates, computeCriticality, fragility, resilience, personExposure } from './metrics.js';
 export { simulate, rankPeople, resolveScenario, withoutPeople, toJSON } from './cascade.js';
 export { fromAtlassian } from './adapter.js';
+export { visibleSubgraph, visibleWorkFor, findingAudience } from './visibility.js';

@@ -47,6 +47,8 @@ export async function onConnectionChange(request) {
 
 // ---------- Custom UI resolver ----------
 const rv = new Resolver();
+// The signed-in user of the Jira page (provided by the platform, not by the browser payload).
+const callerOfResolver = context => ({ accountId: context?.accountId || null });
 
 rv.define('bootstrap', async ({ context }) => {
   const settings = await getSettings();
@@ -57,13 +59,14 @@ rv.define('bootstrap', async ({ context }) => {
 rv.define('setDataset', async ({ payload }) => saveSettings({ dataset: normaliseDataset(payload?.dataset) || 'demo' }));
 
 rv.define('scan', async ({ context }) => {
-  try { return { ok: true, info: await scanSite({ siteUrl: context?.siteUrl }) }; } catch (e) { return { ok: false, error: String(e.message || e).slice(0, 300) }; }
+  // Returns only metadata safe for anyone (no counts: they would reveal how much exists that this user cannot see).
+  try { await scanSite({ siteUrl: context?.siteUrl }); return { ok: true, info: await scanInfo() }; } catch (e) { return { ok: false, error: String(e.message || e).slice(0, 300) }; }
 });
 
 // The whole graph plus per-item metrics, for the map view.
-rv.define('graph', async ({ payload }) => {
+rv.define('graph', async ({ payload, context }) => {
   try {
-    const { graph, dataset, scannedAt } = await loadGraph(payload?.dataset);
+    const { graph, dataset, scannedAt, notes } = await loadGraph(payload?.dataset, callerOfResolver(context));
     const cfg = resolveConfig(payload?.config || {});
     const idx = indexGraph(graph, cfg);
     const crit = computeCriticality(idx);
@@ -74,29 +77,28 @@ rv.define('graph', async ({ payload }) => {
       const total = cs.reduce((s, x) => s + x.score, 0);
       items[id] = { criticality: Math.round(c.score * 10) / 10, contributors: cs.length, concentration: total ? Math.round((cs[0].score / total) * 100) / 100 : 0, top: cs[0]?.personId ?? null };
     }
-    return { ok: true, dataset, scannedAt: scannedAt || null, graph, metrics: { resilience: res, items, people: personExposure(idx, crit) } };
+    return { ok: true, dataset, scannedAt: scannedAt || null, notes, graph, metrics: { resilience: res, items, people: personExposure(idx, crit) } };
   } catch (e) { return { ok: false, error: String(e.message || e) }; }
 });
 
-rv.define('simulate', async ({ payload }) => {
+rv.define('simulate', async ({ payload, context }) => {
   try {
-    const { graph } = await loadGraph(payload?.dataset);
+    const { graph } = await loadGraph(payload?.dataset, callerOfResolver(context));
     return { ok: true, result: toJSON(simulate(graph, { remove: payload.remove, config: payload.config || {} })) };
   } catch (e) { return { ok: false, error: String(e.message || e) }; }
 });
 
-rv.define('rank', async ({ payload }) => {
+rv.define('rank', async ({ payload, context }) => {
   try {
-    const { graph } = await loadGraph(payload?.dataset);
+    const { graph } = await loadGraph(payload?.dataset, callerOfResolver(context));
     return { ok: true, ranked: rankPeople(graph, { config: payload?.config || {} }) };
   } catch (e) { return { ok: false, error: String(e.message || e) }; }
 });
 
-rv.define('publish', async ({ payload }) => {
+rv.define('publish', async ({ payload, context }) => {
   try {
-    const { graph, dataset } = await loadGraph('site');
-    if (dataset !== 'site') return { ok: false, error: 'Publishing needs a scan of this site.' };
-    return { ok: true, ...(await publishFindings(graph, simulate(graph, { remove: payload.remove }))) };
+    const { graph, acl } = await loadGraph('site', callerOfResolver(context));
+    return { ok: true, ...(await publishFindings(graph, simulate(graph, { remove: payload.remove }), acl)) };
   } catch (e) { return { ok: false, error: String(e.message || e) }; }
 });
 rv.define('deleteFindings', async () => deleteFindings());

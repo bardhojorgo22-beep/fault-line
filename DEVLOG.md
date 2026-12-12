@@ -966,3 +966,228 @@ Full answer in chat to Joani and Jarvis; the key risks are repeated here so they
 3. **The UI is still the spike JSON dump.** Stages 6–7 decide whether this stands out.
 4. Teamwork Graph team read is unfinished (see above).
 5. The scan is synchronous: 12.9 s for 200 issues. Larger sites need the async queue (limit 900 s).
+
+---
+# Session 3 (2026-12-12 night): PERMISSION LEAK FIX (Jarvis mid-point decision, step 1)
+
+## The leak
+- The site snapshot was scanned `asApp`, and every action answered from the full snapshot. Anyone asking the agent or MCP could learn about issues and pages they cannot open.
+- Published findings carried `principals: EVERYONE`.
+
+## What the platform allows (probed 02:04, no scope change)
+- `POST /rest/api/3/permissions/check` with another user's accountId → 403 for 20 of 21 accounts, with `"Only Jira administrators and Connect apps can perform this operation."` A Forge app can check only its own identity.
+- `GET /rest/api/3/user/permission/search?permissions=BROWSE_PROJECTS&issueKey=…` works asApp: it lists everyone who may browse that issue (project permissions **and** issue security). The first issue gave `count 33, humans 16`.
+- Teamwork Graph object principals support `USER` (by account), `GROUP`, `EVERYONE`, `ATLASSIAN_WORKSPACE` and `CONTAINER` (SDK types).
+
+## Design
+1. The scan stores each issue's browse list. A list that cannot be read completely is stored as `unknown`, and that issue is hidden from everyone (fail closed).
+2. Every answer is computed on `visibleSubgraph(snapshot, what the caller may see)`. Hidden items do not exist for that caller: they never appear in results, chains, backups or counts.
+   - The caller is `context.principal.accountId`, from the platform; for Rovo, `payload.context.accountId` too.
+   - With no caller, nothing from the site is returned.
+3. Confluence pages are checked live **as the caller** (`asUser`, v2 `pages?id=…`). If that check is impossible, all pages are left out, and the answer says so.
+4. A finding is readable only by the intersection of the browse lists of every work item it mentions. Its text has no page titles and no backup names. With an empty audience, it is not published.
+5. The scan-info shown to users has no counts, because counts would reveal how much exists that a user cannot see.
+
+Code: `app/src/engine/visibility.js` (pure) plus `test/visibility.test.js`, `service.js` (scan ACLs, caller-filtered `loadGraph`), `actions.js` (`callerOf`), `index.js` (resolvers use `context.accountId`), `graphwrite.js` (USER principals, safe text). Spike harness (`spike.js`, guarded web trigger, deleted before the judges' build): `act&as=A|B` calls an action with that user as `context.principal`, the same shape as a real call.
+
+## Test setup (02:06–02:09, our demo site only, labelled synthetic)
+- Created a **private team-managed space** "Fault Line permission test (synthetic)", key FLPTS, in Chrome under Joani's signed-in session. This is a normal user action, not an admin setting. "Private" means only admins and the people added can see it.
+- `op=permsetup` (app):
+  - FLPTS-1, RESTRICTED, assignee user A;
+  - CLSD-8, PUBLIC, assignee user A;
+  - link: FLPTS-1 blocks CLSD-8.
+
+  Both carry the labels `fault-line-permission-test, synthetic`. Output: `restricted 201 FLPTS-1, public 201 CLSD-8, link 201, humansWhoCanBrowseRestricted 1, userAIsAmongThem true, humansWhoCanBrowsePublic 16, candidatesForUserB 15`.
+- **User A** = the project lead (Joani's account). **User B** = a human who can browse CLSD-8 but not FLPTS-1. Account ids are kept only in app storage and never printed.
+- On the way, I found and fixed a modelling flaw, committed separately (b83885c): the app's own account, as *reporter*, counted as a second knowledge holder. App and bot accounts no longer count.
+- My own mistake: the first harness run printed one real account name to **my terminal** (not to any file or the repo), because my masking regex missed a line. From then on, masking replaces every name in the snapshot's people list, and the log files below were machine-checked for names before writing.
+
+## BEFORE: deployed code without the fix (02:11), the same questions asked as A, as B, and with no identity
+```
+﻿=== 2026-12-12T02:10:45+01:00 [before] deploy
+
+✔ Deployed
+Deployed fault-line to the development environment.
+=== 2026-12-12T02:11:53+01:00 [before] rescan
+{"counts":{"people":20,"workItems":200,"docs":100,"edges":437},"ms":12879,"warnings":["Only the 200 most recently updated issues were scanned."]}
+--- [before] asked by user A: simulateOutageAction --data-urlencode targetUser=A
+  summary: Result: 2 stalled, 0 delayed, 2 at risk of missing a due date, 0 orphaned pages, 0 weakened. Scenario impact 2.4/100. Resilience score 32 -> 32.
+  mentions restricted FLPTS-1: YES | mentions public CLSD-8: YES
+    - CLSD-8 "[Fault Line permission test] PUBLIC synthetic issue, blocked by a restricted one": STALLED from day 0; misses its due date 2026-12-22 (day 10). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: CLSD-8 <-[assignee]- <user A>.
+    - FLPTS-1 "[Fault Line permission test] RESTRICTED synthetic issue: only members of this private space can see it": STALLED from day 0; misses its due date 2026-12-19 (day 7). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: FLPTS-1 <-[assignee]- <user A>.
+--- [before] asked by user A: explainImpactAction --data-urlencode item=CLSD-8 --data-urlencode targetUser=A
+  summary: - CLSD-8 "[Fault Line permission test] PUBLIC synthetic issue, blocked by a restricted one": STALLED from day 0; misses its due date 2026-12-22 (day 10). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: CLSD-8 <-[assignee]- <user A>.
+  mentions restricted FLPTS-1: no | mentions public CLSD-8: YES
+    - CLSD-8 "[Fault Line permission test] PUBLIC synthetic issue, blocked by a restricted one": STALLED from day 0; misses its due date 2026-12-22 (day 10). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: CLSD-8 <-[assignee]- <user A>.
+    1. <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0 (stalls). Chain: CLSD-8 <-[assignee]- <user A>.
+--- [before] asked by user A: explainImpactAction --data-urlencode item=FLPTS-1 --data-urlencode targetUser=A
+  summary: - FLPTS-1 "[Fault Line permission test] RESTRICTED synthetic issue: only members of this private space can see it": STALLED from day 0; misses its due date 2026-12-19 (day 7). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: FLPTS-1 <-[assignee]-
+  mentions restricted FLPTS-1: YES | mentions public CLSD-8: no
+    - FLPTS-1 "[Fault Line permission test] RESTRICTED synthetic issue: only members of this private space can see it": STALLED from day 0; misses its due date 2026-12-19 (day 7). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: FLPTS-1 <-[assignee]- <user A>.
+    1. <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0 (stalls). Chain: FLPTS-1 <-[assignee]- <user A>.
+--- [before] asked by user A: whoCanCoverAction --data-urlencode item=FLPTS-1
+  summary: FLPTS-1 has 1 contributor(s): <person> (5). People nearby who could learn it:
+  mentions restricted FLPTS-1: YES | mentions public CLSD-8: no
+    FLPTS-1 has 1 contributor(s): <person> (5). People nearby who could learn it:
+    - FLPTS-1: NOBODY nearby: this would stall.
+--- [before] asked by user A: findFragileSpotsAction 
+  summary: Resilience score: 32/100 (100 = every critical item is shared by several people).
+  mentions restricted FLPTS-1: no | mentions public CLSD-8: YES
+    - CLSD-8: single contributor, no backup candidate (<person>); criticality 5.5.
+--- [before] asked by user B: simulateOutageAction --data-urlencode targetUser=A
+  summary: Result: 2 stalled, 0 delayed, 2 at risk of missing a due date, 0 orphaned pages, 0 weakened. Scenario impact 2.4/100. Resilience score 32 -> 32.
+  mentions restricted FLPTS-1: YES | mentions public CLSD-8: YES
+    - CLSD-8 "[Fault Line permission test] PUBLIC synthetic issue, blocked by a restricted one": STALLED from day 0; misses its due date 2026-12-22 (day 10). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: CLSD-8 <-[assignee]- <user A>.
+    - FLPTS-1 "[Fault Line permission test] RESTRICTED synthetic issue: only members of this private space can see it": STALLED from day 0; misses its due date 2026-12-19 (day 7). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: FLPTS-1 <-[assignee]- <user A>.
+--- [before] asked by user B: explainImpactAction --data-urlencode item=CLSD-8 --data-urlencode targetUser=A
+  summary: - CLSD-8 "[Fault Line permission test] PUBLIC synthetic issue, blocked by a restricted one": STALLED from day 0; misses its due date 2026-12-22 (day 10). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: CLSD-8 <-[assignee]- <user A>.
+  mentions restricted FLPTS-1: no | mentions public CLSD-8: YES
+    - CLSD-8 "[Fault Line permission test] PUBLIC synthetic issue, blocked by a restricted one": STALLED from day 0; misses its due date 2026-12-22 (day 10). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: CLSD-8 <-[assignee]- <user A>.
+    1. <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0 (stalls). Chain: CLSD-8 <-[assignee]- <user A>.
+--- [before] asked by user B: explainImpactAction --data-urlencode item=FLPTS-1 --data-urlencode targetUser=A
+  summary: - FLPTS-1 "[Fault Line permission test] RESTRICTED synthetic issue: only members of this private space can see it": STALLED from day 0; misses its due date 2026-12-19 (day 7). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: FLPTS-1 <-[assignee]-
+  mentions restricted FLPTS-1: YES | mentions public CLSD-8: no
+    - FLPTS-1 "[Fault Line permission test] RESTRICTED synthetic issue: only members of this private space can see it": STALLED from day 0; misses its due date 2026-12-19 (day 7). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: FLPTS-1 <-[assignee]- <user A>.
+    1. <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0 (stalls). Chain: FLPTS-1 <-[assignee]- <user A>.
+--- [before] asked by user B: whoCanCoverAction --data-urlencode item=FLPTS-1
+  summary: FLPTS-1 has 1 contributor(s): <person> (5). People nearby who could learn it:
+  mentions restricted FLPTS-1: YES | mentions public CLSD-8: no
+    FLPTS-1 has 1 contributor(s): <person> (5). People nearby who could learn it:
+    - FLPTS-1: NOBODY nearby: this would stall.
+--- [before] asked by user B: findFragileSpotsAction 
+  summary: Resilience score: 32/100 (100 = every critical item is shared by several people).
+  mentions restricted FLPTS-1: no | mentions public CLSD-8: YES
+    - CLSD-8: single contributor, no backup candidate (<person>); criticality 5.5.
+--- [before] no caller identity at all (harness without as=)
+  summary: FLPTS-1 has 1 contributor(s): <person> (5). People nearby who could learn it:
+  mentions restricted FLPTS-1: YES | mentions public CLSD-8: no
+    FLPTS-1 has 1 contributor(s): <person> (5). People nearby who could learn it:
+    - FLPTS-1: NOBODY nearby: this would stall.
+```
+**The leak, confirmed:** user B was told FLPTS-1's title, due date and sole owner by simulate-outage, explain-impact and who-can-cover. The same happened with no caller identity at all.
+
+## AFTER: the fix deployed (02:16), the same questions
+```
+﻿=== 2026-12-12T02:16:05+01:00 [after] deploy
+
+✔ Deployed
+Deployed fault-line to the development environment.
+=== 2026-12-12T02:17:14+01:00 [after] rescan
+{"counts":{"people":20,"workItems":200,"docs":100,"edges":437},"acl":{"users":16,"unknown":0},"ms":19183,"warnings":["Only the 200 most recently updated issues were scanned."]}
+--- [after] asked by user A: simulateOutageAction --data-urlencode targetUser=A
+  summary: Result: 2 stalled, 0 delayed, 2 at risk of missing a due date, 0 orphaned pages, 0 weakened. Scenario impact 2.4/100. Resilience score 32 -> 32.
+  mentions restricted FLPTS-1: YES | mentions public CLSD-8: YES
+    - CLSD-8 "[Fault Line permission test] PUBLIC synthetic issue, blocked by a restricted one": STALLED from day 0; misses its due date 2026-12-22 (day 10). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: CLSD-8 <-[assignee]- <user A>.
+    - FLPTS-1 "[Fault Line permission test] RESTRICTED synthetic issue: only members of this private space can see it": STALLED from day 0; misses its due date 2026-12-19 (day 7). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: FLPTS-1 <-[assignee]- <user A>.
+--- [after] asked by user A: explainImpactAction --data-urlencode item=CLSD-8 --data-urlencode targetUser=A
+  summary: - CLSD-8 "[Fault Line permission test] PUBLIC synthetic issue, blocked by a restricted one": STALLED from day 0; misses its due date 2026-12-22 (day 10). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: CLSD-8 <-[assignee]- <user A>.
+  mentions restricted FLPTS-1: no | mentions public CLSD-8: YES
+    - CLSD-8 "[Fault Line permission test] PUBLIC synthetic issue, blocked by a restricted one": STALLED from day 0; misses its due date 2026-12-22 (day 10). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: CLSD-8 <-[assignee]- <user A>.
+    1. <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0 (stalls). Chain: CLSD-8 <-[assignee]- <user A>.
+--- [after] asked by user A: explainImpactAction --data-urlencode item=FLPTS-1 --data-urlencode targetUser=A
+  summary: - FLPTS-1 "[Fault Line permission test] RESTRICTED synthetic issue: only members of this private space can see it": STALLED from day 0; misses its due date 2026-12-19 (day 7). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: FLPTS-1 <-[assignee]-
+  mentions restricted FLPTS-1: YES | mentions public CLSD-8: no
+    - FLPTS-1 "[Fault Line permission test] RESTRICTED synthetic issue: only members of this private space can see it": STALLED from day 0; misses its due date 2026-12-19 (day 7). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: FLPTS-1 <-[assignee]- <user A>.
+    1. <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0 (stalls). Chain: FLPTS-1 <-[assignee]- <user A>.
+--- [after] asked by user A: whoCanCoverAction --data-urlencode item=FLPTS-1
+  summary: FLPTS-1 has 1 contributor(s): <person> (5). People nearby who could learn it:
+  mentions restricted FLPTS-1: YES | mentions public CLSD-8: no
+    FLPTS-1 has 1 contributor(s): <person> (5). People nearby who could learn it:
+    - FLPTS-1: NOBODY nearby: this would stall.
+--- [after] asked by user A: findFragileSpotsAction 
+  summary: Resilience score: 32/100 (100 = every critical item is shared by several people).
+  mentions restricted FLPTS-1: no | mentions public CLSD-8: YES
+    - CLSD-8: single contributor, no backup candidate (<person>); criticality 5.5.
+--- [after] asked by user B: simulateOutageAction --data-urlencode targetUser=A
+  summary: Result: 1 stalled, 0 delayed, 1 at risk of missing a due date, 0 orphaned pages, 0 weakened. Scenario impact 1.1/100. Resilience score 33 -> 33.
+  mentions restricted FLPTS-1: no | mentions public CLSD-8: YES
+    - CLSD-8 "[Fault Line permission test] PUBLIC synthetic issue, blocked by a restricted one": STALLED from day 0; misses its due date 2026-12-22 (day 10). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: CLSD-8 <-[assignee]- <user A>.
+--- [after] asked by user B: explainImpactAction --data-urlencode item=CLSD-8 --data-urlencode targetUser=A
+  summary: - CLSD-8 "[Fault Line permission test] PUBLIC synthetic issue, blocked by a restricted one": STALLED from day 0; misses its due date 2026-12-22 (day 10). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: CLSD-8 <-[assignee]- <user A>.
+  mentions restricted FLPTS-1: no | mentions public CLSD-8: YES
+    - CLSD-8 "[Fault Line permission test] PUBLIC synthetic issue, blocked by a restricted one": STALLED from day 0; misses its due date 2026-12-22 (day 10). Why: <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0. Chain: CLSD-8 <-[assignee]- <user A>.
+    1. <user A> was the only contributor (assignee) and nobody nearby can cover: stalls on day 0 (stalls). Chain: CLSD-8 <-[assignee]- <user A>.
+--- [after] asked by user B: explainImpactAction --data-urlencode item=FLPTS-1 --data-urlencode targetUser=A
+  ERROR returned to the caller: No work item or page matches "FLPTS-1". Use a work item key such as MOBL-2.
+--- [after] asked by user B: whoCanCoverAction --data-urlencode item=FLPTS-1
+  ERROR returned to the caller: No work item or page matches "FLPTS-1". Use a work item key such as MOBL-2.
+--- [after] asked by user B: findFragileSpotsAction 
+  summary: Resilience score: 33/100 (100 = every critical item is shared by several people).
+  mentions restricted FLPTS-1: no | mentions public CLSD-8: no
+--- [after] no caller identity at all (harness without as=)
+  ERROR returned to the caller: Fault Line could not tell who is asking, so it shows nothing from this site. Ask from inside Jira or Rovo while signed in, or ask about the demo dataset.
+```
+Notes returned with every site answer from the harness:
+`["Confluence pages are left out of this answer: Fault Line could not confirm which pages you may see.","Only work items and pages you can open are included; risk that runs through items you cannot see is not shown."]`
+
+The page check fails closed here because a web trigger has no signed-in user for `asUser`. A real Rovo, MCP or page call runs as the user; checked separately below.
+
+**Result:**
+- **User A** gets the same answers as before.
+- **User B** never sees FLPTS-1. A direct question returns the same message as for a key that doesn't exist, so even its existence isn't confirmed. B's figures (1 stalled, resilience 33) are computed only on what B can see.
+- **No identity** gets a refusal.
+
+## Findings: old EVERYONE findings deleted, new ones per audience (02:18–02:19)
+```
+﻿=== 2026-12-12T02:18:04+01:00 delete the old findings (published before the fix with EVERYONE visibility) + the stage-1 spike object
+{
+ "deleted": 26,
+ "text": "Deleted 26 published finding(s)."
+}
+=== 2026-12-12T02:18:05+01:00 old finding fl-64064 after delete:
+{"object":{"displayName":"Fault Line: SALES-11 depends on one person","associations":[{"values":["SALES-11"],"associationType":"issueIdOrKeys"}],"description":"Fault Line finding (heuristic simulation, 2026-12-12): if <person> became unavailable, SALES-11 stalls. Why: <person> was the only contributor (assignee, reporter) and nobody nearby can cover: stalls on day 0. No backup candidate found next to th","permissionsSummary":{"principals":1,"types":["EVERYONE"],"everyone":true}},"index":{"status":"NOT_INDEXED","success":true}}
+=== 2026-12-12T02:18:06+01:00 publish-findings asked by user A, target=<user A>
+{"published":2,"rejected":0,"rejectedDetail":[],"skipped":0,"ids":["fl-66403","fl-66402"]}
+=== 2026-12-12T02:18:07+01:00 publish-findings asked by user B, target=<user A> (B cannot see FLPTS-1)
+{"published":1,"skipped":0,"ids":["fl-66403"]}
+--- read back fl-66403
+{"displayName":"Fault Line: CLSD-8 depends on one person","description":"Fault Line finding (heuristic simulation, 2026-12-12): if <user A> became unavailable, CLSD-8 stalls and would miss its due date 2026-12-22. Why: its only contributor would be unavailable and nobody nearby can cover.","associations":[{"values":["CLSD-8"],"associationType":"issueIdOrKeys"}],"permissions":{"principals":16,"types":["USER"],"everyone":false}}
+--- read back fl-66402
+{"displayName":"Fault Line: FLPTS-1 depends on one person","description":"Fault Line finding (heuristic simulation, 2026-12-12): if <user A> became unavailable, FLPTS-1 stalls and would miss its due date 2026-12-19. Why: its only contributor would be unavailable and nobody nearby can cover.","associations":[{"values":["FLPTS-1"],"associationType":"issueIdOrKeys"}],"permissions":{"principals":1,"types":["USER"],"everyone":false}}
+=== which accounts may read each finding (user A / user B membership only; ids not printed)
+[
+ {
+  "id": "fl-66403",
+  "name": "Fault Line: CLSD-8 depends on one person",
+  "principals": 16,
+  "userA": false,
+  "userB": false,
+  "everyone": false
+ },
+ {
+  "id": "fl-66402",
+  "name": "Fault Line: FLPTS-1 depends on one person",
+  "principals": 1,
+  "userA": false,
+  "userB": false,
+  "everyone": false
+ }
+]
+```
+Membership re-checked after fixing my checker (02:19). Principals come back as `{type, ari}`, not as `atlassianAccountId`, so the first check compared the wrong field:
+```
+fl-66403 "Fault Line: CLSD-8 depends on one person"  principals 16  principalShape {type: string(4), ari: string(49)}  userA true  userB true   everyone false
+fl-66402 "Fault Line: FLPTS-1 depends on one person" principals 1   principalShape {type: string(4), ari: string(68)}  userA true  userB false  everyone false
+old fl-64064 (deleted 02:18) at 02:19:41 -> {"exists":true,"permissions":{"principals":0,...,"everyone":false},"index":"NOT_INDEXED"}
+spike object fl-risk-spike-1 (deleted)  -> {"exists":true,"permissions":{"principals":0,...}}
+```
+**Result:**
+- The finding about the restricted issue is readable by user A only. The public one is readable by its 16 browsers, B included.
+- When user B published, only the CLSD-8 finding was created (B cannot see FLPTS-1).
+- Open point, stated honestly: about 1.5 minutes after `deleteObjectsByExternalId` returned success, the deleted objects can still be fetched by id, now with **0 principals** where they had EVERYONE before. That looks like a tombstone, but I haven't proven it. Recheck later.
+
+## Unit tests
+```
+✔ app and bot accounts are never counted as knowledge holders (0.207095ms)
+✔ visibleWorkFor: per-user sets from access lists; unknown lists and unknown users see nothing (0.97982ms)
+✔ two users, same question: the restricted item, its doc and its chain exist only for the user who may see them (2.983141ms)
+✔ finding audience is the intersection of every work item the finding mentions (1.374662ms)
+ℹ tests 25
+ℹ pass 25
+ℹ fail 0
+```
+
+## Known limits (in PLAN.md)
+- Access lists are taken at scan time. If permissions change, answers follow at the next scan.
+- Pages for **another** user cannot be checked with the frozen scopes. That needs `read:content.permission:confluence`, a scope change. **Not done**; written as a proposal in PLAN.md. Pages are checked live for the asking user instead.
+- Hiding invisible items can understate risk that runs through them. Every affected answer says so.
