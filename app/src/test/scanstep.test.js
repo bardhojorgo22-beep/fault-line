@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { backend, memoryKvs, installForge } from './fakes.js';
+import { unpack } from '../packed.js';
 
 const be = backend();
 const store = memoryKvs();
@@ -46,7 +47,7 @@ test('a site bigger than the cap: exactly SCAN_CAP work items are read, then the
   // all 1000 stored, in 10 raw chunks of 100
   const stored = [...store.store.keys()].filter(k => k.startsWith('scan:raw:issues:'));
   assert.equal(stored.length, 10);
-  assert.equal(stored.reduce((n, k) => n + store.store.get(k).length, 0), 1000);
+  assert.equal(stored.reduce((n, k) => n + unpack(store.store.get(k)).length, 0), 1000);
   // someone else sees only a percentage
   const other = await scanStatus('acc-other');
   assert.equal(other.mine, false);
@@ -61,7 +62,7 @@ test('short pages (60): the cap is reached mid-step and no further page is reque
   assert.equal(seen.at(-1).phase, 'page links');
   // 16 full pages = 960, the 17th page is cut to 40; an 18th request would be a cap bug.
   assert.equal(be.calls.filter(c => c.url.pathname === '/rest/api/3/search/jql').length, 17);
-  const chunks = [...store.store.keys()].filter(k => k.startsWith('scan:raw:issues:')).map(k => store.store.get(k).length);
+  const chunks = [...store.store.keys()].filter(k => k.startsWith('scan:raw:issues:')).map(k => unpack(store.store.get(k)).length);
   assert.equal(chunks.reduce((a, b) => a + b, 0), 1000);
   assert.equal(chunks.includes(0), false, 'no empty chunk after the cap');
   pageSize = 100;

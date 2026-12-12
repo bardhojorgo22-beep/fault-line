@@ -3,26 +3,43 @@
 //  - "site": a read-only snapshot of this site's Jira + Confluence, built by scanSite() and kept in KVS.
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
+import { pack, unpack, isPacked } from './packed.js';
 import { generateDemoCompany, ORG_ALIASES, SYN_PROP, fromAtlassian, visibleSubgraph, visibleWorkFor } from './engine/index.js';
 
 export const DATASETS = Object.freeze({ demo: 'demo', site: 'site' });
 const CHUNK = 90000; // characters per KVS value (limit is 240 KiB per value; stay far below for multi-byte names)
 export const SCAN_LIMITS = Object.freeze({ issues: 200, pages: 100, parallel: 8 });
 
-// ---------- chunked KVS for the snapshot ----------
+// ---------- chunked KVS for the snapshot (compressed: reads are billed by bytes, see packed.js) ----------
 export async function putChunked(prefix, value) {
-  const s = JSON.stringify(value);
+  const s = pack(value);
   const n = Math.ceil(s.length / CHUNK) || 1;
   for (let i = 0; i < n; i++) await kvs.set(`${prefix}:${i}`, s.slice(i * CHUNK, (i + 1) * CHUNK));
   const old = (await kvs.get(`${prefix}:n`)) || 0;
   for (let i = n; i < old; i++) await kvs.delete(`${prefix}:${i}`);
   await kvs.set(`${prefix}:n`, n);
+  return { stored: s.length, json: JSON.stringify(value).length, chunks: n };
 }
-async function getChunked(prefix) {
+async function getChunkedText(prefix) {
   const n = await kvs.get(`${prefix}:n`);
   if (!n) return null;
-  const parts = await Promise.all([...Array(n).keys()].map(i => kvs.get(`${prefix}:${i}`)));
-  return JSON.parse(parts.join(''));
+  return (await Promise.all([...Array(n).keys()].map(i => kvs.get(`${prefix}:${i}`)))).join('');
+}
+const parseSnapshot = s => (isPacked(s) ? unpack(s) : JSON.parse(s)); // older snapshots are plain JSON
+
+// The small summary key ("snapshot:info", well under 1 KB) is read first. The full saved scan is read only when this
+// function instance does not already hold that same scan. Forge may reuse a warm instance between calls; when it
+// does not, this is one full (compressed) read as before. The stored text is cached, never the parsed objects, so
+// no caller can change what the next one gets.
+let snapText = null; // { scannedAt, text }
+export async function loadSnapshot() {
+  const info = await kvs.get('snapshot:info');
+  if (snapText && info?.scannedAt && snapText.scannedAt === info.scannedAt) return parseSnapshot(snapText.text);
+  const text = await getChunkedText('snapshot');
+  if (!text) return null;
+  const snap = parseSnapshot(text);
+  snapText = info?.scannedAt && snap.scannedAt === info.scannedAt ? { scannedAt: snap.scannedAt, text } : null;
+  return snap;
 }
 
 // ---------- settings ----------
@@ -58,7 +75,7 @@ export async function loadGraph(requested, caller) {
   const dataset = normaliseDataset(requested) || (await getSettings()).dataset;
   if (dataset === DATASETS.demo) return { dataset, graph: generateDemoCompany(), notes: [] };
   if (!caller?.accountId) throw new UserFacingError('Fault Line could not tell who is asking, so it shows nothing from this site. Ask from inside Jira or Rovo while signed in, or ask about the demo dataset.');
-  const snap = await getChunked('snapshot');
+  const snap = await loadSnapshot();
   if (!snap) throw new UserFacingError(NO_SCAN);
   const notes = [];
   const work = visibleWorkFor(snap.acl, caller.accountId);
