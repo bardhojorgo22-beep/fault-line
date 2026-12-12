@@ -12,11 +12,11 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 - [x] 2. Data model and the synthetic "Northwind" seed generator (done 2026-12-11; app/src/engine)
 - [x] 3. Cascade engine, tests, explainable reason chains (done 2026-12-11; test and CLI output in DEVLOG)
 - [x] 4. Rovo agent with actions (done 2026-12-12: five actions, tested in Rovo Chat and via MCP)
-- [~] 5. MCP tools and Teamwork Graph read/write (2026-12-12: MCP DONE, graph write DONE; graph team read NOT done; MID-POINT CHECK given, see DEVLOG)
+- [x] 5. MCP tools and Teamwork Graph read/write (2026-12-12: MCP, graph write and team read DONE; MID-POINT CHECK given, see DEVLOG)
   - [ ] MID-POINT CHECK: "if a judge only saw this, would it stand out?" Give an honest answer, and upgrade the plan if the answer is no.
-- [ ] 6. Hero view: the org x-ray (calm dark map, fragile spots glow red)
-- [ ] 7. Cascade animation (shockwave), time scrubber, click-to-explain, preset scenarios
-- [ ] 8. STRETCH (branch `stretch/healing`): healing loop with human approval (handover doc in Confluence, backup suggestions, Jira tasks), before/after resilience score, Jira issue and Confluence page panels, weekly scheduled scan
+- [x] 6. Hero view: the org x-ray (calm dark map, fragile spots glow red)
+- [x] 7. Cascade animation (shockwave), time scrubber, click-to-explain, preset scenarios
+- [~] 8. STRETCH (branch `stretch/healing`; 2026-12-12: backup suggestions, before/after score and approved Jira handover tasks DONE; Confluence handover doc, panels and weekly scan NOT done): healing loop with human approval (handover doc in Confluence, backup suggestions, Jira tasks), before/after resilience score, Jira issue and Confluence page panels, weekly scheduled scan
 - [ ] 9. Polish, clean-site install test, README and judge setup instructions
 - [ ] 10. Video support and submission text (Jarvis writes them; Ultron checks that every claim is true)
 

@@ -1332,3 +1332,46 @@ runs (about ten vs four). That points at the browser or the automation environme
 **I have not proven that cause.** The honest statement for the submission is: p95 8.4–8.5 ms at 1130 nodes, with periodic ~0.5 s stalls in our test browser
 that are not caused by the app's JavaScript. The next check is a manual run in a Chrome without the automation extension (Joani, daytime).
 Note: layoutMs is 852–887 ms at 1130 nodes (the one-off initial force layout).
+
+## 2026-12-12T03:47:07+01:00 — Stretch f (branch stretch/healing): healing loop with human approval
+
+**Engine (pure, src/engine/heal.js, labelled HEURISTIC):**
+- `healingPlan(graph, personId)` lists the critical items the person holds alone (top 12, most critical first). Each item gets the best existing backup candidate (people on neighbouring items), or "no backup found".
+- `applyHealing` models an approved handover as the backup gaining `handoverWeight` (new config value, default 3, a heuristic) of contribution on the item.
+- `healingImpact` re-runs the person's cascade before and after.
+- Tests: 34/34 pass. Demo company, top person Priya Raman (fictional): 12 items, 8 with a backup, 4 without. With those 8 handovers, resilience 67 → 71, impact 18.9 → 15.5, stalled 14 → 11, at risk 15 → 12 (delayed 25 → 26: some stalled items become delayed).
+
+**Page:** the scenario panel has "Heal → Suggest handovers", with ticks per item and a live before/after.
+- On "This site" (1000-item snapshot), Priya's 6 proposed handovers (synthetic people) give: resilience 49 → 51, stalled if out 25 → 11, miss a due date 24 → 12, impact 11.8 → 6.5, computed in 11 ms in the browser.
+- Evidence: docs/evidence/2026-12-12-heal-panel-priya-synthetic.png (fictional names only).
+
+**Writes, only after confirmation (src/healing.js; no scope change, write:jira-work was already granted):**
+- The server recomputes the plan on the caller's own filtered view and accepts only handovers the engine proposed.
+- It checks CREATE_ISSUES as the user, then creates the task as the app. Nobody is assigned or @mentioned.
+- Labels: fault-line-healing, plus fault-line-synthetic when the item is synthetic. Each task is linked "relates to" the item, and its key is recorded for removal.
+
+**Real test on our demo site:**
+- I confirmed the 6 tasks. Result: "Created 6 of 6", HWDS-151 … HWDS-156, all linked.
+- Read back through REST for HWDS-151: summary "Handover: HWDS-3 from Priya Raman to Kenji Mori", labels [fault-line-healing, fault-line-synthetic], assignee null, reporter = the app, issuelinks Relates → HWDS-3.
+- About → "Handover tasks…" → Remove: "Deleted 6; kept 0; already gone 0; still to do 0". HWDS-151 now returns "Issue does not exist…", and HWDS-3 is intact.
+- Side note: opening /browse/HWDS-151 showed a Jira onboarding survey. I did not answer it (it would change account preferences) and read the item through REST instead.
+
+The notice bar no longer says "read-only", because the app writes to Jira after explicit confirmation (demo data, handover tasks). About was updated to say so.
+Not done in this stretch: Confluence handover docs (no space of ours exists), issue/page panels, and a weekly scheduled scan.
+
+## 2026-12-12T03:49:14+01:00 — Fresh-run test of stretch/healing (before merging)
+```
+﻿=== 2026-12-12T03:48:45+01:00 fresh clone of stretch/healing into a temp dir
+ℹ tests 34
+ℹ pass 34
+ℹ fail 0
+✓ built in 484ms
+lint runs in: <tmp>/fl/app
+No issues found.
+no PII/secrets in tracked files (repo handle excluded)
+=== 2026-12-12T03:48:56+01:00 fresh run done
+```
+**My mistake, found here:** my first attempt reported a lint "validation error". The cause was my test script: the helper that loads the
+Forge credentials changes directory to the repo root, so `forge lint` ran where there is no manifest. After the script returns to the clone,
+lint says "No issues found." The earlier fresh run on feat/xray ("lint failed before the build had run") was probably the same script problem,
+not the build. I did not re-verify that.

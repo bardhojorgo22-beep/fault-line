@@ -2,21 +2,23 @@
 // tab was visible and focused (background tabs are throttled, so such readings are marked invalid).
 import { invoke } from '@forge/bridge';
 import { S, modal, closeModal, esc, runScenario } from './main.js';
+import { openHealRemove } from './heal.js';
 
 export async function openAbout() {
   const card = modal(`<h2>About Fault Line</h2>
     <p>Fault Line maps who works on what, finds work only one person can do, and simulates what happens when a person, team or vendor is suddenly unavailable. Every result shows its reason chain.</p>
     <ul>
       <li>The model is a <b>heuristic</b>: it shows the consequences of its stated assumptions. It does not predict the future.</li>
-      <li>The demo company is <b>synthetic</b>. Site data is a read-only snapshot, and each person sees only the items they can open.</li>
+      <li>The demo company is <b>synthetic</b>. Site data is a snapshot, and each person sees only the items they can open. Fault Line writes to Jira only when you confirm it (demo data, handover tasks).</li>
       <li>It does not blame anyone: concentration of knowledge is a property of the work, not a judgement of people.</li>
     </ul>
     <h3>Capabilities on this site</h3><div id="caps" class="small">checking…</div>
     <h3>Diagnostics</h3>
-    <div class="row"><button id="measure">Measure frame rate (10 s, plays the top scenario)</button><button id="twg">Teamwork Graph team probe</button><button id="close">Close</button></div>
+    <div class="row"><button id="measure">Measure frame rate (10 s, plays the top scenario)</button><button id="twg">Teamwork Graph team probe</button><button id="healTasks">Handover tasks…</button><button id="close">Close</button></div>
     <pre id="perf" class="mono"></pre>`);
   card.querySelector('#close').onclick = closeModal;
   card.querySelector('#measure').onclick = () => measure(card);
+  card.querySelector('#healTasks').onclick = () => openHealRemove();
   card.querySelector('#twg').onclick = async () => {
     card.querySelector('#perf').textContent = 'probing…';
     const r = await invoke('twgIntrospect').catch(e => ({ error: String(e) }));
