@@ -3,14 +3,14 @@
 //  - "site": a read-only snapshot of this site's Jira + Confluence, built by scanSite() and kept in KVS.
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { generateDemoCompany, ORG_ALIASES, SYN_PROP, fromAtlassian, visibleSubgraph, visibleWorkFor } from './engine/index.js';
+import { generateDemoCompany, ORG_ALIASES, SYN_PROP, withTeams, fromAtlassian, visibleSubgraph, visibleWorkFor } from './engine/index.js';
 
 export const DATASETS = Object.freeze({ demo: 'demo', site: 'site' });
 const CHUNK = 90000; // characters per KVS value (limit is 240 KiB per value; stay far below for multi-byte names)
 export const SCAN_LIMITS = Object.freeze({ issues: 200, pages: 100, parallel: 8 });
 
 // ---------- chunked KVS for the snapshot ----------
-async function putChunked(prefix, value) {
+export async function putChunked(prefix, value) {
   const s = JSON.stringify(value);
   const n = Math.ceil(s.length / CHUNK) || 1;
   for (let i = 0; i < n; i++) await kvs.set(`${prefix}:${i}`, s.slice(i * CHUNK, (i + 1) * CHUNK));
@@ -87,6 +87,21 @@ async function pagesVisibleToCurrentUser(docs) {
   return visible;
 }
 
+/** After a background scan: read teams AS THE USER and apply them to the stored snapshot. */
+export async function scanTeams() {
+  const snap = await getChunked('snapshot');
+  if (!snap) throw new UserFacingError(NO_SCAN);
+  const ids = snap.graph.people.filter(p => p.accountId && !p.synthetic).map(p => p.accountId).slice(0, 60);
+  const r = await readTeams(ids);
+  const graph = withTeams(snap.graph, r.teams);
+  await putChunked('snapshot', { ...snap, graph });
+  const info = (await kvs.get('snapshot:info')) || {};
+  info.warnings = [...(info.warnings || []).filter(w => !/^Teams /.test(w)), ...(r.warning ? [r.warning] : [])];
+  info.teams = graph.teams.filter(t => t.id.startsWith('t-twg-')).length;
+  await kvs.set('snapshot:info', info);
+  return { teams: info.teams, warning: r.warning || null };
+}
+
 /** Scan metadata safe to show anyone: no counts (counts would reveal how much exists that a user cannot see). */
 export async function scanInfo() {
   const info = await kvs.get('snapshot:info');
@@ -102,6 +117,14 @@ export async function _rawSnapshotForTests() {
 async function getJson(kind, path) {
   const app = api.asApp();
   const opts = { headers: { Accept: 'application/json' } };
+  const res = kind === 'jira' ? await app.requestJira(path, opts) : await app.requestConfluence(path, opts);
+  const text = await res.text();
+  if (!res.ok) throw Object.assign(new Error(`${kind} ${res.status}: ${text.slice(0, 200)}`), { status: res.status });
+  return text ? JSON.parse(text) : null;
+}
+async function getJsonPost(kind, path, body) {
+  const app = api.asApp();
+  const opts = { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
   const res = kind === 'jira' ? await app.requestJira(path, opts) : await app.requestConfluence(path, opts);
   const text = await res.text();
   if (!res.ok) throw Object.assign(new Error(`${kind} ${res.status}: ${text.slice(0, 200)}`), { status: res.status });
@@ -152,9 +175,18 @@ export async function readTeams(accountIds) {
   return { teams, warning: failed ? `Teams could not be read for ${failed} person(s).` : undefined };
 }
 
-export async function scanSite({ siteUrl, asUserAvailable = false } = {}) {
+export const SCAN_CAP = 1000; // background scan: most recently updated work items, at most this many
+
+export async function scanSite({ siteUrl, asUserAvailable = false, cap = SCAN_LIMITS.issues, onProgress = async () => {} } = {}) {
   const t0 = Date.now();
   const warnings = [];
+  let siteTotal = null;
+  try {
+    const c = await getJsonPost('jira', route`/rest/api/3/search/approximate-count`, { jql: 'updated >= -3650d' });
+    siteTotal = Number.isFinite(c?.count) ? c.count : null;
+  } catch { /* count is optional */ }
+  const total = siteTotal == null ? cap : Math.min(cap, siteTotal);
+  await onProgress({ phase: 'work items', done: 0, total, siteTotal, cap });
   const fields = 'summary,status,priority,duedate,assignee,reporter,issuelinks,comment,project,timetracking,labels';
   const props = SYN_PROP; // Fault Line's own synthetic-demo marker (only on issues created by "Load demo data")
   const jql = 'updated >= -3650d order by updated DESC'; // unbounded JQL is rejected (S5)
@@ -166,12 +198,15 @@ export async function scanSite({ siteUrl, asUserAvailable = false } = {}) {
       : route`/rest/api/3/search/jql?jql=${jql}&fields=${fields}&properties=${props}&maxResults=100`);
     issues.push(...(page?.issues || []));
     token = page?.nextPageToken;
-  } while (token && issues.length < SCAN_LIMITS.issues);
-  if (issues.length > SCAN_LIMITS.issues) { issues.length = SCAN_LIMITS.issues; warnings.push(`Only the ${SCAN_LIMITS.issues} most recently updated issues were scanned.`); }
-  else if (token) warnings.push(`Only the ${SCAN_LIMITS.issues} most recently updated issues were scanned.`);
+    await onProgress({ phase: 'work items', done: Math.min(issues.length, total), total, siteTotal, cap });
+  } while (token && issues.length < cap);
+  if (issues.length > cap) { issues.length = cap; warnings.push(`Only the ${cap} most recently updated work items were scanned.`); }
+  else if (token) warnings.push(`Only the ${cap} most recently updated work items were scanned.`);
 
   const remoteLinks = {};
+  let linkDone = 0;
   await inBatches(issues, SCAN_LIMITS.parallel, async is => {
+    if (++linkDone % 40 === 0) await onProgress({ phase: 'page links', done: linkDone, total: issues.length, siteTotal, cap });
     try { remoteLinks[is.id] = await getJson('jira', route`/rest/api/3/issue/${is.id}/remotelink`); } catch (e) { remoteLinks[is.id] = []; }
   });
 
@@ -201,7 +236,10 @@ export async function scanSite({ siteUrl, asUserAvailable = false } = {}) {
   const userIdx = new Map();
   const ix = id => { if (!userIdx.has(id)) { userIdx.set(id, users.length); users.push(id); } return userIdx.get(id); };
   const aclIssues = {};
+  let aclDone = 0;
+  await onProgress({ phase: 'pages', done: pages.length, total: pages.length, siteTotal, cap });
   await inBatches(issues, 10, async is => {
+    if (++aclDone % 40 === 0) await onProgress({ phase: 'access lists', done: aclDone, total: issues.length, siteTotal, cap });
     try {
       const list = [];
       let complete = false;

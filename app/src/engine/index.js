@@ -7,5 +7,5 @@ export { ORG_NAME, ORG_ALIASES } from './org.js';
 export { seedPlan, syntheticOf, SYN_LABEL, SYN_PROP } from './seedplan.js';
 export { itemKnowledge, backupCandidates, computeCriticality, fragility, resilience, personExposure } from './metrics.js';
 export { simulate, rankPeople, resolveScenario, withoutPeople, toJSON } from './cascade.js';
-export { fromAtlassian } from './adapter.js';
+export { fromAtlassian, withTeams } from './adapter.js';
 export { visibleSubgraph, visibleWorkFor, findingAudience } from './visibility.js';
