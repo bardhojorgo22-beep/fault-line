@@ -1848,7 +1848,7 @@ exit 1
 ```
 - `--verbose` (request id a3d118f1ed594c6b9e84759b54db6730): the GraphQL mutation `forge_cli_installApplication` returned `"message": "Authorization failed: Principal has insufficient permissions", "errorType": "PERMISSION_DENIED", "statusCode": 403`, thrown at `InstallationsGraphqlClient.submitInstallMutation`. Exit 1.
 
-**The account's roles as the site shows them** (admin.atlassian.com, org dunhillgri22-1797086032867, Users, Jorgo Bardho, Apps tab; read-only, 19:48). Header label: **Site admin**, Active.
+**The account's roles as the site shows them** (admin.atlassian.com, org dunhillgri22-1797086032867, Users, (the second account; name masked 2026-12-12), Apps tab; read-only, 19:48). Header label: **Site admin**, Active.
 
 | App | Plan | Roles |
 |---|---|---|
@@ -2199,3 +2199,6 @@ So the checks pass on this build. The claim is still held until they're repeated
   - The publish step says when it was last proven and that it's re-checked.
 - **RELEASE fixes:** part A notes the passed checks and the dropped read scopes. Part C step 3 matches the real empty-state text. Part D adds re-verifying publish and MCP, and a usage check.
 - **PLAN:** the old claim rule (team read) is marked superseded, the freeze line no longer waits on the scope decision, and eligibility is updated.
+
+## 2026-12-12T21:27:43+01:00: one name masked in this log (Jarvis OK)
+Jarvis approved masking his real name in the 19:48 entry ("The account's roles as the site shows them"). In that line I replaced the name with "(the second account; name masked 2026-12-12)". Nothing else was changed or removed. The repo is public, and git history still contains the earlier text.
