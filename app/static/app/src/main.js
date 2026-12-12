@@ -5,6 +5,7 @@ import './style.css';
 import { invoke, rovo } from '@forge/bridge';
 import { forceSimulation, forceLink, forceManyBody, forceX, forceY, forceCollide } from 'd3-force';
 import { simulate, indexGraph, resolveConfig, computeCriticality, resilience, personExposure, itemKnowledge, backupCandidates, ORG_NAME } from '../../../src/engine/index.js';
+import { scanProgressText } from '../../../src/engine/scanprogress.js';
 import { openSeed } from './seed.js';
 import { openAbout } from './about.js';
 import { renderHeal } from './heal.js';
@@ -439,10 +440,7 @@ export async function scan(resume = false) {
     if (!j) { if (++fails > 5) { say('Scan stopped: the app did not answer. Press Rescan to resume.'); if (b) b.disabled = false; return false; } continue; }
     if (j.status === 'failed') { if (b) b.disabled = false; say(`Scan failed: ${j.error}`); return false; }
     if (j.status === 'done') break;
-    const resumed = resume && j.startedAt ? ` (resumed; you started it at ${new Date(j.startedAt).toLocaleString()})` : '';
-    say(j.mine && j.total != null
-      ? `Scanning${resumed} (${j.phase}): ${j.done} of ${j.total}${j.phase === 'work items' && j.siteTotal != null && j.siteTotal > j.cap ? ` (capped at the ${j.cap} most recently updated of about ${j.siteTotal})` : ''} · ${j.scanned} work items so far. Keep this page open; if you close it, the scan resumes next time.`
-      : `Scanning (${j.phase}): ${j.percent}%.`);
+    say(scanProgressText(j, resume && j.startedAt ? new Date(j.startedAt).toLocaleString() : null));
     if (S.dataset === 'demo') { /* the demo stays usable meanwhile */ }
   }
   say('Scan finished. Reading teams from the Teamwork Graph…');

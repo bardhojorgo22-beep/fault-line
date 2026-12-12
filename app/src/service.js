@@ -4,6 +4,7 @@
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { generateDemoCompany, ORG_ALIASES, SYN_PROP, withTeams, fromAtlassian, visibleSubgraph, visibleWorkFor } from './engine/index.js';
+import { userTeamsQuery, teamsFromResponses } from './engine/teams.js';
 
 export const DATASETS = Object.freeze({ demo: 'demo', site: 'site' });
 const CHUNK = 90000; // characters per KVS value (limit is 240 KiB per value; stay far below for multi-byte names)
@@ -143,39 +144,24 @@ async function inBatches(items, size, fn) {
  */
 export async function readTeams(accountIds) {
   if (!accountIds.length) return { teams: [] };
-  const byTeam = new Map(); // teamAri -> { name, members:Set }
-  let failed = 0;
-  const one = async id => {
-    const query = `query faultline_userteams { atlassianUserInTeams(userId: "ari:cloud:identity::user/${id}", first: 25) { edges { node { __typename ... on AtlassianTeam { id displayName } } } } }`;
-    const res = await api.asUser().requestTeamworkGraph(query);
-    const body = JSON.parse(await res.text());
-    if (body.errors?.length || !Array.isArray(body?.data?.atlassianUserInTeams?.edges)) { failed++; return; }
-    for (const e of body.data.atlassianUserInTeams.edges) {
-      const t = e?.node;
-      if (!t?.id) continue;
-      if (!byTeam.has(t.id)) byTeam.set(t.id, { name: t.displayName || 'Unnamed team', members: new Set() });
-      byTeam.get(t.id).members.add(id);
-    }
+  const responses = [];
+  const one = async accountId => {
+    const res = await api.asUser().requestTeamworkGraph(userTeamsQuery(accountId));
+    let body = null;
+    try { body = JSON.parse(await res.text()); } catch { /* unusable: counted as failed */ }
+    responses.push({ accountId, body });
   };
   try {
     for (let i = 0; i < accountIds.length; i += 5) await Promise.all(accountIds.slice(i, i + 5).map(one));
   } catch (e) {
     return { teams: [], warning: e?.name === 'NEEDS_AUTHENTICATION_ERR' ? 'Teams were not read: Fault Line needs your permission to read the Teamwork Graph (open the Fault Line page and allow access).' : 'Teams were not read from the Teamwork Graph.' };
   }
-  // One team per person: the team with the most scanned members; ties by name.
-  const ranked = [...byTeam.entries()].sort((a, b) => b[1].members.size - a[1].members.size || (a[1].name < b[1].name ? -1 : 1));
-  const assigned = new Set();
-  const teams = [];
-  for (const [tid, t] of ranked) {
-    const members = [...t.members].filter(m => !assigned.has(m));
-    if (members.length < 2) continue; // a "team" of one adds nothing to team scenarios
-    members.forEach(m => assigned.add(m));
-    teams.push({ id: tid.split('/').pop(), name: t.name, members });
-  }
+  // Keep the input order so the result does not depend on which request finished first.
+  const order = new Map(accountIds.map((id, i) => [id, i]));
+  responses.sort((a, b) => order.get(a.accountId) - order.get(b.accountId));
+  const { teams, failed } = teamsFromResponses(responses);
   return { teams, warning: failed ? `Teams could not be read for ${failed} person(s).` : undefined };
 }
-
-export const SCAN_CAP = 1000; // background scan: most recently updated work items, at most this many
 
 export async function scanSite({ siteUrl, asUserAvailable = false, cap = SCAN_LIMITS.issues, onProgress = async () => {} } = {}) {
   const t0 = Date.now();
