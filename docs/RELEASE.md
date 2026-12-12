@@ -31,6 +31,12 @@ Code changes, each a small commit, then the usual fresh-clone test:
 1. `forge deploy -e production --non-interactive` from a clean checkout of the tag (source nvm and the Forge env file first). Record the version number it prints.
 2. `forge variables list -e production`: the judges' build needs no variables once the web trigger is gone. If anything is listed, find out why before going on.
 3. Developer console → the app → **Distribution**: start sharing and generate the installation link (rules: https://developer.atlassian.com/platform/forge/distribute-your-apps/#start-sharing-your-app). 👤 If the console asks for consent or terms, Joani accepts them; Claude does not. Record exactly which fields it asked for.
+   **Seen 2026-12-12 (Edit opened, nothing saved):**
+   - Distribution status: *Sharing with anyone* / *Sharing within organization* / *Not sharing*. Judges are in other organizations, so it has to be **Sharing with anyone**.
+   - App details shown on the install page: Company/Department, **Customer support contact** (email or URL), Privacy policy, Terms of service.
+   - **Personal data declaration** (required): "Does your app store personal data?" with the hint "Select Yes if you … store personal data associated with user references (e.g. AccountID) … or if you cache data for longer than 24 hours". Fault Line's saved scan keeps account IDs (who may see each item, who started a scan) until the next scan, so the honest answer is **Yes**.
+   - Which Atlassian apps: Jira (required), Confluence (optional connection).
+   - 👤 These are public statements and contact details for the app owner, so Joani/Jarvis fill them in and save.
 4. Put the link in the submission draft only (not in the repo, not in DEVLOG), so it cannot be indexed before submission.
 
 ## C. Install-link test on a clean second site 👤
@@ -46,16 +52,18 @@ Check each step and record real output or screenshots (demo data only, no real n
 | 3 | Empty state (press **This site**) | The box "This site has not been scanned yet" with **Scan this site** and **View the demo company**; no demo map drawn behind it; the notice says "This site: no snapshot yet." |
 | 4 | Demo company | Map, presets, scrubber, explain panel work; the notice says SYNTHETIC and HEURISTIC |
 | 5 | Create an empty project, then Demo data… | The picker starts at "Choose a project…"; Continue is disabled until a project is picked; the confirmation names key and name and says 150 work items |
-| 6 | Create | "Demo data created. 150 work items in <KEY>"; REST read-back: 150 labelled, 0 assigned, nothing outside the project |
+| 6 | Create (about 2 minutes) | "Demo data created. 150 work items in <KEY>. Scanning this site next, so the map shows them." with a **Scan and show this site** button; read-back (JQL `labels = fault-line-synthetic`): 150, 0 assigned, all in the chosen project |
 | 7 | Scan this site | "Scanning (…): N of M"; finishes; the map shows the demo items |
 | 8 | Close the page mid-scan, reopen | "Scanning (resumed; you started it at …)"; it finishes |
 | 9 | Heal → Suggest handovers → create, then About → Handover tasks… → Remove | Tasks are created unassigned and labelled, then deleted exactly |
-| 10 | Demo data… → Remove demo data | 0 items with the synthetic label left |
+| 10 | Demo data… → Remove demo data | "Demo data removed". The dialog gives no count, so check with JQL `labels = fault-line-synthetic`: 0 left. Untouched items in the project stay |
 | 11 | About → Capabilities | Rovo / MCP / Teamwork Graph / connector each say Available, Not enabled or Unknown (no crash where they are missing) |
 | 12 | Rovo (if on) | The agent answers a conversation starter and repeats the SYNTHETIC/HEURISTIC notice |
 | 13 | MCP (admin toggle, then an MCP client) | A tool call returns a result for the demo dataset |
 | 14 | Second, non-admin user (if available) | Sees only items they can open (the 40468de rule), and cannot seed into a project where they lack Create |
-| 15 | Uninstall | Uninstall completes; the labelled demo items stay in Jira (they are normal work items), so remove them first (step 10) |
+| 15 | Uninstall (Jira → Apps → Manage apps → Fault Line → Uninstall, as a judge would; contributors can use `forge uninstall -i <installation id>`) | Uninstall completes; the labelled demo items stay in Jira (they are normal work items), so remove them first (step 10) |
+
+**Pre-check run 2026-12-12 (production 2.0.0 installed by CLI as site admin only, not through the link; DEVLOG):** steps 2–11 passed; 12 n/a (Rovo off on that site), 13 and 14 not run, 15 done by CLI. Small findings: the result after "Remove demo data" shows no count and repeats a seed-time note ("Link direction checked …"); the top button says "Rescan" before the first scan. Step 1 (the link) still waits on part B step 3.
 
 If any step fails: log it, fix it on a branch, redeploy to production (no scope change), and re-run **all** steps from 1 on the clean site.
 

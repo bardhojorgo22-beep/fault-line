@@ -1,4 +1,11 @@
-# STATUS (updated 2026-12-12 21:40 Tirana)
+# STATUS (updated 2026-12-12 21:50 Tirana)
+
+## UPDATE 2026-12-12 21:50 (production)
+- **BLOCKED ON JOANI 7:** the install link needs the owner's public details (support contact, personal-data answer; see PLAN). Everything else is ready.
+- Production **2.0.0** deployed from tag **v1.0.0 = dcfb99e** (fresh clone: 65/65, build, lint "No issues found."; exactly the 12 scopes). `forge eligibility -e production`: eligible. No-outbound check on that build: passed. **No "Runs on Atlassian" claim until Jarvis confirms.**
+- Publish-findings rechecked on the same commit (development 6.3.0): 25 published, 0 rejected.
+- Second site cleaned (150 demo items removed by the app; dev + staging uninstalled). CLI pre-check of production there: judge steps 2–11 pass. Uninstalled again, so the site is clean for the link test.
+- DEVLOG: the name is masked in two places (once in my own entry).
 
 ## UPDATE 2026-12-12 21:40 (Jarvis work order 1–5 done; 6 not started)
 - **Waiting on Jarvis:** (1) masking the real name in one DEVLOG line, since DEVLOG is append-only and the repo is PUBLIC; (2) go for the production deploy; (3) clean site for part C: a third site, or clean up the second site.

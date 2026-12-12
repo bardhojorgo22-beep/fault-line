@@ -2203,3 +2203,166 @@ So the checks pass on this build. The claim is still held until they're repeated
 ## 2026-12-12T21:27:43+01:00: one name masked in this log (Jarvis OK)
 Jarvis approved masking his real name in the 19:48 entry ("The account's roles as the site shows them"). In that line I replaced the name with "(the second account; name masked 2026-12-12)". Nothing else was changed or removed. The repo is public, and git history still contains the earlier text.
 Correction: my own cleanup entry (21:40, item 5) quoted the name while reporting it. I masked that quote the same way. Now no tracked file contains the name.
+
+## 2026-12-12T21:47:05+01:00: production 2.0.0 from tag v1.0.0, publish recheck, second-site cleanup, judge-step pre-check (Jarvis go)
+**Release build:** a fresh clone of origin/main at **dcfb99ebde6c775190911b60858b81d8cb36693f**, tagged **v1.0.0** and pushed. Deployed from that clone. Full output:
+```
+=== 2026-12-12T21:28:07+01:00 fresh clone of origin/main for the production build
+commit dcfb99ebde6c775190911b60858b81d8cb36693f
+node v24.22.3, forge 16.1.0
+app npm ci exit 0
+npm test exit 0
+ℹ tests 65
+ℹ pass 65
+ℹ fail 0
+static/app npm ci exit 0
+build:ui exit 0
+✓ built in 512ms
+forge lint exit 0
+No issues found.
+=== scopes in this build's manifest
+storage:app read:jira-work read:jira-user write:jira-work read:page:confluence read:space:confluence read:comment:confluence read:confluence-user write:page:confluence write:object:jira read:object:jira delete:object:jira 
+count: 12
+=== no-outbound check (this build)
+manifest external/egress/remotes: 0
+backend non-Forge network code: 0
+backend imports from @forge: from '@forge/api' from '@forge/kvs' from '@forge/resolver' from '@forge/teamwork-graph' 
+UI bundle absolute URLs:
+      1 https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/rovo/
+      1 https://go.atlassian.com/forge-tunneling-with-custom-ui
+      1 https://iframe-resizer.com/upgrade
+UI bundle fetch( count: 5
+=== 2026-12-12T21:28:45+01:00 production deploy from the fresh clone (commit dcfb99e, tag v1.0.0)
+$ forge deploy -e production --non-interactive
+Deploying your app to the production environment.
+Press Ctrl+C to cancel.
+Running forge lint...
+No issues found.
+Deploying fault-line to production...
+ℹ Packaging app files
+ℹ Uploading app
+ℹ Validating manifest
+ℹ Deploying to environment
+✔ Deployed
+Deployed fault-line to the production environment.
+To install on a site that you're an admin of, run forge install.
+To install on any other site, generate an installation link in the developer console and share it with the site admin: https://developer.atlassian.com/console/myapps/4b1b98e7-d930-432a-a6c5-5b600b7ce319/manage/distribution
+We've detected new scopes or egress URLs in your app.
+Run forge install --upgrade and restart your tunnel to put them into effect.
+ℹ The version of your app [2.0.0] that was just deployed to [production] is eligible for the Runs on Atlassian program.
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+exit 0
+$ forge eligibility -e production
+Checking eligibility...
+✔ Checking eligibility...
+ℹ The version of your app [2.0.0] that's deployed to [production] is eligible for the Runs on Atlassian program.
+exit 0
+$ forge variables list -e production
+There are no variables in the production environment.
+Use forge variables set to create a variable.
+exit 0
+$ forge deploy -e development --non-interactive   (same clone, for the publish recheck)
+Deployed fault-line to the development environment.
+ℹ The version of your app [6.3.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+=== 2026-12-12T21:33:02+01:00 uninstall our dev + staging installs from the second site
+$ forge uninstall 6c5c59ed-3f46-4050-98a3-9b86b093799d
+Error: ’uninstall 6c5c59ed-3f46-4050-98a3-9b86b093799d’ is not a Forge command.
+Run forge --help to see the full list of available commands.
+exit 1
+$ forge uninstall d8eb0eff-290f-470e-8a9f-e58c6b002b1f
+Error: ’uninstall d8eb0eff-290f-470e-8a9f-e58c6b002b1f’ is not a Forge command.
+Run forge --help to see the full list of available commands.
+exit 1
+│ 6b988dff-0885-4db1-94f5-7a5f55c8f35f │ development │ Site         │ one-atlas-tryu.atlassian.net: Jira (required)  │ 6       │ Up-to-date │
+│ 6c5c59ed-3f46-4050-98a3-9b86b093799d │ development │ Site         │ dunhillgri22-1797086032867.atlassian.net: Jira │ 6       │ Up-to-date │
+│ a1aa06ca-f979-4d79-976c-125a58ac4213 │ staging     │ Site         │ one-atlas-tryu.atlassian.net: Jira             │ 3       │ Up-to-date │
+│ d8eb0eff-290f-470e-8a9f-e58c6b002b1f │ staging     │ Site         │ dunhillgri22-1797086032867.atlassian.net: Jira │ 3       │ Up-to-date │
+=== 2026-12-12T21:33:24+01:00 uninstall our dev + staging installs from the second site
+$ forge uninstall -i 6c5c59ed-3f46-4050-98a3-9b86b093799d --non-interactive
+Uninstalling...
+✔ Uninstalled
+✔ Uninstalled from the development environment in Jira on dunhillgri22-1797086032867.atlassian.net.
+exit 0
+$ forge uninstall -i d8eb0eff-290f-470e-8a9f-e58c6b002b1f --non-interactive
+Uninstalling...
+✔ Uninstalled
+✔ Uninstalled from the staging environment in Jira on dunhillgri22-1797086032867.atlassian.net.
+exit 0
+│ 6b988dff-0885-4db1-94f5-7a5f55c8f35f │ development │ Site         │ one-atlas-tryu.atlassian.net: Jira (required) │ 6       │ Up-to-date │
+│ a1aa06ca-f979-4d79-976c-125a58ac4213 │ staging     │ Site         │ one-atlas-tryu.atlassian.net: Jira            │ 3       │ Up-to-date │
+=== 2026-12-12T21:36:03+01:00 CLI pre-check: production 2.0.0 on the second site (not the link test)
+$ forge install -e production --site dunhillgri22-1797086032867.atlassian.net --product jira --non-interactive
+Your app will be installed into Jira. Once this is done, you can install your app into any other Atlassian apps.
+Installing your app onto Jira on dunhillgri22-1797086032867.atlassian.net.
+Press Ctrl+C to cancel.
+Your app will be installed with the following scopes:
+- storage:app
+- read:jira-work
+- read:jira-user
+- write:jira-work
+- read:page:confluence
+- read:space:confluence
+- read:comment:confluence
+- write:page:confluence
+- read:confluence-user
+- write:object:jira
+- read:object:jira
+- delete:object:jira
+Installing your app in Jira on to production...
+✔ Install in Jira complete!
+We detected your app requires scopes across multiple Atlassian apps.
+Run forge install for each of the following:
+ - forge install -p Confluence -s dunhillgri22-1797086032867.atlassian.net -e production
+Your app in the production environment is now installed in Jira on dunhillgri22-1797086032867.atlassian.net. You can install the app into other Atlassian apps by running the forge install command again.
+Check it out here: https://dunhillgri22-1797086032867.atlassian.net/jira/apps/4b1b98e7-d930-432a-a6c5-5b600b7ce319/b2292e6c-e138-4c39-bec3-c8a9259a5b5a
+exit 0
+│ 4ab8cde9-5864-48bc-9848-8dac44a7b9a0 │ production  │ Site         │ dunhillgri22-1797086032867.atlassian.net: Jira │ 2       │ Up-to-date │
+=== 2026-12-12T21:45:25+01:00 uninstall the CLI production install (site clean for the link test)
+$ forge uninstall -i 4ab8cde9-5864-48bc-9848-8dac44a7b9a0 --non-interactive
+✔ Uninstalled
+✔ Uninstalled from the production environment in Jira on dunhillgri22-1797086032867.atlassian.net.
+exit 0
+│ 6b988dff-0885-4db1-94f5-7a5f55c8f35f │ development │ Site         │ one-atlas-tryu.atlassian.net: Jira (required) │ 6       │ Up-to-date │
+│ a1aa06ca-f979-4d79-976c-125a58ac4213 │ staging     │ Site         │ one-atlas-tryu.atlassian.net: Jira            │ 3       │ Up-to-date │
+```
+Reading the no-outbound check above:
+- The five `fetch(` hits in the UI bundle are library code: Vite's same-origin module preload, two relative i18n file loads in @forge/bridge, and the bridge's object-store upload/download, which Fault Line doesn't use. (Earlier today I wrote "four"; the two i18n loads are separate calls.)
+- The three URLs are strings: an iframe-resizer notice and two Atlassian docs links.
+- The backend's only network paths are `@forge/api` (Jira/Confluence), `@forge/teamwork-graph` and `@forge/kvs`.
+- **Result: eligible, and no outbound calls found in this build.** The "Runs on Atlassian" claim still waits for Jarvis's confirmation.
+- Unexplained: production's first version shows major **2**. No earlier production deploy appears in DEVLOG, the CLI or the console's first page of history. It doesn't affect anything.
+
+**Publish-findings recheck on the same commit** (development 6.3.0, deployed from the same clone; our dev site, which has the connector connection):
+- Call: MCP `publish-findings_development {target: "Priya Raman", dataset: "site"}`.
+- Result: "Published 25 finding(s) to the Teamwork Graph, each linked to its work item (HWDS-307 …) and readable only by people who can open every item it mentions." `published: 25, rejected: 0`.
+- Priya Raman is a fictional person from our labelled HWDS demo data.
+
+**Second-site cleanup (Jarvis step 3), with the app's own Remove demo data** (development install, before uninstalling):
+- Before (REST read-back): KAN had 153 items, 150 of them labelled `fault-line-synthetic` (KAN-4 … KAN-153). KAN-1..3 are unlabelled. 0 labelled outside KAN.
+- Remove demo data: the dialog said "Tarnwick Labs demo data is loaded in KAN · My Data Science Team (150 work items) … Deleted work items cannot be restored." Progress showed "Removed so far: 60", then "Demo data removed".
+- After: KAN = KAN-1, KAN-2, KAN-3; 0 labelled on the site. **It deleted exactly the 150 labelled items.**
+- Uninstalled development (6c5c59ed…) and staging (d8eb0eff…) from the site, both "✔ Uninstalled". (My first try used a positional id, which the CLI rejected; the flag is `-i`.)
+
+**Install link: BLOCKED ON JOANI 7.** Distribution → Edit asks for the sharing mode, a customer support contact, optional privacy/terms URLs and a personal-data declaration. I cancelled without saving; details and my "Yes" recommendation are in PLAN and RELEASE B3.
+
+**Meanwhile, CLI pre-check of the same production build on the second site** (site admin only; not the link test):
+- `forge install -e production …` listed exactly the 12 scopes: "✔ Install in Jira complete!"
+- RELEASE part C:
+  - 2: the page loads, no environment badge.
+  - 3: the "This site has not been scanned yet" box, no stale map.
+  - 4: Priya preset 14/25/15, 18.9, 67→59; the scrubber; explain PLAT-1 "misses its due date 2026-12-23 (day 9)".
+  - 5: picker at "Choose a project…", Continue does nothing until a project is chosen; the confirmation names "KAN · My Data Science Team", 150 items, 72 links. Used KAN (3 tasks), not a new empty project; I didn't create projects on that site.
+  - 6: created KAN-154 … KAN-303 in about 2 min. Read-back: 150 labelled, 0 assigned, 0 outside KAN.
+  - 7: scan "page links: 80 of 170".
+  - 8: left mid-scan and came back: "Scanning (resumed; you started it at 12/12/2026, 9:41:33 PM) (access lists): 100 of 170"; finished. Resilience 59, Priya 24.5 (same as before the cleanup).
+  - 9: Suggest handovers → "Create 6 handover task(s)?" (fictional names) → "Created 6 of 6" (KAN-304 …). About → Handover tasks… → "Deleted 6; kept 0 …; already gone 0; still to do 0".
+  - 10: Remove demo data → "Demo data removed". Read-back: KAN = KAN-1..3, synthetic 0, healing 0.
+  - 11: "core: available · rovo: not_enabled · teamworkGraphWrite: not_enabled · mcp: unknown".
+  - 12: n/a (Rovo off on that site; the agent is proven on the dev site). 13 and 14 not run (MCP needs an admin toggle and OAuth consent; no non-admin user).
+  - 15: `forge uninstall -i 4ab8cde9…` → "✔ Uninstalled from the production environment". Uninstalling from Jira's own Manage apps page wasn't tested.
+- Two of my clicks missed the scan button on the first tries (no effect).
+- Small findings, not fixed (freeze rules: wording only): the Remove-demo-data result shows no count and repeats the seed-time "Link direction checked …" line, and the top button says "Rescan" before the first scan.
+- Evidence (fictional names only): `2026-12-12-site2-cleanup-demo-data-removed.png` and `2026-12-12-prod-*.png` (empty state, demo scenario + explain, seed confirm, seed progress, scan progress, scan resumed, heal confirm, about/capabilities). Full-page shots that show the site owner's real name on the This site map weren't saved.
+- **Site state now:** no Fault Line install; KAN = KAN-1..3; clean for the link test.
+
+**RELEASE fixes:** B3 now lists what the console asks. C6 and C10 state the real messages and the JQL check. C15 names the judge's uninstall path. A pre-check summary was added.
