@@ -14,7 +14,7 @@ Built on [Atlassian Forge](https://developer.atlassian.com/platform/forge/) for 
 - **Heal (with your approval):** "Suggest handovers" proposes a backup per item and shows the before/after score. Only after you confirm the exact list does it create unassigned, labelled handover tasks in Jira, and they can be removed again in one step.
 - **Two datasets:** *Demo company* (synthetic, works on any site, needs no data) and *This site* (a scan of your own Jira and Confluence). On a nearly empty site, **Demo data…** creates the synthetic company as real Jira work items in a project you choose, after a confirmation.
 - **Rovo agent and MCP tools:** the same five actions (find fragile spots, simulate outage, explain impact, who can cover, publish findings) are available to the Fault Line Rovo agent and to external MCP clients.
-- **Teamwork Graph:** teams are read from the Teamwork Graph as the signed-in user. Findings can be published to the graph as documents linked to the affected work items.
+- **Teamwork Graph (two things, both verified):** after a scan, Fault Line reads which teams the scanned people belong to, as the signed-in user, so "Team X is unavailable" scenarios use your real teams. On request, it publishes a scenario's findings to the graph as documents linked to the affected work items. Everything else (work items, links, pages, comments) comes from the Jira and Confluence REST APIs.
 
 ## For judges: install and try it (DRAFT)
 
@@ -22,7 +22,7 @@ Built on [Atlassian Forge](https://developer.atlassian.com/platform/forge/) for 
 
 **You need:** a Jira Cloud site where you are a site admin (Confluence optional; Rovo optional).
 
-1. **Install** with the installation link from the submission. Approve the requested permissions (listed below). Installing an app with Teamwork Graph scopes needs an org admin.
+1. **Install** with the installation link from the submission. Approve the requested permissions (listed below). The Teamwork Graph permissions may need an org admin to approve (to be confirmed in the clean-site test).
 2. **Open it:** Jira → **Apps** → **Fault Line**.
 3. **See it work with no data at all:** press **Demo company**. Try the preset "Priya Raman is out tomorrow", drag the time scrubber, and click an affected item to read its reason chain. Everything here is synthetic.
 4. **(Optional) Real Jira objects:** create an empty project first (any template), then **Demo data…** → choose that project (the list shows only projects you can create work items in) → **Continue** → the confirmation names the project and says how many work items will be created → **Create**. It takes about two minutes. Then **Scan this site**. Remove it again with **Demo data… → Remove demo data**: it deletes only the items it created that still carry the label `fault-line-synthetic`.
@@ -32,9 +32,9 @@ Built on [Atlassian Forge](https://developer.atlassian.com/platform/forge/) for 
 8. **(Optional) Publish findings to the Teamwork Graph:** an admin creates a connection for the Fault Line connector in admin.atlassian.com → Connected apps → Connections.
 9. **Capabilities:** the **?** button → About shows which optional pieces (Rovo, MCP, Teamwork Graph, connector) are available on your site. The core never depends on them.
 
-**What it reads:** Jira work items (fields, links, comments, who can browse each item), projects and users; Confluence pages, versions and comments; your teams in the Teamwork Graph. **What it writes, only when you confirm:** synthetic demo work items, handover tasks, and (if you publish) finding documents in the Teamwork Graph. It never assigns or notifies anyone.
+**What it reads:** Jira work items (fields, links, comments, who can browse each item), projects and users; Confluence pages, versions and comments; the team membership of scanned people from the Teamwork Graph (team id and name only). **What it writes, only when you confirm:** synthetic demo work items, handover tasks, and (if you publish) finding documents in the Teamwork Graph. It never assigns or notifies anyone.
 
-**Permissions (scopes):** `read:jira-work`, `read:jira-user`, `write:jira-work`, `read:page:confluence`, `read:space:confluence`, `read:comment:confluence`, `read:confluence-user`, `write:page:confluence`, `read:graph:user:atlassian`, `read:graph:team:atlassian`, `read:graph:issue:jira`, `read:graph:project:jira`, `read:graph:page:confluence`, `read:graph:space:confluence`, `write:object:jira`, `read:object:jira`, `delete:object:jira`, `storage:app`.
+**Permissions (scopes):** `read:jira-work`, `read:jira-user`, `write:jira-work`, `read:page:confluence`, `read:space:confluence`, `read:comment:confluence`, `read:confluence-user`, `write:page:confluence`, `read:graph:user:atlassian`, `read:graph:team:atlassian`, `write:object:jira`, `read:object:jira`, `delete:object:jira`, `storage:app`.
 
 ## Build from source (developers; verified 2026-12-12 by a fresh clone, see DEVLOG)
 

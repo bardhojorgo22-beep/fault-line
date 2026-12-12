@@ -4,12 +4,14 @@ Status: **prepared, not run.** Steps marked 👤 need Joani (a second Atlassian 
 
 Freeze schedule: PLAN.md → "Code freeze plan".
 
-## A. Judges' build (branch `release/judges`; needs Jarvis's go after the state-of-play review)
+## A. Judges' build: DONE 2026-12-12 (merged into main as e8f7ffc, tag `v1.0.0-rc1`; development 5.0.0 and staging 2.0.0 run it, both eligible for Runs on Atlassian; DEVLOG has the fresh clone)
+
+Before production, two checks remain: repeat the no-outbound-calls code check on the final build, and only then make any "Runs on Atlassian" claim (Jarvis).
 
 Code changes, each a small commit, then the usual fresh-clone test:
 1. Remove the spike web trigger: the `webtrigger` module `spike-trigger`, the function `spikeTrigger`, `app/src/spike.js` and its export in `index.js` (PLAN "plan changes", item 10; it also blocks Runs on Atlassian eligibility). **Consequence:** after this, backend checks (`op=scanMeta`, `op=scanHistory`, …) are no longer possible on that build; tests run through the page only.
 2. Remove the diagnostics that were only for us: About → "Teamwork Graph team probe" button and the `twgIntrospect` resolver.
-3. **Decision for Jarvis before step 4 (scopes):** the code reads no Teamwork Graph objects through `read:graph:issue:jira`, `read:graph:project:jira`, `read:graph:page:confluence` or `read:graph:space:confluence` (teams use `read:graph:user` and `read:graph:team`). Removing them is cleaner for judges but changes scopes. That means a **major version**, and every existing install must be upgraded. Decide before the production deploy, never after the link is out. Default if no decision: keep them (no risk to the existing install).
+3. **Decision for Jarvis before step 4 (scopes):** the code reads no Teamwork Graph objects through `read:graph:issue:jira`, `read:graph:project:jira`, `read:graph:page:confluence` or `read:graph:space:confluence` (teams use `read:graph:user` and `read:graph:team`). Removing them is cleaner for judges but changes scopes. That means a **major version**, and every existing install must be upgraded. Decide before the production deploy, never after the link is out. **Decided 2026-12-12 by Jarvis: removed** (the time-box showed they add no information; DEVLOG).
 4. `npm ci && npm test`, UI build, `forge lint` → "No issues found." in a fresh clone of the branch. Merge to main, tag `v1.0.0-rc1`.
 
 ## B. Production deploy

@@ -66,7 +66,10 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
    - [x] (f) tests for the Jira write/remove code before it's used in any demo; live runs on our labelled project only (tests DONE: healing.test.js + demoseed.test.js, mocked Jira; no new live writes yet)
    - [ ] (b) the empty-site test: BLOCKED ON JOANI (second site).
 3. **Freeze:** see above (last production deploy Dec 21, 18:00).
-4. **Judges' build** on `release/judges`: remove the test trigger and the Teamwork Graph diagnostics. **No production deploy until decision 1 is made.** (Built 2026-12-12, 5d09f09; deployed to **staging** only, installed on our dev site for Jira.)
+4. **Judges' build** on `release/judges`: remove the test trigger and the Teamwork Graph diagnostics. **No production deploy until decision 1 is made.** (Built 2026-12-12, 5d09f09; deployed to **staging** only, installed on our dev site for Jira.) **DONE: Jarvis approved the scope removal on 2026-12-12; fresh clone green; merged into main (e8f7ffc), tag v1.0.0-rc1; development is 5.0.0.**
+   - **Claim rule (Jarvis):** the Teamwork Graph claim is only "team membership read as the user + findings published as linked documents". Nothing beyond that in README, submission text or video.
+   - Still: **no production deploy and no "Runs on Atlassian" claim** until the no-outbound-calls check is repeated on the final build.
+   - Second site: Jarvis sent the site-admin invite to bardhojorgo22; it's pending. Don't wait on it.
 5. **npm audit:** done 2026-12-12 (DEVLOG): 0 high left, 8 moderate (no non-breaking fix exists).
 6. **Runs on Atlassian:** `forge eligibility` on development 4.37.0: not eligible, the only reason being the web trigger. **Staging 2.0.0 (judges' build): eligible.** The no-outbound-calls code check still has to be repeated on the final build before any claim. **No "Runs on Atlassian" or "no data leaves Atlassian" claim** until the judges' build passes eligibility and the no-outbound-calls check is confirmed on that build.
 
@@ -78,6 +81,7 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 4. Demo-company mode never shows real account names (This site may). Demo company is the default landing for judges.
 5. Hide or explain odd nodes ("Former user").
 6. Keep colour + icon/pattern for accessibility, and support reduced motion.
+7. (Added by Jarvis 2026-12-12) The "This site has not been scanned yet" box must not stay on screen while the first scan runs.
 
 | Date | Work | Gate / owner |
 |---|---|---|

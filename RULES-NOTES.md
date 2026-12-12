@@ -23,7 +23,7 @@ Tue Dec 22 2026, 12:00 Pacific = 21:00 Tirana.
 |---|---|---|
 | Best Agents | A Forge app with the `rovo:agent` or `rovo:agentConnector` module, or reusable `rovo:skill` and `rovo:action` modules that other agents can invoke as tools | Yes: `rovo:agent` with actions |
 | Best app with Atlassian MCP | Exposes tools through the Atlassian MCP server using the `rovo:mcp` module; can be combined with open-source `skill.md` files | Yes: `simulate_outage`, `who_can_cover`, `explain` |
-| Best Teamwork Graph integration | Connects data into the graph and/or consumes data from the Teamwork Graph API | Yes: read and write |
+| Best Teamwork Graph integration | Connects data into the graph and/or consumes data from the Teamwork Graph API | Yes, limited to what is built and proven (Jarvis, 2026-12-12): reads team membership as the user; writes findings as documents linked to work items. Nothing more may be claimed. |
 | Best Marketplace published app | n/a | Not targeted |
 
 ## Submission requirements
