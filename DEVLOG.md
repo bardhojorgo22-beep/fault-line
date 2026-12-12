@@ -1761,3 +1761,58 @@ none
 === done 2026-12-12T16:17:06+01:00
 ```
 Result: install OK, **tests 61/61, build OK, `forge lint` "No issues found." exit 0**, 14 scopes, no trigger or probe references. Merged into main.
+
+## 2026-12-12T16:21:38+01:00: second site: development install refused (account isn't site admin); install-link environment answered; score investigation
+
+**Jarvis's second-site order, step 1: real output** (16:19, main 76a1ba8, development 5.0.0):
+```
+$ forge install -e development --site dunhillgri22-1797086032867.atlassian.net --product jira --non-interactive
+Your app will be installed into Jira. Once this is done, you can install your app into any other Atlassian apps.
+Installing your app onto Jira on dunhillgri22-1797086032867.atlassian.net.
+Your app will be installed with the following scopes:
+- storage:app  - read:jira-work  - read:jira-user  - write:jira-work  - read:page:confluence  - read:space:confluence
+- read:comment:confluence  - write:page:confluence  - read:confluence-user  - read:graph:user:atlassian
+- read:graph:team:atlassian  - write:object:jira  - read:object:jira  - delete:object:jira
+WARNING: You are about to install a development app to a production site. ...
+Installing your app in Jira on to development...
+Error: Insufficient permissions to install app (requestId: 713b927d0871434b8b1499fb29c15a18)
+To install the app on this site, generate an installation link in the developer console and share it with the site admin: https://developer.atlassian.com/console/myapps/4b1b98e7-d930-432a-a6c5-5b600b7ce319/manage/distribution
+We detected your app requires scopes across multiple Atlassian apps.
+Run forge install for each of the following:
+ - forge install -p Jira -s dunhillgri22-1797086032867.atlassian.net -e development
+ - forge install -p Confluence -s dunhillgri22-1797086032867.atlassian.net -e development
+Your app in development was not installed on any Atlassian apps on https://dunhillgri22-1797086032867.atlassian.net/.
+Error: Failed to install into the following Atlassian apps: Jira. Run forge install again to reattempt this installation.
+exit 1
+```
+(The scope list is joined onto fewer lines here; otherwise the output is verbatim.) `forge install list` afterwards: still only our two installs on one-atlas-tryu (development major 5, staging major 2). Nothing was installed on the new site.
+
+**Diagnosis (real output; no secret printed):**
+- `forge whoami`: the CLI account is bardhojorgo22, the invited account.
+- With the same account's API token on the new site: `/rest/api/3/myself` 200.
+- `mypermissions`: `{'BROWSE_PROJECTS': True, 'CREATE_ISSUES': True, 'ADMINISTER': False}`.
+- Groups: `analytics-admins-…, analytics-users-…, assets-users-…, goals-users-…, jira-users-…, projects-users-…`. **No site-admins group.**
+- `--verbose` install: `"message": "Authorization failed: Principal has insufficient permissions", "errorType": "PERMISSION_DENIED", "statusCode": 403` (second requestId 450b626655b949159262f418f775eef2).
+- So the account is a Jira user on the site but **not site admin**. Either the admin role hasn't been applied or accepted, or a different role was granted. PLAN: BLOCKED ON JOANI 5, with exact steps.
+
+**Steps 2–5 not done (not tested, not claimed):** opening the app on a site without Confluence, loading demo data into KAN, the scan, the cascade, the agent actions, the capability panel, and screenshots. I can't install a development app there without site admin. An install link needs production, and that isn't allowed yet. Nothing was created on the new site, and its 3 KAN tasks weren't touched. Write access through the API token exists (CREATE_ISSUES true), but I didn't use it: the order is to seed through the app's own dialog.
+
+**Finding for step 2 from the CLI alone:** on a Jira-only site, Forge still lists a Confluence install step, because the manifest asks for Confluence scopes. Whether the Jira-only install works is unproven on a site **without** Confluence. Our staging install is Jira-only, but on a site that has Confluence, where the scan said "Confluence skipped". This is the first thing to check once access exists.
+
+**Step 6:** nothing in our code blocks the install. The block is the account's role, so no code changed.
+
+**Step 7:** docs/RELEASE.md part B now answers it: a shareable install link needs **production**. The installing user must be admin of the site. Development and staging go through `forge install` by contributors, who also need site admin (shown above). From Feb 1, 2027, dev/staging deployments have a TTL. Sources: developer.atlassian.com distribute-your-apps and staging-and-production-apps (read today through the web-fetch agent).
+
+**UI polish item 2 (score clarity): investigation only, no code changed.** Measured in WSL with the engine on the demo company (`generateDemoCompany()`, default config):
+```
+== Priya Raman: stalled 14, delayed 25, atRisk 15, impact 18.9, resilience 67 -> 59
+== Aisha Bello: stalled 1, delayed 3, atRisk 1, impact 1.8, resilience 67 -> 66
+== Sven Aalto: stalled 0, delayed 13, atRisk 2, impact 1.3, resilience 67 -> 64
+Total criticality 586.8, weighted fragility before 193.7 => 67
+Items whose top holder is Priya Raman: 18, criticality 115.0 (19.6% of total), already-counted fragility 77.4
+their fragility reasons before: { 'single contributor': 18 }
+max possible drop if all her items went to fragility 1: 6.4 points
+```
+- The "49 → 46" in Jarvis's screenshot is **This site** mode (live-scan resilience is 49; the demo company starts at 67). It's not the demo company, which fits polish item 4: judges should land on demo.
+- Why the drop is small: resilience is criticality-weighted 1 − fragility over *all* items, measured **before** anyone leaves. Priya's 18 items are already priced in as single-contributor fragile (fragility 0.67 of a possible 1 on average). The ceiling is ~6.4 points on demo, even if all her items went to fragility 1, and she only holds ~20% of the criticality.
+- So stalled and missed counts barely move resilience by design. It's a standing property of the org, while the impact score and the tiles describe the scenario. Neither formula nor seed is "wrong". The fix is wording: say on screen what each number means, and lead with the headline (stalls / misses), not the resilience delta. **No formula tuning and no seed change** (a seed change would only be justified if the story were wrong, and it isn't).
