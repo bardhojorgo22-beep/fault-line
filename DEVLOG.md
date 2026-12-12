@@ -1712,3 +1712,52 @@ Branch `spike/twg-work` (diagnostics only, not merged). Each probe ran **as the 
 - UX nit seen: during the first scan, the "This site has not been scanned yet" box stays on screen under the progress line. Added to the UI polish queue.
 
 **Branch state:** `main` has the tests and the fix (merged). `release/judges` = main + the judges' build commit and is **not merged**, waiting for Jarvis's scope confirmation. `spike/twg-work` holds the probes (pushed for the record, never merged). Development runs the spike build (4.43.0); before the next dev demo it gets main redeployed.
+
+## 2026-12-12T16:17:25+01:00: Jarvis approved the scope removal; fresh-clone gate, then merged release/judges into main
+Jarvis (2026-12-12): yes to removing the four graph scopes, to merging `release/judges` after a green fresh clone, and to scaling the Teamwork Graph claim to what is built and proven (team membership read + linked findings).
+
+**First fresh clone (16:15): not green.** Tests 61/61 and build OK, but `forge lint` **exit 1**: `0 errors, 0 warnings, 1 approval`, which is "This deployment triggers a major version upgrade in the default environment because: Change due to scope modification". Lint compares against the default (development) environment, which still had the old scopes, so I didn't merge.
+
+**Fix:** deployed `release/judges` 5d09f09 to **development** (not production) with `--approve MAJOR_VERSION_RULE`, giving **5.0.0**, "eligible for the Runs on Atlassian program". Then `forge install --upgrade -e development` on our dev site: "Upgrade complete!". Installs: development major 5, staging major 2, both on our dev site only. The development trigger is gone, so backend checks now go through the page.
+
+**Second fresh clone (complete output):**
+```
+=== 2026-12-12T16:16:54+01:00 fresh clone of origin/release/judges into an empty directory
+entries before: 0
+HEAD 5d09f09 branch release/judges
+node v24.22.3 npm 11.19.1 forge 16.1.0
+=== npm ci (app)
+7 moderate severity vulnerabilities
+To address all issues, run:
+  npm audit fix
+Run `npm audit` for details.
+exit 0
+=== npm test
+ℹ tests 61
+ℹ pass 61
+ℹ fail 0
+exit 0
+=== npm ci (static/app)
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+Run `npm audit` for details.
+exit 0
+=== build:ui
+build/index.html                   2.05 kB │ gzip:  0.84 kB
+build/assets/index-DPmnhzn0.css    6.83 kB │ gzip:  2.23 kB
+build/assets/index-DH9erBYJ.js    30.04 kB │ gzip: 10.88 kB
+build/assets/index-Dut1gOnA.js   136.73 kB │ gzip: 45.81 kB
+✓ built in 575ms
+exit 0
+=== forge lint (full output)
+The linter checks the app code for known errors. Warnings are issues you should fix, but they won't stop the app code from building.
+Press Ctrl+C to cancel.
+No issues found.
+exit 0
+=== scopes in this manifest
+-storage:app -read:jira-work -read:jira-user -write:jira-work -read:page:confluence -read:space:confluence -read:comment:confluence -read:confluence-user -write:page:confluence -read:graph:user:atlassian -read:graph:team:atlassian -write:object:jira -read:object:jira -delete:object:jira 
+=== webtrigger / spike references
+none
+=== done 2026-12-12T16:17:06+01:00
+```
+Result: install OK, **tests 61/61, build OK, `forge lint` "No issues found." exit 0**, 14 scopes, no trigger or probe references. Merged into main.
