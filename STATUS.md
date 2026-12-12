@@ -73,4 +73,4 @@ All branches below are merged into `origin/main` (checked with `git merge-base -
 - Items 1, 4 and 6 above, S9 (Rovo-off test), and the install-link test (second account, PLAN BLOCKED ON JOANI 3).
 
 ## Last commit
-5d90af5 State of play for review; fresh-clone proof of origin/main; judge README (DRAFT), RELEASE.md, code freeze plan
+9d86f33 DEVLOG/PLAN/STATUS: judges' build on staging (eligible), scope result, evidence
