@@ -2,7 +2,7 @@
 
 ## UPDATE 2026-12-12T16:21:38+01:00 (Jarvis: second site)
 - **Merged:** release/judges is in main (e8f7ffc, tag v1.0.0-rc1) after a green fresh clone (61/61, build, lint "No issues found."). The Teamwork Graph claim is scaled down in README and RULES-NOTES. No production deploy.
-- **Second site:** \`forge install -e development\` was refused, 403 "Insufficient permissions to install app". bardhojorgo22 is a Jira user on dunhillgri22-1797086032867 but **not site admin** (ADMINISTER false, no site-admins group). **BLOCKED ON JOANI 5** (PLAN). Steps 2–5 of the second-site order wait on it; nothing was created on that site.
+- **Second site:** `forge install -e development` was refused, 403 "Insufficient permissions to install app". bardhojorgo22 is a Jira user on dunhillgri22-1797086032867 but **not site admin** (ADMINISTER false, no site-admins group). **BLOCKED ON JOANI 5** (PLAN). Steps 2–5 of the second-site order wait on it; nothing was created on that site.
 - **RELEASE.md:** an install link needs **production** (the answer is in part B).
 - **Polish item 2:** investigated. 49→46 was This site mode; demo gives 67→59. Resilience already prices in single-holder work, so it barely moves (≤6.4 points on demo). No formula or seed change. The fix is the on-screen wording plus the hero headline (next).
 
