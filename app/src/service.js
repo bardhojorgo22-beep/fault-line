@@ -3,7 +3,7 @@
 //  - "site": a read-only snapshot of this site's Jira + Confluence, built by scanSite() and kept in KVS.
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { generateDemoCompany, ORG_ALIASES, fromAtlassian, visibleSubgraph, visibleWorkFor } from './engine/index.js';
+import { generateDemoCompany, ORG_ALIASES, SYN_PROP, fromAtlassian, visibleSubgraph, visibleWorkFor } from './engine/index.js';
 
 export const DATASETS = Object.freeze({ demo: 'demo', site: 'site' });
 const CHUNK = 90000; // characters per KVS value (limit is 240 KiB per value; stay far below for multi-byte names)
@@ -68,6 +68,7 @@ export async function loadGraph(requested, caller) {
       notes.push('Confluence pages are left out of this answer: Fault Line could not confirm which pages you may see.');
     }
   }
+  if (snap.graph.meta?.syntheticItems) notes.push('This site contains SYNTHETIC demo issues created with "Load demo data"; the people named in them are fictional.');
   const hiddenWork = snap.graph.workItems.length - work.size;
   if (hiddenWork > 0 || docs.size < snap.graph.docs.length) notes.push('Only work items and pages you can open are included; risk that runs through items you cannot see is not shown.');
   return { dataset, graph: visibleSubgraph(snap.graph, { work, docs }), scannedAt: snap.scannedAt, acl: snap.acl, notes };
@@ -115,14 +116,15 @@ async function inBatches(items, size, fn) {
 export async function scanSite({ siteUrl } = {}) {
   const t0 = Date.now();
   const warnings = [];
-  const fields = 'summary,status,priority,duedate,assignee,reporter,issuelinks,comment,project,timetracking';
+  const fields = 'summary,status,priority,duedate,assignee,reporter,issuelinks,comment,project,timetracking,labels';
+  const props = SYN_PROP; // Fault Line's own synthetic-demo marker (only on issues created by "Load demo data")
   const jql = 'updated >= -3650d order by updated DESC'; // unbounded JQL is rejected (S5)
   const issues = [];
   let token;
   do {
     const page = await getJson('jira', token
-      ? route`/rest/api/3/search/jql?jql=${jql}&fields=${fields}&maxResults=100&nextPageToken=${token}`
-      : route`/rest/api/3/search/jql?jql=${jql}&fields=${fields}&maxResults=100`);
+      ? route`/rest/api/3/search/jql?jql=${jql}&fields=${fields}&properties=${props}&maxResults=100&nextPageToken=${token}`
+      : route`/rest/api/3/search/jql?jql=${jql}&fields=${fields}&properties=${props}&maxResults=100`);
     issues.push(...(page?.issues || []));
     token = page?.nextPageToken;
   } while (token && issues.length < SCAN_LIMITS.issues);
@@ -138,6 +140,7 @@ export async function scanSite({ siteUrl } = {}) {
   let spaces = [];
   const pageVersions = {};
   const pageComments = {};
+  const pageProps = {};
   try {
     const pr = await getJson('confluence', route`/wiki/api/v2/pages?limit=${SCAN_LIMITS.pages}&sort=-modified-date`);
     pages = pr?.results || [];
@@ -145,6 +148,9 @@ export async function scanSite({ siteUrl } = {}) {
     await inBatches(pages, SCAN_LIMITS.parallel, async p => {
       try { pageVersions[p.id] = (await getJson('confluence', route`/wiki/api/v2/pages/${p.id}/versions?limit=50`))?.results || []; } catch { pageVersions[p.id] = []; }
       try { pageComments[p.id] = (await getJson('confluence', route`/wiki/api/v2/pages/${p.id}/footer-comments?limit=50`))?.results || []; } catch { pageComments[p.id] = []; }
+      if (/\(.*synthetic\)/.test(p.title || '')) {
+        try { const v = ((await getJson('confluence', route`/wiki/api/v2/pages/${p.id}/properties?key=${SYN_PROP}`))?.results || [])[0]?.value; if (v && !v.parent) pageProps[p.id] = v; } catch { /* not ours */ }
+      }
     });
   } catch (e) {
     warnings.push(`Confluence was not read (${e.status === 404 ? 'not installed on this site' : `error ${e.status || ''}`.trim()}); the analysis uses Jira only.`);
@@ -175,7 +181,7 @@ export async function scanSite({ siteUrl } = {}) {
   if (unknownAcl) warnings.push(`${unknownAcl} issue(s) are hidden from everyone because Fault Line could not read who may see them.`);
 
   const asOf = new Date().toISOString().slice(0, 10);
-  const graph = fromAtlassian({ asOf, issues, remoteLinks, pages, pageVersions, pageComments, spaces });
+  const graph = fromAtlassian({ asOf, issues, remoteLinks, pages, pageVersions, pageComments, pageProps, spaces });
   const info = {
     scannedAt: new Date().toISOString(), asOf, ms: Date.now() - t0, warnings,
     counts: { people: graph.people.length, workItems: graph.workItems.length, docs: graph.docs.length, edges: graph.edges.length },

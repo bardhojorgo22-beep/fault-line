@@ -6,6 +6,7 @@
 import Resolver from '@forge/resolver';
 import { kvs } from '@forge/kvs';
 import * as A from './actions.js';
+import { seedOptions, seedStart, seedStep, seedRemoveStart, SeedError } from './demoseed.js';
 import { loadGraph, getSettings, saveSettings, scanSite, scanInfo, normaliseDataset } from './service.js';
 import { publishFindings, deleteFindings } from './graphwrite.js';
 import { capabilities } from './capabilities.js';
@@ -47,6 +48,12 @@ export async function onConnectionChange(request) {
 
 // ---------- Custom UI resolver ----------
 const rv = new Resolver();
+const seedCall = fn => async req => { try { return { ok: true, ...(await fn(req)) }; } catch (e) { return { ok: false, error: e instanceof SeedError ? e.message : `Unexpected error: ${String(e.message || e).slice(0, 200)}` }; } };
+// Demo data: options (read-only), start (needs confirm:true + the counts shown), step, remove (needs confirm:true).
+rv.define('seedOptions', seedCall(() => seedOptions()));
+rv.define('seedStart', seedCall(({ payload, context }) => seedStart(payload || {}, context?.accountId).then(job => ({ job }))));
+rv.define('seedStep', seedCall(() => seedStep().then(job => ({ job }))));
+rv.define('seedRemove', seedCall(({ payload }) => seedRemoveStart(payload || {}).then(job => ({ job }))));
 // The signed-in user of the Jira page (provided by the platform, not by the browser payload).
 const callerOfResolver = context => ({ accountId: context?.accountId || null });
 
