@@ -6,7 +6,7 @@ Built on [Atlassian Forge](https://developer.atlassian.com/platform/forge/) for 
 
 > **Status: setup and spikes.** The app in `app/` is a stage-1 *spike* build that probes platform capabilities (see SPIKES.md). It is not the product yet. This README only lists steps that have been verified, and it is updated whenever they change.
 
-> **Honesty note:** The cascade model is a heuristic, not a measurement. All demo data (the fictional software company "Halden Works", name set in `app/src/engine/org.js`) is synthetic and labeled that way in the app.
+> **Honesty note:** The cascade model is a heuristic, not a measurement. All demo data (the fictional software company "Tarnwick Labs", name set in `app/src/engine/org.js`) is synthetic and labeled that way in the app.
 
 ## Prerequisites (verified on WSL Ubuntu 26.04)
 
