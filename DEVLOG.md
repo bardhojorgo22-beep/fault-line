@@ -1662,3 +1662,34 @@ The only reason given is the spike web trigger, which the judges' build removes.
 - Progress line (the shared `scanProgressText`) seen in the page: "Scanning (page links): 720 of 1000 · 1000 work items so far…", "Scanning (access lists): 950 of 1000 …", "Scanning (pages): 40 of 100 …".
 - **(d) team read, live, through the refactored `readTeams`:** teams real 1 / synthetic 5, 9 of 23 real people with a team. The preset "Team Product Team is unavailable" ran: "team Product Team becomes unavailable (9 people). 141 stalled · 1 delayed · 2 miss a due date · 2 orphaned page(s) · 12 weakened · scenario impact 47.9/100 · resilience 49 → 29".
 - Evidence: `docs/evidence/2026-12-12-twg-team-scenario-live.png`, a crop of the scenario panel only. The map next to it shows real account names of the dev site, so it isn't committed.
+
+## 2026-12-12T16:03:23+01:00 — Graph-scope time-box (Jarvis decision 1): every read verified, no new information; recommendation: remove the four scopes
+Branch `spike/twg-work` (diagnostics only, not merged). Each probe ran **as the signed-in user** from About → "Teamwork Graph team probe" on development 4.39–4.43 and stored **shapes and counts only** (no titles, names or emails). I read the results through the dev trigger (`op=twgProbe`). Real results:
+
+**1. What the graph offers (introspection, 36 query root fields).** Relevant fields and their arguments:
+- `atlassianUserAssignedJiraWorkItems(userId!)` and `atlassianUserReportedJiraWorkItems(userId!)`
+- `atlassianUserWorkItems(userId!, roles: ASSIGNED|CREATED|REPORTED|UPDATED|VIEWED, since!)`
+- `atlassianUserWorkQuery(userId!)`, a union of 18 types (work items, pages, PRs, goals…)
+- `confluencePageContributors(id!)`, `confluencePageOwners(id!)`, `confluencePageCreator(id!)`
+- `jiraWorkItemHierarchy(id!, kinds: CHILD|PARENT|BLOCKS|BLOCKED_BY|LINKED)`
+- `spacesByAtlassianTeam(teamAri!)` → `JiraSpace|ConfluenceSpace`
+- `jiraSpaceWorkItems(spaceAri!)`
+
+**2. Reads that worked (status 200, no errors):**
+- `atlassianUserAssignedJiraWorkItems` for me: 2 `JiraWorkItem`s (`id` = `ari:cloud:jira:…:issue/…`, `issueId`), **both also in our scan**. Reported: 0.
+- `confluencePageContributors(id: "ari:cloud:confluence:<cloudId>:page/<id>")` on **40 of 40** scanned pages: 11 contributors, 10 of them scanned people. **New person→page edges REST did not have: 0.** One page returned a null node, which the server flagged as a non-null violation.
+- `jiraWorkItemHierarchy(id: issue ARI)` on **40** scanned work items (every 25th): 5 have related items, 10 related in total, all 10 in the scan. **Links REST did not have: 0.**
+- `spacesByAtlassianTeam` for the one real team: **0 spaces**.
+
+**3. Reads that failed:**
+- `atlassianUserWorkItems` **with `roles`** (UPDATED, CREATED, VIEWED; every duration form) fails on the server with "An operation is not implemented: In evaluation not implemented yet". The API is Preview.
+- **Without `roles`** it answers, with `since` as a duration: `P365D`, `365d`, `-365d` and `PT8760H` are accepted; `P1Y`, "365 days" and an ISO date are rejected with "Invalid duration string format". But the result then mixes assigned, created, updated *and viewed* items with no role marker. Viewing is not knowledge, so these can't become contribution edges without inventing data.
+- `atlassianUserWorkQuery` with an inline fragment per type: "FieldsConflict … `status` returns different types" (my query; not pursued, same role problem).
+
+**Verdict: not clean.**
+- The graph can link people, work items and pages, and every read I needed works as the user.
+- On this site it adds **0** person→page edges, **0** work-item links and **0** team spaces over the REST scan.
+- The one signal REST lacks, "updated by", is blocked by the server's unimplemented `roles` filter.
+- Wiring these reads in would make the integration look bigger without changing a single result, so I'm not doing it.
+
+**Recommendation for Jarvis:** remove `read:graph:issue:jira`, `read:graph:project:jira`, `read:graph:page:confluence` and `read:graph:space:confluence` now (major version, nothing in production). The Teamwork Graph claim becomes: teams read as the user (`read:graph:user`, `read:graph:team`) for team scenarios, plus findings published as documents linked to work items (connector). Prepared on `release/judges`, verified on the **staging** environment, not production; see the next entry.
