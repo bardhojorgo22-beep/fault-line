@@ -14,17 +14,11 @@ export async function openAbout() {
     </ul>
     <h3>Capabilities on this site</h3><div id="caps" class="small">checking…</div>
     <h3>Diagnostics</h3>
-    <div class="row"><button id="measure">Measure frame rate (10 s, plays the top scenario)</button><button id="twg">Teamwork Graph team probe</button><button id="healTasks">Handover tasks…</button><button id="close">Close</button></div>
+    <div class="row"><button id="measure">Measure frame rate (10 s, plays the top scenario)</button><button id="healTasks">Handover tasks…</button><button id="close">Close</button></div>
     <pre id="perf" class="mono"></pre>`);
   card.querySelector('#close').onclick = closeModal;
   card.querySelector('#measure').onclick = () => measure(card);
   card.querySelector('#healTasks').onclick = () => openHealRemove();
-  card.querySelector('#twg').onclick = async () => {
-    card.querySelector('#perf').textContent = 'probing…';
-    const r = await invoke('twgIntrospect').catch(e => ({ error: String(e) }));
-    console.log('[FaultLine twg]', JSON.stringify(r));
-    card.querySelector('#perf').textContent = JSON.stringify(r, null, 1);
-  };
   invoke('capabilities').then(c => {
     const el = card.querySelector('#caps');
     if (el) el.textContent = Object.entries(c || {}).map(([k, v]) => `${k}: ${typeof v === 'object' ? (v.available ?? v.status ?? JSON.stringify(v).slice(0, 60)) : v}`).join(' · ');

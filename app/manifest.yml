@@ -146,11 +146,6 @@ modules:
         - explain-impact
         - who-can-cover
         - publish-findings
-  webtrigger:
-    - key: spike-trigger
-      function: spikeTrigger
-      response:
-        type: dynamic
   graph:connector:
     - key: fault-line-connector
       name: Fault Line
@@ -175,8 +170,6 @@ modules:
       handler: index.findFragileSpots
     - key: publishFindingsAction
       handler: index.publishFindingsAction
-    - key: spikeTrigger
-      handler: index.spikeTrigger
     - key: onConnectionChange
       handler: index.onConnectionChange
 resources:
@@ -192,22 +185,19 @@ permissions:
     # --- Jira: read the work graph (S5) ---
     - read:jira-work
     - read:jira-user
-    # --- Jira: healing loop creates tasks, issue links, assigns backups; optional demo-data materialize ---
+    # --- Jira: healing loop creates handover tasks and issue links (nobody is assigned); demo data ---
     - write:jira-work
     # --- Confluence REST v2 (granular; classic scopes are rejected at runtime by v2) ---
     - read:page:confluence
     - read:space:confluence
     - read:comment:confluence
     - read:confluence-user
-    # --- Confluence: healing loop drafts handover pages ---
+    # --- Confluence: demo data pages (optional) ---
     - write:page:confluence
-    # --- Teamwork Graph reads (as the user only) ---
+    # --- Teamwork Graph reads (as the user only): teams for team scenarios. The four work/page/project/space graph
+    #     scopes were removed 2026-12-12: verified reads added no information over REST (DEVLOG). ---
     - read:graph:user:atlassian
     - read:graph:team:atlassian
-    - read:graph:issue:jira
-    - read:graph:project:jira
-    - read:graph:page:confluence
-    - read:graph:space:confluence
     # --- Teamwork Graph connector writes (Document objects linked to Jira work items) ---
     - write:object:jira
     - read:object:jira

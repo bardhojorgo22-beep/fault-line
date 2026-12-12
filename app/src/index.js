@@ -2,7 +2,6 @@
 //  - Custom UI resolver (the Jira full page)
 //  - Rovo/MCP actions (one action set; see actions.js)
 //  - Teamwork Graph connector lifecycle
-//  - spikeTrigger: SPIKE-ONLY web trigger (spike.js), removed before the judges' build
 import Resolver from '@forge/resolver';
 import { kvs } from '@forge/kvs';
 import * as A from './actions.js';
@@ -13,8 +12,6 @@ import { loadGraph, getSettings, saveSettings, scanSite, scanInfo, scanTeams, no
 import { publishFindings, deleteFindings } from './graphwrite.js';
 import { capabilities } from './capabilities.js';
 import { simulate, rankPeople, resilience, indexGraph, resolveConfig, computeCriticality, personExposure, toJSON, DEFAULT_CONFIG } from './engine/index.js';
-
-export { spikeTrigger } from './spike.js';
 
 // ---------- actions (Rovo agent + MCP tools) ----------
 // Records only the SHAPE of an invocation (key names, never values) so we can tell how MCP calls differ from Rovo calls.
@@ -122,87 +119,5 @@ rv.define('publish', async ({ payload, context }) => {
 });
 rv.define('deleteFindings', async () => deleteFindings());
 rv.define('capabilities', async () => capabilities());
-
-// SPIKE (time-boxed 45 min, 2026-12-12): can we read a user's teams from the Teamwork Graph? Runs AS THE USER
-// (requestTeamworkGraph is asUser-only). Fixed, server-side queries only; returns shapes and counts, no names.
-rv.define('twgIntrospect', async ({ context }) => {
-  const out = { steps: [] };
-  try {
-    const api = (await import('@forge/api')).default;
-    const q = async (label, query, variables) => {
-      const res = await api.asUser().requestTeamworkGraph(query, variables);
-      const body = JSON.parse(await res.text());
-      out.steps.push({ label, status: res.status, errors: (body.errors || []).map(e => String(e.message).slice(0, 220)).slice(0, 3) });
-      return body;
-    };
-    const tname = t => t?.name || t?.ofType?.name || t?.ofType?.ofType?.name || t?.ofType?.ofType?.ofType?.name;
-    const tkind = t => (t?.name ? t.kind : t?.ofType?.name ? t.ofType.kind : t?.ofType?.ofType?.kind);
-    const T = 'name kind ofType { name kind ofType { name kind ofType { name kind } } }';
-    const desc = async name => (await q(`type ${name}`, `query faultline_typeinfo { __type(name: "${name}") { name kind possibleTypes { name } interfaces { name } fields { name args { name type { ${T} } } type { ${T} } } } }`))?.data?.__type;
-    // 1. what the edge node really is
-    const conn = await desc('AtlassianUserInTeamsConnection');
-    const edgeType = tname((conn?.fields || []).find(f => f.name === 'edges')?.type);
-    const edge = edgeType ? await desc(edgeType) : null;
-    const nodeType = tname((edge?.fields || []).find(f => f.name === 'node')?.type);
-    const node = nodeType ? await desc(nodeType) : null;
-    out.node = { name: node?.name, kind: node?.kind, possibleTypes: (node?.possibleTypes || []).map(x => x.name), fields: (node?.fields || []).map(f => `${f.name}:${tname(f.type)}(${tkind(f.type)})`) };
-    const concrete = node?.possibleTypes?.length ? node.possibleTypes.map(x => x.name) : node?.name ? [node.name] : [];
-    const shapes = {};
-    for (const c of concrete.slice(0, 4)) {
-      const d = await desc(c);
-      shapes[c] = (d?.fields || []).map(f => ({ name: f.name, type: tname(f.type), kind: tkind(f.type) }));
-      // one level into object fields (the team itself)
-      for (const f of shapes[c].filter(f => f.kind === 'OBJECT').slice(0, 3)) if (!shapes[f.type]) shapes[f.type] = ((await desc(f.type))?.fields || []).map(g => ({ name: g.name, type: tname(g.type), kind: tkind(g.type) }));
-    }
-    out.shapes = Object.fromEntries(Object.entries(shapes).map(([k, v]) => [k, v.map(f => `${f.name}:${f.type}(${f.kind})`)]));
-    // 2. the query field's own args
-    const qt = await q('query fields', `query faultline_queryinfo { __schema { queryType { fields { name type { ${T} } args { name type { ${T} } } } } } }`);
-    const field = (qt?.data?.__schema?.queryType?.fields || []).find(f => f.name === 'atlassianUserInTeams');
-    out.args = (field?.args || []).map(a => `${a.name}:${tname(a.type)}${a.type?.kind === 'NON_NULL' ? '!' : ''}`);
-    // 3. real read, with inline fragments on every concrete type, selecting scalars + one level of object scalars
-    const sel = c => (shapes[c] || []).map(f => (f.kind === 'SCALAR' || f.kind === 'ENUM') ? f.name
-      : f.kind === 'OBJECT' && shapes[f.type] ? `${f.name} { ${shapes[f.type].filter(g => g.kind === 'SCALAR' || g.kind === 'ENUM').map(g => g.name).slice(0, 8).join(' ') || '__typename'} }` : null).filter(Boolean).join(' ');
-    const frag = concrete.map(c => `... on ${c} { ${sel(c) || '__typename'} }`).join(' ');
-    const acct = context?.accountId;
-    const ids = [acct, `ari:cloud:identity::user/${acct}`];
-    for (const id of ids) {
-      const extra = out.args.some(a => a.startsWith('cloudId')) && context?.cloudId ? `, cloudId: "${context.cloudId}"` : '';
-      const body = await q(`read as ${id === acct ? 'accountId' : 'identity ARI'}`, `query faultline_teams { atlassianUserInTeams(userId: "${id}"${extra}, first: 20) { edges { node { __typename ${frag} } } pageInfo { hasNextPage } } }`);
-      const edges = body?.data?.atlassianUserInTeams?.edges;
-      if (Array.isArray(edges)) {
-        out.read = { idForm: id === acct ? 'accountId' : 'identity ARI', teams: edges.length, typenames: [...new Set(edges.map(e => e?.node?.__typename))],
-          // shape only: field names present and whether they hold values (never the values)
-          keys: edges[0]?.node ? Object.fromEntries(Object.entries(edges[0].node).map(([k, v]) => [k, v === null ? 'null' : typeof v === 'object' ? `object(${Object.keys(v).join(',')})` : typeof v])) : null };
-        // 4. members of the first team: atlassianTeamMembers(teamAri, ...) with introspected node fields
-        const teamId = edges.map(e => e?.node?.id || e?.node?.teamId || e?.node?.ari).find(Boolean);
-        out.read.teamIdField = teamId ? (edges[0].node.id ? 'id' : edges[0].node.teamId ? 'teamId' : 'ari') : null;
-        out.read.teamIdLooksLikeAri = typeof teamId === 'string' && teamId.startsWith('ari:');
-        out.read.hasNextPage = body?.data?.atlassianUserInTeams?.pageInfo?.hasNextPage ?? null;
-        const mf = (qt?.data?.__schema?.queryType?.fields || []).find(f => f.name === 'atlassianTeamMembers');
-        out.membersArgs = (mf?.args || []).map(a => `${a.name}:${tname(a.type)}${a.type?.kind === 'NON_NULL' ? '!' : ''}`);
-        const mConn = mf ? await desc(tname(mf.type)) : null;
-        const mEdge = mConn ? await desc(tname((mConn.fields || []).find(f => f.name === 'edges')?.type)) : null;
-        const mNodeT = tname((mEdge?.fields || []).find(f => f.name === 'node')?.type);
-        const mNode = mNodeT ? await desc(mNodeT) : null;
-        const mConcrete = mNode?.possibleTypes?.length ? mNode.possibleTypes.map(x => x.name) : mNode?.name ? [mNode.name] : [];
-        out.memberShapes = {};
-        for (const c of mConcrete.slice(0, 4)) out.memberShapes[c] = ((await desc(c))?.fields || []).map(f => `${f.name}:${tname(f.type)}(${tkind(f.type)})`);
-        // Only identifiers: names come from Jira, and email is never read.
-        const scal = c => (out.memberShapes[c] || []).filter(x => /\((SCALAR|ENUM)\)$/.test(x)).map(x => x.split(':')[0]).filter(n => n === 'id' || n === 'accountId').join(' ');
-        const objs = c => (out.memberShapes[c] || []).filter(x => /\(OBJECT\)$/.test(x)).map(x => `${x.split(':')[0]} { __typename }`).slice(0, 4).join(' ');
-        if (teamId && mConcrete.length) {
-          const teamArg = (out.membersArgs.find(x => /team/i.test(x)) || 'teamAri').split(':')[0];
-          const mb = await q('members of first team', `query faultline_members { atlassianTeamMembers(${teamArg}: "${teamId}", first: 25) { edges { node { __typename ${mConcrete.map(c => `... on ${c} { ${scal(c)} ${objs(c)} }`).join(' ')} } } pageInfo { hasNextPage } } }`);
-          const me = mb?.data?.atlassianTeamMembers?.edges;
-          if (Array.isArray(me)) out.members = { count: me.length, keys: me[0]?.node ? Object.fromEntries(Object.entries(me[0].node).map(([k, v]) => [k, v === null ? 'null' : typeof v === 'object' ? `object(${Object.keys(v).join(',')})` : typeof v === 'string' ? `string(${v.startsWith('ari:') ? 'ari' : v.length})` : typeof v])) : null };
-        }
-        break;
-      }
-    }
-  } catch (e) { out.error = String(e).slice(0, 300); }
-  out.at = new Date().toISOString();
-  await kvs.set("twg:probe", out);
-  return out;
-});
 
 export const resolver = rv.getDefinitions();
