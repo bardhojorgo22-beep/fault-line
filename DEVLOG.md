@@ -723,3 +723,211 @@ Result:
 - Observations, not hidden:
   - "Resilience after" also drops for people with zero impact. Removing anyone's comments raises the concentration of the remaining contributors. This is the formula working as written.
   - Backup candidates come only from *neighbouring* items. That is a deliberate, simple heuristic, and it is visible in each candidate's `via` edges.
+
+## 2026-12-12 ~01:20–01:44 · STAGE 4: Rovo agent with five actions (one action set for Rovo and MCP)
+
+New backend:
+- `app/src/service.js`: datasets `demo` (SYNTHETIC Northwind, in memory) and `site` (read-only snapshot in KVS, chunked); `scanSite()`.
+- `app/src/actions.js`: find-fragile-spots, simulate-outage, explain-impact, who-can-cover, publish-findings.
+- `app/src/graphwrite.js`: findings become Teamwork Graph Documents.
+- `app/src/capabilities.js`: available / not_enabled / unknown.
+- `app/src/index.js`: entry point.
+- Spike probes moved to `app/src/spike.js` (to be deleted before the judges' build).
+
+Manifest:
+- Five `action` modules, listed by both `rovo:agent` and `rovo:mcp`.
+- `publish-findings` uses `actionVerb: CREATE`, so Rovo asks the user before it runs.
+- New agent prompt.
+- No scope change, so these deploys were minor versions with no admin action, as the scope freeze predicted.
+
+Two more inline-quoting mistakes, recorded honestly:
+- A python-in-bash manifest rewrite broke on an apostrophe. Python failed before writing; `git diff --stat manifest.yml` was empty afterwards. The stray lines bash tried to run were plain text ("command not found").
+- A `sed` broke a JS template string in the spike UI. I saw it at once and fixed it with an Edit.
+
+Lint then deploy (01:41): `No issues found.` / `✔ Deployed`. Each action was called through the spike web trigger, `dataset=demo`; the output is real, with the first lines shown:
+
+**fragile-demo**
+```
+(empty: my logging script stopped here with `node: command not found`, because nvm was not loaded in that shell. The entry continues below, appended by the corrected script.)
+```
+
+**fragile-demo**
+```
+SYNTHETIC demo data (the fictional company "Northwind"; every person and item is invented). The model is a HEURISTIC, not a measurement.
+
+Resilience score: 67/100 (100 = every critical item is shared by several people).
+People whose sudden absence would hurt most (by simulated impact):
+1. Priya Raman: impact 18.9/100; 14 stalled, 25 delayed, 15 at risk of missing a due date.
+2. Aisha Bello: impact 1.8/100; 1 stalled, 3 delayed, 1 at risk of missing a due date.
+3. Sven Aalto: impact 1.3/100; 0 stalled, 13 delayed, 2 at risk of missing a due date.
+4. Victor Lane: impact 1.3/100; 1 stalled, 2 delayed, 1 at risk of missing a due date.
+5. Owen Clarke: impact 0.9/100; 0 stalled, 6 delayed, 0 at risk of missing a due date.
+```
+
+**sim-demo**
+```
+SYNTHETIC demo data (the fictional company "Northwind"; every person and item is invented). The model is a HEURISTIC, not a measurement.
+
+Scenario: Priya Raman becomes unavailable (removed: Priya Raman).
+Result: 14 stalled, 25 delayed, 15 at risk of missing a due date, 6 orphaned pages, 15 weakened. Scenario impact 18.9/100. Resilience score 67 -> 59.
+Assumptions: backup ramp-up 5 days, orphaned page costs 5 days, dependency slack 0 days.
+Most severe 10 of 60 affected:
+- PLAT-1 "Rotate signing keys for the deploy pipeline": STALLED from day 0; misses its due date 2026-12-23 (day 9). Why: Priya Raman was the only contributor (assignee, reporter, commenter) and nobody nearby can cover: stalls on day 0. Chain: PLAT-1 <-[assignee]- Priya Raman.
+- PLAT-3 "Cut CI runners over to the hardened image": STALLED from day 0; misses its due date 2027-01-07 (day 24). Why: blocked by PLAT-2, which is stalled. Chain: PLAT-3 <-[blocks]- PLAT-2 <-[assignee]- Priya Raman.
+- PLAT-2 "Move the build cache to the new storage tier": STALLED from day 0; misses its due date 2027-01-01 (day 18). Why: Priya Raman was the only contributor (assignee, reporter, commenter) and nobody nearby can cover: stalls on day 0. Chain: PLAT-2 <-[assignee]- Priya Raman.
+```
+
+**explain-demo**
+```
+SYNTHETIC demo data (the fictional company "Northwind"; every person and item is invented). The model is a HEURISTIC, not a measurement.
+
+- PAY-11 "Investigate dunning emails": STALLED from day 0; misses its due date 2026-12-24 (day 10). Why: blocked by PAY-10, which is stalled. Chain: PAY-11 <-[blocks]- PAY-10 <-[blocks]- PLAT-3 <-[blocks]- PLAT-2 <-[assignee]- Priya Raman.
+All reasons (2):
+1. blocked by PAY-10, which is stalled (stalls). Chain: PAY-11 <-[blocks]- PAY-10 <-[blocks]- PLAT-3 <-[blocks]- PLAT-2 <-[assignee]- Priya Raman.
+2. relies on "Payments ledger runbook", whose only author is gone (backup reads in 2 days) (2 days). Chain: PAY-11 <-[linked]- page "Payments ledger runbook" <-[author]- Priya Raman.
+No backup candidate was found next to this item.
+Criticality 7 (priority + due-date urgency + work waiting on it).
+```
+
+**cover-demo**
+```
+SYNTHETIC demo data (the fictional company "Northwind"; every person and item is invented). The model is a HEURISTIC, not a measurement.
+
+Priya Raman is the only contributor on 10 open item(s). Backup candidates for each:
+- PLAT-1: NOBODY nearby: this would stall.
+- PAY-1: Sven Aalto (score 6, knows page "Webhook contract")
+- PLAT-3: Kenji Mori (score 7, knows DATA-7); Ethan Park (score 5, knows MOB-5); Sven Aalto (score 5, knows PAY-10)
+- PLAT-2: NOBODY nearby: this would stall.
+- PAY-2: Amara Diallo (score 15, knows OPS-4, OPS-5); Chloe Martin (score 4, knows OPS-4, OPS-5); Hana Sato (score 3, knows OPS-4)
+- PLAT-4: Grace Mwangi (score 4, knows page "Kubernetes upgrade guide"); Luis Ortega (score 2, knows page "Kubernetes upgrade guide"); Hana Sato (score 1, knows page "Kubernetes upgrade guide")
+```
+
+**sim-vendor-demo**
+```
+SYNTHETIC demo data (the fictional company "Northwind"; every person and item is invented). The model is a HEURISTIC, not a measurement.
+
+Scenario: vendor Lumen Contracting (fictional vendor) becomes unavailable (removed: Nadia Petrova, Owen Clarke, Victor Lane).
+Result: 1 stalled, 10 delayed, 1 at risk of missing a due date, 3 orphaned pages, 9 weakened. Scenario impact 2.6/100. Resilience score 67 -> 64.
+Assumptions: backup ramp-up 5 days, orphaned page costs 5 days, dependency slack 0 days.
+Most severe 10 of 23 affected:
+- PLAT-20 "Terraform module for the staging network": STALLED from day 0; misses its due date 2027-01-03 (day 20). Why: Victor Lane was the only contributor (assignee, reporter) and nobody nearby can cover: stalls on day 0. Chain: PLAT-20 <-[assignee]- Victor Lane.
+- MOB-20 "Push notification provider migration": delayed 5 days. Why: Owen Clarke was the only contributor (assignee, reporter); a backup needs 5 days to ramp up. Chain: MOB-20 <-[assignee]- Owen Clarke.
+- PAY-20 "Card network certification test suite": delayed 5 days. Why: Nadia Petrova was the only contributor (assignee, reporter); a backup needs 5 days to ramp up. Chain: PAY-20 <-[assignee]- Nadia Petrova.
+```
+
+**sim-unknown-demo**
+```
+{"error":"Nobody called \"nobody-here\" in this dataset. Some people: Priya Raman, Tomasz Wierzbicki, Hana Sato, Luis Ortega, Grace Mwangi, Daniel Okoye, Mei Chen, Sven Aalto, Fatima Zahra, Noah Brennan, Aisha Bello, Kenji Mori, .... Teams: Platform, Payments, Data, Mobile, Customer Ops."}
+```
+
+**publish-demo**
+```
+{"error":"Findings can only be published for this site's own data (the demo dataset has no real work items to link to). Ask with dataset \"site\" after a scan."}
+```
+
+Two fixes after reading this output, then redeployed (01:43):
+- explain-impact said "No backup candidate was found" for PAY-11, which is only *blocked*; its own people are still there. That was misleading. It now says: "Its own contributors are still available: it is waiting on PAY-10. Covering the item at the end of the chain (PLAT-2) unblocks it."
+- who-can-cover counted the items *after* the 10-item display limit ("10 items"). It now says: "Priya Raman is the only contributor on 18 open item(s) and page(s); the 10 most critical are shown."
+
+## 2026-12-12 01:42–01:45 · STAGE 5a: live scan of the demo site, plus Teamwork Graph write of findings
+
+Real output. People's names on the demo site are not printed here; the work item keys are sample projects.
+```
+site action BEFORE any scan -> {"error": "No scan of this site exists yet. Open Fault Line (Apps menu in Jira) and press \"Scan this site\", or ask about the demo dataset instead."}
+scan -> {"counts":{"people":21,"workItems":200,"docs":100,"edges":526},"ms":12905,"warnings":["Only the 200 most recently updated issues were scanned."],"asOf":"2026-12-12"}
+find-fragile-spots dataset=site -> {"resilience":35,"peopleRanked":5,"top":[{"impact":31.7,"stalled":41,"delayed":0,"atRisk":0},{"impact":8.7,"stalled":12,...},{"impact":5.7,"stalled":5,...},{"impact":1.4,"stalled":2,...},{"impact":1.4,"stalled":2,...}],"items":5}
+publish-findings dataset=site target=<top-ranked person> -> {"published":25,"rejected":0,"ids":["fl-64064","fl-64066","fl-64084"],"idCount":25,"text":"Published 25 finding(s) to the Teamwork Graph, each linked to its work item (<keys>)."}
+findingStatus fl-64064 -> {"object":{"displayName":"Fault Line: SALES-11 depends on one person","associations":[{"values":["SALES-11"],"associationType":"issueIdOrKeys"}]},"index":{"success":true,...,"status":"NOT_INDEXED","checkedAt":"2026-12-12T00:45:02.373724102Z"}}
+publish-findings dataset=demo -> {"error":"Findings can only be published for this site's own data (the demo dataset has no real work items to link to). ..."}
+```
+Result:
+- The live scan works asApp within the resolver limit: 12.9 s for 200 issues and 100 pages, capped and with a warning shown.
+- On the sample data, findings are all "stalled" with no due-date risk, because the sample issues have no due dates or blocking links. That is the honest output of the model.
+- **Teamwork Graph write PASS.** 25 Document objects were accepted and read back with their `issueIdOrKeys` association.
+- Index status right after writing: `NOT_INDEXED`. Recheck pending; indexing may lag.
+
+## 2026-12-12 ~01:46 · Capability panel in Jira (signed-in browser session; no credentials entered)
+
+`capabilities` resolver, as rendered by the page:
+- core **available**
+- teamworkGraphRead **available**: "Teamwork Graph answered as the signed-in user." This confirms the `company_operation` query-name fix; S4 read **PASS**.
+- teamworkGraphWrite **available**: "Connector connected (\"Fault Line spike\")."
+- mcp **unknown**: the app cannot see the admin toggle.
+
+S6 note: this time the spike page's FPS readings were poor (settled avgFps 11.8 → 41.3, worst frame about 112 s), because the tab sat in the background while I worked in the terminal. Browsers throttle animation in background tabs. **These are not a measurement**, and S6 keeps its earlier foreground numbers.
+
+## 2026-12-12T01:51:42+01:00 · S3 PASS: all five Fault Line tools called from an external MCP client
+
+Joani completed the OAuth consent. `claude mcp list` then showed: `fault-line: https://mcp.atlassian.com/forge/4b1b98e7-d930-432a-a6c5-5b600b7ce319 (HTTP) - √ Connected`.
+
+The external client was a separate `claude -p` process (Claude Code CLI, headless):
+- `--allowedTools "mcp__fault-line"`, with shell, file and web tools disallowed.
+- `--output-format stream-json`, so the log below holds the **raw tool results** as the MCP server returned them, extracted from the stream by `mcp_extract.js`. Each result is trimmed to 1,500 characters; the character counts are real.
+
+Run: 2026-12-12T01:45:43+01:00 → 01:46:15+01:00, exit 0.
+```
+﻿ASSISTANT: The fault-line server exposes these tools:
+- explain-impact_development
+- find-fragile-spots_development
+- publish-findings_development
+- simulate-outage_development
+- who-can-cover_development
+
+Before I can call them I have to load their schemas.
+
+CALL ToolSearch {"query":"select:mcp__fault-line__find-fragile-spots_development,mcp__fault-line__simulate-outage_development,mcp__fault-line__explain-impact_development,mcp__fault-line__who-can-cover_development,mcp__fault-line__publish-findings_development"}
+RESULT [421 chars]:
+{"type":"tool_reference","tool_name":"mcp__fault-line__find-fragile-spots_development"}{"type":"tool_reference","tool_name":"mcp__fault-line__simulate-outage_development"}{"type":"tool_reference","tool_name":"mcp__fault-line__explain-impact_development"}{"type":"tool_reference","tool_name":"mcp__fault-line__who-can-cover_development"}{"type":"tool_reference","tool_name":"mcp__fault-line__publish-findings_development"}
+
+CALL mcp__fault-line__find-fragile-spots_development {"dataset":"demo"}
+RESULT [2856 chars]:
+{"dataset":"demo","notice":"SYNTHETIC demo data (the fictional company \"Northwind\"; every person and item is invented). The model is a HEURISTIC, not a measurement.","text":"SYNTHETIC demo data (the fictional company \"Northwind\"; every person and item is invented). The model is a HEURISTIC, not a measurement.\n\nResilience score: 67/100 (100 = every critical item is shared by several people).\nPeople whose sudden absence would hurt most (by simulated impact):\n1. Priya Raman: impact 18.9/100; 14 stalled, 25 delayed, 15 at risk of missing a due date.\n2. Aisha Bello: impact 1.8/100; 1 stalled, 3 delayed, 1 at risk of missing a due date.\n3. Sven Aalto: impact 1.3/100; 0 stalled, 13 delayed, 2 at risk of missing a due date.\n4. Victor Lane: impact 1.3/100; 1 stalled, 2 delayed, 1 at risk of missing a due date.\n5. Owen Clarke: impact 0.9/100; 0 stalled, 6 delayed, 0 at risk of missing a due date.\nMost fragile items:\n- PLAT-1: single contributor, no backup candidate (Priya Raman); criticality 11.5.\n- PLAT-2: single contributor, no backup candidate (Priya Raman); criticality 9.\n- DATA-22: single contributor, no backup candidate (Aisha Bello); criticality 6.\n- page \"Deploy pipeline internals\": single contributor, no backup candidate (Priya Raman); criticality 5.75.\n- PLAT-7: single contributor, no backup candidate (Priya Raman); criticality 5.5.","data":{"resilience":67,"people":[{"personId":"p-priya","name":"Priya Raman","stalled":14,"delayed":25,"atRisk":15,"weakened
+…(trimmed)
+
+CALL mcp__fault-line__simulate-outage_development {"target":"Priya Raman","dataset":"demo"}
+RESULT [6157 chars]:
+{"dataset":"demo","notice":"SYNTHETIC demo data (the fictional company \"Northwind\"; every person and item is invented). The model is a HEURISTIC, not a measurement.","text":"SYNTHETIC demo data (the fictional company \"Northwind\"; every person and item is invented). The model is a HEURISTIC, not a measurement.\n\nScenario: Priya Raman becomes unavailable (removed: Priya Raman).\nResult: 14 stalled, 25 delayed, 15 at risk of missing a due date, 6 orphaned pages, 15 weakened. Scenario impact 18.9/100. Resilience score 67 -> 59.\nAssumptions: backup ramp-up 5 days, orphaned page costs 5 days, dependency slack 0 days.\nMost severe 10 of 60 affected:\n- PLAT-1 \"Rotate signing keys for the deploy pipeline\": STALLED from day 0; misses its due date 2026-12-23 (day 9). Why: Priya Raman was the only contributor (assignee, reporter, commenter) and nobody nearby can cover: stalls on day 0. Chain: PLAT-1 <-[assignee]- Priya Raman.\n- PLAT-3 \"Cut CI runners over to the hardened image\": STALLED from day 0; misses its due date 2027-01-07 (day 24). Why: blocked by PLAT-2, which is stalled. Chain: PLAT-3 <-[blocks]- PLAT-2 <-[assignee]- Priya Raman.\n- PLAT-2 \"Move the build cache to the new storage tier\": STALLED from day 0; misses its due date 2027-01-01 (day 18). Why: Priya Raman was the only contributor (assignee, reporter, commenter) and nobody nearby can cover: stalls on day 0. Chain: PLAT-2 <-[assignee]- Priya Raman.\n- PAY-11 \"Investigate dunning emails\": STALLED from day 0;
+…(trimmed)
+
+CALL mcp__fault-line__explain-impact_development {"item":"PAY-11","target":"Priya Raman","dataset":"demo"}
+RESULT [1383 chars]:
+{"dataset":"demo","notice":"SYNTHETIC demo data (the fictional company \"Northwind\"; every person and item is invented). The model is a HEURISTIC, not a measurement.","text":"SYNTHETIC demo data (the fictional company \"Northwind\"; every person and item is invented). The model is a HEURISTIC, not a measurement.\n\n- PAY-11 \"Investigate dunning emails\": STALLED from day 0; misses its due date 2026-12-24 (day 10). Why: blocked by PAY-10, which is stalled. Chain: PAY-11 <-[blocks]- PAY-10 <-[blocks]- PLAT-3 <-[blocks]- PLAT-2 <-[assignee]- Priya Raman.\nAll reasons (2):\n1. blocked by PAY-10, which is stalled (stalls). Chain: PAY-11 <-[blocks]- PAY-10 <-[blocks]- PLAT-3 <-[blocks]- PLAT-2 <-[assignee]- Priya Raman.\n2. relies on \"Payments ledger runbook\", whose only author is gone (backup reads in 2 days) (2 days). Chain: PAY-11 <-[linked]- page \"Payments ledger runbook\" <-[author]- Priya Raman.\nIts own contributors are still available: it is waiting on PAY-10. Covering the item at the end of the chain (PLAT-2) unblocks it.\nCriticality 7 (priority + due-date urgency + work waiting on it).","data":{"item":{"id":"w-PAY-11","key":"PAY-11","title":"Investigate dunning emails","state":"stalled","delayDays":null,"atRisk":true,"slipDate":"2026-12-24","reason":"blocked by PAY-10, which is stalled","path":["w-PAY-11","w-PAY-10","w-PLAT-3","w-PLAT-2","p-priya"]}}}
+
+CALL mcp__fault-line__who-can-cover_development {"item":"PLAT-1","dataset":"demo"}
+RESULT [654 chars]:
+{"dataset":"demo","notice":"SYNTHETIC demo data (the fictional company \"Northwind\"; every person and item is invented). The model is a HEURISTIC, not a measurement.","text":"SYNTHETIC demo data (the fictional company \"Northwind\"; every person and item is invented). The model is a HEURISTIC, not a measurement.\n\nPLAT-1 has 1 contributor(s): Priya Raman (8). People nearby who could learn it:\n- PLAT-1: NOBODY nearby: this would stall.\nBackup candidates are people who worked on neighbouring items (dependencies, related items, linked pages). Score = their contribution there.","data":{"items":[{"id":"w-PLAT-1","name":"PLAT-1","candidates":[]}]}}
+
+CALL mcp__fault-line__publish-findings_development {"target":"Priya Raman","dataset":"demo"}
+RESULT [161 chars]:
+{"error":"Findings can only be published for this site's own data (the demo dataset has no real work items to link to). Ask with dataset \"site\" after a scan."}
+ASSISTANT: I ran all five tools once each, in the order you gave. Publish-findings returned the error you expected, and I didn't retry it. Before the calls I had to run ToolSearch once, only to load the tool definitions so they could be called.
+
+find-fragile-spots — OK
+simulate-outage — OK
+explain-impact — OK
+who-can-cover — OK
+publish-findings — ERROR
+```
+Result: **S3 PASS.**
+- The tools appear to MCP clients as `<action-key>_development` (the environment is appended).
+- All five tools ran. publish-findings returned the designed refusal for the demo dataset.
+- The same handlers and the same output serve Rovo and MCP.
+
+### How the app can tell an MCP call from a Rovo call (observed, not documented)
+
+`seen:last-invocation` records only key *names*, plus the module key. Two observations:
+- Rovo, through the agent in Jira (01:48:23): `payload.context` has `accountId, agentId, cloudId, moduleKey, userAccess`, and the payload also has `orgId` and `targetType`.
+- MCP, through the external client (01:46:11 and 01:47:59): `payload.context` has `cloudId, moduleKey, userAccess` only, with **no agentId**. `moduleKey` is the action key in both cases (`find-fragile-spots`), so it doesn't identify the caller.
+
+Rule shipped: a call with `payload.context` but no `agentId` sets `seen:mcp`, and the capability panel then shows MCP **available (inferred)**.
+
+Verified after deploy (01:49): one MCP call to who-can-cover, then `op=seen` → `{"mcp":{"action":"who-can-cover","at":"2026-12-12T00:50:36.823Z"}, ...}`.
+
+### Stage 4 in Rovo Chat (01:48)
+
+"Open Fault Line agent" sent: "What happens if Priya Raman (demo) is suddenly unavailable?" The answer matched the action exactly:
+- "scenario impact score of 18.9/100", "resilience score dropping from 67 to 59";
+- 14 stalled, 25 delayed, 15 at risk, 6 orphaned pages;
+- "SYNTHETIC … HEURISTIC, not a measurement".
+
+**No fabricated profile links this time** (a `find` for `/people/` links in the answer returned none), so the prompt fix worked. Evidence: `docs/evidence/2026-12-12_s4-stage4_rovo-agent-new-actions.png`.

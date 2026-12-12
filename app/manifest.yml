@@ -1,5 +1,4 @@
-# Fault Line: stage-1 SPIKE manifest. One app that exercises every platform question in SPIKES.md.
-# Not the product. All data used by the action is SYNTHETIC and labeled as such.
+# Fault Line manifest. Demo data is SYNTHETIC and labelled as such everywhere it appears.
 modules:
   jira:globalPage:
     - key: fault-line-page
@@ -11,38 +10,142 @@ modules:
   rovo:agent:
     - key: fault-line-agent
       name: Fault Line
-      description: Explains how losing a person would cascade through work. Spike build using synthetic demo data.
+      description: Finds the people your work silently depends on and simulates what breaks if they, their team or a vendor disappear, with reasons.
       prompt: |
-        You are Fault Line, a resilience analyst for teams.
-        When the user asks what happens if a person becomes unavailable, call the simulate-outage action with that person's name.
-        The action returns affected work items, each with a chain of reasons back to the removed person.
-        Always say that the data is SYNTHETIC demo data and that the model is a heuristic, not a measurement.
-        Present each affected item with its reason chain, most severe first. Do not invent items that the action did not return.
-        People in the synthetic data have no Atlassian accounts: write their names as plain text and never create profile links or mentions for them.
+        You are Fault Line, a calm resilience analyst for teams. You help people find single points of failure before they hurt.
+
+        Datasets. Every action takes an optional "dataset": "demo" is the SYNTHETIC fictional company Northwind (invented people and work);
+        "site" is a read-only snapshot of this Jira and Confluence site. If the user does not say which, leave dataset empty (the app default
+        is used) and tell the user which dataset the answer came from. Never mix the two.
+
+        Actions:
+        - find-fragile-spots: the overall resilience score, the people whose absence would hurt most, the most fragile items. Use it for open questions such as "where are we fragile?" or "who is a single point of failure?".
+        - simulate-outage: what stalls or slips if a person, a team or a vendor becomes unavailable. Pass the name as "target".
+        - explain-impact: the full chain of reasons for one work item in one scenario. Use it when the user asks why about an item.
+        - who-can-cover: backup candidates for a work item, or for everything one person holds alone.
+        - publish-findings: writes a scenario's findings to the Teamwork Graph, linked to the affected work items. Only for dataset "site", and only when the user explicitly asks to publish or share findings.
+
+        Rules:
+        - Always repeat the notice the action returns: demo data is SYNTHETIC, and the model is a HEURISTIC, not a measurement.
+        - Only report items, people, numbers and reasons that an action returned. Never invent or estimate numbers yourself.
+        - Show the reason chain for each item you mention (the action output has it after "Chain:"). Most severe first: stalled, then at risk of missing a due date, then delayed.
+        - Frame results as risk to the work, never as blame or a judgement of a person. Offer the backup candidates and a handover as the remedy.
+        - People in the demo data have no Atlassian accounts: write their names as plain text and never create profile links or mentions for them.
+        - If an action returns "error", tell the user the message plainly and suggest the next step it gives.
       conversationStarters:
-        - What happens if Ada Okafor (synthetic) disappears?
-        - Who is a single point of failure in the Northwind demo team?
+        - Where is the Northwind demo team most fragile?
+        - What happens if Priya Raman (demo) is suddenly unavailable?
+        - Who could cover PLAT-1 in the demo data?
+        - What breaks if the vendor Lumen Contracting (demo) leaves?
       actions:
+        - find-fragile-spots
         - simulate-outage
+        - explain-impact
+        - who-can-cover
+        - publish-findings
   action:
+    - key: find-fragile-spots
+      name: Find fragile spots
+      function: findFragileSpots
+      actionVerb: GET
+      description: |
+        Return the resilience score (0-100), the people whose sudden absence would hurt the work most (ranked by simulated impact),
+        and the most fragile work items and pages. Heuristic model.
+      inputs:
+        dataset:
+          title: Dataset
+          type: string
+          required: false
+          description: demo = the synthetic Northwind company; site = this site's own data. Empty = app default.
     - key: simulate-outage
       name: Simulate outage
       function: simulateOutage
       actionVerb: GET
       description: |
-        Simulate the sudden unavailability of one person in the synthetic Northwind demo team and return the cascade:
-        every affected work item, its severity, and the chain of reasons linking it back to that person.
+        Simulate the sudden unavailability of a person, a team or a vendor and return the cascade: what stalls, what slips and by how much,
+        which due dates are missed and when, each with the chain of reasons back to the people removed. Heuristic model.
       inputs:
-        personName:
-          title: Person name
+        target:
+          title: Person, team or vendor
           type: string
           required: true
-          description: Name of the person to remove, for example "Ada Okafor".
+          description: Name of the person, team or vendor to remove, for example Priya Raman, Payments or Lumen.
+        targetType:
+          title: Target type
+          type: string
+          required: false
+          description: person, team or vendor. Empty = detect from the name.
+        dataset:
+          title: Dataset
+          type: string
+          required: false
+          description: demo or site. Empty = app default.
+    - key: explain-impact
+      name: Explain impact
+      function: explainImpact
+      actionVerb: GET
+      description: Explain step by step why one work item stalls or slips when a person, team or vendor becomes unavailable, and who could cover it.
+      inputs:
+        item:
+          title: Work item
+          type: string
+          required: true
+          description: Work item key (for example PLAT-3) or page title.
+        target:
+          title: Person, team or vendor
+          type: string
+          required: true
+          description: Who becomes unavailable.
+        dataset:
+          title: Dataset
+          type: string
+          required: false
+          description: demo or site. Empty = app default.
+    - key: who-can-cover
+      name: Who can cover
+      function: whoCanCover
+      actionVerb: GET
+      description: |
+        Suggest backup candidates for a work item or page, or for every item one person holds alone: people who worked on neighbouring
+        items (dependencies, related items, linked pages), with the items that make them a candidate.
+      inputs:
+        item:
+          title: Work item or person
+          type: string
+          required: true
+          description: A work item key such as PLAT-1, a page title, or a person's name.
+        dataset:
+          title: Dataset
+          type: string
+          required: false
+          description: demo or site. Empty = app default.
+    - key: publish-findings
+      name: Publish findings
+      function: publishFindingsAction
+      actionVerb: CREATE
+      description: |
+        Publish the findings of one scenario on this site's own data to the Teamwork Graph, as documents linked to the affected work items,
+        so they show up next to the work. Requires an admin to have connected the Fault Line connector.
+      inputs:
+        target:
+          title: Person, team or vendor
+          type: string
+          required: true
+          description: Who becomes unavailable in the scenario to publish.
+        dataset:
+          title: Dataset
+          type: string
+          required: false
+          description: Must be site (this site's own data).
   rovo:mcp:
     - key: fault-line-mcp
       name: Fault Line MCP
       tools:
+        - find-fragile-spots
         - simulate-outage
+        - explain-impact
+        - who-can-cover
+        - publish-findings
   webtrigger:
     - key: spike-trigger
       function: spikeTrigger
@@ -64,6 +167,14 @@ modules:
       handler: index.resolver
     - key: simulateOutage
       handler: index.simulateOutage
+    - key: whoCanCover
+      handler: index.whoCanCover
+    - key: explainImpact
+      handler: index.explainImpact
+    - key: findFragileSpots
+      handler: index.findFragileSpots
+    - key: publishFindingsAction
+      handler: index.publishFindingsAction
     - key: spikeTrigger
       handler: index.spikeTrigger
     - key: onConnectionChange

@@ -11,11 +11,11 @@ const render = () => { out.textContent = JSON.stringify(results, null, 1); };
 async function probe() {
   try { results.s9.rovoEnabled = await rovo.isEnabled(); } catch (e) { results.s9.rovoEnabled = `error: ${String(e).slice(0, 200)}`; }
   try { const ctx = await view.getContext(); results.s9.context = { moduleKey: ctx.moduleKey, product: ctx.extension?.type, environmentType: ctx.environmentType, license: ctx.license ?? null, theme: ctx.theme?.colorMode ?? null }; } catch (e) { results.s9.context = `error: ${String(e).slice(0, 200)}`; }
-  try { const p = await invoke('probe'); results.s4read = { twgEchoAsUser: p.twgEchoAsUser }; results.s9.connector = p.connector; } catch (e) { results.s4read = `error: ${String(e).slice(0, 300)}`; }
+  try { results.capabilities = await invoke('capabilities'); } catch (e) { results.capabilities = 'error: ' + String(e).slice(0, 300); }
   render();
 }
 document.getElementById('openAgent').onclick = async () => {
-  try { await rovo.open({ type: 'forge', agentName: 'Fault Line', agentKey: 'fault-line-agent', prompt: 'What happens if Ada Okafor (synthetic) disappears?' }); results.s9.rovoOpen = 'ok'; }
+  try { await rovo.open({ type: 'forge', agentName: 'Fault Line', agentKey: 'fault-line-agent', prompt: 'What happens if Priya Raman (demo) is suddenly unavailable?' }); results.s9.rovoOpen = 'ok'; }
   catch (e) { results.s9.rovoOpen = `error: ${String(e).slice(0, 200)}`; }
   render();
 };

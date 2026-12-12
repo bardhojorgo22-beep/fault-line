@@ -11,7 +11,7 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 - [x] 1. Setup and spikes (review gate passed 2026-12-11; S3 OAuth and S9 no-Rovo test still open) (environment, token and login, repo, dev site, scaffold, spikes S1 to S8 in SPIKES.md)
 - [x] 2. Data model and the synthetic "Northwind" seed generator (done 2026-12-11; app/src/engine)
 - [x] 3. Cascade engine, tests, explainable reason chains (done 2026-12-11; test and CLI output in DEVLOG)
-- [ ] 4. Rovo agent with actions
+- [x] 4. Rovo agent with actions (done 2026-12-12: five actions, tested in Rovo Chat and via MCP)
 - [ ] 5. MCP tools and Teamwork Graph read/write
   - [ ] MID-POINT CHECK: "if a judge only saw this, would it stand out?" Give an honest answer, and upgrade the plan if the answer is no.
 - [ ] 6. Hero view: the org x-ray (calm dark map, fragile spots glow red)
@@ -31,7 +31,7 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 
 ## BLOCKED ON JOANI (do these first when back)
 
-1. **MCP OAuth consent (finishes S3).** In a Claude Code session in `C:\Users\HP`:
+1. ~~**MCP OAuth consent (finishes S3).**~~ DONE by Joani 2026-12-12; S3 PASS. In a Claude Code session in `C:\Users\HP`:
    - type `/mcp`, choose **fault-line**, then **Authenticate**.
    - A browser tab opens on Atlassian's consent screen. Pick the demo site, review the scopes and the tool "Simulate outage", then click **Accept/Allow**.
    - Back in Claude Code, `/mcp` should show fault-line as connected. Then tell Ultron, who will call the tool and log the result.

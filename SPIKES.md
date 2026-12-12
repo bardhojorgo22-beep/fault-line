@@ -13,8 +13,8 @@ Every spike lists the question, the experiment, the real result, a verdict and a
 |---|---|---|---|
 | S1 | Payment needed? | **PASS with a condition**: no card was asked for anywhere. App creation needs a Developer Space (you become billing admin) and acceptance of usage pricing | HANDS-ON |
 | S2 | Rovo agent + action | **PASS**: the agent answered in Rovo Chat using our action, with SYNTHETIC and heuristic disclaimers. Found: Rovo **fabricated a profile link** for a synthetic person; prompt fixed, recheck pending | HANDS-ON (2026-12-11 23:05) |
-| S3 | `rovo:mcp` from an external client | PARTIAL: deployed; admin toggle **Enabled**; `claude mcp add` done; **OAuth consent BLOCKED ON JOANI** | HANDS-ON |
-| S4 | Teamwork Graph read and write | PARTIAL, with the plan confirmed: **Document objects accepted** (linked to a Jira issue); **custom relationship types rejected** (`'type' is not valid.`). Read as the user reaches the API but needed a `company_operation` query name (fixed; recheck pending). `asApp()` has no graph access | HANDS-ON |
+| S3 | `rovo:mcp` from an external client | **PASS** (2026-12-12): after the admin toggle and Joani's OAuth consent, an external MCP client (Claude Code) called all five tools; the raw results are in DEVLOG. Tools are exposed as `<key>_development` | HANDS-ON |
+| S4 | Teamwork Graph read and write | **PASS** (2026-12-12): read as the user answers once the query is named `company_operation`; **write**: 25 finding Documents accepted, each linked to a Jira work item, and read back. Custom relationship types are rejected, so "backup for" stays in our store. `asApp()` has no graph access. Index status `NOT_INDEXED` right after writing (recheck) | HANDS-ON |
 | S5 | Person-work relationships + scopes | **PASS** | HANDS-ON (`forge lint` + live reads on the demo site) |
 | S6 | Full-page view, 300-node graph | **PASS**, locally and **inside the Jira iframe**: p95 frame 7.1 ms in both. In-iframe settled avg 141.2 FPS on the first reading, falling to 79.5 while my tool was screenshotting | HANDS-ON |
 | S7 | Limits; KVS vs SQL | **PASS**: numbers recorded, recommendation made | DOCS |
