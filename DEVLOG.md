@@ -1410,3 +1410,45 @@ issue property org "Tarnwick Labs", description "...fictional software company T
 **Demo company in the page:** resilience 67. "Priya Raman is out tomorrow": 14 stalled, 25 delayed, 15 miss a due date, resilience 67 → 59, impact 18.9 (the same numbers as before the rename). The scrubber ran to day 56: "15 of 15 due dates missed · 14 stalled". The explain panel for PLAT-1 shows the chain "Priya Raman was the only contributor … stalls on day 0".
 
 Evidence (demo data only, cropped to the app frame, no account details): `docs/evidence/2026-12-12-xray-landing-tarnwick.png`, `2026-12-12-xray-cascade-explain-tarnwick.png`, `2026-12-12-load-demo-data-confirm-tarnwick.png`. The older Halden Works screenshots stay as history.
+
+## 2026-12-12T15:08:16+01:00 — Who started the leftover scan (investigation)
+**What the code proves.** On load, the page resumes a scan only if `scanStatus` returns `mine`, i.e. `job.startedBy === accountId` of the signed-in user (main.js `boot`). It shows exact counts ("0 of 0 · 1000 work items so far") only in that case, too. Test-trigger scans carry `startedBy: 'harness'` and would show a percentage instead and not resume. **So the leftover job was started from the Jira page by the same Atlassian account this browser uses** (Rescan, the empty-state Scan button, or "Scan and show this site" after seeding). It was not started by the test trigger, and nobody else did it.
+
+**What I could not recover.** The job itself: my two scans at 14:27 and 14:30 overwrote `scan:job` and `snapshot:info`, and the app logs nothing on a scan (`forge logs --since 30h`: one unrelated error from Dec 11 21:39Z).
+
+**Invocation metrics** (developer console → Invocation metrics, environment Development, 30-minute buckets, grouped by module key; times UTC):
+```
+label 02:00  fault-line-page 55   spike-trigger 2
+label 02:30  fault-line-page 19   spike-trigger 123
+label 03:00  fault-line-page 74   spike-trigger 24
+label 03:30  0 / 0      label 04:00  0 / 0
+label 06:30  fault-line-page 3    spike-trigger 0
+```
+- The labels fit last night's DEVLOG only if each label marks the **end** of its bucket. Then the 123 trigger calls (scan runs 1–3, logged before 03:34 local) fall in 02:00–02:30Z. The 74 page calls (in-page Rescan, perf runs at 02:37Z/02:39Z, the healing create/remove test) fall in 02:30–03:00Z. Read the other way round, the trigger runs would land in a bucket that shows only 2 trigger calls. **This reading is my inference, not documented.**
+- Under that reading, **all page activity ended by 03:00Z (04:00 local), right after the last STATUS write (02:49Z)**. No page or trigger work happened later in the night, except 3 page calls in 06:00–06:30Z (07:00–07:30 local). A scan that reaches the "pages" phase needs dozens of step calls, so those 3 calls neither started nor advanced it. They fit a page load that ended before resuming (boot makes about 4 calls before it would resume).
+- **Most likely:** last night's session started one more scan from the page in 02:30–03:00Z (for example a Rescan after the healing test), and the tab closed or the session ended while that scan was in its "pages" phase, before the 03:49 local STATUS was written. STATUS and DEVLOG don't mention it. **Not proven:** the job record that would prove it is overwritten.
+
+**Fix so this is answerable next time (scanstep.js, main.js):**
+- Every job records `startedVia` ("page" or "harness") and a list of resume times.
+- The last 10 jobs are kept in `scan:history`, with no account ids.
+- A resume is never silent: the page records it (`scanResumed`) and says "Scanning (resumed; you started it at …)".
+- Real test, Chrome, foreground: I started a scan from the page and reloaded the page mid-scan. The notice read "Scanning (resumed; you started it at 12/12/2026, 3:04:10 PM) (page links): 640 of 1000 · …". `op=scanHistory` then returned:
+```
+[{"startedAt":"2026-12-12T14:04:10.965Z","via":"page","resumes":["2026-12-12T14:04:41.213Z"],"status":"done","phase":"done","finishedAt":"2026-12-12T14:06:35.531Z"}]
+```
+scanMeta: ms 144855, workItems 1000 of about 48388, people 48, docs 100, edges 1734, teams real 1 / synthetic 5, 9 of 23 real people with a team.
+
+## 2026-12-12T15:08:16+01:00 — Demo-data picker and two-step confirmation (approved by Jarvis)
+- The picker starts at "Choose a project…", and **Continue stays disabled until a project is chosen**. The server also refuses an empty project ("choose a project first").
+- **Only projects you can create work items in:** the list was already `project/search?action=create` read as the user, but only the first 50. It now pages through up to 500. `seedStart` additionally checks `mypermissions?projectKey=…&permissions=CREATE_ISSUES` as the user before anything is written.
+- **Confirmation step:** "Create demo data in HWDS?", "Project: HWDS · Tarnwick Labs demo (synthetic)", "150 new work items will be created in HWDS, with 72 dependency links…", Confluence pages or "No Confluence pages", then the button "Create 150 work items in HWDS" (or Back).
+- The job now stores the org and project name. The loaded view reads "Tarnwick Labs demo data is loaded in HWDS · Tarnwick Labs demo (synthetic) (150 work items)".
+- Tests 34/34; `forge lint` "No issues found" (no new scope needed for mypermissions); deployed to development. The first deploy attempt failed with "Error: fetch failed" (network); the retry deployed.
+- **Real run on our site:**
+  - Removed our 150 labelled Tarnwick items.
+  - Opened the form: "Choose a project…", Continue dimmed; clicking it did nothing.
+  - Picked HWDS: Continue enabled. Pressed Continue: the confirmation step showed exactly the text above.
+  - Created: "Demo data created. 150 work items in HWDS" (keys from HWDS-307).
+  - REST read-back: HWDS 150, labelled 150, synthetic label on the whole site 150 (nothing landed elsewhere), assigned 0.
+- **Not tested:** a user who lacks CREATE_ISSUES in some projects (it needs a second account set up for that). The guard is server-side and fails closed.
+- Evidence: `docs/evidence/2026-12-12-seed-picker-default.png`, `2026-12-12-seed-confirm-step.png`.
