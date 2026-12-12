@@ -5,7 +5,7 @@
 //   npm run simulate -- --vendor lumen            (vendor id or name)
 //   npm run simulate -- --rank                    (simulate every person, rank by impact)
 //   add --json for machine-readable output, --seed N for another synthetic company, --config '{"rampUpDays":10}'
-import { generateNorthwind, NORTHWIND_SEED } from './seed.js';
+import { generateDemoCompany, DEMO_SEED } from './seed.js';
 import { simulate, rankPeople, toJSON } from './cascade.js';
 import { indexGraph } from './model.js';
 import { resolveConfig } from './config.js';
@@ -15,7 +15,7 @@ const args = process.argv.slice(2);
 const opt = k => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : undefined; };
 const flag = k => args.includes(`--${k}`);
 
-const graph = generateNorthwind({ seed: opt('seed') ? Number(opt('seed')) : NORTHWIND_SEED });
+const graph = generateDemoCompany({ seed: opt('seed') ? Number(opt('seed')) : DEMO_SEED });
 const config = opt('config') ? JSON.parse(opt('config')) : {};
 
 const norm = s => String(s).toLowerCase().trim();

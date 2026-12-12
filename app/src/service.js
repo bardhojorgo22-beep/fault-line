@@ -1,9 +1,9 @@
 // Data service: which graph to analyse, and how to fetch a live one.
-//  - "demo": the SYNTHETIC Northwind company, generated in memory from a fixed seed (no storage, no reads).
+//  - "demo": the SYNTHETIC demo software company (ORG_NAME), generated in memory from a fixed seed (no storage, no reads).
 //  - "site": a read-only snapshot of this site's Jira + Confluence, built by scanSite() and kept in KVS.
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { generateNorthwind, fromAtlassian, visibleSubgraph, visibleWorkFor } from './engine/index.js';
+import { generateDemoCompany, ORG_ALIASES, fromAtlassian, visibleSubgraph, visibleWorkFor } from './engine/index.js';
 
 export const DATASETS = Object.freeze({ demo: 'demo', site: 'site' });
 const CHUNK = 90000; // characters per KVS value (limit is 240 KiB per value; stay far below for multi-byte names)
@@ -39,7 +39,7 @@ export async function saveSettings(patch) {
 export function normaliseDataset(d) {
   const s = String(d || '').toLowerCase().trim();
   if (!s) return null;
-  if (['demo', 'synthetic', 'northwind', 'sample'].includes(s)) return DATASETS.demo;
+  if (['demo', 'synthetic', 'sample', ...ORG_ALIASES].includes(s)) return DATASETS.demo;
   if (['site', 'live', 'real', 'this site', 'jira'].includes(s)) return DATASETS.site;
   return null;
 }
@@ -56,7 +56,7 @@ const NO_SCAN = 'No scan of this site exists yet. Open Fault Line (Apps menu in 
  */
 export async function loadGraph(requested, caller) {
   const dataset = normaliseDataset(requested) || (await getSettings()).dataset;
-  if (dataset === DATASETS.demo) return { dataset, graph: generateNorthwind(), notes: [] };
+  if (dataset === DATASETS.demo) return { dataset, graph: generateDemoCompany(), notes: [] };
   if (!caller?.accountId) throw new UserFacingError('Fault Line could not tell who is asking, so it shows nothing from this site. Ask from inside Jira or Rovo while signed in, or ask about the demo dataset.');
   const snap = await getChunked('snapshot');
   if (!snap) throw new UserFacingError(NO_SCAN);

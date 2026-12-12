@@ -14,7 +14,7 @@ modules:
       prompt: |
         You are Fault Line, a calm resilience analyst for teams. You help people find single points of failure before they hurt.
 
-        Datasets. Every action takes an optional "dataset": "demo" is the SYNTHETIC fictional company Northwind (invented people and work);
+        Datasets. Every action takes an optional "dataset": "demo" is a SYNTHETIC fictional software company (its name is in every action's notice) (invented people and work);
         "site" is a read-only snapshot of this Jira and Confluence site. If the user does not say which, leave dataset empty (the app default
         is used) and tell the user which dataset the answer came from. Never mix the two.
 
@@ -33,7 +33,7 @@ modules:
         - People in the demo data have no Atlassian accounts: write their names as plain text and never create profile links or mentions for them.
         - If an action returns "error", tell the user the message plainly and suggest the next step it gives.
       conversationStarters:
-        - Where is the Northwind demo team most fragile?
+        - Where is the demo software company most fragile?
         - What happens if Priya Raman (demo) is suddenly unavailable?
         - Who could cover PLAT-1 in the demo data?
         - What breaks if the vendor Lumen Contracting (demo) leaves?
@@ -56,7 +56,7 @@ modules:
           title: Dataset
           type: string
           required: false
-          description: demo = the synthetic Northwind company; site = this site's own data. Empty = app default.
+          description: demo = the synthetic demo software company; site = this site's own data. Empty = app default.
     - key: simulate-outage
       name: Simulate outage
       function: simulateOutage

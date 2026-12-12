@@ -2,7 +2,8 @@
 // except the seeded generator. Safe to run in plain Node and inside a Forge function.
 export { DEFAULT_CONFIG, resolveConfig } from './config.js';
 export { EDGE_TYPES, validateGraph, indexGraph, daysBetween } from './model.js';
-export { generateNorthwind, NORTHWIND_SEED, NORTHWIND_AS_OF, mulberry32, addDays } from './seed.js';
+export { generateDemoCompany, DEMO_SEED, DEMO_AS_OF, mulberry32, addDays } from './seed.js';
+export { ORG_NAME, ORG_ALIASES } from './org.js';
 export { itemKnowledge, backupCandidates, computeCriticality, fragility, resilience, personExposure } from './metrics.js';
 export { simulate, rankPeople, resolveScenario, withoutPeople, toJSON } from './cascade.js';
 export { fromAtlassian } from './adapter.js';

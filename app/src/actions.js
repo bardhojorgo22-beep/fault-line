@@ -3,10 +3,11 @@
 // `data` is the structured version for clients that want it. Payloads stay small on purpose.
 import { simulate, rankPeople, resilience, indexGraph, resolveConfig, computeCriticality, itemKnowledge, backupCandidates, toJSON } from './engine/index.js';
 import { loadGraph, UserFacingError } from './service.js';
+import { ORG_NAME, ORG_ALIASES } from './engine/index.js';
 import { publishFindings } from './graphwrite.js';
 
 const NOTICE = {
-  demo: 'SYNTHETIC demo data (the fictional company "Northwind"; every person and item is invented). The model is a HEURISTIC, not a measurement.',
+  demo: `SYNTHETIC demo data (the fictional software company "${ORG_NAME}"; every person and item is invented). The model is a HEURISTIC, not a measurement.`,
   site: 'Data from this site, read-only snapshot. The model is a HEURISTIC, not a measurement: it shows the consequences of its stated assumptions.',
 };
 const MAX_ITEMS = 10;
@@ -177,7 +178,7 @@ export async function publishFindingsAction(payload, context) {
     return reply(ds, out.text, out, notes);
   });
 }
-const normDataset = d => (['demo', 'synthetic', 'northwind', 'sample'].includes(String(d || '').toLowerCase().trim()) ? 'demo' : d);
+const normDataset = d => (['demo', 'synthetic', 'sample', ...ORG_ALIASES].includes(String(d || '').toLowerCase().trim()) ? 'demo' : d);
 
 // ---------- plumbing ----------
 function slim(a) {

@@ -1,16 +1,16 @@
 // Properties that must hold on the full synthetic company, for every possible scenario.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateNorthwind, validateGraph, simulate, rankPeople, toJSON, resolveConfig, indexGraph } from '../index.js';
+import { generateDemoCompany, validateGraph, simulate, rankPeople, toJSON, resolveConfig, indexGraph } from '../index.js';
 
-const graph = generateNorthwind();
+const graph = generateDemoCompany();
 const allScenarios = [
   ...graph.people.map(p => ({ type: 'person', id: p.id })),
   ...graph.teams.map(t => ({ type: 'team', id: t.id })),
   ...graph.vendors.map(v => ({ type: 'vendor', id: v.id })),
 ];
 
-test('Northwind: valid, labelled synthetic, about 25 people / 150 issues / 40 docs', () => {
+test('demo company: valid, labelled synthetic, about 25 people / 150 issues / 40 docs', () => {
   assert.deepEqual(validateGraph(graph), { ok: true, errors: [] });
   assert.equal(graph.meta.source, 'synthetic');
   assert.match(graph.meta.label, /SYNTHETIC/);
@@ -20,11 +20,11 @@ test('Northwind: valid, labelled synthetic, about 25 people / 150 issues / 40 do
 });
 
 test('determinism: same seed gives identical graph and identical simulation', () => {
-  assert.deepEqual(generateNorthwind(), graph);
+  assert.deepEqual(generateDemoCompany(), graph);
   const a = JSON.stringify(toJSON(simulate(graph, { remove: { type: 'person', id: 'p-priya' } })));
-  const b = JSON.stringify(toJSON(simulate(generateNorthwind(), { remove: { type: 'person', id: 'p-priya' } })));
+  const b = JSON.stringify(toJSON(simulate(generateDemoCompany(), { remove: { type: 'person', id: 'p-priya' } })));
   assert.equal(a, b);
-  assert.notDeepEqual(generateNorthwind({ seed: 7 }), graph);
+  assert.notDeepEqual(generateDemoCompany({ seed: 7 }), graph);
 });
 
 test('removing someone with no sole-held items changes nothing', () => {

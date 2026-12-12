@@ -1,4 +1,5 @@
-// Deterministic SYNTHETIC demo data: the fictional company "Northwind".
+// Deterministic SYNTHETIC demo data: the fictional software company ORG_NAME (see org.js).
+import { ORG_NAME } from './org.js';
 // Every person, issue and document here is invented. Same seed => byte-identical graph.
 //
 // The story the data is built to tell (and that the engine must discover on its own):
@@ -6,8 +7,8 @@
 // But she is the ONLY contributor on all 12 (several Highest priority, due soon) and the only author
 // of 6 runbooks other teams link to. Other teams' work is blocked by hers.
 
-export const NORTHWIND_SEED = 20261214;
-export const NORTHWIND_AS_OF = '2026-12-14';
+export const DEMO_SEED = 20261214;
+export const DEMO_AS_OF = '2026-12-14';
 
 export function mulberry32(seed) {
   let a = seed >>> 0;
@@ -128,7 +129,7 @@ const DOC_TITLES = {
   OPS: ['Escalation matrix', 'Support macros library', 'Refund handling guide', 'Status page guide', 'Weekly SLA report howto', 'New hire support onboarding', 'Known issues triage', 'Customer comms templates'],
 };
 
-export function generateNorthwind({ seed = NORTHWIND_SEED, asOf = NORTHWIND_AS_OF } = {}) {
+export function generateDemoCompany({ seed = DEMO_SEED, asOf = DEMO_AS_OF } = {}) {
   const rnd = mulberry32(seed);
   const int = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
   const pick = arr => arr[Math.floor(rnd() * arr.length)];
@@ -263,7 +264,8 @@ export function generateNorthwind({ seed = NORTHWIND_SEED, asOf = NORTHWIND_AS_O
   return {
     meta: {
       version: 1, source: 'synthetic', seed, asOf,
-      label: 'SYNTHETIC demo data: the fictional company "Northwind". All people, issues and documents are invented.',
+      org: ORG_NAME,
+      label: `SYNTHETIC demo data: the fictional software company "${ORG_NAME}". All people, issues and documents are invented.`,
     },
     people,
     teams: TEAMS.map(({ id, name }) => ({ id, name })),
