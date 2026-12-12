@@ -12,7 +12,7 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 - [x] 2. Data model and the synthetic "Northwind" seed generator (done 2026-12-11; app/src/engine)
 - [x] 3. Cascade engine, tests, explainable reason chains (done 2026-12-11; test and CLI output in DEVLOG)
 - [x] 4. Rovo agent with actions (done 2026-12-12: five actions, tested in Rovo Chat and via MCP)
-- [ ] 5. MCP tools and Teamwork Graph read/write
+- [~] 5. MCP tools and Teamwork Graph read/write (2026-12-12: MCP DONE, graph write DONE; graph team read NOT done; MID-POINT CHECK given, see DEVLOG)
   - [ ] MID-POINT CHECK: "if a judge only saw this, would it stand out?" Give an honest answer, and upgrade the plan if the answer is no.
 - [ ] 6. Hero view: the org x-ray (calm dark map, fragile spots glow red)
 - [ ] 7. Cascade animation (shockwave), time scrubber, click-to-explain, preset scenarios

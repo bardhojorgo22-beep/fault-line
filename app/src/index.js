@@ -102,4 +102,29 @@ rv.define('publish', async ({ payload }) => {
 rv.define('deleteFindings', async () => deleteFindings());
 rv.define('capabilities', async () => capabilities());
 
+// SPIKE (stage 5, time-boxed): which Teamwork Graph query fields exist for teams/users? Runs as the user.
+rv.define('twgIntrospect', async () => {
+  try {
+    const api = (await import('@forge/api')).default;
+    const res = await api.asUser().requestTeamworkGraph('query faultline_schema { __schema { queryType { fields { name args { name } } } } }');
+    const body = JSON.parse(await res.text());
+    const fields = body?.data?.__schema?.queryType?.fields || [];
+    // Describe the return type of atlassianUserInTeams down to the node, 3 levels deep.
+    const q = async (query) => JSON.parse(await (await api.asUser().requestTeamworkGraph(query)).text());
+    const typeName = t => t?.name || t?.ofType?.name || t?.ofType?.ofType?.name;
+    const describe = async (name) => {
+      const r = await q(`query faultline_type { __type(name: "${name}") { name fields { name type { name kind ofType { name kind ofType { name } } } } } }`);
+      return (r?.data?.__type?.fields || []).map(f => ({ name: f.name, type: typeName(f.type) }));
+    };
+    const tf = await q('query faultline_qtype { __schema { queryType { fields { name type { name kind ofType { name } } } } } }');
+    const ret = typeName((tf?.data?.__schema?.queryType?.fields || []).find(f => f.name === 'atlassianUserInTeams')?.type);
+    const shape = { [ret]: await describe(ret) };
+    for (const f of shape[ret] || []) if (/edge|node/i.test(f.name) && f.type) {
+      shape[f.type] = await describe(f.type);
+      for (const g of shape[f.type]) if (/node/i.test(g.name) && g.type && !shape[g.type]) shape[g.type] = await describe(g.type);
+    }
+    return { status: res.status, total: fields.length, teamish: fields.filter(f => /team|user|member|people/i.test(f.name)).map(f => `${f.name}(${(f.args || []).map(a => a.name).join(',')})`).slice(0, 60), errors: body?.errors?.map(e => e.message).slice(0, 3), userInTeamsReturns: ret, shape };
+  } catch (e) { return { error: String(e).slice(0, 300) }; }
+});
+
 export const resolver = rv.getDefinitions();

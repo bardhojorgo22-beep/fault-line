@@ -11,6 +11,8 @@ const render = () => { out.textContent = JSON.stringify(results, null, 1); };
 async function probe() {
   try { results.s9.rovoEnabled = await rovo.isEnabled(); } catch (e) { results.s9.rovoEnabled = `error: ${String(e).slice(0, 200)}`; }
   try { const ctx = await view.getContext(); results.s9.context = { moduleKey: ctx.moduleKey, product: ctx.extension?.type, environmentType: ctx.environmentType, license: ctx.license ?? null, theme: ctx.theme?.colorMode ?? null }; } catch (e) { results.s9.context = `error: ${String(e).slice(0, 200)}`; }
+  try { results.twgIntrospect = await invoke('twgIntrospect'); } catch (e) { results.twgIntrospect = 'error: ' + String(e).slice(0, 300); }
+  render();
   try { results.capabilities = await invoke('capabilities'); } catch (e) { results.capabilities = 'error: ' + String(e).slice(0, 300); }
   render();
 }

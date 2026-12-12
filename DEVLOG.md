@@ -931,3 +931,38 @@ Verified after deploy (01:49): one MCP call to who-can-cover, then `op=seen` →
 - "SYNTHETIC … HEURISTIC, not a measurement".
 
 **No fabricated profile links this time** (a `find` for `/people/` links in the answer returned none), so the prompt fix worked. Evidence: `docs/evidence/2026-12-12_s4-stage4_rovo-agent-new-actions.png`.
+
+## 2026-12-12 01:52–01:55 · STAGE 5b: Teamwork Graph read beyond echo (time-boxed; NOT finished)
+
+A spike resolver `twgIntrospect` ran schema introspection as the signed-in user, inside the Jira page. Real results, read from the page (screenshot `docs/evidence/2026-12-12_twg-introspection.jpg`):
+```
+twgIntrospect: { status: 200, total: 36 (query root fields), teamish: [
+  atlassianUserAssignedJiraWorkItems(userId,first,after), atlassianUserPullRequests(userId,roles,since,first,after),
+  atlassianUserGoalsAndProjects(userId,roles,first,after), atlassianUserInTeams(userId,first,after),
+  atlassianTeamMembers(teamAri,first,after), spacesByAtlassianTeam(teamAri,first,after), atlassianTeamsBySpace(spaceAri,first,after),
+  atlassianUserReportedJiraWorkItems(userId,first,after), atlassianUserWorkItems(userId,roles,since,first,after), ...,
+  atlassianUserWorkQuery(userId,first,after) ] }
+userInTeamsReturns: "AtlassianUserInTeamsConnection"
+shape: AtlassianUserInTeamsConnection { edges: AtlassianUserInTeamsEdge, pageInfo: PageInfo }
+       AtlassianUserInTeamsEdge { cursor: String, node: AtlassianUserInTeamsResponse }
+       AtlassianUserInTeamsResponse: []   <- no fields reported
+```
+Result: the fields for "remove a team" on a live site exist (`atlassianUserInTeams`, `atlassianTeamMembers`). The node type reports no fields, so it is most likely a union or interface that needs inline fragments. **Team membership from the Teamwork Graph is NOT working yet.** Time-box reached; this goes into the mid-point findings. Capability panel at the same time: mcp **available** (the inference rule fired on the earlier MCP call).
+
+## 2026-12-12 · MID-POINT CHECK (stop point after stage 5)
+
+Status is honest below. **Stages 1–4 are done. Stage 5 is partly done:**
+- MCP: done.
+- Teamwork Graph write: done.
+- Teamwork Graph read: capability check works and the schema is mapped, but team data is not read yet.
+- Capability detection: done as data. The visible panel belongs to the stage 6 UI.
+
+Full answer in chat to Joani and Jarvis; the key risks are repeated here so they are on the record:
+1. **Permissions leak (must fix before any judge sees it).**
+   - The site snapshot is scanned `asApp`, so any user who asks the agent can learn about issues and pages they are not allowed to see.
+   - Published findings use `principals: EVERYONE`.
+   - Fix: filter every answer to what the asking user can see (a permission check as the user), and give findings the issue's own visibility, not EVERYONE.
+2. **Live data on the sample site is thin.** No due dates and no blocking links, so every finding is "stalled" and nothing cascades.
+3. **The UI is still the spike JSON dump.** Stages 6–7 decide whether this stands out.
+4. Teamwork Graph team read is unfinished (see above).
+5. The scan is synchronous: 12.9 s for 200 issues. Larger sites need the async queue (limit 900 s).
