@@ -4,7 +4,7 @@
 import './style.css';
 import { invoke, rovo } from '@forge/bridge';
 import { forceSimulation, forceLink, forceManyBody, forceX, forceY, forceCollide } from 'd3-force';
-import { simulate, indexGraph, resolveConfig, computeCriticality, resilience, personExposure, itemKnowledge, backupCandidates, ORG_NAME } from '../../../src/engine/index.js';
+import { simulate, indexGraph, resolveConfig, computeCriticality, resilience, personExposure, itemKnowledge, backupCandidates, ORG_NAME, scenarioHeadline, SCORE_HELP } from '../../../src/engine/index.js';
 import { scanProgressText } from '../../../src/engine/scanprogress.js';
 import { openSeed } from './seed.js';
 import { openAbout } from './about.js';
@@ -14,6 +14,10 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TEAM_COLORS = ['#6aa7ff', '#4fd1a5', '#f6c560', '#c792ea', '#ff8f7a', '#7fdbff', '#a3d977', '#f78fb3'];
 const STATE_COLOR = { stalled: '#ff5d5d', delayed: '#ffb547', weakened: '#e9d66b', 'orphaned-doc': '#b48cff' };
+// Reduced motion: no ripples or pulses, the cascade shows its end state at once, the layout settles before the first frame.
+const RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+// Jira shows deleted or deactivated accounts as "Former user" (the real name is hidden by Atlassian).
+const isFormer = p => /^former user$/i.test(p?.name || '');
 
 export const S = {
   dataset: 'demo', graph: null, notes: [], scannedAt: null, cfg: resolveConfig(), idx: null, crit: null, res: null, exposure: null,
@@ -56,6 +60,7 @@ export async function load(dataset) {
   buildMap();
   renderNotice();
   renderOverview();
+  renderHero();
 }
 
 function analyse() {
@@ -77,7 +82,21 @@ function analyse() {
     ...(topTeam ? [{ ...topTeam, hint: 'most exposed team' }] : []),
     ...groups.filter(g => g.type === 'vendor').map(g => ({ ...g, hint: 'external contractor' })),
   ];
+  // Headline for the overview: the top preset, simulated by the same engine (no invented numbers).
+  const top = S.presets[0];
+  S.heroOverview = null;
+  if (top) {
+    const h = scenarioHeadline(simulate(S.graph, { remove: top, config: S.cfg }));
+    S.heroOverview = `${top.type === 'person' ? 'Biggest single-person risk' : 'Biggest risk'}: ${h.charAt(0).toLowerCase()}${h.slice(1)}`;
+  }
   S.analysisMs = Math.round(performance.now() - t0);
+}
+
+function renderHero() {
+  const el = $('hero');
+  const text = S.result ? scenarioHeadline(S.result) : S.heroOverview;
+  el.textContent = text || '';
+  el.hidden = !text;
 }
 
 // ---------------------------------------------------------------- map
@@ -103,7 +122,7 @@ function buildMap() {
   for (const p of g.people) {
     const ex = S.exposure.get(p.id);
     const ti = teamOf(p);
-    nodes.push({ id: p.id, kind: 'person', r: 4.5 + Math.sqrt(ex?.soleCriticality || 0) * 1.5, team: ti, color: ti < 0 ? '#8fb3d9' : TEAM_COLORS[ti % TEAM_COLORS.length], name: p.name, a: anchor(ti) });
+    nodes.push({ id: p.id, kind: 'person', r: 4.5 + Math.sqrt(ex?.soleCriticality || 0) * 1.5, team: ti, color: ti < 0 ? '#8fb3d9' : TEAM_COLORS[ti % TEAM_COLORS.length], name: p.name, former: isFormer(p), a: anchor(ti) });
   }
   for (const w of g.workItems) {
     const top = itemKnowledge(S.idx, w.id).topPersonId;
@@ -129,7 +148,8 @@ function buildMap() {
     .force('collide', forceCollide(n => n.r + 1.5))
     .alphaDecay(0.035).stop();
   const t0 = performance.now();
-  for (let i = 0; i < 120; i++) S.sim.tick(); // most of the layout before the first frame
+  for (let i = 0; i < (RM.matches ? 300 : 120); i++) S.sim.tick(); // most of the layout before the first frame
+  if (RM.matches) S.sim.alpha(0); // reduced motion: the map does not drift into place
   S.layoutMs = Math.round(performance.now() - t0);
   resize(); fit();
 }
@@ -144,7 +164,7 @@ function fit() {
 
 function rowFor(id) { return S.result ? S.rows.get(id) : null; }
 function depthOf(row) { return Math.max(1, (row.reasons?.[0]?.path?.length || 2) - 1); }
-function revealed(row, now) { return now - S.revealAt >= (depthOf(row) - 1) * 380; }
+function revealed(row, now) { return RM.matches || now - S.revealAt >= (depthOf(row) - 1) * 380; }
 function missed(row) { return row.atRisk && row.slipsOnDay != null && row.slipsOnDay <= S.day; }
 
 function draw(now) {
@@ -153,7 +173,7 @@ function draw(now) {
   ctx.clearRect(0, 0, W, H);
   ctx.setTransform(DPR * k, 0, 0, DPR * k, DPR * x, DPR * y);
   const removed = new Set(S.result?.meta.scenario.removedPeople.map(p => p.id) || []);
-  const pulse = 0.5 + 0.5 * Math.sin(now / 260);
+  const pulse = RM.matches ? 0.6 : 0.5 + 0.5 * Math.sin(now / 260);
   // links
   ctx.lineWidth = 0.7 / Math.max(k, 0.6);
   ctx.strokeStyle = S.result ? 'rgba(110,135,165,0.10)' : 'rgba(110,135,165,0.20)';
@@ -187,7 +207,10 @@ function draw(now) {
     if (n.kind === 'doc') { const r = n.r * 1.1; ctx.moveTo(n.x, n.y - r); ctx.lineTo(n.x + r, n.y); ctx.lineTo(n.x, n.y + r); ctx.lineTo(n.x - r, n.y); ctx.closePath(); }
     else ctx.arc(n.x, n.y, n.r, 0, 6.2832);
     ctx.fill();
-    if (show && now - S.revealAt - (depthOf(row) - 1) * 380 < 700) { // ripple when the cascade reaches it
+    // Shape, not only colour: stalled = dark centre, weakened = hollow (outline only).
+    if (show && row.state === 'stalled') { ctx.fillStyle = '#0c1117'; ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.45, 0, 6.2832); ctx.fill(); }
+    if (show && row.state === 'weakened') { ctx.fillStyle = '#0c1117'; ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.6, 0, 6.2832); ctx.fill(); }
+    if (show && !RM.matches && now - S.revealAt - (depthOf(row) - 1) * 380 < 700) { // ripple when the cascade reaches it
       const t = (now - S.revealAt - (depthOf(row) - 1) * 380) / 700;
       ctx.strokeStyle = `rgba(255,120,120,${1 - t})`; ctx.lineWidth = 1.2 / k;
       ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 2 + t * 14, 0, 6.2832); ctx.stroke();
@@ -197,15 +220,25 @@ function draw(now) {
     if (removed.has(n.id)) { ctx.strokeStyle = '#ff5d5d'; ctx.lineWidth = 1.6 / k; const r = n.r * 0.8; ctx.beginPath(); ctx.moveTo(n.x - r, n.y - r); ctx.lineTo(n.x + r, n.y + r); ctx.moveTo(n.x + r, n.y - r); ctx.lineTo(n.x - r, n.y + r); ctx.stroke(); }
     if (S.selected === n.id || S.hover === n) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2 / k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 2, 0, 6.2832); ctx.stroke(); }
   }
-  // person labels
+  // person labels: most important first, and a label is skipped if it would overlap one already drawn
+  // (the rest show on hover). "Former user" nodes get no label; their tooltip explains them.
   ctx.font = `${11 / k}px -apple-system, Segoe UI, sans-serif`;
   ctx.textAlign = 'center';
-  for (const n of S.nodes) {
-    if (n.kind !== 'person') continue;
-    if (!(n.r >= 7 || k > 1.5 || removed.has(n.id) || top3.has(n.id))) continue;
+  const prio = n => (S.hover === n || S.selected === n.id ? 4 : removed.has(n.id) ? 3 : top3.has(n.id) ? 2 : 0) * 100 + n.r;
+  const cands = S.nodes.filter(n => n.kind === 'person' && !n.former
+    && (n.r >= 7 || k > 1.5 || removed.has(n.id) || top3.has(n.id) || S.hover === n)).sort((a, b) => prio(b) - prio(a));
+  const placed = [];
+  const pad = 2 / k, h = 12 / k;
+  for (const n of cands) {
+    const w = ctx.measureText(n.name).width;
+    const base = n.y - n.r - 4 / k;
+    const box = [n.x - w / 2 - pad, base - h - pad, n.x + w / 2 + pad, base + pad];
+    if (placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+    placed.push(box);
     ctx.fillStyle = removed.has(n.id) ? '#ff9b9b' : 'rgba(225,235,245,0.85)';
-    ctx.fillText(n.name, n.x, n.y - n.r - 4 / k);
+    ctx.fillText(n.name, n.x, base);
   }
+  S.labelsShown = placed.length;
 }
 
 function loop(now) {
@@ -261,6 +294,7 @@ function tipHtml(n) {
     const ex = S.exposure.get(n.id);
     const team = (S.graph.teams || []).find(t => t.id === p.teamId)?.name;
     const vendor = (S.graph.vendors || []).find(v => v.id === p.vendorId)?.name;
+    if (isFormer(p)) return `<b>Former user</b><br>An account that is deleted or deactivated on this site; Atlassian hides its name.<br>Work only this account held has no active owner: ${ex?.soleItems.length || 0} open item(s).`;
     return `<b>${esc(p.name)}</b>${p.title ? ` · ${esc(p.title)}` : ''}<br>${team ? `Team ${esc(team)}` : 'No team'}${vendor ? ` · ${esc(vendor)}` : ''}<br>Only person on ${ex?.soleItems.length || 0} open item(s)${S.result ? '' : '<br><span class="small">Click to simulate their absence</span>'}`;
   }
   const row = rowFor(n.id);
@@ -283,12 +317,14 @@ export function runScenario(remove) {
   S.maxDay = Math.max(S.cfg.horizonDays, ...S.result.affected.map(a => a.slipsOnDay ?? 0));
   $('day').max = String(S.maxDay);
   renderScenario();
-  play(true);
+  renderHero();
+  if (RM.matches) setDay(S.maxDay); // reduced motion: show the end state; the scrubber still works by hand
+  else play(true);
 }
 function clearScenario(render = true) {
   S.result = null; S.rows = new Map(); S.selected = null; stopPlay();
   $('scrub').hidden = true;
-  if (render && S.graph) renderOverview();
+  if (render && S.graph) { renderOverview(); renderHero(); }
 }
 function setDay(d) {
   S.day = d; $('day').value = String(d);
@@ -330,12 +366,13 @@ function renderOverview() {
   const costs = res.topCosts.slice(0, 6);
   $('side').innerHTML = `
     <h3>Resilience</h3>
-    <div class="score"><span class="big">${res.score}</span><span class="small">/ 100<br>100 = every critical item is shared by several people</span></div>
+    <div class="score" title="${esc(SCORE_HELP.resilience)}"><span class="big">${res.score}</span><span class="small">/ 100</span></div>
+    <p class="small help">${esc(SCORE_HELP.resilience)}</p>
     ${S.notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
     <h3>Try a scenario</h3>
     <div class="presets">${S.presets.map((p, i) => `<button data-preset="${i}"><span>${esc(p.label)}</span><span class="pill">impact ${p.s.impactScore}</span></button>`).join('') || '<p class="small">No absence stalls or delays anything.</p>'}</div>
     <h3>Hidden single points of failure</h3>
-    <ul class="list">${ranked.map(r => `<li data-person="${esc(r.p.id)}"><span class="n">${esc(r.p.name)}</span><span><span class="pill stalled">${r.s.stalled} stall</span> <span class="pill risk">${r.s.atRisk} miss due</span></span></li>`).join('') || '<li>None found.</li>'}</ul>
+    <ul class="list">${ranked.map(r => `<li data-person="${esc(r.p.id)}"${isFormer(r.p) ? ' title="A deleted or deactivated account; Atlassian hides its name."' : ''}><span class="n">${esc(r.p.name)}${isFormer(r.p) ? ' <span class="small">(left the site)</span>' : ''}</span><span><span class="pill stalled">${r.s.stalled} stall</span> <span class="pill risk">${r.s.atRisk} miss due</span></span></li>`).join('') || '<li>None found.</li>'}</ul>
     <p class="small">Ranked by simulating each person's sudden absence. Click a name, or a person on the map.</p>
     <h3>Most fragile work</h3>
     <ul class="list">${costs.map(c => `<li data-item="${esc(c.id)}"><span class="n">${esc(nameOf(c.id))}</span><span class="small">${esc(c.why)}</span></li>`).join('')}</ul>
@@ -358,8 +395,11 @@ function renderScenario() {
       <div class="tile delayed"><div class="v">${s.delayed}</div><div class="small">delayed</div></div>
       <div class="tile risk"><div class="v">${s.atRisk}</div><div class="small">miss a due date</div></div>
     </div>
-    <p class="small">${s.orphanedDocs} orphaned page(s) · ${s.weakened} weakened · scenario impact ${s.impactScore}/100</p>
-    <div class="score"><span class="big">${s.resilienceBefore}</span><span class="arrow">→ ${s.resilienceAfter}</span><span class="small">resilience</span></div>
+    <p class="small">${s.orphanedDocs} orphaned page(s) · ${s.weakened} weakened</p>
+    <div class="score" title="${esc(SCORE_HELP.impact)}"><span class="big">${s.impactScore}</span><span class="small">/ 100 scenario impact</span></div>
+    <p class="small help">${esc(SCORE_HELP.impact)}</p>
+    <div class="score" title="${esc(SCORE_HELP.resilience)}"><span class="mid">${s.resilienceBefore}</span><span class="arrow">→ ${s.resilienceAfter}</span><span class="small">resilience</span></div>
+    <p class="small help">${esc(SCORE_HELP.resilience)}</p>
     ${S.notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
     ${r.meta.scenario.type === 'person' ? '<h3>Heal</h3><div id="heal"><button id="healBtn">Suggest handovers</button></div>' : ''}
     <div id="explain"></div>
@@ -412,6 +452,7 @@ function askAgent() {
 
 function showEmpty(error) {
   S.graph = null;
+  $('hero').hidden = true;
   const ctxNoScan = /No scan|scan this site|Scan/i.test(error || '');
   $('empty').hidden = false;
   $('empty').innerHTML = `<div class="box"><h2>${ctxNoScan ? 'This site has not been scanned yet' : 'Nothing to show'}</h2>
@@ -427,7 +468,11 @@ function renderNoticeEmpty() { $('notice').className = 'site'; $('notice').textC
 // Background scan: start the job, poll its progress ("scanned N of M"), then read teams as this user, then show.
 export async function scan(resume = false) {
   const b = $('emptyScan') || $('scanBtn');
-  const say = t => { $('notice').className = 'site'; $('notice').textContent = t; };
+  // First scan: the "not scanned yet" box gives way to a progress box (Jarvis polish item 7).
+  if (!$('empty').hidden) {
+    $('empty').innerHTML = '<div class="box" role="status" aria-live="polite"><h2>Scanning this site…</h2><p id="emptyProgress">Starting…</p><p class="small">Read-only. You can switch to the demo company meanwhile.</p></div>';
+  }
+  const say = t => { $('notice').className = 'site'; $('notice').textContent = t; if ($('emptyProgress')) $('emptyProgress').textContent = t; };
   if (b) b.disabled = true;
   if (!resume) {
     const r = await invoke('scan').catch(e => ({ ok: false, error: String(e) }));

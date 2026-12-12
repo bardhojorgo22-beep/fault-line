@@ -10,3 +10,4 @@ export { simulate, rankPeople, resolveScenario, withoutPeople, toJSON } from './
 export { fromAtlassian, withTeams } from './adapter.js';
 export { healingPlan, applyHealing, healingImpact } from './heal.js';
 export { visibleSubgraph, visibleWorkFor, findingAudience } from './visibility.js';
+export { scenarioHeadline, lastMissedDueDate, SCORE_HELP } from './headline.js';

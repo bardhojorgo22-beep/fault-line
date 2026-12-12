@@ -25,11 +25,17 @@
     <section id="stage">
       <canvas id="map" aria-label="Organisation map: people, work items and pages"></canvas>
       <div id="tip" hidden></div>
+      <div id="hero" role="status" aria-live="polite" hidden></div>
       <div id="legend">
-        <span><i class="dot person"></i>person (size = critical work only they hold)</span>
+        <span><i class="dot person"></i>person (size = work only they hold)</span>
         <span><i class="dot work"></i>work item</span>
         <span><i class="dot doc"></i>page</span>
-        <span><i class="dot sole"></i>held by one person</span>
+        <span><i class="dot sole"></i>one holder</span>
+        <span><i class="dot stalled"></i>stalled</span>
+        <span><i class="dot delayed"></i>delayed</span>
+        <span><i class="dot weakened"></i>weakened</span>
+        <span><i class="dot missed"></i>misses due date</span>
+        <span><i class="dot removed">✕</i>unavailable</span>
       </div>
       <div id="empty" hidden></div>
       <footer id="scrub" hidden>
