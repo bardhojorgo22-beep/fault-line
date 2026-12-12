@@ -194,10 +194,9 @@ permissions:
     - read:confluence-user
     # --- Confluence: demo data pages (optional) ---
     - write:page:confluence
-    # --- Teamwork Graph reads (as the user only): teams for team scenarios. The four work/page/project/space graph
-    #     scopes were removed 2026-12-12: verified reads added no information over REST (DEVLOG). ---
-    - read:graph:user:atlassian
-    - read:graph:team:atlassian
+    # --- No Teamwork Graph READ scopes. The four work/page/project/space graph scopes were removed 2026-12-12
+    #     (no information over REST). read:graph:user + read:graph:team were removed on 2026-12-12 too:
+    #     a scope bisect showed these two alone stop a site admin who isn't an org admin from installing (DEVLOG). ---
     # --- Teamwork Graph connector writes (Document objects linked to Jira work items) ---
     - write:object:jira
     - read:object:jira

@@ -8,7 +8,7 @@ import * as A from './actions.js';
 import { scanBegin, scanStep, scanStatus, scanResumed } from './scanstep.js';
 import { healCreate, healRemove, healCount, HealError } from './healing.js';
 import { seedOptions, seedStart, seedStep, seedRemoveStart, SeedError } from './demoseed.js';
-import { loadGraph, getSettings, saveSettings, scanSite, scanInfo, scanTeams, normaliseDataset } from './service.js';
+import { loadGraph, getSettings, saveSettings, scanSite, scanInfo, normaliseDataset } from './service.js';
 import { publishFindings, deleteFindings } from './graphwrite.js';
 import { capabilities } from './capabilities.js';
 import { simulate, rankPeople, resilience, indexGraph, resolveConfig, computeCriticality, personExposure, toJSON, DEFAULT_CONFIG } from './engine/index.js';
@@ -71,11 +71,10 @@ rv.define('bootstrap', async ({ context }) => {
 rv.define('scanStatus', async ({ context }) => ({ ok: true, job: await scanStatus(context?.accountId) }));
 rv.define('scanResumed', async ({ context }) => ({ ok: true, job: await scanResumed(context?.accountId) }));
 rv.define('scanStep', async ({ context }) => ({ ok: true, job: await scanStep(context?.accountId) }));
-rv.define('scanTeams', async () => { try { return { ok: true, ...(await scanTeams()) }; } catch (e) { if (e?.name === 'NEEDS_AUTHENTICATION_ERR') throw e; return { ok: false, error: String(e.message || e).slice(0, 200) }; } });
 rv.define('setDataset', async ({ payload }) => saveSettings({ dataset: normaliseDataset(payload?.dataset) || 'demo' }));
 
 rv.define('scan', async ({ context }) => {
-  // Step-wise resumable scan (see scanstep.js): the page calls scanStep until done, then scanTeams.
+  // Step-wise resumable scan (see scanstep.js): the page calls scanStep until done.
   try { return { ok: true, job: await scanBegin({ siteUrl: context?.siteUrl, accountId: context?.accountId }) }; } catch (e) { return { ok: false, error: String(e.message || e).slice(0, 300) }; }
 });
 
