@@ -2366,3 +2366,8 @@ Reading the no-outbound check above:
 - **Site state now:** no Fault Line install; KAN = KAN-1..3; clean for the link test.
 
 **RELEASE fixes:** B3 now lists what the console asks. C6 and C10 state the real messages and the JQL check. C15 names the judge's uninstall path. A pre-check summary was added.
+
+## 2026-12-12T23:58:28+01:00: PRIVACY.md for the Distribution form (Jarvis)
+- Added `PRIVACY.md`. It covers what the scan reads (Jira fields from `FIELDS` in scanstep.js, plus Confluence pages, versions, footer comments and properties) and what is stored in Forge storage (the saved scan with account IDs and display names, job records with who started them, created-item records). It also covers what is written only after confirmation, that the app makes no outbound calls, and how to delete data (Remove demo data, Remove handover tasks, uninstall).
+- Contact is GitHub issues. I didn't invent an email address.
+- No code changes. It makes no "Runs on Atlassian" claim.

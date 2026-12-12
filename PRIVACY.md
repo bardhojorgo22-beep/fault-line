@@ -1,0 +1,46 @@
+# Fault Line privacy policy
+
+Last updated: 2026-12-12
+
+Fault Line is a Forge app for Jira and Confluence. It runs on Atlassian's Forge platform. This page explains what it reads, what it stores, and how to remove it.
+
+## What Fault Line reads
+
+When a site admin or user starts a scan, Fault Line reads, as that user and only what that user can open:
+- Jira work items: key, title, status, priority, due date, assignee, reporter, labels, time tracking, links between items, and comments (to see who commented).
+- Confluence pages, if Confluence is connected: title, space, version authors, comments and links to work items.
+- People: Atlassian account IDs and display names of the people on those items and pages.
+- For each item, which people may open it, so that each person later sees only items they can open.
+
+## What Fault Line stores, and where
+
+Everything is stored in the app's own Forge storage on Atlassian's platform, separately for each site where it is installed:
+- **The saved scan:** the data above, including account IDs and display names. It is kept until the next scan replaces it, or the app is uninstalled.
+- **Scan and demo-data job records:** the account ID of the person who started the job, when it started, and how it was started. The last 10 scans are kept.
+- **Records of what Fault Line created:** the keys of demo work items and handover tasks, so it can remove exactly those later.
+- Small settings and status values, such as the last time the app ran.
+
+Fault Line does not use cookies, analytics or tracking. It does not sell or share data.
+
+## What Fault Line writes to your site
+
+Fault Line writes to your site only when someone confirms it on screen:
+- **Demo data:** fictional work items in a project you choose, labelled `fault-line-synthetic`.
+- **Handover tasks:** work items labelled `fault-line-healing`, assigned to nobody.
+- **Published findings:** if someone asks for them to be published, findings are stored in Atlassian's Teamwork Graph. They are linked to the work items they mention and visible only to people who can open all of those items.
+
+## No outbound calls
+
+Fault Line makes no network calls outside Atlassian. Its manifest declares no external hosts. Its code calls only Atlassian's Jira, Confluence, Teamwork Graph and Forge storage interfaces. No data from your site is sent to the developers or to any third party.
+
+## How to delete the data
+
+1. **Remove demo data:** in Fault Line, open **Demo data… → Remove demo data**. This deletes the work items it created that still carry the label `fault-line-synthetic`. Deleted work items cannot be restored.
+2. **Remove handover tasks:** open **? → About → Handover tasks… → Remove handover tasks**. This deletes the tasks it created that still carry the label `fault-line-healing`.
+3. **Uninstall:** in Jira, open **Apps → Manage apps → Fault Line → Uninstall**. Atlassian then deletes the app's Forge storage for that site, including the saved scan, according to Atlassian's Forge data retention rules.
+
+Uninstalling does not delete demo items or handover tasks, because they are ordinary work items. Run steps 1 and 2 first.
+
+## Contact
+
+Questions or deletion requests: open an issue at https://github.com/bardhojorgo22-beep/fault-line/issues.
