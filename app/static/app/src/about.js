@@ -40,21 +40,26 @@ function measure(card) {
   closeModal();
   const preset = S.presets[0];
   if (preset) runScenario(preset);
-  const samples = [];
+  const samples = [], longs = [], tasks = [];
+  let po = null;
+  try { po = new PerformanceObserver(l => { for (const e of l.getEntries()) tasks.push([Math.round(e.startTime - t0), Math.round(e.duration)]); }); po.observe({ type: longtask, buffered: false }); } catch { /* not supported */ }
+  let maxDraw = 0;
   let last = 0, visibleAll = true, focusedAll = true;
   const t0 = performance.now();
   S.frameHook = now => {
-    if (last) samples.push(now - last);
+    if (last) { samples.push(now - last); if (now - last > 50) longs.push([Math.round(last - t0), Math.round(now - last), Math.round(S.lastDrawMs || 0)]); }
+    maxDraw = Math.max(maxDraw, S.lastDrawMs || 0);
     last = now;
     visibleAll &&= document.visibilityState === 'visible';
     focusedAll &&= document.hasFocus();
     if (now - t0 >= 10000) {
-      S.frameHook = null;
+      S.frameHook = null; po?.disconnect();
       const out = {
         measuredAt: new Date().toISOString(), dataset: S.dataset, scenario: preset?.label || null,
         nodes: S.nodes.length, links: S.links.length, viewport: [innerWidth, innerHeight, devicePixelRatio],
         visibleWholeTime: visibleAll, focusedWholeTime: focusedAll, valid: visibleAll,
-        layoutMs: S.layoutMs, analysisMs: S.analysisMs, simulateMs: S.simMs, frames: stats(samples),
+        layoutMs: S.layoutMs, analysisMs: S.analysisMs, simulateMs: S.simMs, frames: stats(samples), maxDrawMs: +maxDraw.toFixed(1), longFrames: longs, // [ms since start, frame ms, draw ms of that frame]
+        longTasks: tasks, // browser long-task entries [ms since start, duration]
       };
       console.log('[FaultLine perf]', JSON.stringify(out));
       const c = modal(`<h2>Frame rate</h2><pre class="mono" id="perfOut">${esc(JSON.stringify(out, null, 1))}</pre><div class="row"><button id="close">Close</button></div>`);

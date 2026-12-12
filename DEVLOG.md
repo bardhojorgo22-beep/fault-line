@@ -1315,3 +1315,20 @@ teams real 1, synthetic 5, realPeopleWithTeam 9 of realPeople 23. Evidence: docs
 (id, accountId, …), not "AtlassianUserMembers…" as I wrote. Only id and accountId are read.
 
 Still open: the single ~0.5 s frame in the performance runs is unexplained.
+
+## 2026-12-12T03:39:49+01:00 — The ~0.5 s frame: not our main thread (cause not proven further)
+
+I added instrumentation to "Measure frame rate" (about.js): each frame over 50 ms is recorded as [ms since start, frame ms, our draw ms in that frame];
+`maxDrawMs` is recorded; and a `PerformanceObserver('longtask')` collects browser long tasks. All runs are on "This site" after the 1000-item scan:
+1130 nodes, 1702 links, Chrome foreground tab, inside the Atlassian frame, visibleWholeTime true, focusedWholeTime true.
+- Run A (02:37:17Z, before draw timing was added): 536 frames, avg 56 FPS, p95 8.5 ms, worst 522.5 ms. There were about ten long frames, each about 491–512 ms,
+  at about 0.5–1 s intervals (970 ms, …, 4087, 5113, 6163, 6686, 7710, 8240, 9271).
+- Run B (02:39:20Z, full instrumentation): 1082 frames, avg 104.5 FPS, p95 8.4 ms, worst 518 ms, maxDrawMs 27.
+  The long frames were [7239, 510, 1], [7766, 518, 0], [8824, 496, 1], [9854, 495, 1]. longTasks: [] (none).
+
+**Reading:** in the frames next to each stall our draw took 0–1 ms, and the browser recorded no long task. So during the ~500 ms gaps the page's main thread was
+not running our code, and requestAnimationFrame was simply not delivered. The durations are all about 500 ms, and the count varies a lot between identical
+runs (about ten vs four). That points at the browser or the automation environment (this Chrome is driven by an extension) rather than at the app.
+**I have not proven that cause.** The honest statement for the submission is: p95 8.4–8.5 ms at 1130 nodes, with periodic ~0.5 s stalls in our test browser
+that are not caused by the app's JavaScript. The next check is a manual run in a Chrome without the automation extension (Joani, daytime).
+Note: layoutMs is 852–887 ms at 1130 nodes (the one-off initial force layout).

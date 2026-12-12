@@ -201,7 +201,7 @@ function draw(now) {
 
 function loop(now) {
   if (S.sim && S.sim.alpha() > S.sim.alphaMin()) { S.sim.tick(); if (!S.userMoved) fit(); }
-  if (S.graph) draw(now);
+  if (S.graph) { const d0 = performance.now(); draw(now); S.lastDrawMs = performance.now() - d0; }
   if (S.frameHook) S.frameHook(now);
   requestAnimationFrame(loop);
 }
