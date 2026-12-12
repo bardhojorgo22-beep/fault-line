@@ -1191,3 +1191,11 @@ spike object fl-risk-spike-1 (deleted)  -> {"exists":true,"permissions":{"princi
 - Access lists are taken at scan time. If permissions change, answers follow at the next scan.
 - Pages for **another** user cannot be checked with the frozen scopes. That needs `read:content.permission:confluence`, a scope change. **Not done**; written as a proposal in PLAN.md. Pages are checked live for the asking user instead.
 - Hiding invisible items can understate risk that runs through them. Every affected answer says so.
+
+## 2026-12-12T02:22:47+01:00: permission fix checked in a real Rovo call (Chrome, foreground tab, signed in as Joani = user A)
+- Asked the Fault Line agent: "Now use dataset site: what happens if the person who owns CLSD-8 becomes unavailable? Quote any Note the action returns word for word."
+- Answer, read from the screen (names masked here): the owner of CLSD-8 is <user A>; resilience stays at 32; 2 items stalled, 2 at risk; scenario impact 2.4/100. Both CLSD-8 and FLPTS-1 are listed: correct, because user A can browse both.
+- The Note the agent quoted: "Only work items and pages you can open are included; risk that runs through items you cannot see is not shown."
+  The note "Confluence pages are left out…" did **not** appear. In a real call, the live page check as the user (`asUser` v2 pages) succeeded, while from the web trigger, which has no user, it fails closed (see the earlier entry).
+- I didn't take a screenshot for docs/evidence: the answer shows a real account name. The user B view can't be shown in Rovo, because nobody can sign in as B; B is proven by the harness output above.
+- Same tab, foreground, inside the Atlassian frame: the stage-1 300-node graph panel reported settled `avgFps 139.1, p95FrameMs 7.1` (first reading). A second reading taken while the Rovo panel streamed was `avgFps 113, p95FrameMs 7.1, worstFrameMs 1007.2`. The worst frame came while the chat was rendering. This is the old spike panel, not the new UI; the new UI will be measured on its own.
