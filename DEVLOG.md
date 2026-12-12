@@ -1246,3 +1246,6 @@ New test `seed round trip`: it fakes the Jira responses after seeding, with the 
 (The UTC times are when the page recorded them.) Both runs had one frame of about 0.5 s; the cause is **unexplained so far**. The average FPS differs between runs (62 vs 78.9) with the same p95, so it should not be read as a throughput number. p95 of 8.3 ms means 95% of frames finished within 8.3 ms. Evidence: `docs/evidence/2026-12-12-perf-322-nodes-site-in-frame.png`.
 
 Evidence (demo data only, cropped to the app frame, no account details): `2026-12-12-xray-landing-demo.png`, `2026-12-12-xray-cascade-explain-demo.png`, `2026-12-12-load-demo-data-confirm.png`. Site-data screenshots show real account names, so I kept none.
+
+## 2026-12-12T02:50:20+01:00: correction to the entry above
+The heading "Run on our demo site (02:55–03:05 …)" carries times **I estimated instead of taking from `date -Is`**, and they are wrong: that entry was written at 02:50:01+01:00. The page itself recorded the site measurement at 01:48:05Z (02:48 local), and the seed run came before it. I will not estimate times again.
