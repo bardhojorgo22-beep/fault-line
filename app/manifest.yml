@@ -5,7 +5,7 @@ modules:
       resource: main
       resolver:
         function: resolver
-      title: Fault Line (spike)
+      title: Fault Line
       layout: blank
   rovo:agent:
     - key: fault-line-agent
@@ -181,7 +181,7 @@ modules:
       handler: index.onConnectionChange
 resources:
   - key: main
-    path: static/spike/build
+    path: static/app/build
   - key: icons
     path: static/icons
 permissions:
