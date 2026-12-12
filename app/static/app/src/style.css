@@ -39,6 +39,7 @@ main { position: absolute; top: 77px; bottom: 0; left: 0; right: 0; display: fle
 #hero:not([hidden]) ~ #legend { top: 36px; }
 .dot.stalled { background: radial-gradient(circle, #0c1117 0 32%, var(--stall) 34%); width: 9px; height: 9px; }
 .dot.delayed { background: var(--delay); }
+.dot.weakened { background: radial-gradient(circle, #0c1117 0 52%, var(--weak) 55%); width: 9px; height: 9px; }
 .dot.missed { background: var(--missed); box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--missed); width: 7px; height: 7px; margin-left: 3px; }
 .dot.removed { background: #3a4656; color: var(--stall); width: 11px; height: 11px; font-size: 9px; font-style: normal; line-height: 11px; text-align: center; }
 .score .mid { font-size: 24px; font-weight: 700; color: var(--white); line-height: 1; }
