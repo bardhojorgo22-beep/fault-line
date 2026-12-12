@@ -1,5 +1,9 @@
 # STATUS (updated 2026-12-12T16:09:11+01:00)
 
+## UPDATE 2026-12-12T20:02:34+01:00 (UI polish)
+- Polish items 1–7 done and merged (feat/polish; fresh clone 67/67, build, lint "No issues found."). Development 5.3.0. Before/after screenshots in docs/evidence (demo only). Untested live: reduced motion, the first-scan box, the Former user tooltip.
+- Still blocked: the scope bisect (**BLOCKED ON JOANI 6**: register the throwaway app; Developer Terms + billing clause).
+
 ## UPDATE 2026-12-12T19:53:32+01:00 (scope bisect)
 - The throwaway app can't be registered without accepting the Developer Terms + a billing clause → **BLOCKED ON JOANI 6** (command in PLAN). Nothing registered. Continuing with the UI polish queue.
 

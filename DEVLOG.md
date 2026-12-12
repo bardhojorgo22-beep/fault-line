@@ -1901,3 +1901,45 @@ exit 1
   - B: A + `read:jira-work`, `read:jira-user`, `write:jira-work`, `write:object:jira`, `read:object:jira`, `delete:object:jira` (Jarvis's "7 Jira scopes" counts `storage:app`; there are 6 besides it). The `*:object:jira` scopes are Teamwork Graph connector writes. If B fails, I split it: B1 = the 3 REST scopes, B2 = + the 3 object scopes.
   - C: B + the 5 Confluence scopes
   - D: C + `read:graph:user:atlassian`, `read:graph:team:atlassian`
+
+## 2026-12-12T20:02:34+01:00: UI polish queue (Jarvis items 1–7) on feat/polish → merged; development 5.3.0
+While the scope bisect waits on Joani (BLOCKED 6). All screenshots are demo-company mode only: Tarnwick Labs, every name invented.
+
+**What changed** (app/static/app, plus the new engine module app/src/engine/headline.js):
+1. **Headline** above the map. `scenarioHeadline(result)` builds it from the engine result only: stalled, delayed and atRisk from `summary`, plus the latest due date among the at-risk rows. Overview: the top preset, run through the same `simulate`. Demo: "Biggest single-person risk: losing Priya Raman stalls 14 items and delays 25; 15 miss their due date by 2027-02-08." It says "single-person" because Team Platform's impact is higher (29.8 vs 18.9). The live scrubber ends at "Day 56 · 2027-02-08 · 15 of 15 due dates missed", the same date as the headline.
+2. **Score help**, one line each, as text and tooltip (`SCORE_HELP`). Scenario view: impact (18.9) is now the big number, and resilience 67 → 59 is secondary, with "it moves little in a scenario because single-holder work is already counted as fragile". This is the honest finding from the investigation. **No formula or seed change.**
+3. **Labels**: greedy collision avoidance, by priority (hover/selected > unavailable > top 3 > node size). A label that would overlap one already drawn is skipped and appears on hover. Before: "Owen Clarke" and "Julian Park" overprinted each other. After: no text overlaps text. **Remaining:** a label can still sit on a neighbouring circle (e.g. Jonas Berg's name over Pablo Ruiz's node).
+4. **Demo shows no real names:** new test `demonames.test.js` checks that no demo person has an account id or is "Former user". The landing default was already demo (`settings` default `dataset: demo`, service.js line 31). A fresh install lands on the demo company; a user who picked "This site" keeps it.
+5. **"Former user"**: no map label. The tooltip says it's a deleted or deactivated account whose name Atlassian hides, plus how many items only it held. The ranked list adds "(left the site)". **Not checked live:** the demo has no such account, and I didn't open This site for screenshots.
+6. **Accessibility:** shapes as well as colour. Stalled has a dark centre, weakened is hollow, a missed due date gets a ring, unavailable gets ✕. All are in the legend, which now fits on one line. Reduced motion (`prefers-reduced-motion`): no ripple or pulse, the cascade is fully shown at once, the scrubber jumps to the end state (no autoplay), the layout settles before the first frame, and a CSS rule stops transitions. **Not tested in a browser:** the OS setting can't be switched from the extension. Code only.
+7. **First scan:** when the "not scanned yet" box is on screen and a scan starts, it becomes "Scanning this site…" with the live progress line (`#emptyProgress`). **Not tested live:** the dev site already has a snapshot.
+
+**Tests:** 61 → **67** (headline.test.js 5, demonames.test.js 1). **Deploys** (development only, manifest unchanged): 5.2.0, then 5.3.0 (legend fix), both "eligible for the Runs on Atlassian program". Nothing on staging; no production.
+
+**Evidence** (docs/evidence, demo only, app area cropped):
+- `2026-12-12-polish-before-overview-demo.png`, `…-before-scenario-priya-demo.png` (dev 5.1.0)
+- `…-after-overview-demo.png`, `…-after-scenario-priya-demo.png` (dev 5.3.0)
+
+The first load after the 5.2.0 deploy sat on "Loading…" for ~20 s, then rendered. The only console error was Jira's own Statsig telemetry (`xp.atlassian.com … Failed to fetch`), not Fault Line.
+
+**Fresh clone of origin/feat/polish (full output):**
+```
+=== 2026-12-12T20:01:42+01:00 fresh clone of origin/feat/polish
+HEAD 82adaf0; node v24.22.3
+app npm ci exit 0
+npm test exit 0
+ℹ tests 67
+ℹ pass 67
+ℹ fail 0
+static/app npm ci exit 0
+build:ui exit 0
+build/assets/index-D91Fi3rt.css    7.74 kB │ gzip:  2.48 kB
+build/assets/index-BiwrbDpr.js    30.04 kB │ gzip: 10.88 kB
+build/assets/index-7JLJpIFh.js   139.77 kB │ gzip: 46.88 kB
+✓ built in 929ms
+forge lint exit 0
+The linter checks the app code for known errors. Warnings are issues you should fix, but they won't stop the app code from building.
+Press Ctrl+C to cancel.
+No issues found.
+```
+Merged feat/polish into main (--no-ff).

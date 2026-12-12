@@ -106,7 +106,7 @@ Read the agreement and accept it if you agree; that writes an app id into the ma
 5. **npm audit:** done 2026-12-12 (DEVLOG): 0 high left, 8 moderate (no non-breaking fix exists).
 6. **Runs on Atlassian:** `forge eligibility` on development 4.37.0: not eligible, the only reason being the web trigger. **Staging 2.0.0 (judges' build): eligible.** The no-outbound-calls code check still has to be repeated on the final build before any claim. **No "Runs on Atlassian" or "no data leaves Atlassian" claim** until the judges' build passes eligibility and the no-outbound-calls check is confirmed on that build.
 
-## UI polish queue (Jarvis, 2026-12-12; start only AFTER decision 1 is handled; demo-company-mode before/after screenshots in docs/evidence)
+## UI polish queue: items 1–7 DONE 2026-12-12 (DEVLOG; feat/polish merged; dev 5.3.0). Open: labels can still overlap neighbouring circles; reduced motion and the first-scan box are untested live. (Jarvis, 2026-12-12; start only AFTER decision 1 is handled; demo-company-mode before/after screenshots in docs/evidence)
 
 1. Hero headline above the graph for the active scenario, computed from engine output only ("Losing <person> stalls N items; M miss their due date by <date>").
 2. Score clarity: one line each (a tooltip is fine) for "resilience" and "scenario impact". Investigate honestly why 25 stalled / 24 missed moves resilience only 49 → 46: formula or seed? **No formula tuning for drama**; if the Tarnwick seed should depend more on Priya, change the seed story and say so in DEVLOG.
