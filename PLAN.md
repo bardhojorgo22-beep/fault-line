@@ -74,6 +74,14 @@ Afterwards I'd uninstall and delete the throwaway app, which is ours and labelle
 
 **Alternative (no scope change):** keep the scopes and state firmly in README and the submission that installing needs an **organization admin**. That risks judges who are only site admins.
 
+## BLOCKED ON JOANI 6 (2026-12-12 20:00): register the throwaway scope-test app (Developer Terms + billing clause)
+Jarvis approved the scope bisect. \`forge register\` stops at "I agree to the Atlassian Developer Terms and the Privacy Policy. If any Forge app added to this Developer Space exceeds the free usage allowance, I agree to be billed…". Ultron doesn't accept terms or billing. **Joani**, in a WSL terminal:
+```
+cd /home/hp/fl-scopetest && set -a && . ~/.config/fault-line/forge.env && set +a
+forge register -s 7cac79a1-f96a-4063-802e-6ce39ab78b98 "FL scope test (throwaway, delete)"
+```
+Read the agreement and accept it if you agree; that writes an app id into the manifest. Then tell Ultron, who runs layers A–D (install, log, uninstall) and afterwards uninstalls and deletes the app in the developer console. The app has no backend function, so it can't incur usage.
+
 ## Code freeze plan (written 2026-12-12; Jarvis's changes of 2026-12-12 applied)
 
 **Last production deploy: Mon Dec 21, 18:00 Tirana.** After that only README, video and Devpost text change. Deadline: Tue Dec 22, 21:00 Tirana. Target submit: **Tue Dec 22, 18:00 Tirana** (3 h buffer).

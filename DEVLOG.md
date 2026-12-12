@@ -1887,3 +1887,17 @@ exit 1
 (The scope list is joined onto fewer lines here; otherwise verbatim.) `forge install list`: unchanged, no install on the new site.
 - **Result: site admin is not enough for this build** on this site.
 - **What isn't proven:** that the graph scopes are the reason. The 403 doesn't name a scope or a rule. The org-admin rule for Teamwork Graph scopes comes from the docs (SPIKES.md lines 103 and 256), not from this error. A dev install from the CLI could also have its own requirement. PLAN has a cheap test that tells these apart and doesn't touch Fault Line's scopes. Proposal written; **waiting for Jarvis's decision; no scope change.**
+
+## 2026-12-12T19:53:32+01:00: scope bisect (Jarvis approved): the throwaway app can't be registered without accepting terms plus a billing clause, so it's blocked on Joani
+- Scaffolded outside the repo in `/home/hp/fl-scopetest`: a minimal `jira:globalPage` with a static HTML page, no function, and layer A's manifest (`storage:app` only).
+- `forge register --non-interactive "FL scope test (throwaway, delete)"` → `[MISSING_INPUT] "Select or create a Developer Space:"`, exit 1.
+- With `-s 7cac79a1-… (Fault Line)`: "✔ You are assigning your app to this Developer Space: Fault Line", then:
+  > [ ] By continuing, I agree to the Atlassian Developer Terms and the Privacy Policy. If any Forge app added to this Developer Space exceeds the free usage allowance, I agree to be billed for any excess usage based on the then-current price.
+
+  `Error: [MISSING_INPUT] "Do you accept?" needs an answer`, exit 1.
+- **Stopped there.** Accepting terms is Joani's call, and the billing clause falls under the hard limit (no billing prompts), so I didn't use `--accept-terms`. **Nothing was registered**: the manifest has no app id, and the developer console has no new app. PLAN: BLOCKED ON JOANI 6, with the exact command.
+- Layer plan, once registered. Each layer: fresh deploy to development, install as site admin only, uninstall before the next layer.
+  - A: `storage:app`
+  - B: A + `read:jira-work`, `read:jira-user`, `write:jira-work`, `write:object:jira`, `read:object:jira`, `delete:object:jira` (Jarvis's "7 Jira scopes" counts `storage:app`; there are 6 besides it). The `*:object:jira` scopes are Teamwork Graph connector writes. If B fails, I split it: B1 = the 3 REST scopes, B2 = + the 3 object scopes.
+  - C: B + the 5 Confluence scopes
+  - D: C + `read:graph:user:atlassian`, `read:graph:team:atlassian`

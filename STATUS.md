@@ -1,5 +1,8 @@
 # STATUS (updated 2026-12-12T16:09:11+01:00)
 
+## UPDATE 2026-12-12T19:53:32+01:00 (scope bisect)
+- The throwaway app can't be registered without accepting the Developer Terms + a billing clause → **BLOCKED ON JOANI 6** (command in PLAN). Nothing registered. Continuing with the UI polish queue.
+
 ## UPDATE 2026-12-12T19:51:03+01:00 (Jarvis test: judges' build, site admin only)
 - Development 5.1.0 (= release/judges, 0 app files differ) deployed. Install as site admin only → **still 403**. Requested scopes (14): write/read/delete:object:jira, storage:app, read:jira-work, read:jira-user, write:jira-work, read:page/space/comment:confluence, write:page:confluence, read:confluence-user, read:graph:user:atlassian, read:graph:team:atlassian.
 - The cause isn't proven to be the graph scopes. PLAN has the PROPOSAL plus a cheap test (a throwaway app without graph scopes). **Waiting for Jarvis's decision; no scope change.**
