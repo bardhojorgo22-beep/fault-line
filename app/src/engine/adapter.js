@@ -32,6 +32,9 @@ export function fromAtlassian(input, { defaultRemainingDays = 3 } = {}) {
   const person = (user, fallbackName) => {
     const accountId = typeof user === 'string' ? user : user?.accountId;
     if (!accountId) return null;
+    // Apps and bots (accountType "app", e.g. an automation that created the issue) hold no knowledge: never count them.
+    if (typeof user === 'object' && user.accountType && user.accountType !== 'atlassian' && user.accountType !== 'customer') return null;
+    if (input.appAccountIds?.includes(accountId)) return null;
     const id = `p-${accountId}`;
     if (!people.has(id)) people.set(id, { id, name: (typeof user === 'object' && user.displayName) || input.users?.[accountId] || fallbackName || 'Unknown user', teamId: null, vendorId: null, accountId });
     else if (typeof user === 'object' && user.displayName && people.get(id).name === 'Unknown user') people.get(id).name = user.displayName;

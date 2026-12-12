@@ -46,6 +46,15 @@ test('the engine runs unchanged on adapter output', () => {
   assert.equal(r.summary.resilienceBefore >= 0, true);
 });
 
+test('app and bot accounts are never counted as knowledge holders', () => {
+  const g = fromAtlassian({
+    asOf: '2027-01-01',
+    issues: [{ id: '1', key: 'X-1', fields: { summary: 's', status: { statusCategory: { key: 'new' } }, assignee: { accountId: 'human', displayName: 'Hu', accountType: 'atlassian' }, reporter: { accountId: 'bot', displayName: 'Automation', accountType: 'app' }, comment: { comments: [] }, issuelinks: [] } }],
+  });
+  assert.deepEqual(g.people.map(p => p.id), ['p-human']);
+  assert.ok(!g.edges.some(e => e.from === 'p-bot'));
+});
+
 test('adapter rejects bad input', () => {
   assert.throws(() => fromAtlassian({ issues: [] }), /asOf/);
   assert.throws(() => fromAtlassian({ asOf: '2027-01-01' }), /issues/);
