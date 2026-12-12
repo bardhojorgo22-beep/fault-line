@@ -6,8 +6,9 @@ import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { fromAtlassian, SYN_PROP } from './engine/index.js';
 import { putChunked, saveSettings } from './service.js';
+import { SCAN_CAP, scanTotal, capWarning, publicJob } from './engine/scanprogress.js';
 
-export const SCAN_CAP = 1000;
+export { SCAN_CAP, publicJob };
 const JOB = 'scan:job';
 const RAW = 'scan:raw';
 const PER_STEP = { issuePages: 2, links: 80, acl: 50, pages: 40 };
@@ -77,22 +78,12 @@ export async function scanBegin({ siteUrl, accountId, force = false, via = 'page
   try { const c = await getJson('jira', route`/rest/api/3/search/approximate-count`, { method: 'POST', body: { jql: 'updated >= -3650d' } }); siteTotal = Number.isFinite(c?.count) ? c.count : null; } catch { /* optional */ }
   const job = {
     status: 'running', phase: 'work items', siteUrl: siteUrl || null, startedBy: accountId || null, startedVia: via, resumes: [], startedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
-    cap: SCAN_CAP, siteTotal, total: siteTotal == null ? SCAN_CAP : Math.min(SCAN_CAP, siteTotal), issueChunks: 0, issues: 0, token: null, moreIssues: true,
+    cap: SCAN_CAP, siteTotal, total: scanTotal(siteTotal), issueChunks: 0, issues: 0, token: null, moreIssues: true,
     linksDone: 0, aclDone: 0, pagesDone: 0, pageCount: null, warnings: [],
   };
   await kvs.set(JOB, job);
   await noteHistory(job);
   return publicJob(job, accountId);
-}
-
-export function publicJob(j, accountId) {
-  if (!j) return null;
-  const phaseProgress = { 'work items': [j.issues, j.total], 'page links': [j.linksDone, j.issues], 'access lists': [j.aclDone, j.issues], pages: [j.pagesDone, j.pageCount || 0], saving: [1, 1], done: [1, 1] }[j.phase] || [0, 1];
-  const order = ['work items', 'page links', 'access lists', 'pages', 'saving', 'done'];
-  const i = Math.max(0, order.indexOf(j.phase));
-  const percent = Math.min(100, Math.round(((i + (phaseProgress[1] ? phaseProgress[0] / phaseProgress[1] : 1)) / (order.length - 1)) * 100));
-  const base = { status: j.status, phase: j.phase, percent, startedAt: j.startedAt, finishedAt: j.finishedAt || null, error: j.error || null, mine: !!accountId && accountId === j.startedBy };
-  return base.mine ? { ...base, done: phaseProgress[0], total: phaseProgress[1], scanned: j.issues, cap: j.cap, siteTotal: j.siteTotal, ms: j.ms ?? null } : base;
 }
 
 export async function scanStatus(accountId) { return publicJob(await kvs.get(JOB), accountId); }
@@ -126,22 +117,27 @@ async function issuesStep(job) {
       : route`/rest/api/3/search/jql?jql=${JQL}&fields=${FIELDS}&properties=${SYN_PROP}&maxResults=100`);
     const list = (page?.issues || []).slice(0, job.cap - job.issues).map(slim);
     await rawSet(`issues:${job.issueChunks}`, list);
+    job.chunkSizes = [...(job.chunkSizes || []), list.length]; // Jira may return fewer than 100 per page
     job.issueChunks++; job.issues += list.length;
     job.token = page?.nextPageToken || null;
     job.moreIssues = !!job.token;
   }
   if (!job.moreIssues || job.issues >= job.cap) {
-    if (job.moreIssues) job.warnings.push(`Only the ${job.cap} most recently updated work items were scanned${job.siteTotal ? ` (of about ${job.siteTotal})` : ''}.`);
+    if (job.moreIssues) job.warnings.push(capWarning(job.cap, job.siteTotal));
     job.phase = 'page links';
   }
 }
 
-// Which chunk holds the i-th issue: chunks are 100 issues each except possibly the last.
+// Issues [from, from + count) across the stored chunks. Chunk sizes are recorded per chunk, because Jira can return
+// fewer than maxResults per page (fixed 2026-12-12: this used to assume 100 per chunk and skipped items otherwise).
+// Jobs started before the fix have no chunkSizes; their chunks were full pages of 100 except possibly the last.
 async function issuesRange(job, from, count) {
+  const sizes = job.chunkSizes || Array.from({ length: job.issueChunks }, (_, c) => (c < job.issueChunks - 1 ? 100 : job.issues - 100 * c));
   const out = [];
-  for (let c = Math.floor(from / 100); c < job.issueChunks && out.length < count; c++) {
+  for (let c = 0, start = 0; c < job.issueChunks && out.length < count; start += sizes[c], c++) {
+    if (start + sizes[c] <= from) continue;
     const list = (await rawGet(`issues:${c}`)) || [];
-    for (let k = 0; k < list.length && out.length < count; k++) if (c * 100 + k >= from) out.push(list[k]);
+    for (let k = Math.max(0, from - start); k < list.length && out.length < count; k++) out.push(list[k]);
   }
   return out;
 }

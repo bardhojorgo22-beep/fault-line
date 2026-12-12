@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "build:ui": "npm --prefix static/app run build",
-    "test": "node --test src/engine/test/*.test.js",
+    "test": "node --test --experimental-test-module-mocks src/engine/test/*.test.js src/test/*.test.js",
     "simulate": "node src/engine/cli.js"
   },
   "dependencies": {
