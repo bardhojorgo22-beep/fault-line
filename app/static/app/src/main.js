@@ -465,7 +465,7 @@ function showEmpty(error) {
 }
 function renderNoticeEmpty() { $('notice').className = 'site'; $('notice').textContent = 'This site: no snapshot yet.'; }
 
-// Background scan: start the job, poll its progress ("scanned N of M"), then read teams as this user, then show.
+// Background scan: start the job, poll its progress ("scanned N of M"), then show.
 export async function scan(resume = false) {
   const b = $('emptyScan') || $('scanBtn');
   // First scan: the "not scanned yet" box gives way to a progress box (Jarvis polish item 7).
@@ -488,8 +488,7 @@ export async function scan(resume = false) {
     say(scanProgressText(j, resume && j.startedAt ? new Date(j.startedAt).toLocaleString() : null));
     if (S.dataset === 'demo') { /* the demo stays usable meanwhile */ }
   }
-  say('Scan finished. Reading teams from the Teamwork Graph…');
-  await invoke('scanTeams').catch(() => null);
+  say('Scan finished.');
   if (b) b.disabled = false;
   await load('site');
   return true;

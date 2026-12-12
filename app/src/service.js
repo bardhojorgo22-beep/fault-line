@@ -3,8 +3,7 @@
 //  - "site": a read-only snapshot of this site's Jira + Confluence, built by scanSite() and kept in KVS.
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { generateDemoCompany, ORG_ALIASES, SYN_PROP, withTeams, fromAtlassian, visibleSubgraph, visibleWorkFor } from './engine/index.js';
-import { userTeamsQuery, teamsFromResponses } from './engine/teams.js';
+import { generateDemoCompany, ORG_ALIASES, SYN_PROP, fromAtlassian, visibleSubgraph, visibleWorkFor } from './engine/index.js';
 
 export const DATASETS = Object.freeze({ demo: 'demo', site: 'site' });
 const CHUNK = 90000; // characters per KVS value (limit is 240 KiB per value; stay far below for multi-byte names)
@@ -88,21 +87,6 @@ async function pagesVisibleToCurrentUser(docs) {
   return visible;
 }
 
-/** After a background scan: read teams AS THE USER and apply them to the stored snapshot. */
-export async function scanTeams() {
-  const snap = await getChunked('snapshot');
-  if (!snap) throw new UserFacingError(NO_SCAN);
-  const ids = snap.graph.people.filter(p => p.accountId && !p.synthetic).map(p => p.accountId).slice(0, 60);
-  const r = await readTeams(ids);
-  const graph = withTeams(snap.graph, r.teams);
-  await putChunked('snapshot', { ...snap, graph });
-  const info = (await kvs.get('snapshot:info')) || {};
-  info.warnings = [...(info.warnings || []).filter(w => !/^Teams /.test(w)), ...(r.warning ? [r.warning] : [])];
-  info.teams = graph.teams.filter(t => t.id.startsWith('t-twg-')).length;
-  await kvs.set('snapshot:info', info);
-  return { teams: info.teams, warning: r.warning || null };
-}
-
 /** Scan metadata safe to show anyone: no counts (counts would reveal how much exists that a user cannot see). */
 export async function scanInfo() {
   const info = await kvs.get('snapshot:info');
@@ -132,31 +116,6 @@ async function inBatches(items, size, fn) {
   return out;
 }
 
-/**
- * Teams from the Teamwork Graph, read AS THE USER who started the scan (requestTeamworkGraph is user-only).
- * For each scanned person: atlassianUserInTeams(identity ARI). Each person gets the team that has the most scanned
- * members (people are often in many teams). Returns { teams: [{id,name,members}], warning } and never throws.
- */
-export async function readTeams(accountIds) {
-  if (!accountIds.length) return { teams: [] };
-  const responses = [];
-  const one = async accountId => {
-    const res = await api.asUser().requestTeamworkGraph(userTeamsQuery(accountId));
-    let body = null;
-    try { body = JSON.parse(await res.text()); } catch { /* unusable: counted as failed */ }
-    responses.push({ accountId, body });
-  };
-  try {
-    for (let i = 0; i < accountIds.length; i += 5) await Promise.all(accountIds.slice(i, i + 5).map(one));
-  } catch (e) {
-    return { teams: [], warning: e?.name === 'NEEDS_AUTHENTICATION_ERR' ? 'Teams were not read: Fault Line needs your permission to read the Teamwork Graph (open the Fault Line page and allow access).' : 'Teams were not read from the Teamwork Graph.' };
-  }
-  // Keep the input order so the result does not depend on which request finished first.
-  const order = new Map(accountIds.map((id, i) => [id, i]));
-  responses.sort((a, b) => order.get(a.accountId) - order.get(b.accountId));
-  const { teams, failed } = teamsFromResponses(responses);
-  return { teams, warning: failed ? `Teams could not be read for ${failed} person(s).` : undefined };
-}
 
 export async function scanSite({ siteUrl, asUserAvailable = false, cap = SCAN_LIMITS.issues, onProgress = async () => {} } = {}) {
   const t0 = Date.now();
@@ -239,15 +198,9 @@ export async function scanSite({ siteUrl, asUserAvailable = false, cap = SCAN_LI
   if (unknownAcl) warnings.push(`${unknownAcl} issue(s) are hidden from everyone because Fault Line could not read who may see them.`);
 
   const asOf = new Date().toISOString().slice(0, 10);
-  // Teams (Teamwork Graph) need a signed-in user; a scan without one (e.g. the test web trigger) skips them.
-  let teams = [];
-  if (asUserAvailable) {
-    const humans = [...new Set(issues.flatMap(is => [is.fields?.assignee, is.fields?.reporter, ...(is.fields?.comment?.comments || []).map(c => c.author)])
-      .filter(u => u?.accountId && (u.accountType === 'atlassian' || u.accountType === 'customer')).map(u => u.accountId))].slice(0, 60);
-    const r = await readTeams(humans);
-    teams = r.teams;
-    if (r.warning) warnings.push(r.warning);
-  } else warnings.push('Teams were not read (no signed-in user for this scan).');
+  // Real teams are not read (no Teamwork Graph read scopes, see manifest). Teams on a site come only from
+  // Fault Line's own synthetic demo issues.
+  const teams = [];
   const graph = fromAtlassian({ asOf, issues, remoteLinks, pages, pageVersions, pageComments, pageProps, spaces, teams });
   const info = {
     scannedAt: new Date().toISOString(), asOf, ms: Date.now() - t0, warnings,

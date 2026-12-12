@@ -14,7 +14,7 @@ Built on [Atlassian Forge](https://developer.atlassian.com/platform/forge/) for 
 - **Heal (with your approval):** "Suggest handovers" proposes a backup per item and shows the before/after score. Only after you confirm the exact list does it create unassigned, labelled handover tasks in Jira, and they can be removed again in one step.
 - **Two datasets:** *Demo company* (synthetic, works on any site, needs no data) and *This site* (a scan of your own Jira and Confluence). On a nearly empty site, **Demo data…** creates the synthetic company as real Jira work items in a project you choose, after a confirmation.
 - **Rovo agent and MCP tools:** the same five actions (find fragile spots, simulate outage, explain impact, who can cover, publish findings) are available to the Fault Line Rovo agent and to external MCP clients.
-- **Teamwork Graph (two things, both verified):** after a scan, Fault Line reads which teams the scanned people belong to, as the signed-in user, so "Team X is unavailable" scenarios use your real teams. On request, it publishes a scenario's findings to the graph as documents linked to the affected work items. Everything else (work items, links, pages, comments) comes from the Jira and Confluence REST APIs.
+- **Teamwork Graph (write only, and a small part of the app):** on request, Fault Line publishes a scenario's findings to the graph as documents linked to the affected work items. It does **not** read the Teamwork Graph: everything it analyses (work items, links, pages, comments) comes from the Jira and Confluence REST APIs. We dropped the graph read permissions because they require an organization admin to install, and judges and most teams install as site admins. So "Team X is unavailable" scenarios use the demo company's teams, not real teams from your site.
 
 ## For judges: install and try it (DRAFT)
 
@@ -22,7 +22,7 @@ Built on [Atlassian Forge](https://developer.atlassian.com/platform/forge/) for 
 
 **You need:** a Jira Cloud site where you are a site admin (Confluence optional; Rovo optional).
 
-1. **Install** with the installation link from the submission. Approve the requested permissions (listed below). The Teamwork Graph permissions may need an org admin to approve (to be confirmed in the clean-site test).
+1. **Install** with the installation link from the submission. Approve the requested permissions (listed below). A **site admin** can install it; no organization admin is needed (tested 2026-12-12 with a throwaway app on a second site; final check with the real install link in the clean-site test).
 2. **Open it:** Jira → **Apps** → **Fault Line**.
 3. **See it work with no data at all:** press **Demo company**. Try the preset "Priya Raman is out tomorrow", drag the time scrubber, and click an affected item to read its reason chain. Everything here is synthetic.
 4. **(Optional) Real Jira objects:** create an empty project first (any template), then **Demo data…** → choose that project (the list shows only projects you can create work items in) → **Continue** → the confirmation names the project and says how many work items will be created → **Create**. It takes about two minutes. Then **Scan this site**. Remove it again with **Demo data… → Remove demo data**: it deletes only the items it created that still carry the label `fault-line-synthetic`.
@@ -30,11 +30,11 @@ Built on [Atlassian Forge](https://developer.atlassian.com/platform/forge/) for 
 6. **(Optional) Rovo:** if Rovo is on for your site, open Rovo chat → agents → **Fault Line**, and try a conversation starter.
 7. **(Optional) MCP:** a site admin enables the tools in admin.atlassian.com → Apps → Sites → *your site* → Connected apps → Fault Line (off by default). Then connect an MCP client to `https://mcp.atlassian.com/forge/4b1b98e7-d930-432a-a6c5-5b600b7ce319` and approve the consent screen. Tool names may carry an environment suffix.
 8. **(Optional) Publish findings to the Teamwork Graph:** an admin creates a connection for the Fault Line connector in admin.atlassian.com → Connected apps → Connections.
-9. **Capabilities:** the **?** button → About shows which optional pieces (Rovo, MCP, Teamwork Graph, connector) are available on your site. The core never depends on them.
+9. **Capabilities:** the **?** button → About shows which optional pieces (Rovo, MCP, Teamwork Graph connector) are available on your site. The core never depends on them.
 
-**What it reads:** Jira work items (fields, links, comments, who can browse each item), projects and users; Confluence pages, versions and comments; the team membership of scanned people from the Teamwork Graph (team id and name only). **What it writes, only when you confirm:** synthetic demo work items, handover tasks, and (if you publish) finding documents in the Teamwork Graph. It never assigns or notifies anyone.
+**What it reads:** Jira work items (fields, links, comments, who can browse each item), projects and users; Confluence pages, versions and comments. Nothing from the Teamwork Graph. **What it writes, only when you confirm:** synthetic demo work items, handover tasks, and (if you publish) finding documents in the Teamwork Graph. It never assigns or notifies anyone.
 
-**Permissions (scopes):** `read:jira-work`, `read:jira-user`, `write:jira-work`, `read:page:confluence`, `read:space:confluence`, `read:comment:confluence`, `read:confluence-user`, `write:page:confluence`, `read:graph:user:atlassian`, `read:graph:team:atlassian`, `write:object:jira`, `read:object:jira`, `delete:object:jira`, `storage:app`.
+**Permissions (scopes):** `read:jira-work`, `read:jira-user`, `write:jira-work`, `read:page:confluence`, `read:space:confluence`, `read:comment:confluence`, `read:confluence-user`, `write:page:confluence`, `write:object:jira`, `read:object:jira`, `delete:object:jira`, `storage:app`.
 
 ## Build from source (developers; verified 2026-12-12 by a fresh clone, see DEVLOG)
 
