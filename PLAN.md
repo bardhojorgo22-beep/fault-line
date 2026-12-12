@@ -1,7 +1,9 @@
 # Fault Line: plan
 
 Deadline: Tue Dec 22 2026, 12:00 Pacific (21:00 Tirana). Solo entry, Codegeist 2026.
-Category (to revisit after the spikes): Apps for Business Teams. Bonus targets: Best Agents, Best Atlassian MCP app, Best Teamwork Graph integration.
+Category: **Apps for Software Teams** (decided by Jarvis 2026-12-12; was Apps for Business Teams). Bonus targets: Best Agents, Best Atlassian MCP app, Best Teamwork Graph integration.
+Demo company: **Tarnwick Labs** (decided 2026-12-12; `ORG_NAME` in app/src/engine/org.js; was Halden Works, and before that Northwind, which older entries below still mention).
+**Code freeze: Mon Dec 21 2026, evening (Tirana).** After that: only README, video and submission text.
 
 Review gates: after spikes (stage 1), after stage 5 (mid-point check), and at feature freeze (called by Jarvis).
 Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which is merged only after a fresh clone, install and run passes end to end and is logged in DEVLOG.
