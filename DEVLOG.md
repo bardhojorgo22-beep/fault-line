@@ -1358,3 +1358,20 @@ Note: layoutMs is 852–887 ms at 1130 nodes (the one-off initial force layout).
 
 The notice bar no longer says "read-only", because the app writes to Jira after explicit confirmation (demo data, handover tasks). About was updated to say so.
 Not done in this stretch: Confluence handover docs (no space of ours exists), issue/page panels, and a weekly scheduled scan.
+
+## 2026-12-12T03:49:14+01:00 — Fresh-run test of stretch/healing (before merging)
+```
+﻿=== 2026-12-12T03:48:45+01:00 fresh clone of stretch/healing into a temp dir
+ℹ tests 34
+ℹ pass 34
+ℹ fail 0
+✓ built in 484ms
+lint runs in: <tmp>/fl/app
+No issues found.
+no PII/secrets in tracked files (repo handle excluded)
+=== 2026-12-12T03:48:56+01:00 fresh run done
+```
+**My mistake, found here:** my first attempt reported a lint "validation error". The cause was my test script: the helper that loads the
+Forge credentials changes directory to the repo root, so `forge lint` ran where there is no manifest. After the script returns to the clone,
+lint says "No issues found." The earlier fresh run on feat/xray ("lint failed before the build had run") was probably the same script problem,
+not the build. I did not re-verify that.
