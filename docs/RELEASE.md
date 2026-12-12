@@ -24,7 +24,7 @@ Code changes, each a small commit, then the usual fresh-clone test:
 - Whoever opens the link must be **admin of the site** they install on (same page). **No organization admin is needed** for the build without Teamwork Graph read scopes. Tested 2026-12-12 (DEVLOG):
   - A scope bisect with a throwaway app showed `read:graph:user:atlassian` + `read:graph:team:atlassian` are the only scopes that stop a site admin who isn't an org admin. Jira, Confluence and `*:object:jira` scopes don't.
   - With those two removed (development 6.0.0), the real app installed on a second, Jira-only site as site admin only.
-  - Part C step 1 still confirms this with the real production link.
+  - Confirmed with the real production link on 2026-12-13 (part C step 1): site admin only, Jira-only site, Confluence left unticked.
 - Apps with a licence in the manifest can't be shared by link; ours has none.
 - From Feb 1, 2027, development and staging deployments get a time-to-live, and production does not (staging/production page). That's after judging starts, which is one more reason the judge link must be production.
 
@@ -47,8 +47,8 @@ Check each step and record real output or screenshots (demo data only, no real n
 
 | # | Step | Pass if |
 |---|---|---|
-| 1 | Open the install link as the site admin and install on the clean site | Install completes; the scopes shown match README's list |
-| 2 | Jira → Apps → Fault Line | The page loads inside the frame with no console errors from the app |
+| 1 | Open the install link as the site admin → **Get app** → choose the site (the list shows only sites you administer) → leave **Confluence** unticked on a Jira-only site → **Install** | "Installation successful" and the toast "Success, this app was installed!" (about 40 s). The page lists permissions as plain-language groups ("View Jira issue data", "View user profiles", "Create and manage issues", …), not scope names. `forge install list` shows the production install on that site |
+| 2 | Jira sidebar → Apps → Your apps → Fault Line | The page loads inside the frame, opens on the demo company, no console errors from the app |
 | 3 | Empty state (press **This site**) | The box "This site has not been scanned yet" with **Scan this site** and **View the demo company**; no demo map drawn behind it; the notice says "This site: no snapshot yet." |
 | 4 | Demo company | Map, presets, scrubber, explain panel work; the notice says SYNTHETIC and HEURISTIC |
 | 5 | Create an empty project, then Demo data… | The picker starts at "Choose a project…"; Continue is disabled until a project is picked; the confirmation names key and name and says 150 work items |
@@ -64,6 +64,14 @@ Check each step and record real output or screenshots (demo data only, no real n
 | 15 | Uninstall (Jira → Apps → Manage apps → Fault Line → Uninstall, as a judge would; contributors can use `forge uninstall -i <installation id>`) | Uninstall completes; the labelled demo items stay in Jira (they are normal work items), so remove them first (step 10) |
 
 **Pre-check run 2026-12-12 (production 2.0.0 installed by CLI as site admin only, not through the link; DEVLOG):** steps 2–11 passed; 12 n/a (Rovo off on that site), 13 and 14 not run, 15 done by CLI. Small findings: the result after "Remove demo data" shows no count and repeats a seed-time note ("Link direction checked …"); the top button says "Rescan" before the first scan. Step 1 (the link) still waits on part B step 3.
+
+**Install-link run 2026-12-13 (production 2.0.0, the shared link, the second account as site admin only, Jira-only site; DEVLOG):**
+- **Step 1 passed.** The link carries `product=jira&product=confluence`, but the install dialog makes Jira required and Confluence an optional checkbox. The Jira-only site was accepted with Confluence unticked, so the `product=jira`-only variant wasn't needed.
+- **Steps 2–7 and 9–11 passed.**
+- **Step 8 not seen this time:** the scan of 170 items finished in under 20 s. It passed in the pre-check.
+- **12–14 not run**, for the same reasons as the pre-check.
+- **15 not done:** the install is left in place for Jarvis.
+- **Finding:** in a window about 1000 px wide, the two-line headline overlaps the legend.
 
 If any step fails: log it, fix it on a branch, redeploy to production (no scope change), and re-run **all** steps from 1 on the clean site.
 

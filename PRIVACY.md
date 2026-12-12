@@ -22,6 +22,14 @@ Everything is stored in the app's own Forge storage on Atlassian's platform, sep
 
 Fault Line does not use cookies, analytics or tracking. It does not sell or share data.
 
+## App logs
+
+Forge keeps app logs, and the developers can read them to troubleshoot. Fault Line writes two kinds of log line:
+- one line when a scan is saved, with sizes and counts only (for example "snapshot saved: … chars stored, 1 chunk(s), 170 work items");
+- an error message when a Rovo agent action fails.
+
+It does not deliberately log account IDs, names or work item content. Atlassian's platform may add its own details to an error. A site admin can turn off the developers' access to these logs, or view and download them, in admin.atlassian.com.
+
 ## What Fault Line writes to your site
 
 Fault Line writes to your site only when someone confirms it on screen:

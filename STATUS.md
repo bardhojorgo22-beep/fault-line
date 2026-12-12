@@ -1,5 +1,12 @@
 # STATUS (updated 2026-12-12 21:50 Tirana)
 
+## UPDATE 2026-12-13 00:20 (install link)
+- **The production install link works on a Jira-only site with a site-admin-only account.** Confluence is an optional checkbox in the install dialog; it was left unticked. Install: `cbf89006…` production on dunhillgri22. Kept in place; no demo data left.
+- Judge steps 1–7 and 9–11 pass through the link. Step 8 wasn't seen (the scan took under 20 s; it passed in the pre-check). 12–14 not run.
+- Finding: at about 1000 px width the two-line headline overlaps the legend.
+- PRIVACY.md gained an "App logs" section (the install page mentions vendor log access).
+- The link is in no repo file. README is still DRAFT until Jarvis confirms.
+
 ## UPDATE 2026-12-12 21:50 (production)
 - **BLOCKED ON JOANI 7:** the install link needs the owner's public details (support contact, personal-data answer; see PLAN). Everything else is ready.
 - Production **2.0.0** deployed from tag **v1.0.0 = dcfb99e** (fresh clone: 65/65, build, lint "No issues found."; exactly the 12 scopes). `forge eligibility -e production`: eligible. No-outbound check on that build: passed. **No "Runs on Atlassian" claim until Jarvis confirms.**

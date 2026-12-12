@@ -2371,3 +2371,37 @@ Reading the no-outbound check above:
 - Added `PRIVACY.md`. It covers what the scan reads (Jira fields from `FIELDS` in scanstep.js, plus Confluence pages, versions, footer comments and properties) and what is stored in Forge storage (the saved scan with account IDs and display names, job records with who started them, created-item records). It also covers what is written only after confirmation, that the app makes no outbound calls, and how to delete data (Remove demo data, Remove handover tasks, uninstall).
 - Contact is GitHub issues. I didn't invent an email address.
 - No code changes. It makes no "Runs on Atlassian" claim.
+
+## 2026-12-13T00:09:32+01:00: production install-link test, second site, site admin only (Jarvis)
+**The link isn't recorded here.** It was opened from Jarvis's chat message in the Chrome profile signed in as the second account (site admin, not org admin).
+
+**Step 1, the install:**
+- The install page heads with "fault-line", "For Jira, Confluence", the privacy-policy and support links, and "This app is currently installed on at least one site or workspace". Its byline shows the owner's real name, so that page isn't saved as evidence.
+- **Get app** opens the dialog "Install 'fault-line' by Independent developer". The site list shows only sites the account administers: one-atlas-tryu and dunhillgri22-1797086032867.
+- The dialog shows "This app will be installed on: Jira", then "Select any additional Atlassian apps that you would like to connect this app to: ☐ Confluence".
+- **Jarvis's question:** the link carries `product=jira&product=confluence`, yet the Jira-only site was accepted. With Confluence unticked, Install was enabled. So I didn't try the `&product=jira`-only variant.
+- After "Installing…" for about 40 s: "✓ Installation successful" and the toast "Success, this app was installed! fault-line app was installed on your site."
+- `forge install list`: `cbf89006-3311-44f1-8749-756751f56f8a │ production │ Site │ dunhillgri22-1797086032867.atlassian.net: Jira │ 2 │ Up-to-date`.
+
+**RELEASE part C:**
+- 2: Jira sidebar → Apps → Your apps → Fault Line. It opens on the demo company with the SYNTHETIC banner, resilience 67 and the headline "Biggest single-person risk: losing Priya Raman stalls 14 items and delays 25; 15 miss their due date by 2027-02-08." **Finding:** at a window width of 1022 px the headline wraps and overlaps the legend's first line. Not fixed yet.
+- 3: This site shows "This site has not been scanned yet" with **Scan this site** / **View the demo company**, and the notice "This site: no snapshot yet."
+- 4: the Priya preset gives 14 stalled / 25 delayed / 15 miss a due date, impact 18.9, resilience 67 → 59.
+- 5: Continue with no project chosen does nothing. With KAN picked: "Create demo data in KAN? Project: KAN · My Data Science Team. 150 new work items … 72 dependency links … No Confluence pages."
+- 6: progress "Work items: 120 / 150 … Keep this page open", then "Demo data created. 150 work items in KAN. Scanning this site next, so the map shows them." (KAN-310 onward; KAN-304..309 were used by the earlier handover tasks).
+- 7: "Scan and show this site" finished in under 20 s. Resilience 59, the Priya preset 25 / 2 / 24, impact 24.5, 59 → 54, the same as the pre-check.
+- 8: not seen, because the scan finished before I could leave the page. It passed in the pre-check on the same build.
+- 9: Suggest handovers → "Create 6 handover task(s)?" → "Created 6 of 6. KAN-312: created KAN-460 (linked) … KAN-320: created KAN-465 (linked)". About → Handover tasks… → "Deleted 6; kept 0 (label removed by someone, or not deletable); already gone 0; still to do 0."
+- 10: "Demo data removed" (again no count, plus the leftover seed line "Link direction checked on KAN-310 -> KAN-311: reversed and fixed."). REST read-back: KAN = KAN-1, KAN-2, KAN-3; `labels=fault-line-synthetic` 0; `labels=fault-line-healing` 0.
+- 11: "core: available · rovo: not_enabled · teamworkGraphWrite: not_enabled · mcp: unknown".
+- 12–14: not run (Rovo off on this site; MCP needs an admin toggle and consent; no non-admin user).
+- 15: not done. The production install stays on the second site for Jarvis to look at; the site has no demo data.
+
+**PRIVACY.md fix:** the install page says the vendor uses app logs, and PRIVACY.md didn't mention logs. I added an "App logs" section. The backend logs one size/count line per saved scan, plus an error message when an agent action fails (`actions.js`). `engine/cli.js` is the local command-line tool and doesn't run in Forge.
+
+**RELEASE fixes:**
+- C1 now describes the real dialog: the site list, Confluence as an optional checkbox, the success messages, and permissions shown as plain-language groups rather than scope names.
+- C2 names the sidebar path.
+- B's "still to confirm" line is now marked confirmed, and the run is summarized under part C.
+
+**Evidence** (fictional names only), `docs/evidence/2026-12-13-link-*`: the install dialog, the Jira-only site chosen, installation successful, opens on the demo company, empty state, demo Priya scenario, seed confirm KAN, seed progress, handovers created. Screens showing the site owner's real name on the This site map, or the owner's name on the install page, weren't saved.
