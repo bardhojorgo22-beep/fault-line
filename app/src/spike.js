@@ -178,10 +178,11 @@ export async function spikeTrigger(request) {
     if (op === 'seen') return json(200, { mcp: (await kvs.get('seen:mcp')) || null, last: (await kvs.get('seen:last-invocation')) || null });
     if (op === 'twgProbe') return json(200, (await kvs.get('twg:probe')) || null);
     if (op === 'scanStart') {
-      try { const { scanBegin } = await import('./scanstep.js'); return json(200, await scanBegin({ siteUrl: q('siteUrl') || undefined, accountId: 'harness', force: q('force') === '1' })); }
+      try { const { scanBegin } = await import('./scanstep.js'); return json(200, await scanBegin({ siteUrl: q('siteUrl') || undefined, accountId: 'harness', via: 'harness', force: q('force') === '1' })); }
       catch (e) { return json(200, { error: String(e.message || e), name: e?.name, code: e?.code, details: e?.details, failed: e?.failedEvents }); }
     }
     if (op === 'scanStep') { const { scanStep } = await import('./scanstep.js'); return json(200, await scanStep('harness')); }
+    if (op === 'scanHistory') { const { scanHistory } = await import('./scanstep.js'); return json(200, await scanHistory()); }
     if (op === 'scanJob') { const j = (await kvs.get('scan:job')) || null; if (j) delete j.startedBy; return json(200, j); }
     if (op === 'scanMeta') {
       const info = await kvs.get('snapshot:info');

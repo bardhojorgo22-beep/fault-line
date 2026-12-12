@@ -20,7 +20,8 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 - [x] 7. Cascade animation (shockwave), time scrubber, click-to-explain, preset scenarios
 - [~] 8. STRETCH (branch `stretch/healing`; 2026-12-12: backup suggestions, before/after score and approved Jira handover tasks DONE; Confluence handover doc, panels and weekly scan NOT done): healing loop with human approval (handover doc in Confluence, backup suggestions, Jira tasks), before/after resilience score, Jira issue and Confluence page panels, weekly scheduled scan
 - [ ] 9. Polish, clean-site install test, README and judge setup instructions
-  - PROPOSAL (UX, no scope change; 2026-12-12): the "Load demo data" project picker defaults to the first project in the list (on our site, CLSD, which is not ours). Default it to an empty "Choose a project…" so a judge can't seed into a real project by accident. Also make the demo-data dialog show the org name stored with the job, not the current `ORG_NAME`.
+  - [x] APPROVED and DONE 2026-12-12: the demo-data picker defaults to "Choose a project…"; Continue stays disabled until a project is picked; it lists only projects the user can create work items in (all pages, plus a CREATE_ISSUES check at start); a confirmation step shows the project key, name and counts; the dialog uses the org stored with the job.
+  - [x] DONE 2026-12-12 (diagnostics for the leftover-scan investigation): scan provenance (`startedVia`, resume times, `scan:history`) and a visible "resumed" notice.
 - [ ] 10. Video support and submission text (Jarvis writes them; Ultron checks that every claim is true)
 
 ## Stage 1 checklist
