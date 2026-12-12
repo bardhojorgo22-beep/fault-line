@@ -424,3 +424,302 @@ claude mcp add --transport http fault-line https://mcp.atlassian.com/forge/4b1b9
 claude mcp list → fault-line: https://mcp.atlassian.com/forge/4b1b98e7-… (HTTP) - ! Needs authentication
 ```
 Result: BLOCKED ON JOANI (OAuth consent). See PLAN.md.
+
+## 2026-12-12T01:37:03+01:00 · STAGE 2 + 3: engine, Northwind seed, live adapter, metrics, cascade
+
+Files: `app/src/engine/` = `config.js` (all assumptions), `model.js` (entities, edge types, validation, index), `seed.js` (deterministic SYNTHETIC Northwind, mulberry32 seed 20261214), `adapter.js` (pure transform from Jira v3 / Confluence v2 JSON), `metrics.js` (concentration, backups, criticality, fragility, resilience), `cascade.js` (simulate, rankPeople), `cli.js`, `test/` (3 files). ESM via `src/engine/package.json` `{"type":"module"}`; the app root package.json still has no "type" (S-lesson).
+
+Formulas are documented in README "Engine model (formulas)".
+
+Mistake on the way, for the record: the first `npm test` used `node --test src/engine/test/` and failed with `Error: Cannot find module '/home/hp/fault-line/app/src/engine/test'` (a directory is not accepted). Changed it to the glob `src/engine/test/*.test.js`. Separately, a README edit sent through inline bash quoting broke, and Git Bash ran the backticked `npm run simulate` in `C:\Users\HP` ("Missing script: simulate"). Nothing changed there apart from npm debug logs in the npm cache. Redone from a script file.
+
+### `npm test` (real output, timing lines included)
+```
+✔ adapter builds a valid graph with the expected entities and edges (2.619765ms)
+✔ the engine runs unchanged on adapter output (3.29762ms)
+✔ adapter rejects bad input (0.370454ms)
+✔ Northwind: valid, labelled synthetic, about 25 people / 150 issues / 40 docs (1.752653ms)
+✔ determinism: same seed gives identical graph and identical simulation (21.952695ms)
+✔ removing someone with no sole-held items changes nothing (20.5927ms)
+✔ every reason chain starts at the affected item, follows real edges, and ends at a removed person (58.233368ms)
+✔ stalled items carry no delay number; every other delay is a non-negative number (48.20405ms)
+✔ the engine finds the hidden hero on its own: Priya ranks first by a wide margin (38.753226ms)
+✔ team and vendor scenarios remove every member (1.521506ms)
+✔ config: unknown keys and wrong types are rejected (0.438882ms)
+✔ results are JSON-safe (2.28909ms)
+✔ criticality by hand: priority + urgency + 0.5 x open dependents (2.133815ms)
+✔ resilience by hand (0.901945ms)
+✔ sole holder WITH a backup: ramp-up delay, propagates downstream, due dates compared (2.932685ms)
+✔ sole holder WITHOUT a backup: stalls on day 0 and everything downstream stalls (0.72268ms)
+✔ dependency slack absorbs upstream delay (0.455669ms)
+✔ orphaned doc: linked work loses docLossDays, or docRampUpDays when a sibling-doc author exists (0.512266ms)
+✔ shared knowledge: losing one of two contributors weakens but does not delay (knowledgeLossDays = 0) (0.285831ms)
+✔ dependency cycles terminate (0.249544ms)
+✔ finished work never slips (0.195267ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 264.345338
+```
+
+### `npm run simulate -- --remove priya` (real output, complete)
+```
+Fault Line cascade: remove Priya Raman
+  SYNTHETIC demo data: the fictional company "Northwind". All people, issues and documents are invented.
+  HEURISTIC model, not a measurement. Assumptions: rampUpDays=5, docLossDays=5, docRampUpDays=2, slack=0, horizon=30d.
+  as of 2026-12-14; removed: Priya Raman
+
+  stalled 14 | delayed 25 | at risk of missing due date 15 | weakened 15 | orphaned docs 6
+  scenario impact 18.9/100 | resilience 67 -> 59
+
+  [STALLED] PLAT-1  STALLED d0  crit 11.5  AT RISK: misses due 2026-12-23 (day 9)
+      "Rotate signing keys for the deploy pipeline"
+      why: Priya Raman was the only contributor (assignee, reporter, commenter) and nobody nearby can cover: stalls on day 0
+      chain: w-PLAT-1 <- p-priya  via e0001
+  [STALLED] PLAT-3  STALLED d0  crit 9.5  AT RISK: misses due 2027-01-07 (day 24)
+      "Cut CI runners over to the hardened image"
+      why: blocked by PLAT-2, which is stalled
+      chain: w-PLAT-3 <- w-PLAT-2 <- p-priya  via e0500, e0004
+      backup candidates: Kenji Mori (7), Ethan Park (5), Sven Aalto (5)
+  [STALLED] PLAT-2  STALLED d0  crit 9  AT RISK: misses due 2027-01-01 (day 18)
+      "Move the build cache to the new storage tier"
+      why: Priya Raman was the only contributor (assignee, reporter, commenter) and nobody nearby can cover: stalls on day 0
+      chain: w-PLAT-2 <- p-priya  via e0004
+  [STALLED] PAY-11  STALLED d0  crit 7  AT RISK: misses due 2026-12-24 (day 10)
+      "Investigate dunning emails"
+      why: blocked by PAY-10, which is stalled
+      chain: w-PAY-11 <- w-PAY-10 <- w-PLAT-3 <- w-PLAT-2 <- p-priya  via e0514, e0505, e0500, e0004
+  [STALLED] PLAT-8  STALLED d0  crit 6  AT RISK: misses due 2027-01-23 (day 40)
+      "Disaster recovery drill (Q1)"
+      why: blocked by PLAT-7, which is stalled
+      chain: w-PLAT-8 <- w-PLAT-7 <- p-priya  via e0502, e0019
+      backup candidates: Pablo Ruiz (7), Grace Mwangi (4), Hana Sato (2)
+  [STALLED] DATA-7  STALLED d0  crit 5.5  AT RISK: misses due 2027-02-08 (day 56)
+      "Add event schema registry"
+      why: blocked by PLAT-3, which is stalled
+      chain: w-DATA-7 <- w-PLAT-3 <- w-PLAT-2 <- p-priya  via e0507, e0500, e0004
+  [STALLED] PLAT-7  STALLED d0  crit 5.5  AT RISK: misses due 2027-01-18 (day 35)
+      "Automate the auth token rotation runbook"
+      why: Priya Raman was the only contributor (assignee, reporter, commenter) and nobody nearby can cover: stalls on day 0
+      chain: w-PLAT-7 <- p-priya  via e0019
+  [STALLED] DATA-8  STALLED d0  crit 5  AT RISK: misses due 2027-01-05 (day 22)
+      "Upgrade data quality checks"
+      why: blocked by DATA-7, which is stalled
+      chain: w-DATA-8 <- w-DATA-7 <- w-PLAT-3 <- w-PLAT-2 <- p-priya  via e0516, e0507, e0500, e0004
+  [STALLED] PLAT-6  STALLED d0  crit 4  AT RISK: misses due 2027-01-13 (day 30)
+      "Rate limiter config for the partner API"
+      why: Priya Raman was the only contributor (assignee, reporter, commenter) and nobody nearby can cover: stalls on day 0
+      chain: w-PLAT-6 <- p-priya  via e0016
+  [STALLED] OPS-1  STALLED d0  crit 3  AT RISK: misses due 2027-01-05 (day 22)
+      "Remove chat routing"
+      why: depends on OPS-9, which is stalled
+      chain: w-OPS-1 <- w-OPS-9 <- w-PLAT-8 <- w-PLAT-7 <- p-priya  via e0542, e0513, e0502, e0019
+  [STALLED] PAY-10  STALLED d0  crit 3  AT RISK: misses due 2027-01-05 (day 22)
+      "Speed up fraud rules"
+      why: blocked by PLAT-3, which is stalled
+      chain: w-PAY-10 <- w-PLAT-3 <- w-PLAT-2 <- p-priya  via e0505, e0500, e0004
+  [STALLED] MOB-5  STALLED d0  crit 2.5  AT RISK: misses due 2027-01-01 (day 18)
+      "Document push opt-in"
+      why: blocked by PLAT-3, which is stalled
+      chain: w-MOB-5 <- w-PLAT-3 <- w-PLAT-2 <- p-priya  via e0506, e0500, e0004
+  [STALLED] OPS-9  STALLED d0  crit 2.5  AT RISK: misses due 2027-01-04 (day 21)
+      "Speed up known issues list"
+      why: blocked by PLAT-8, which is stalled
+      chain: w-OPS-9 <- w-PLAT-8 <- w-PLAT-7 <- p-priya  via e0513, e0502, e0019
+  [STALLED] MOB-6  STALLED d0  crit 2  AT RISK: misses due 2027-01-16 (day 33)
+      "Monitor payment sheet"
+      why: blocked by MOB-5, which is stalled
+      chain: w-MOB-6 <- w-MOB-5 <- w-PLAT-3 <- w-PLAT-2 <- p-priya  via e0515, e0506, e0500, e0004
+  [DELAYED] OPS-4  +5d  crit 6.5  AT RISK: misses due 2026-12-21 (day 7), 4d late
+      "Investigate status page"
+      why: blocked by PAY-2, which slips 5 days
+      chain: w-OPS-4 <- w-PAY-2 <- p-priya  via e0511, e0028
+  [DELAYED] PAY-1  +5d  crit 9.5
+      "Rewrite the ledger reconciliation job"
+      why: Priya Raman was the only contributor (assignee, reporter, commenter); a backup needs 5 days to ramp up
+      chain: w-PAY-1 <- p-priya  via e0025
+      backup candidates: Sven Aalto (6)
+  [DELAYED] PAY-15  +2d  crit 8
+      "Add dunning emails"
+      why: relies on "Rate limiter design", whose only author is gone (backup reads in 2 days)
+      chain: w-PAY-15 <- d-05 <- p-priya  via e0596, e0593
+  [DELAYED] PAY-2  +5d  crit 8
+      "Collect PCI evidence for the annual audit"
+      why: Priya Raman was the only contributor (assignee, reporter, commenter); a backup needs 5 days to ramp up
+      chain: w-PAY-2 <- p-priya  via e0028
+      backup candidates: Amara Diallo (15), Chloe Martin (4), Hana Sato (3)
+  [DELAYED] PLAT-4  +5d  crit 8
+      "Upgrade the event cluster"
+      why: Priya Raman was the only contributor (assignee, reporter, commenter); a backup needs 5 days to ramp up
+      chain: w-PLAT-4 <- p-priya  via e0010
+      backup candidates: Grace Mwangi (4), Luis Ortega (2), Hana Sato (1)
+  [DELAYED] PAY-4  +5d  crit 6.5
+      "Refund idempotency fix"
+      why: Priya Raman was the only contributor (assignee, reporter, commenter); a backup needs 5 days to ramp up
+      chain: w-PAY-4 <- p-priya  via e0034
+      backup candidates: Jonas Berg (8), Amara Diallo (2), Sofia Rossi (2)
+  [DELAYED] PLAT-5  +5d  crit 6.5
+      "Rebalance event topics after the upgrade"
+      why: Priya Raman was the only contributor (assignee, reporter, commenter); a backup needs 5 days to ramp up
+      chain: w-PLAT-5 <- p-priya  via e0013
+      backup candidates: Kenji Mori (6), Ingrid Holm (5), Grace Mwangi (4)
+  [DELAYED] MOB-20  +2d  crit 6
+      "Push notification provider migration"
+      why: depends on MOB-11, which slips 2 days
+      chain: w-MOB-20 <- w-MOB-11 <- d-05 <- p-priya  via e0537, e0597, e0593
+  [DELAYED] PAY-3  +5d  crit 5.5
+      "Settlement file format change for the bank partner"
+      why: Priya Raman was the only contributor (assignee, reporter, commenter); a backup needs 5 days to ramp up
+      chain: w-PAY-3 <- p-priya  via e0031
+      backup candidates: Nadia Petrova (5), Noah Brennan (1)
+  [DELAYED] PLAT-10  +2d  crit 5.5
+      "Refactor service mesh retries"
+      why: blocked by PAY-15, which slips 2 days
+      chain: w-PLAT-10 <- w-PAY-15 <- d-05 <- p-priya  via e0550, e0596, e0593
+  [DELAYED] MOB-9  +2d  crit 5
+      "Add dark mode"
+      why: depends on MOB-23, which slips 2 days
+      chain: w-MOB-9 <- w-MOB-23 <- w-MOB-20 <- w-MOB-11 <- d-05 <- p-priya  via e0535, e0518, e0537, e0597, e0593
+  [DELAYED] OPS-5  +2d  crit 5
+      "Add ticket macros"
+      why: relies on "Payments ledger runbook", whose only author is gone (backup reads in 2 days)
+      chain: w-OPS-5 <- d-03 <- p-priya  via e0588, e0583
+  [DELAYED] MOB-11  +2d  crit 4.5
+      "Add deep links"
+      why: relies on "Rate limiter design", whose only author is gone (backup reads in 2 days)
+      chain: w-MOB-11 <- d-05 <- p-priya  via e0597, e0593
+  [DELAYED] MOB-23  +2d  crit 4.5
+      "Fix push opt-in"
+      why: blocked by MOB-20, which slips 2 days
+      chain: w-MOB-23 <- w-MOB-20 <- w-MOB-11 <- d-05 <- p-priya  via e0518, e0537, e0597, e0593
+  [DELAYED] PAY-14  +5d  crit 4.5
+      "Remove dunning emails"
+      why: relies on "PCI audit evidence map", whose only author is gone (no backup: 5 days lost)
+      chain: w-PAY-14 <- d-04 <- p-priya  via e0592, e0590
+  [DELAYED] DATA-25  +2d  crit 4
+      "Investigate backfill job"
+      why: blocked by PLAT-10, which slips 2 days
+      chain: w-DATA-25 <- w-PLAT-10 <- w-PAY-15 <- d-05 <- p-priya  via e0549, e0550, e0596, e0593
+  [DELAYED] DATA-9  +5d  crit 3.5
+      "Remove backfill job"
+      why: blocked by PLAT-5, which slips 5 days
+      chain: w-DATA-9 <- w-PLAT-5 <- p-priya  via e0508, e0013
+  [DELAYED] MOB-8  +5d  crit 3
+      "Upgrade push opt-in"
+      why: blocked by PLAT-5, which slips 5 days
+      chain: w-MOB-8 <- w-PLAT-5 <- p-priya  via e0509, e0013
+  [DELAYED] OPS-6  +5d  crit 3
+      "Refactor chat routing"
+      why: blocked by PAY-4, which slips 5 days
+      chain: w-OPS-6 <- w-PAY-4 <- p-priya  via e0512, e0034
+  [DELAYED] PAY-12  +5d  crit 3
+      "Remove webhook retries"
+      why: blocked by PAY-3, which slips 5 days
+      chain: w-PAY-12 <- w-PAY-3 <- p-priya  via e0510, e0031
+  [DELAYED] PAY-28  +5d  crit 3
+      "Document invoice PDFs"
+      why: blocked by OPS-4, which slips 5 days
+      chain: w-PAY-28 <- w-OPS-4 <- w-PAY-2 <- p-priya  via e0555, e0511, e0028
+  [DELAYED] DATA-12  +2d  crit 2
+      "Investigate dbt tests"
+      why: relies on "Event cluster recovery runbook", whose only author is gone (backup reads in 2 days)
+      chain: w-DATA-12 <- d-02 <- p-priya  via e0582, e0577
+  [DELAYED] PAY-27  +5d  crit 2
+      "Test dunning emails"
+      why: depends on PAY-14, which slips 5 days
+      chain: w-PAY-27 <- w-PAY-14 <- d-04 <- p-priya  via e0524, e0592, e0590
+  [DELAYED] DATA-16  +5d  crit 1
+      "Remove PII masking"
+      why: blocked by DATA-9, which slips 5 days
+      chain: w-DATA-16 <- w-DATA-9 <- w-PLAT-5 <- p-priya  via e0531, e0508, e0013
+  [DELAYED] MOB-12  +2d  crit 1
+      "Speed up login screen"
+      why: relies on "Auth token rotation", whose only author is gone (backup reads in 2 days)
+      chain: w-MOB-12 <- d-06 <- p-priya  via e0602, e0598
+  [ORPHANED-DOC] doc "Deploy pipeline internals"    crit 5.8
+      why: Priya Raman was the only author/editor of "Deploy pipeline internals"
+      chain: d-01 <- p-priya  via e0571
+  [ORPHANED-DOC] doc "Payments ledger runbook"    crit 4.8
+      why: Priya Raman was the only author/editor of "Payments ledger runbook"
+      chain: d-03 <- p-priya  via e0583
+      backup candidates: Sven Aalto (6), Jonas Berg (4), Chloe Martin (3)
+  [ORPHANED-DOC] doc "Event cluster recovery runbook"    crit 4
+      why: Priya Raman was the only author/editor of "Event cluster recovery runbook"
+      chain: d-02 <- p-priya  via e0577
+      backup candidates: Omar Haddad (9), Grace Mwangi (8), Laura Fischer (8)
+  [ORPHANED-DOC] doc "PCI audit evidence map"    crit 4
+      why: Priya Raman was the only author/editor of "PCI audit evidence map"
+      chain: d-04 <- p-priya  via e0590
+  [ORPHANED-DOC] doc "Rate limiter design"    crit 4
+      why: Priya Raman was the only author/editor of "Rate limiter design"
+      chain: d-05 <- p-priya  via e0593
+      backup candidates: Sofia Rossi (6)
+  [ORPHANED-DOC] doc "Auth token rotation"    crit 3
+      why: Priya Raman was the only author/editor of "Auth token rotation"
+      chain: d-06 <- p-priya  via e0598
+      backup candidates: Grace Mwangi (4), Ravi Kapoor (4), Ingrid Holm (3)
+
+  + 15 weakened items (others still hold knowledge; no delay at knowledgeLossDays=0).
+```
+
+### `npm run simulate -- --rank` (real output, complete)
+```
+Fault Line: who would hurt most to lose? (SYNTHETIC demo data: the fictional company "Northwind". All people, issues and documents are invented.)
+HEURISTIC. Organisation resilience score: 67/100
+
+  rank  person                 impact  stalled  delayed  atRisk  resilience after
+     1  Priya Raman              18.9       14       25      15                59
+     2  Aisha Bello               1.8        1        3       1                66
+     3  Sven Aalto                1.3        0       13       2                64
+     4  Victor Lane               1.3        1        2       1                66
+     5  Owen Clarke               0.9        0        6       0                66
+     6  Chloe Martin              0.8        0       11       1                65
+     7  Jonas Berg                0.7        1        1       0                65
+     8  Pablo Ruiz                0.6        0        4       1                65
+     9  Amara Diallo              0.3        0        6       0                65
+    10  Nadia Petrova             0.3        0        2       0                66
+    11  Sofia Rossi               0.3        0        5       0                65
+    12  Ethan Park                0.2        0        3       0                66
+    13  Daniel Okoye              0.1        0        1       0                66
+    14  Omar Haddad               0.1        0        3       0                65
+    15  Ravi Kapoor               0.1        0        2       0                66
+    16  Fatima Zahra                0        0        0       0                67
+    17  Grace Mwangi                0        0        0       0                66
+    18  Hana Sato                   0        0        0       0                65
+    19  Ingrid Holm                 0        0        0       0                66
+    20  Kenji Mori                  0        0        0       0                65
+    21  Laura Fischer               0        0        0       0                66
+    22  Luis Ortega                 0        0        0       0                66
+    23  Mei Chen                    0        0        0       0                66
+    24  Noah Brennan                0        0        0       0                66
+    25  Tomasz Wierzbicki           0        0        0       0                66
+```
+
+### `npm run simulate -- --vendor lumen` (real output, first 14 lines)
+```
+Fault Line cascade: remove vendor Lumen Contracting (fictional vendor)
+  SYNTHETIC demo data: the fictional company "Northwind". All people, issues and documents are invented.
+  HEURISTIC model, not a measurement. Assumptions: rampUpDays=5, docLossDays=5, docRampUpDays=2, slack=0, horizon=30d.
+  as of 2026-12-14; removed: Nadia Petrova, Owen Clarke, Victor Lane
+
+  stalled 1 | delayed 10 | at risk of missing due date 1 | weakened 9 | orphaned docs 3
+  scenario impact 2.6/100 | resilience 67 -> 64
+
+  [STALLED] PLAT-20  STALLED d0  crit 5  AT RISK: misses due 2027-01-03 (day 20)
+      "Terraform module for the staging network"
+      why: Victor Lane was the only contributor (assignee, reporter) and nobody nearby can cover: stalls on day 0
+      chain: w-PLAT-20 <- p-victor  via e0037
+  [DELAYED] MOB-20  +5d  crit 6
+      "Push notification provider migration"
+```
+
+Result:
+- The engine finds the planted hero without being told: Priya Raman ranks first by impact, far ahead of the next person.
+- Reason chains end at the removed person, and each step names the edge that justifies it. A test checks this for every person, team and vendor scenario.
+- Observations, not hidden:
+  - "Resilience after" also drops for people with zero impact. Removing anyone's comments raises the concentration of the remaining contributors. This is the formula working as written.
+  - Backup candidates come only from *neighbouring* items. That is a deliberate, simple heuristic, and it is visible in each candidate's `via` edges.

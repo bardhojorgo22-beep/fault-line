@@ -1,0 +1,6 @@
+{
+  "name": "@fault-line/engine",
+  "private": true,
+  "type": "module",
+  "description": "Fault Line cascade engine: pure JavaScript, no Forge dependency, deterministic."
+}

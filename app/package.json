@@ -5,7 +5,9 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "build:ui": "npm --prefix static/spike run build"
+    "build:ui": "npm --prefix static/spike run build",
+    "test": "node --test src/engine/test/*.test.js",
+    "simulate": "node src/engine/cli.js"
   },
   "dependencies": {
     "@forge/api": "^8.6.0",

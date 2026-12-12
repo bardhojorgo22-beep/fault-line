@@ -10,7 +10,7 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 
 - [x] 1. Setup and spikes (review gate passed 2026-12-11; S3 OAuth and S9 no-Rovo test still open) (environment, token and login, repo, dev site, scaffold, spikes S1 to S8 in SPIKES.md)
 - [ ] 2. Data model and the synthetic "Northwind" seed generator
-- [ ] 3. Cascade engine, tests, explainable reason chains
+- [x] 3. Cascade engine (2026-12-11; CLI output in DEVLOG), tests, explainable reason chains
 - [ ] 4. Rovo agent with actions
 - [ ] 5. MCP tools and Teamwork Graph read/write
   - [ ] MID-POINT CHECK: "if a judge only saw this, would it stand out?" Give an honest answer, and upgrade the plan if the answer is no.
