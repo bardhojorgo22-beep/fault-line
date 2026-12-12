@@ -1,43 +1,36 @@
-# STATUS (updated 2026-12-12T03:49:37+01:00)
+# STATUS (updated 2026-12-12T14:34:58+01:00)
 
-## MORNING REPORT
+## MORNING REPORT (session after the overnight crash, 2026-12-12 afternoon)
 
-**What works (all on main, pushed):**
-- **Permission leak fixed.** It was proven with two users and in a real Rovo call. Each person sees only the work items and pages they can open.
-- **Halden Works** is the synthetic software company, set in one constant (`ORG_NAME`). "Load demo data" creates it as real Jira work items on an empty project, but only after you confirm.
-- **Org x-ray UI** inside Jira: map, cascade ripple, time scrubber, explain panel, preset scenarios.
-- **Teamwork Graph teams** are read as the signed-in user. The site now shows a real team preset ("Product Team").
-- **Scan with a cap and on-screen progress** ("Scanning (access lists): 720 of 1000 · …"). It resumes if the page is closed. It scans the 1000 most recently updated of about 48,388 work items.
-- **Healing loop (stretch):** "Heal → Suggest handovers" proposes a backup per item with a live before/after. After you confirm the exact list, it creates handover tasks in Jira: unassigned, labelled, linked. "Handover tasks…" removes exactly those tasks.
+**Recovery:** nothing was lost. main = origin/main, the tree was clean, and the last DEVLOG entry was complete. The 40468de permission-leak fix still passes (25/25 at that commit; main 34/34). Work order steps b–f had already been done before the crash, so this session applied only the new decisions.
 
-**What's measured (real runs, details in DEVLOG):**
-- Scan: 1000 work items in 146–149 s, with 0 hidden after the rate-limit retry queue (the first runs had 43, then 20, hidden by HTTP 429). One real team covers 9 of 23 real people.
-- Frame rate in the Atlassian frame (foreground) at 1130 nodes: p95 8.4–8.5 ms. There are periodic ~0.5 s stalls. Instrumentation shows they are **not** our JavaScript (our draw takes 0–1 ms in those frames, and the browser logs no long tasks), but the cause is unproven.
-- Healing on this site (Priya, synthetic): 6 handovers move resilience 49→51, stalled if out 25→11, missed due dates 24→12 (HEURISTIC). The real create→verify→remove of HWDS-151…156 worked.
-- Tests: 34/34. The fresh-clone install, test, build and lint passed for stretch/healing.
+**Done this session (all on main, pushed, deployed to development 4.35.0):**
+- Demo company is now **Tarnwick Labs** (one constant, `ORG_NAME`; every label derives from it; no "Halden" left in code, bundle or site data).
+- Our demo site: the old 150 labelled items were removed (0 left), our project was renamed "Tarnwick Labs demo (synthetic)" (key HWDS), and 150 new Tarnwick items were seeded (HWDS-157…), all labelled and read back through REST.
+- Rescan: 1000 of about 48,388 work items in 145.6 s; the map matches the numbers from before the reseed.
+- New evidence: `docs/evidence/2026-12-12-*-tarnwick.png` (demo data only).
+- PLAN.md: category **Apps for Software Teams**, code freeze **Mon Dec 21 evening**.
 
-**What's skipped or failed:**
-- The Forge async-events queue: every push returned "400 Bad Request" with no detail. I replaced it with the page-driven step scan.
-- Not built in the stretch: Confluence handover docs, issue/page panels, the weekly scheduled scan.
-- S9 (Rovo-off test) was not done: it needs a second site (no account creation overnight) or Joani's OK to toggle Rovo.
+**My mistakes this session (in DEVLOG):** "tests 0" (my shell lacked nvm), and I briefly claimed "Forge login lost" (my script didn't source the env file). Both are corrected; the scripts now source both.
 
-**What Jarvis/Joani must decide:**
-1. Scope proposals (NOT deployed, see PLAN.md): `read:content.permission:confluence` and `manage:jira-project`.
-2. The scan cap is 1000 (about 2.5 min with the page open). Keep it, or lower it for a faster first view in the judges' demo?
-3. Commit author email is Joani's personal address (existing git config, already public). Switch to the GitHub noreply address?
-4. Create a "Halden Works demo (synthetic)" Confluence space so demo pages and handover docs can be seeded?
-5. Old test items FLPTS and CLSD-6/7/8 are not labelled synthetic, so I left them. Who deletes them?
+**What Jarvis/Joani must decide (carried over, still open):**
+1. Scope proposals (NOT deployed): `read:content.permission:confluence`, `manage:jira-project`.
+2. Scan cap 1000 (about 2.5 min): keep it, or lower it for the judges' demo?
+3. Commit author email: switch to the GitHub noreply address?
+4. Create a "Tarnwick Labs demo (synthetic)" Confluence space so demo pages and handover docs can be seeded?
+5. Old unlabelled test items FLPTS and CLSD-6/7/8: who deletes them?
 6. Joani: run "Measure frame rate" once in a normal Chrome (no automation extension) to settle the 0.5 s stall question.
-7. Before the judges' build: remove the spike web trigger, the Teamwork Graph probe button and twgIntrospect (planned, not done yet).
+7. Before the judges' build: remove the spike web trigger, the Teamwork Graph probe button and twgIntrospect.
+8. NEW: approve the stage-9 UX proposal in PLAN.md (the demo-data project picker defaults to "Choose a project…", because today it defaults to CLSD).
 
 ## Done
-- a) permission fix · b) seed · c) UI · d) Teamwork Graph teams · e) capped resumable scan · f) healing stretch (partial) · frame-stall diagnosis.
+- a) permission fix · b) seed · c) UI · d) Teamwork Graph teams · e) capped resumable scan · f) healing stretch (partial) · Tarnwick Labs rename and reseed.
 
 ## In progress
-- Nothing. I stopped at the end of the list.
+- Nothing.
 
 ## BLOCKED
-- Items 1, 4 and 6 above, and S9.
+- Items 1, 4 and 6 above, and S9 (Rovo-off test).
 
 ## Last commit
-39cf10a Merge stretch/healing: healing loop with human approval (fresh-run test passed)
+20b7774 DEVLOG: Tarnwick deploy, demo data replaced on our site, rescan; evidence; PLAN: stage-9 picker proposal
