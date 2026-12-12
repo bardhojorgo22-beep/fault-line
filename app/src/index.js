@@ -7,6 +7,7 @@ import Resolver from '@forge/resolver';
 import { kvs } from '@forge/kvs';
 import * as A from './actions.js';
 import { scanBegin, scanStep, scanStatus } from './scanstep.js';
+import { healCreate, healRemove, healCount, HealError } from './healing.js';
 import { seedOptions, seedStart, seedStep, seedRemoveStart, SeedError } from './demoseed.js';
 import { loadGraph, getSettings, saveSettings, scanSite, scanInfo, scanTeams, normaliseDataset } from './service.js';
 import { publishFindings, deleteFindings } from './graphwrite.js';
@@ -55,6 +56,11 @@ const seedCall = fn => async req => { try { return { ok: true, ...(await fn(req)
 rv.define('seedOptions', seedCall(() => seedOptions()));
 rv.define('seedStart', seedCall(({ payload, context }) => seedStart(payload || {}, context?.accountId).then(job => ({ job }))));
 rv.define('seedStep', seedCall(() => seedStep().then(job => ({ job }))));
+// Healing (stretch): create handover tasks only after the person approves them; remove only those tasks.
+const healCall = fn => async req => { try { return { ok: true, ...(await fn(req)) }; } catch (e) { if (e?.name === 'NEEDS_AUTHENTICATION_ERR') throw e; return { ok: false, error: e instanceof HealError ? e.message : `Unexpected error: ${String(e.message || e).slice(0, 200)}` }; } };
+rv.define('healCreate', healCall(({ payload, context }) => healCreate(payload || {}, context?.accountId)));
+rv.define('healRemove', healCall(({ payload }) => healRemove(payload || {})));
+rv.define('healCount', healCall(() => healCount()));
 rv.define('seedRemove', seedCall(({ payload }) => seedRemoveStart(payload || {}).then(job => ({ job }))));
 // The signed-in user of the Jira page (provided by the platform, not by the browser payload).
 const callerOfResolver = context => ({ accountId: context?.accountId || null });

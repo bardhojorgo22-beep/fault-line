@@ -115,3 +115,7 @@ a { color: var(--accent); }
 .bar i.w90 { width: 90%; }
 .bar i.w95 { width: 95%; }
 .bar i.w100 { width: 100%; }
+
+.list li.nohover { cursor: default; }
+.list li.nohover:hover { background: none; }
+.list li label.n { cursor: pointer; }

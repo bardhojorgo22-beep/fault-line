@@ -23,6 +23,8 @@ export const DEFAULT_CONFIG = Object.freeze({
 
   // Backup candidates.
   maxBackupCandidates: 3,
+  // Healing (stretch): a handover is modelled as the backup gaining this contribution weight on the item (HEURISTIC).
+  handoverWeight: 3,
 
   // Scores.
   horizonDays: 30, // a delay this long counts as full impact in the scenario score

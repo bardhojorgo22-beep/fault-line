@@ -8,4 +8,5 @@ export { seedPlan, syntheticOf, SYN_LABEL, SYN_PROP } from './seedplan.js';
 export { itemKnowledge, backupCandidates, computeCriticality, fragility, resilience, personExposure } from './metrics.js';
 export { simulate, rankPeople, resolveScenario, withoutPeople, toJSON } from './cascade.js';
 export { fromAtlassian, withTeams } from './adapter.js';
+export { healingPlan, applyHealing, healingImpact } from './heal.js';
 export { visibleSubgraph, visibleWorkFor, findingAudience } from './visibility.js';

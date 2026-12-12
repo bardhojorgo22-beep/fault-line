@@ -7,6 +7,7 @@ import { forceSimulation, forceLink, forceManyBody, forceX, forceY, forceCollide
 import { simulate, indexGraph, resolveConfig, computeCriticality, resilience, personExposure, itemKnowledge, backupCandidates, ORG_NAME } from '../../../src/engine/index.js';
 import { openSeed } from './seed.js';
 import { openAbout } from './about.js';
+import { renderHeal } from './heal.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -311,7 +312,7 @@ function renderNotice() {
   } else {
     el.className = 'site';
     const ago = S.scannedAt ? `${Math.max(0, Math.round((Date.now() - Date.parse(S.scannedAt)) / 60000))} min ago` : 'unknown';
-    el.innerHTML = `This site: read-only snapshot scanned ${ago}. Only items you can open are shown. · <b>HEURISTIC</b> model, not a measurement.${S.graph.meta?.syntheticItems ? ' · Includes <b>SYNTHETIC</b> demo issues (fictional people).' : ''}`;
+    el.innerHTML = `This site: snapshot scanned ${ago}. Only items you can open are shown. · <b>HEURISTIC</b> model, not a measurement.${S.graph.meta?.syntheticItems ? ' · Includes <b>SYNTHETIC</b> demo issues (fictional people).' : ''}`;
   }
 }
 
@@ -352,6 +353,7 @@ function renderScenario() {
     <p class="small">${s.orphanedDocs} orphaned page(s) · ${s.weakened} weakened · scenario impact ${s.impactScore}/100</p>
     <div class="score"><span class="big">${s.resilienceBefore}</span><span class="arrow">→ ${s.resilienceAfter}</span><span class="small">resilience</span></div>
     ${S.notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
+    ${r.meta.scenario.type === 'person' ? '<h3>Heal</h3><div id="heal"><button id="healBtn">Suggest handovers</button></div>' : ''}
     <div id="explain"></div>
     <h3>Affected (${rows.length})</h3>
     <ul class="list">${rows.slice(0, 60).map(a => `<li data-item="${esc(a.id)}"><span class="n">${esc(a.kind === 'work' ? `${a.name} ${a.title}` : a.title)}</span><span><span class="pill ${a.state}">${a.state === 'orphaned-doc' ? 'orphaned' : a.state}</span>${a.atRisk ? ' <span class="pill risk">due</span>' : ''}</span></li>`).join('') || '<li>Nothing stalls or slips.</li>'}</ul>
@@ -360,6 +362,7 @@ function renderScenario() {
     <div class="row">${S.rovo ? '<button id="askAgent">Ask the agent about this</button>' : ''}${S.dataset === 'site' ? '<button id="publish">Publish findings</button>' : ''}</div>
     <p class="small">computed in ${S.simMs} ms in your browser</p>`;
   $('back').onclick = () => clearScenario();
+  if ($('healBtn')) $('healBtn').onclick = () => renderHeal($('heal'), r.meta.scenario.id);
   $('side').querySelectorAll('[data-item]').forEach(li => { li.onclick = () => selectItem(li.dataset.item); });
   if ($('askAgent')) $('askAgent').onclick = () => askAgent();
   if ($('publish')) $('publish').onclick = async () => {
