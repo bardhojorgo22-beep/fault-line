@@ -1375,3 +1375,11 @@ no PII/secrets in tracked files (repo handle excluded)
 Forge credentials changes directory to the repo root, so `forge lint` ran where there is no manifest. After the script returns to the clone,
 lint says "No issues found." The earlier fresh run on feat/xray ("lint failed before the build had run") was probably the same script problem,
 not the build. I did not re-verify that.
+
+## 2026-12-12T14:13:23+01:00 — Session restart: what was lost (nothing found)
+The previous session was killed overnight (cause unknown). I rebuilt context from STATUS.md, PLAN.md, SPIKES.md, the last 150 lines of DEVLOG.md and git, not from memory.
+- `main` = `origin/main` = 6758bd7 ("STATUS update", after the 03:49 STATUS write). Working tree clean, no stash. `stretch/healing` and `feat/xray` match their origin branches; `feat/scan-steps` exists only locally but is fully merged into main (3a24fa5).
+- The last DEVLOG entry (03:49:14, fresh-run test of stretch/healing) is complete. No half-written entry, no half-finished work.
+- **Nothing lost** as far as files and git show. Work order steps b–f were already done before the crash (see STATUS.md), so this session applies only the new decisions: org name Tarnwick Labs, category Apps for Software Teams, code freeze Mon Dec 21 evening.
+- Re-verified 40468de (permission-leak fix) in a temporary worktree: `npm ci && npm test` → tests 25, pass 25, fail 0 (includes "visibleWorkFor: per-user sets from access lists; unknown lists and unknown users see nothing"). main: tests 34, pass 34, fail 0.
+- **My mistake while checking:** my first test run printed "tests 0" for both, because my script ran in a non-login shell without nvm (no Node 24). With nvm loaded, the numbers above are real.
