@@ -1388,3 +1388,25 @@ The previous session was killed overnight (cause unknown). I rebuilt context fro
 Around 14:16 I concluded that "the Forge CLI login was lost in the restart" because `forge whoami` printed "Error: Not logged in". **That was wrong.** My script ran in a non-interactive shell that did not source the Forge env file (kept outside the repo, never printed). With that file sourced, `forge whoami` reports the usual account and `forge lint` prints "No issues found." The restart did not cause it; my script did. The BLOCKED entry I drafted in PLAN.md was never committed and is gone. Every script that calls forge now sources nvm and the env file first.
 - Decisions applied in PLAN.md: category **Apps for Software Teams**, demo company **Tarnwick Labs**, code freeze **Mon Dec 21 evening**.
 - Rename merged on main as 2274fcd. Fresh clone: tests 34/34, UI build OK, the bundle contains "Tarnwick Labs" and no "Halden". The PII/secret grep matched only README placeholders (`you@example.com`, `<Atlassian API token with Forge scope>`).
+
+## 2026-12-12T14:34:58+01:00 — Tarnwick Labs: deployed, demo data replaced on our site, new evidence
+**Deploy.** `forge lint` → "No issues found." `forge deploy -e development` → "✔ Deployed", version 4.35.0 (no scope change, no major version). In the page, Demo company now reads "SYNTHETIC demo data: Tarnwick Labs, a fictional software company…".
+
+**Removal of our old demo data (Chrome, foreground tab, inside the Atlassian frame).** Demo data… → Remove demo data → "Demo data removed". No "left alone" warnings were shown. Checked with REST in the same signed-in session: `project = HWDS` → 0, `labels = "fault-line-synthetic"` (whole site) → 0.
+- Quirk found: before removal the dialog said "Tarnwick Labs demo data is loaded in HWDS (150 work items)", although those items had been created as Halden Works. The dialog takes the name from the current `ORG_NAME`, not from the stored job. It only shows up right after a rename, so I logged it and did not fix it.
+- Our project was renamed through REST (`PUT /rest/api/3/project/HWDS` → 200): "Halden Works demo (synthetic)" → "Tarnwick Labs demo (synthetic)". The key stays HWDS.
+
+**Reseed.** The project picker **defaulted to CLSD (Commercial Legal Service Desk), which is not ours.** I switched it to HWDS before confirming and kept "No pages" (none of the spaces is ours). Result on screen: "Demo data created. 150 work items in HWDS." Warning: "Link direction checked on HWDS-157 -> HWDS-158: reversed and fixed." Read back through REST:
+```
+total 150, labelled fault-line-synthetic 150, text ~ "Halden" 0
+first HWDS-157 "[PLAT-1] Rotate signing keys for the deploy pipeline", labels [fault-line-synthetic, fl-team-platform], assignee null
+issue property org "Tarnwick Labs", description "...fictional software company Tarnwick Labs..."
+```
+**Suggestion for stage 9 (not done, UX only):** default the picker to "choose a project" instead of the first project in the list. That way a hurried judge can't seed into a real project. I'm writing it in PLAN.md first, per the scope rule.
+
+**Scan after reseed (pressed "Scan and show this site").** Stored metadata (`op=scanMeta`): scannedAt 2026-12-12T13:32:49Z, ms 145611, workItems 1000 (of about 48388), people 48, docs 100, edges 1734; teams real 1, synthetic 5, realPeopleWithTeam 9 of 23. Map: resilience 49, top person Priya Raman (fictional), 25 stalled and 24 due dates missed, the same as before the reseed (the seed is deterministic).
+- **Unexplained:** when I first opened the page at about 14:27 (before I pressed anything), the notice bar showed "Scanning (pages): 0 of 0 · 1000 work items so far", and the scan then finished by itself. A scan job had been left in app storage unfinished. Nothing in last night's DEVLOG or STATUS says a scan was running, so I don't know what started it. It resumed and completed as designed.
+
+**Demo company in the page:** resilience 67. "Priya Raman is out tomorrow": 14 stalled, 25 delayed, 15 miss a due date, resilience 67 → 59, impact 18.9 (the same numbers as before the rename). The scrubber ran to day 56: "15 of 15 due dates missed · 14 stalled". The explain panel for PLAT-1 shows the chain "Priya Raman was the only contributor … stalls on day 0".
+
+Evidence (demo data only, cropped to the app frame, no account details): `docs/evidence/2026-12-12-xray-landing-tarnwick.png`, `2026-12-12-xray-cascade-explain-tarnwick.png`, `2026-12-12-load-demo-data-confirm-tarnwick.png`. The older Halden Works screenshots stay as history.
