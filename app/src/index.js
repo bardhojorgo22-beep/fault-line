@@ -200,9 +200,66 @@ rv.define('twgIntrospect', async ({ context }) => {
       }
     }
   } catch (e) { out.error = String(e).slice(0, 300); }
+  // SPIKE (graph-scope time-box, until Sun Dec 13 23:59): can the user's work items and pages be read through the
+  // Teamwork Graph (read:graph:issue:jira / read:graph:page:confluence)? Shapes, counts and id formats only, plus how
+  // many returned work items are also in our scan snapshot. Never titles, names or emails.
+  try { out.work = await twgWorkProbe(context); } catch (e) { out.work = { error: String(e).slice(0, 300) }; }
   out.at = new Date().toISOString();
   await kvs.set("twg:probe", out);
   return out;
 });
+
+async function twgWorkProbe(context) {
+  const api = (await import('@forge/api')).default;
+  const out = { steps: [] };
+  const q = async (label, query) => {
+    const res = await api.asUser().requestTeamworkGraph(query);
+    let body = null;
+    try { body = JSON.parse(await res.text()); } catch { /* not json */ }
+    out.steps.push({ label, status: res.status, errors: (body?.errors || []).map(e => String(e.message).slice(0, 200)).slice(0, 2) });
+    return body;
+  };
+  const T = 'name kind ofType { name kind ofType { name kind ofType { name kind } } }';
+  const tname = t => t?.name || t?.ofType?.name || t?.ofType?.ofType?.name || t?.ofType?.ofType?.ofType?.name;
+  const tkind = t => (t?.name ? t.kind : t?.ofType?.name ? t.ofType.kind : t?.ofType?.ofType?.kind);
+  const desc = async name => (await q(`type ${name}`, `query faultline_typeinfo { __type(name: "${name}") { name kind possibleTypes { name } enumValues { name } fields { name type { ${T} } } } }`))?.data?.__type;
+  const root = await q('query fields', `query faultline_queryinfo { __schema { queryType { fields { name type { ${T} } args { name type { ${T} } } } } } }`);
+  const fields = root?.data?.__schema?.queryType?.fields || [];
+  out.rootFields = fields.map(f => f.name);
+  const wanted = fields.filter(f => /^atlassianUser/.test(f.name) && /work|jira|page|confluence|document|query/i.test(f.name)).slice(0, 8);
+  const shape = v => (v === null ? 'null' : typeof v === 'object' ? `object(${Object.keys(v).join(',')})` : typeof v === 'string' ? (v.startsWith('ari:') ? `ari(${v.split(':').slice(0, 3).join(':')}:…:${(v.split(':')[4] || '').split('/')[0]})` : `string(${v.length})`) : typeof v);
+  const snap = await (await import('./service.js'))._rawSnapshotForTests().catch(() => null);
+  const scanned = new Set((snap?.graph?.workItems || []).map(w => w.id.replace(/^w-/, '')));
+  const me = `ari:cloud:identity::user/${context?.accountId}`;
+  out.fields = {};
+  for (const f of wanted) {
+    const info = { args: f.args.map(a => `${a.name}:${tname(a.type)}${a.type?.kind === 'NON_NULL' ? '!' : ''}`), returns: tname(f.type) };
+    out.fields[f.name] = info;
+    const conn = await desc(info.returns);
+    const edgeT = tname((conn?.fields || []).find(x => x.name === 'edges')?.type);
+    const edge = edgeT ? await desc(edgeT) : null;
+    const nodeT = tname((edge?.fields || []).find(x => x.name === 'node')?.type);
+    const node = nodeT ? await desc(nodeT) : null;
+    const concrete = node?.possibleTypes?.length ? node.possibleTypes.map(x => x.name) : node?.name ? [node.name] : [];
+    info.node = { name: nodeT, kind: node?.kind, possibleTypes: concrete };
+    info.shapes = {};
+    for (const c of concrete.slice(0, 5)) info.shapes[c] = ((await desc(c))?.fields || []).map(x => `${x.name}:${tname(x.type)}(${tkind(x.type)})`);
+    const rolesArg = f.args.find(a => a.name === 'roles');
+    if (rolesArg) info.roles = ((await desc(tname(rolesArg.type)))?.enumValues || []).map(e => e.name);
+    // real read for the signed-in user: scalar fields only on each concrete type
+    const scalars = c => (info.shapes[c] || []).filter(x => /\((SCALAR|ENUM)\)$/.test(x)).map(x => x.split(':')[0]).filter(n => !/name|title|email|summary|description|url/i.test(n)).slice(0, 10);
+    const frag = concrete.map(c => `... on ${c} { ${scalars(c).join(' ') || '__typename'} }`).join(' ');
+    if (!frag) continue;
+    const body = await q(`read ${f.name}`, `query faultline_workread { ${f.name}(userId: "${me}", first: 25) { edges { node { __typename ${frag} } } pageInfo { hasNextPage } } }`);
+    const edges = body?.data?.[f.name]?.edges;
+    if (!Array.isArray(edges)) continue;
+    const ids = edges.map(e => e?.node?.id).filter(x => typeof x === 'string');
+    const issueIds = ids.map(x => /:issue\/(\d+)$/.exec(x)?.[1]).filter(Boolean);
+    info.read = { edges: edges.length, hasNextPage: body?.data?.[f.name]?.pageInfo?.hasNextPage ?? null, typenames: [...new Set(edges.map(e => e?.node?.__typename))],
+      keys: edges[0]?.node ? Object.fromEntries(Object.entries(edges[0].node).map(([k, v]) => [k, shape(v)])) : null,
+      issueIds: issueIds.length, alsoInScan: issueIds.filter(i => scanned.has(i)).length };
+  }
+  return out;
+}
 
 export const resolver = rv.getDefinitions();
