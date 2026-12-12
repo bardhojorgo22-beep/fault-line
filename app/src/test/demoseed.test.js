@@ -83,6 +83,7 @@ test('removal deletes only created items that still carry the label, and nothing
   // Cut the job down to the 30 created items, mark it done, and have a person relabel one of them.
   const job = store.store.get('seed:job');
   job.status = 'done'; job.spaceId = null;
+  job.warnings.push('Link direction checked on X-1 -> X-2: reversed and fixed.');
   store.store.set('seed:job', job);
   const keys = Object.values(job.created).map(v => v.key);
   assert.equal(keys.length, 30);
@@ -105,6 +106,9 @@ test('removal deletes only created items that still carry the label, and nothing
   for (let i = 0; i < 5 && s?.status !== 'removed'; i++) s = await seedStep();
   assert.equal(s.status, 'removed');
   assert.equal(s.progress.removed, 29);
+  assert.equal(s.progress.removedItems, 29, 'the result can say how many work items were deleted');
+  assert.equal(s.progress.removedPages, 0);
+  assert.ok(!s.warnings.some(w => /Link direction checked/.test(w)), 'seed-time notes are not repeated in the removal result');
   const deleted = be.calls.filter(c => c.method === 'DELETE');
   assert.equal(deleted.length, 29);
   assert.ok(deleted.every(c => c.as === 'app'));

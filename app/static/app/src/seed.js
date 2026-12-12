@@ -87,6 +87,7 @@ async function progress(job) {
   const card = modal(`<h2>${job.status === 'removed' ? 'Demo data removed' : job.status === 'done' ? 'Demo data created' : 'Stopped'}</h2>
     ${job.error ? `<p class="note">${esc(job.error)}</p>` : ''}
     ${job.status === 'done' ? `<p>${job.progress.issues.done} work items in ${esc(job.projectKey)}${job.progress.pages.done ? ` and ${job.progress.pages.done} pages in ${esc(job.spaceKey)}` : ''}. Scanning this site next, so the map shows them.</p>` : ''}
+    ${job.status === 'removed' ? `<p>Deleted ${job.progress.removedItems} demo work item(s) from ${esc(job.projectKey)}${job.progress.removedPages ? ` and moved ${job.progress.removedPages} page(s) to the space trash` : ''}.</p>` : ''}
     ${job.warnings.map(w => `<p class="small">${esc(w)}</p>`).join('')}
     <div class="row"><button class="primary" id="ok">${job.status === 'done' || job.status === 'removed' ? 'Scan and show this site' : 'Close'}</button></div>`);
   card.querySelector('#ok').onclick = async () => {

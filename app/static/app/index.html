@@ -13,7 +13,7 @@
         <button id="dsDemo" role="radio" aria-checked="true">Demo company</button>
         <button id="dsSite" role="radio" aria-checked="false">This site</button>
       </div>
-      <button id="scanBtn" class="ghost" hidden>Rescan</button>
+      <button id="scanBtn" class="ghost" hidden>Scan</button>
       <button id="seedBtn" class="ghost">Demo data…</button>
       <button id="agentBtn" class="ghost" hidden>Ask the agent</button>
       <button id="aboutBtn" class="ghost" aria-label="About and diagnostics">?</button>
@@ -25,6 +25,7 @@
     <section id="stage">
       <canvas id="map" aria-label="Organisation map: people, work items and pages"></canvas>
       <div id="tip" hidden></div>
+      <div id="maptop">
       <div id="hero" role="status" aria-live="polite" hidden></div>
       <div id="legend">
         <span><i class="dot person"></i>person (size = work only they hold)</span>
@@ -36,6 +37,7 @@
         <span><i class="dot weakened"></i>weakened</span>
         <span><i class="dot missed"></i>misses due date</span>
         <span><i class="dot removed">✕</i>unavailable</span>
+      </div>
       </div>
       <div id="empty" hidden></div>
       <footer id="scrub" hidden>
