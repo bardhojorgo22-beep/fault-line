@@ -25,7 +25,7 @@ export function addDays(date, n) {
   return d.toISOString().slice(0, 10);
 }
 
-const TEAMS = [
+export const DEMO_TEAMS = [
   { id: 't-platform', name: 'Platform', project: 'PLAT' },
   { id: 't-payments', name: 'Payments', project: 'PAY' },
   { id: 't-data', name: 'Data', project: 'DATA' },
@@ -136,7 +136,7 @@ export function generateDemoCompany({ seed = DEMO_SEED, asOf = DEMO_AS_OF } = {}
   const chance = p => rnd() < p;
 
   const people = PEOPLE.map(([k, name, teamId, vendorId, title]) => ({ id: `p-${k}`, name, teamId, vendorId, title }));
-  const teamOfProject = Object.fromEntries(TEAMS.map(t => [t.project, t.id]));
+  const teamOfProject = Object.fromEntries(DEMO_TEAMS.map(t => [t.project, t.id]));
   const employees = teamId => people.filter(p => p.teamId === teamId && !p.vendorId && p.id !== 'p-priya').map(p => p.id);
   const contractors = teamId => people.filter(p => p.teamId === teamId && p.vendorId).map(p => p.id);
 
@@ -183,7 +183,7 @@ export function generateDemoCompany({ seed = DEMO_SEED, asOf = DEMO_AS_OF } = {}
   }
   // 4. Everything else: ordinary, mostly well-covered work.
   const forceOpen = new Set([...HERO_BLOCKS.flat(), ...HERO_DOCS.flatMap(d => d[2]), ...VENDOR_DOCS.flatMap(d => d[3])]);
-  for (const t of TEAMS) {
+  for (const t of DEMO_TEAMS) {
     for (let n = 1; n <= 30; n++) {
       const key = `${t.project}-${n}`;
       if (workByKey.has(key)) continue;
@@ -211,7 +211,7 @@ export function generateDemoCompany({ seed = DEMO_SEED, asOf = DEMO_AS_OF } = {}
   edge('blocks', wid('MOB-20'), wid('MOB-23'));
   const open = workItems.filter(w => w.status !== 'done' && !HERO_WORK.some(h => h[0] === w.key));
   const openBy = p => open.filter(w => w.project === p);
-  for (const t of TEAMS) {
+  for (const t of DEMO_TEAMS) {
     const list = openBy(t.project);
     for (let i = 0; i < 6; i++) {
       const a = pick(list), b = pick(list);
@@ -243,7 +243,7 @@ export function generateDemoCompany({ seed = DEMO_SEED, asOf = DEMO_AS_OF } = {}
     edge('author', `p-${who}`, d.id);
     for (const k of links) edge('linked', wid(k), d.id);
   }
-  const spaces = TEAMS.map(t => t.project);
+  const spaces = DEMO_TEAMS.map(t => t.project);
   let s = 0;
   while (docs.length < 40) {
     const space = spaces[s % spaces.length];
@@ -268,7 +268,7 @@ export function generateDemoCompany({ seed = DEMO_SEED, asOf = DEMO_AS_OF } = {}
       label: `SYNTHETIC demo data: the fictional software company "${ORG_NAME}". All people, issues and documents are invented.`,
     },
     people,
-    teams: TEAMS.map(({ id, name }) => ({ id, name })),
+    teams: DEMO_TEAMS.map(({ id, name }) => ({ id, name })),
     vendors: VENDORS,
     workItems,
     docs,

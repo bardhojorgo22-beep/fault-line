@@ -12,9 +12,12 @@
 //   pageVersions: { [pageId]: [v2 version: { authorId }] },
 //   pageComments: { [pageId]: [v2 footer comment: { version: { authorId } }] },
 //   spaces: [Confluence v2 space: { id, key, name }],
+//   pageProps: { [pageId]: Fault Line synthetic page property (SYN_PROP) }   // seeded demo pages only
 //   users: { [accountId]: displayName }   // optional extra names (e.g. Confluence-only users)
 //   teams: [{ id, name, members: [accountId] }] // optional, e.g. from Teamwork Graph; one team per person (first wins)
 // }
+
+import { syntheticOf, SYN_PROP } from './seedplan.js';
 
 const STATUS = { new: 'todo', indeterminate: 'in_progress', done: 'done' };
 
@@ -41,6 +44,23 @@ export function fromAtlassian(input, { defaultRemainingDays = 3 } = {}) {
     return id;
   };
 
+  // SYNTHETIC demo people (from Fault Line's seeded issues/pages): no account id, so never linked to a profile.
+  const synTeams = new Map();
+  const synVendors = new Map();
+  const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const synPerson = c => {
+    const id = `p-syn-${slug(c.id)}`;
+    if (!people.has(id)) {
+      const teamId = c.team ? `t-syn-${slug(c.team)}` : null;
+      const vendorId = c.vendor ? `v-syn-${slug(c.vendor)}` : null;
+      if (teamId) synTeams.set(teamId, c.team);
+      if (vendorId) synVendors.set(vendorId, c.vendor);
+      people.set(id, { id, name: c.name, teamId, vendorId, synthetic: true, ...(c.title ? { title: c.title } : {}) });
+    }
+    return id;
+  };
+  let syntheticItems = 0;
+
   const edges = [];
   const seen = new Map(); // type|from|to -> edge
   const edge = (type, from, to, weight = 1) => {
@@ -59,16 +79,32 @@ export function fromAtlassian(input, { defaultRemainingDays = 3 } = {}) {
     const id = `w-${is.id}`;
     const status = STATUS[f.status?.statusCategory?.key] || 'todo';
     const secs = f.timetracking?.remainingEstimateSeconds;
-    workItems.push({
-      id, key: is.key, title: f.summary || is.key, project: f.project?.key || is.key.split('-')[0],
-      priority: f.priority?.name || 'Medium', status,
-      dueDate: f.duedate || null,
-      remainingDays: status === 'done' ? 0 : Number.isFinite(secs) ? Math.max(0, Math.ceil(secs / 28800)) : defaultRemainingDays,
-      estimated: Number.isFinite(secs),
-    });
-    edge('assignee', person(f.assignee), id);
-    edge('reporter', person(f.reporter), id);
-    for (const c of f.comment?.comments || []) edge('commenter', person(c.author), id);
+    const syn = syntheticOf(f.labels, is.properties?.[SYN_PROP]);
+    if (syn) {
+      // Seeded demo issue: the simulated owners/status/estimate come from its property (the real assignee is
+      // whoever pressed "Load demo data", and the workflow may not have a matching status).
+      syntheticItems++;
+      const st = ['todo', 'in_progress', 'done'].includes(syn.status) ? syn.status : status;
+      workItems.push({
+        id, key: is.key, title: f.summary || is.key, project: f.project?.key || is.key.split('-')[0],
+        priority: syn.priority || f.priority?.name || 'Medium', status: st,
+        dueDate: f.duedate || syn.dueDate || null,
+        remainingDays: st === 'done' ? 0 : Number.isFinite(syn.remainingDays) ? syn.remainingDays : defaultRemainingDays,
+        estimated: Number.isFinite(syn.remainingDays), synthetic: true,
+      });
+      for (const c of syn.contributors) edge(c.role === 'assignee' || c.role === 'reporter' ? c.role : 'commenter', synPerson(c), id, c.role === 'commenter' ? (c.weight || 1) : 1);
+    } else {
+      workItems.push({
+        id, key: is.key, title: f.summary || is.key, project: f.project?.key || is.key.split('-')[0],
+        priority: f.priority?.name || 'Medium', status,
+        dueDate: f.duedate || null,
+        remainingDays: status === 'done' ? 0 : Number.isFinite(secs) ? Math.max(0, Math.ceil(secs / 28800)) : defaultRemainingDays,
+        estimated: Number.isFinite(secs),
+      });
+      edge('assignee', person(f.assignee), id);
+      edge('reporter', person(f.reporter), id);
+      for (const c of f.comment?.comments || []) edge('commenter', person(c.author), id);
+    }
     for (const l of f.issuelinks || []) {
       const t = (l.type?.name || '').toLowerCase();
       const other = l.outwardIssue || l.inwardIssue;
@@ -91,6 +127,13 @@ export function fromAtlassian(input, { defaultRemainingDays = 3 } = {}) {
     const id = `d-${p.id}`;
     pageIds.add(String(p.id));
     docs.push({ id, title: p.title || `Page ${p.id}`, space: spaceKey.get(String(p.spaceId)) || String(p.spaceId || '') });
+    const synP = input.pageProps?.[p.id] && input.pageProps[p.id].v === 1 && Array.isArray(input.pageProps[p.id].contributors) ? input.pageProps[p.id] : null;
+    if (synP) {
+      syntheticItems++;
+      docs.at(-1).synthetic = true;
+      for (const c of synP.contributors) edge(c.role === 'author' ? 'author' : 'editor', synPerson(c), id, c.weight || 1);
+      continue;
+    }
     edge('author', person(p.authorId), id);
     for (const v of input.pageVersions?.[p.id] || []) {
       const a = v.authorId;
@@ -116,15 +159,19 @@ export function fromAtlassian(input, { defaultRemainingDays = 3 } = {}) {
     }
   }
 
+  for (const [tid, name] of synTeams) teams.push({ id: tid, name: `${name} (synthetic)` });
+  const vendors = [...synVendors].map(([vid, name]) => ({ id: vid, name }));
+
   // Deterministic edge ids: sort by (type, from, to).
   edges.sort((a, b) => (a.type + a.from + a.to < b.type + b.from + b.to ? -1 : 1));
   edges.forEach((e, i) => { e.id = `e${String(i + 1).padStart(5, '0')}`; });
   const byId = (a, b) => (a.id < b.id ? -1 : 1);
   return {
-    meta: { version: 1, source: 'live', asOf: input.asOf, label: 'Live data from this site (read-only).' },
+    meta: { version: 1, source: 'live', asOf: input.asOf, syntheticItems,
+      label: syntheticItems ? 'Live data from this site (read-only). It includes SYNTHETIC demo issues/pages created by "Load demo data"; the people named in them are fictional.' : 'Live data from this site (read-only).' },
     people: [...people.values()].sort(byId),
     teams: teams.sort(byId),
-    vendors: [],
+    vendors: vendors.sort(byId),
     workItems: workItems.sort(byId),
     docs: docs.sort(byId),
     edges,
