@@ -6,6 +6,7 @@ import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { fromAtlassian, SYN_PROP } from './engine/index.js';
 import { putChunked, saveSettings } from './service.js';
+import { pack, unpack } from './packed.js';
 import { SCAN_CAP, scanTotal, capWarning, publicJob } from './engine/scanprogress.js';
 
 export { SCAN_CAP, publicJob };
@@ -46,8 +47,10 @@ const slim = is => {
     },
   };
 };
-const rawGet = async k => (await kvs.get(`${RAW}:${k}`)) ?? null;
-const rawSet = (k, v) => kvs.set(`${RAW}:${k}`, v);
+// Working chunks are stored compressed (reads are billed by bytes; see packed.js). Unpacked values from scans started
+// before this change are read as they are.
+const rawGet = async k => unpack((await kvs.get(`${RAW}:${k}`)) ?? null);
+const rawSet = (k, v) => kvs.set(`${RAW}:${k}`, pack(v));
 
 // Provenance (added after an unexplained leftover scan, see DEVLOG 2026-12-12): every job records how it was started
 // and when it was resumed, and the last 10 jobs survive in scan:history (no account ids, only "page" or "harness").
@@ -117,6 +120,8 @@ async function issuesStep(job) {
       : route`/rest/api/3/search/jql?jql=${JQL}&fields=${FIELDS}&properties=${SYN_PROP}&maxResults=100`);
     const list = (page?.issues || []).slice(0, job.cap - job.issues).map(slim);
     await rawSet(`issues:${job.issueChunks}`, list);
+    // A small index of [id, key] per chunk: the page-link and access-list steps need only these, not whole items.
+    await rawSet(`keys:${job.issueChunks}`, list.map(is => [is.id, is.key]));
     job.chunkSizes = [...(job.chunkSizes || []), list.length]; // Jira may return fewer than 100 per page
     job.issueChunks++; job.issues += list.length;
     job.token = page?.nextPageToken || null;
@@ -136,7 +141,8 @@ async function issuesRange(job, from, count) {
   const out = [];
   for (let c = 0, start = 0; c < job.issueChunks && out.length < count; start += sizes[c], c++) {
     if (start + sizes[c] <= from) continue;
-    const list = (await rawGet(`issues:${c}`)) || [];
+    const keys = await rawGet(`keys:${c}`); // jobs started before the index existed fall back to the full chunk
+    const list = keys ? keys.map(([id, key]) => ({ id, key })) : (await rawGet(`issues:${c}`)) || [];
     for (let k = Math.max(0, from - start); k < list.length && out.length < count; k++) out.push(list[k]);
   }
   return out;
@@ -257,16 +263,18 @@ async function saveStep(job) {
   const asOf = new Date().toISOString().slice(0, 10);
   const graph = fromAtlassian({ asOf, issues, remoteLinks, pages, pageVersions, pageComments, pageProps, spaces });
   const scannedAt = new Date().toISOString();
-  await putChunked('snapshot', { graph, acl, scannedAt });
+  const size = await putChunked('snapshot', { graph, acl, scannedAt });
+  // One line per scan (counts only, no names): lets us check the real compression ratio in `forge logs`.
+  console.log(`snapshot saved: ${size.stored} chars stored (${size.json} as plain JSON), ${size.chunks} chunk(s), ${graph.workItems.length} work items`);
   job.ms = Date.now() - Date.parse(job.startedAt);
   await kvs.set('snapshot:info', {
-    scannedAt, asOf, ms: job.ms, warnings: [...job.warnings, 'Teams are read after the scan, as the person who started it.'],
+    scannedAt, asOf, ms: job.ms, warnings: job.warnings,
     counts: { people: graph.people.length, workItems: graph.workItems.length, docs: graph.docs.length, edges: graph.edges.length },
     acl: { users: users.length, unknown: unknownAcl }, mode: 'steps',
   });
   if (job.siteUrl) await saveSettings({ siteUrl: job.siteUrl });
   // clean up the raw chunks
-  const keys = [...Array(job.issueChunks).keys()].map(c => `issues:${c}`);
+  const keys = [...Array(job.issueChunks).keys()].flatMap(c => [`issues:${c}`, `keys:${c}`]);
   for (let c = 0; c * PER_STEP.links < job.issues; c++) keys.push(`links:${c}`);
   for (let c = 0; c * PER_STEP.acl < job.issues; c++) keys.push(`acl:${c}`);
   for (let c = 0; c * PER_STEP.pages < (job.pageCount || 0); c++) keys.push(`pagex:${c}`);
