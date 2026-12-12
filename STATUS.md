@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-12T14:34:58+01:00)
+# STATUS (updated 2026-12-12T15:08:33+01:00)
 
 ## MORNING REPORT (session after the overnight crash, 2026-12-12 afternoon)
 
@@ -10,6 +10,9 @@
 - Rescan: 1000 of about 48,388 work items in 145.6 s; the map matches the numbers from before the reseed.
 - New evidence: `docs/evidence/2026-12-12-*-tarnwick.png` (demo data only).
 - PLAN.md: category **Apps for Software Teams**, code freeze **Mon Dec 21 evening**.
+- **Demo-data picker (approved):** it defaults to "Choose a project…" with Continue disabled. It lists only projects you can create work items in, and the server checks that permission again. A second step shows the project key, name and "150 new work items will be created in HWDS" before anything is written. Tested live; the demo data was re-seeded through it (HWDS-307…).
+- **Leftover scan:** it was started from the Jira page by the browser's own account (proved from code). Invocation metrics put it in last night's final half hour, before the crash. The exact job record was overwritten, so the cause is "most likely", not proven. Scans now record how they were started and every resume, and the page says "resumed" out loud (tested).
+- **Work order c–f:** already done before the crash (feat/xray merged as a1d3d22, evidence in docs/evidence). Nothing to rebuild; next is stage 9.
 
 **My mistakes this session (in DEVLOG):** "tests 0" (my shell lacked nvm), and I briefly claimed "Forge login lost" (my script didn't source the env file). Both are corrected; the scripts now source both.
 
@@ -21,10 +24,10 @@
 5. Old unlabelled test items FLPTS and CLSD-6/7/8: who deletes them?
 6. Joani: run "Measure frame rate" once in a normal Chrome (no automation extension) to settle the 0.5 s stall question.
 7. Before the judges' build: remove the spike web trigger, the Teamwork Graph probe button and twgIntrospect.
-8. NEW: approve the stage-9 UX proposal in PLAN.md (the demo-data project picker defaults to "Choose a project…", because today it defaults to CLSD).
+8. Untested: the picker as a user who lacks CREATE_ISSUES in some projects (it needs a second account set up). OK to use the permission-test account from 40468de for this?
 
 ## Done
-- a) permission fix · b) seed · c) UI · d) Teamwork Graph teams · e) capped resumable scan · f) healing stretch (partial) · Tarnwick Labs rename and reseed.
+- a) permission fix · b) seed · c) UI · d) Teamwork Graph teams · e) capped resumable scan · f) healing stretch (partial) · Tarnwick Labs rename and reseed · demo-data picker and confirmation · scan provenance.
 
 ## In progress
 - Nothing.
@@ -33,4 +36,4 @@
 - Items 1, 4 and 6 above, and S9 (Rovo-off test).
 
 ## Last commit
-20b7774 DEVLOG: Tarnwick deploy, demo data replaced on our site, rescan; evidence; PLAN: stage-9 picker proposal
+a7d2032 Merge feat/seed-picker: safer demo-data picker and confirmation, scan provenance (fresh-run test passed)
