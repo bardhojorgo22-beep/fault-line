@@ -1,4 +1,14 @@
-# STATUS (updated 2026-12-12T15:22:30+01:00)
+# STATUS (updated 2026-12-12T16:09:11+01:00)
+
+## UPDATE 2026-12-12T16:09:11+01:00 (after Jarvis's review decisions 1–6)
+- **Evidence gaps (d)(e)(f): closed with tests.** 34 → 61 tests, mocked Forge runtime for the server writes. A mutation check showed they catch real bugs (after one extra test). One new test **found a real scan bug** (short Jira pages → items skipped; fails closed, no leak; no live result affected) — fixed. Cap defined once. Merged to main.
+- **(d) live:** team read verified on dev and on staging; evidence `2026-12-12-twg-team-scenario-live.png` (crop, no person names).
+- **Graph scopes (decision 1): not clean → recommend removal.** All reads work as the user, but they add 0 new person→page edges, 0 new links, 0 team spaces over REST; "updated by" is blocked by the server (`roles` filter not implemented). Removal prepared on `release/judges`.
+- **Judges' build (decision 4):** `release/judges` 5d09f09, trigger + probe + 4 scopes removed; deployed to **staging 2.0.0 only**; **`forge eligibility`: eligible for Runs on Atlassian**; team read still works there. **Not in production.**
+- **Freeze (3):** PLAN updated: last production deploy Mon Dec 21 18:00, hotfix rule, no deploys after Dec 22 21:00.
+- **npm audit (5):** the 5 highs were build-only (not in the bundle); cleared with a non-breaking override. 8 moderate left (no non-breaking fix). Install scripts flagged: esbuild, iframe-resizer.
+- **Needs Jarvis:** confirm scope removal (then merge `release/judges`) and the scaled Teamwork Graph claim. **Needs Joani:** second account/site by Tue Dec 15 (PLAN, BLOCKED 3–4).
+- **Next:** UI polish queue (Jarvis's list), starting with the score-clarity investigation, demo-company mode only.
 
 ## STATE OF PLAY (2026-12-12T15:22:30+01:00, from files and git, for Jarvis's review)
 

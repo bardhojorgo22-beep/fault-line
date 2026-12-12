@@ -19,7 +19,7 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 - [x] 6. Hero view: the org x-ray (calm dark map, fragile spots glow red)
 - [x] 7. Cascade animation (shockwave), time scrubber, click-to-explain, preset scenarios
 - [~] 8. STRETCH (branch `stretch/healing`; 2026-12-12: backup suggestions, before/after score and approved Jira handover tasks DONE; Confluence handover doc, panels and weekly scan NOT done): healing loop with human approval (handover doc in Confluence, backup suggestions, Jira tasks), before/after resilience score, Jira issue and Confluence page panels, weekly scheduled scan
-- [ ] 9. Polish, clean-site install test, README and judge setup instructions
+- [ ] 9. Polish (UI polish queue below; also: hide the "not scanned yet" box while the first scan runs), clean-site install test, README and judge setup instructions
   - [x] APPROVED and DONE 2026-12-12: the demo-data picker defaults to "Choose a project…"; Continue stays disabled until a project is picked; it lists only projects the user can create work items in (all pages, plus a CREATE_ISSUES check at start); a confirmation step shows the project key, name and counts; the dialog uses the org stored with the job.
   - [x] DONE 2026-12-12 (diagnostics for the leftover-scan investigation): scan provenance (`startedVia`, resume times, `scan:history`) and a visible "resumed" notice.
 - [ ] 10. Video support and submission text (Jarvis writes them; Ultron checks that every claim is true)
@@ -58,16 +58,17 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 
 ## Jarvis decisions 2026-12-12 (after the state-of-play review)
 
-1. **Graph scopes, time-boxed to Sun Dec 13, 23:59 Tirana.** Make real use of `read:graph:issue:jira`, `read:graph:project:jira`, `read:graph:page:confluence` and `read:graph:space:confluence` (link work items and pages through the graph), with a verified read and a fresh screenshot in docs/evidence. **If it's not clean by Mon Dec 14 morning, remove all four scopes** before any production deploy (a major version is cheap now: nothing is in production). Jarvis then scales the Teamwork Graph claim to what's real. Keeping them by default is no longer an option.
+1. **RESULT 2026-12-12 (DEVLOG): not clean.** Every read works as the user, but on this site the graph added 0 person→page edges, 0 work-item links and 0 team spaces over REST, and the "updated by" signal is blocked by the server's unimplemented `roles` filter. The four scopes are **removed on `release/judges`** (staging 2.0.0, eligible for Runs on Atlassian); production is untouched. **Jarvis: confirm, and scale the Teamwork Graph claim to "teams read as the user + findings published as linked documents".** Original decision follows.
+   **Graph scopes, time-boxed to Sun Dec 13, 23:59 Tirana.** Make real use of `read:graph:issue:jira`, `read:graph:project:jira`, `read:graph:page:confluence` and `read:graph:space:confluence` (link work items and pages through the graph), with a verified read and a fresh screenshot in docs/evidence. **If it's not clean by Mon Dec 14 morning, remove all four scopes** before any production deploy (a major version is cheap now: nothing is in production). Jarvis then scales the Teamwork Graph claim to what's real. Keeping them by default is no longer an option.
 2. **Evidence gaps before anything goes in the video:**
-   - [ ] (d) a screenshot showing the team read working, plus a test for the read's parsing;
-   - [ ] (e) tests for the cap and the progress line, and the cap constant defined once;
-   - [ ] (f) tests for the Jira write/remove code before it's used in any demo; live runs on our labelled project only;
+   - [x] (d) a screenshot showing the team read working, plus a test for the read's parsing (DONE 2026-12-12: `docs/evidence/2026-12-12-twg-team-scenario-live.png`, teams.test.js + readteams.test.js)
+   - [x] (e) tests for the cap and the progress line, and the cap constant defined once (DONE: scanprogress.js is the only definition; scanprogress.test.js + scanstep.test.js; a test found and fixed a short-page bug)
+   - [x] (f) tests for the Jira write/remove code before it's used in any demo; live runs on our labelled project only (tests DONE: healing.test.js + demoseed.test.js, mocked Jira; no new live writes yet)
    - [ ] (b) the empty-site test: BLOCKED ON JOANI (second site).
 3. **Freeze:** see above (last production deploy Dec 21, 18:00).
-4. **Judges' build** on `release/judges`: remove the test trigger and the Teamwork Graph diagnostics. **No production deploy until decision 1 is made.**
+4. **Judges' build** on `release/judges`: remove the test trigger and the Teamwork Graph diagnostics. **No production deploy until decision 1 is made.** (Built 2026-12-12, 5d09f09; deployed to **staging** only, installed on our dev site for Jira.)
 5. **npm audit:** done 2026-12-12 (DEVLOG): 0 high left, 8 moderate (no non-breaking fix exists).
-6. **Runs on Atlassian:** `forge eligibility` on development 4.37.0: not eligible, the only reason being the web trigger. **No "Runs on Atlassian" or "no data leaves Atlassian" claim** until the judges' build passes eligibility and the no-outbound-calls check is confirmed on that build.
+6. **Runs on Atlassian:** `forge eligibility` on development 4.37.0: not eligible, the only reason being the web trigger. **Staging 2.0.0 (judges' build): eligible.** The no-outbound-calls code check still has to be repeated on the final build before any claim. **No "Runs on Atlassian" or "no data leaves Atlassian" claim** until the judges' build passes eligibility and the no-outbound-calls check is confirmed on that build.
 
 ## UI polish queue (Jarvis, 2026-12-12; start only AFTER decision 1 is handled; demo-company-mode before/after screenshots in docs/evidence)
 

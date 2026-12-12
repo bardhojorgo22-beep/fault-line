@@ -1693,3 +1693,22 @@ Branch `spike/twg-work` (diagnostics only, not merged). Each probe ran **as the 
 - Wiring these reads in would make the integration look bigger without changing a single result, so I'm not doing it.
 
 **Recommendation for Jarvis:** remove `read:graph:issue:jira`, `read:graph:project:jira`, `read:graph:page:confluence` and `read:graph:space:confluence` now (major version, nothing in production). The Teamwork Graph claim becomes: teams read as the user (`read:graph:user`, `read:graph:team`) for team scenarios, plus findings published as documents linked to work items (connector). Prepared on `release/judges`, verified on the **staging** environment, not production; see the next entry.
+
+## 2026-12-12T16:09:11+01:00 — Judges' build on `release/judges` (5d09f09): staging only, eligibility passes
+**Changes (RELEASE part A steps 1–3):**
+- Removed the `spike-trigger` web trigger (manifest module, function, `src/spike.js`).
+- Removed the Teamwork Graph diagnostics: About → "Teamwork Graph team probe", the `twgIntrospect` resolver, and `_rawSnapshotForTests`.
+- Removed the **four unused graph scopes** (`read:graph:issue:jira`, `read:graph:project:jira`, `read:graph:page:confluence`, `read:graph:space:confluence`). I did this ahead of Jarvis's Monday decision because the time-box gave a clear answer. **Not in production.**
+- Fixed two misleading scope comments: nobody is assigned, and Confluence writes are for demo data.
+- Results: tests 61/61; UI build OK; `forge lint` gives 0 errors and 0 warnings, plus 1 "approval": "This deployment triggers a major version upgrade … because: Change due to scope modification" (expected).
+
+**Staging, not production:**
+- `forge deploy -e staging` gave **2.0.0**.
+- `forge eligibility -e staging` (real output): "The version of your app [2.0.0] that's deployed to [staging] is **eligible for the Runs on Atlassian program**." Development (4.x, with the trigger) is still not eligible: "App is using a webtrigger module that can egress data".
+- Installed staging on our own dev site, **Jira only** (`forge install -p Jira -e staging --confirm-scopes`). Installs now: development (Jira + Confluence) and staging (Jira).
+- A fresh staging install **opens on the Demo company**: "SYNTHETIC demo data: Tarnwick Labs, a fictional software company…". This site → "This site has not been scanned yet" → Scan this site → "Scanning (work items): 600 of 1000 (capped at the 1000 most recently updated of about 48388) · 600 work items so far…".
+- The scan finished (Confluence skipped, as staging has no Confluence install), and the map and scores match development: resilience 49, top people the same.
+- **The team read works without the four scopes:** the preset "Team Product Team is unavailable · impact 47.9" appears on staging exactly as on development. Evidence: `docs/evidence/2026-12-12-staging-team-preset-without-graph-work-scopes.png`, a crop of that row only.
+- UX nit seen: during the first scan, the "This site has not been scanned yet" box stays on screen under the progress line. Added to the UI polish queue.
+
+**Branch state:** `main` has the tests and the fix (merged). `release/judges` = main + the judges' build commit and is **not merged**, waiting for Jarvis's scope confirmation. `spike/twg-work` holds the probes (pushed for the record, never merged). Development runs the spike build (4.43.0); before the next dev demo it gets main redeployed.
