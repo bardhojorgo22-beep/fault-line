@@ -54,6 +54,26 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
    - There's no workaround: a development app can only be installed from the CLI by a site admin, and an install link needs a production deploy, which isn't allowed yet. Steps 2–4 of Jarvis's second-site order (open the app, load demo data into KAN, scan, screenshots) wait on this.
 4. **Distribution consent** (RELEASE part B step 3): if the developer console asks for terms or consent when generating the install link, Joani accepts it.
 
+## PROPOSAL (awaiting Jarvis, 2026-12-12 19:55): drop the two remaining Teamwork Graph read scopes
+**Why:** the judges' build (development 5.1.0) is still refused, 403 "Insufficient permissions to install app", on dunhillgri22-1797086032867 for an account that's site admin + Jira App admin + Jira User access admin, but not org admin. The docs say an app with Teamwork Graph scopes needs an org admin to install (SPIKES.md lines 103 and 256). Judges will be site admins, not org admins.
+
+**Not proven yet:** the error doesn't name the scopes. **Cheap test first (needs Jarvis's OK, because it registers a second Forge app on our developer account):** `forge create` a throwaway "hello" Jira app with only `storage:app` (no graph scopes), deploy it to development, and install it on the same site as the same account.
+- If it installs → the graph scopes are the blocker, and this proposal is needed.
+- If it's refused too → the blocker is CLI dev installs on a site we don't own, and the scopes may be fine. Then the real test is the production install link (part C), which a site admin opens.
+
+Afterwards I'd uninstall and delete the throwaway app, which is ours and labelled.
+
+**Change if approved:** remove `read:graph:user:atlassian` and `read:graph:team:atlassian` from the manifest. Remove the `scanTeams` step (src/service.js `readTeams`, page step "Reading teams from the Teamwork Graph…") and its capability-panel line. Keep `graph:connector` + `write:object:jira`/`read:object:jira`/`delete:object:jira` (publishing findings), unless the test shows those need an org admin too. That's a major version on development and staging. Nothing is in production, so no judge install is affected.
+
+**What we'd lose:**
+- "Team X is unavailable" scenarios with **real** teams on This site. A live scan today found 1 real team (9 of 23 people). Without the scopes, a site scan has no team presets. Person and vendor scenarios still work.
+- The demo company is unchanged: its 5 teams are synthetic and come from the seed, not the graph. So is the Tarnwick demo data loaded with "Load demo data": its teams come from the issue properties.
+- Tests in teams.test.js / readteams.test.js would test code that's no longer called. Remove them with the code, or keep them for a future version (I'd remove them).
+
+**What the Teamwork Graph bonus claim becomes:** only "Fault Line publishes a scenario's findings to the Teamwork Graph as objects linked to the affected Jira work items (graph:connector)". There'd be no read claim at all, which is weak for "Best Teamwork Graph integration". RULES-NOTES and README would change to match.
+
+**Alternative (no scope change):** keep the scopes and state firmly in README and the submission that installing needs an **organization admin**. That risks judges who are only site admins.
+
 ## Code freeze plan (written 2026-12-12; Jarvis's changes of 2026-12-12 applied)
 
 **Last production deploy: Mon Dec 21, 18:00 Tirana.** After that only README, video and Devpost text change. Deadline: Tue Dec 22, 21:00 Tirana. Target submit: **Tue Dec 22, 18:00 Tirana** (3 h buffer).

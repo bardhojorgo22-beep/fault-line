@@ -1864,3 +1864,26 @@ The only org-level role on the users list is **Organization admin**, held by the
 **Likely cause (not proven):** SPIKES.md (lines 103 and 256, from the Teamwork Graph docs read during the spikes) says *"Installing an app with Teamwork Graph scopes needs an org admin."* Our manifest still asks for `read:graph:user:atlassian` and `read:graph:team:atlassian`. With Jira admin present and org admin the only role missing, that's the most likely reason. Proving it means either making the account Organization admin (Joani's decision) or installing a build without graph scopes (a scope change, so not done). **Nothing was changed:** no roles, no settings, no scopes, nothing on that site.
 
 **If confirmed, it matters for judges:** a judge who is site admin but not org admin couldn't install. README line 25 hedges this today ("may need an org admin"); it has to become a firm statement or be resolved before the link goes out.
+
+## 2026-12-12T19:51:03+01:00: Jarvis test: judges' build on development, install as site admin only, still refused
+Jarvis: don't make the account org admin (judges will be site admins). Deploy release/judges to development and retry as site admin only.
+- `release/judges` = 5d09f09, merged into main earlier today. `git diff --name-only release/judges HEAD -- app` → **0 files**, so main's app is the judges' build. Manifest graph scopes: only `read:graph:user:atlassian` and `read:graph:team:atlassian` (plus the `graph:connector` module).
+- `npm run build:ui` ok, then `forge deploy -e development --non-interactive`: "✔ Deployed", **version 5.1.0**, "eligible for the Runs on Atlassian program". (5.0.0 was already this build. The three earlier retries ran against it too.)
+- Install (19:49, account unchanged: site admin + Jira App admin + Jira User access admin, **not** org admin):
+```
+Your app will be installed with the following scopes:
+- write:object:jira  - read:object:jira  - delete:object:jira  - storage:app  - read:jira-work  - read:jira-user
+- write:jira-work  - read:page:confluence  - read:space:confluence  - read:comment:confluence  - write:page:confluence
+- read:confluence-user  - read:graph:user:atlassian  - read:graph:team:atlassian
+WARNING: You are about to install a development app to a production site. ...
+Installing your app in Jira on to development...
+Error: Insufficient permissions to install app (requestId: a06204bd5fbd452896d41141eff86843)
+...
+ - forge install -p Confluence -s dunhillgri22-1797086032867.atlassian.net -e development
+Your app in development was not installed on any Atlassian apps on https://dunhillgri22-1797086032867.atlassian.net/.
+Error: Failed to install into the following Atlassian apps: Jira. ...
+exit 1
+```
+(The scope list is joined onto fewer lines here; otherwise verbatim.) `forge install list`: unchanged, no install on the new site.
+- **Result: site admin is not enough for this build** on this site.
+- **What isn't proven:** that the graph scopes are the reason. The 403 doesn't name a scope or a rule. The org-admin rule for Teamwork Graph scopes comes from the docs (SPIKES.md lines 103 and 256), not from this error. A dev install from the CLI could also have its own requirement. PLAN has a cheap test that tells these apart and doesn't touch Fault Line's scopes. Proposal written; **waiting for Jarvis's decision; no scope change.**
