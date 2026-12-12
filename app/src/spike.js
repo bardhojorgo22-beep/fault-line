@@ -176,6 +176,15 @@ export async function spikeTrigger(request) {
     if (op === 'deleteFindings') return json(200, await deleteFindings());
     if (op === 'findingStatus') return json(200, await findingStatus(q('id')));
     if (op === 'seen') return json(200, { mcp: (await kvs.get('seen:mcp')) || null, last: (await kvs.get('seen:last-invocation')) || null });
+    if (op === 'twgProbe') return json(200, (await kvs.get('twg:probe')) || null);
+    if (op === 'scanMeta') {
+      const info = await kvs.get('snapshot:info');
+      const { _rawSnapshotForTests } = await import('./service.js');
+      const g = (await _rawSnapshotForTests())?.graph;
+      const realTeams = (g?.teams || []).filter(t => !t.id.startsWith('t-syn-'));
+      return json(200, { scannedAt: info?.scannedAt, ms: info?.ms, warnings: info?.warnings, counts: info?.counts,
+        teams: { real: realTeams.length, synthetic: (g?.teams || []).length - realTeams.length, realPeopleWithTeam: (g?.people || []).filter(p => !p.synthetic && p.teamId).length, realPeople: (g?.people || []).filter(p => !p.synthetic).length } });
+    }
     if (op === 'findingAudienceCheck') {
       // For each published finding: is user A / user B among its USER principals? (no account ids printed)
       const tu = (await kvs.get('test:users')) || {};

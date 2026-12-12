@@ -1259,3 +1259,25 @@ No issues found.
 ```
 - My mistake: the first fresh run printed a lint error, because my script linted before the build had finished in that clone (`missing resource 'static/app/build'`). After building, lint is clean.
 - The PII grep matched only the public repo handle (`<owner>/fault-line`, which is the repo URL itself) and git metadata. The commit author email is the configured git identity; that is for Jarvis to decide (STATUS.md).
+
+## 2026-12-12T03:08:58+01:00: Teamwork Graph team data, time-boxed to 45 min (started 02:52:26, clean read by 03:04, wired in by 03:08)
+How: a diagnostics button (About → "Teamwork Graph team probe") calls the `twgIntrospect` resolver **as the user** (`requestTeamworkGraph` is asUser-only). The resolver runs fixed server-side queries only and stores shapes and counts, no names or emails, in app storage. I read the result through the guarded test trigger (`op=twgProbe`).
+
+Attempts, with real results:
+1. Introspection of `AtlassianUserInTeamsConnection` failed on **my operation names**: "faultline_t" and "faultline_q" are rejected with "You must set an operation name of the shape `[company]_[operation]` with company >= 3 chars and operation >= 4 chars". Renamed.
+2. `atlassianUserInTeams(userId: <plain accountId>)` → "Semantic Error: Invalid ARI string". With `userId: "ari:cloud:identity::user/<accountId>"` → status 200, no errors.
+3. Shapes: the edge node is a **UNION** `AtlassianUserInTeamsResponse` with one possible type, `AtlassianTeam` (id is an ARI; displayName, description, organizationId, avatar and header URLs, profileUrl). Field args: `userId:ID!, first:Int, after:String`. That's why the stage-5 probe saw no fields: it needs `... on AtlassianTeam`.
+4. The signed-in user's teams: **20** `AtlassianTeam` nodes, hasNextPage false.
+5. `atlassianTeamMembers(teamAri:ID!, first, after)` → node `AtlassianUserMembers…` → `AtlassianUser {id, accountId, name, email}`. With `first: 50` → "The 'first' argument must not exceed 25". With 25 → **10 members** for the first team; keys `accountId string(43)`, `id string(ari)`. Only `id` and `accountId` are selected; email and name are never read.
+
+**Result: a clean read.** Wired into the scan (`readTeams` in service.js):
+- For each scanned human (up to 60), the scan reads their teams as the user who pressed Scan.
+- Each person gets the team with the most scanned members; teams with fewer than 2 scanned members are dropped.
+- A scan without a user (the web trigger) skips teams with a warning. A missing consent gives a warning, never a failure.
+
+Real scan from the page, as recorded by the app (`op=scanMeta`, counts only):
+```
+scannedAt 2026-12-12T02:06:09Z  ms 20367  people 40 workItems 200 docs 100 edges 775
+teams: real 1, synthetic 5, realPeopleWithTeam 7 of realPeople 15
+```
+The UI now offers "Team <real team> is unavailable" as a preset. **Risk:** the synchronous scan took 20.4 s against the 25 s resolver limit. The background job (step e) is next.

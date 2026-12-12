@@ -113,7 +113,46 @@ async function inBatches(items, size, fn) {
   return out;
 }
 
-export async function scanSite({ siteUrl } = {}) {
+/**
+ * Teams from the Teamwork Graph, read AS THE USER who started the scan (requestTeamworkGraph is user-only).
+ * For each scanned person: atlassianUserInTeams(identity ARI). Each person gets the team that has the most scanned
+ * members (people are often in many teams). Returns { teams: [{id,name,members}], warning } and never throws.
+ */
+export async function readTeams(accountIds) {
+  if (!accountIds.length) return { teams: [] };
+  const byTeam = new Map(); // teamAri -> { name, members:Set }
+  let failed = 0;
+  const one = async id => {
+    const query = `query faultline_userteams { atlassianUserInTeams(userId: "ari:cloud:identity::user/${id}", first: 25) { edges { node { __typename ... on AtlassianTeam { id displayName } } } } }`;
+    const res = await api.asUser().requestTeamworkGraph(query);
+    const body = JSON.parse(await res.text());
+    if (body.errors?.length || !Array.isArray(body?.data?.atlassianUserInTeams?.edges)) { failed++; return; }
+    for (const e of body.data.atlassianUserInTeams.edges) {
+      const t = e?.node;
+      if (!t?.id) continue;
+      if (!byTeam.has(t.id)) byTeam.set(t.id, { name: t.displayName || 'Unnamed team', members: new Set() });
+      byTeam.get(t.id).members.add(id);
+    }
+  };
+  try {
+    for (let i = 0; i < accountIds.length; i += 5) await Promise.all(accountIds.slice(i, i + 5).map(one));
+  } catch (e) {
+    return { teams: [], warning: e?.name === 'NEEDS_AUTHENTICATION_ERR' ? 'Teams were not read: Fault Line needs your permission to read the Teamwork Graph (open the Fault Line page and allow access).' : 'Teams were not read from the Teamwork Graph.' };
+  }
+  // One team per person: the team with the most scanned members; ties by name.
+  const ranked = [...byTeam.entries()].sort((a, b) => b[1].members.size - a[1].members.size || (a[1].name < b[1].name ? -1 : 1));
+  const assigned = new Set();
+  const teams = [];
+  for (const [tid, t] of ranked) {
+    const members = [...t.members].filter(m => !assigned.has(m));
+    if (members.length < 2) continue; // a "team" of one adds nothing to team scenarios
+    members.forEach(m => assigned.add(m));
+    teams.push({ id: tid.split('/').pop(), name: t.name, members });
+  }
+  return { teams, warning: failed ? `Teams could not be read for ${failed} person(s).` : undefined };
+}
+
+export async function scanSite({ siteUrl, asUserAvailable = false } = {}) {
   const t0 = Date.now();
   const warnings = [];
   const fields = 'summary,status,priority,duedate,assignee,reporter,issuelinks,comment,project,timetracking,labels';
@@ -181,7 +220,16 @@ export async function scanSite({ siteUrl } = {}) {
   if (unknownAcl) warnings.push(`${unknownAcl} issue(s) are hidden from everyone because Fault Line could not read who may see them.`);
 
   const asOf = new Date().toISOString().slice(0, 10);
-  const graph = fromAtlassian({ asOf, issues, remoteLinks, pages, pageVersions, pageComments, pageProps, spaces });
+  // Teams (Teamwork Graph) need a signed-in user; a scan without one (e.g. the test web trigger) skips them.
+  let teams = [];
+  if (asUserAvailable) {
+    const humans = [...new Set(issues.flatMap(is => [is.fields?.assignee, is.fields?.reporter, ...(is.fields?.comment?.comments || []).map(c => c.author)])
+      .filter(u => u?.accountId && (u.accountType === 'atlassian' || u.accountType === 'customer')).map(u => u.accountId))].slice(0, 60);
+    const r = await readTeams(humans);
+    teams = r.teams;
+    if (r.warning) warnings.push(r.warning);
+  } else warnings.push('Teams were not read (no signed-in user for this scan).');
+  const graph = fromAtlassian({ asOf, issues, remoteLinks, pages, pageVersions, pageComments, pageProps, spaces, teams });
   const info = {
     scannedAt: new Date().toISOString(), asOf, ms: Date.now() - t0, warnings,
     counts: { people: graph.people.length, workItems: graph.workItems.length, docs: graph.docs.length, edges: graph.edges.length },
