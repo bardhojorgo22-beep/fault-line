@@ -49,9 +49,34 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 3. **Second account and clean site for the install-link test (docs/RELEASE.md part C).** Joani: an Atlassian account that is site admin on a *separate* cloud site with Jira, ideally nearly empty, and ideally one with Rovo off (that also closes S9). Sign it in to the Chrome profile Claude uses (Claude never creates accounts or types passwords). Also tell Ultron whether the permission-test account from 40468de may be used as the "non-admin user" in step 14. Needed by **Tue Dec 15**.
 4. **Distribution consent** (RELEASE part B step 3): if the developer console asks for terms or consent when generating the install link, Joani accepts it.
 
-## Code freeze plan (written 2026-12-12; Jarvis to confirm)
+## Code freeze plan (written 2026-12-12; Jarvis's changes of 2026-12-12 applied)
 
-Freeze: **Mon Dec 21, 20:00 Tirana.** Deadline: Tue Dec 22, 21:00 Tirana. Target submit: **Tue Dec 22, 18:00 Tirana** (3 h buffer).
+**Last production deploy: Mon Dec 21, 18:00 Tirana.** After that only README, video and Devpost text change. Deadline: Tue Dec 22, 21:00 Tirana. Target submit: **Tue Dec 22, 18:00 Tirana** (3 h buffer).
+- **Hotfix exception (before the deadline only):** only for an install-breaking bug; no scope, egress or licensing changes; then the full clean-site test (RELEASE part C) again.
+- **After Tue Dec 22, 21:00 Tirana: no deploys at all.**
+- No production deploy of any kind until the graph-scope decision below is made.
+
+## Jarvis decisions 2026-12-12 (after the state-of-play review)
+
+1. **Graph scopes, time-boxed to Sun Dec 13, 23:59 Tirana.** Make real use of `read:graph:issue:jira`, `read:graph:project:jira`, `read:graph:page:confluence` and `read:graph:space:confluence` (link work items and pages through the graph), with a verified read and a fresh screenshot in docs/evidence. **If it's not clean by Mon Dec 14 morning, remove all four scopes** before any production deploy (a major version is cheap now: nothing is in production). Jarvis then scales the Teamwork Graph claim to what's real. Keeping them by default is no longer an option.
+2. **Evidence gaps before anything goes in the video:**
+   - [ ] (d) a screenshot showing the team read working, plus a test for the read's parsing;
+   - [ ] (e) tests for the cap and the progress line, and the cap constant defined once;
+   - [ ] (f) tests for the Jira write/remove code before it's used in any demo; live runs on our labelled project only;
+   - [ ] (b) the empty-site test: BLOCKED ON JOANI (second site).
+3. **Freeze:** see above (last production deploy Dec 21, 18:00).
+4. **Judges' build** on `release/judges`: remove the test trigger and the Teamwork Graph diagnostics. **No production deploy until decision 1 is made.**
+5. **npm audit:** done 2026-12-12 (DEVLOG): 0 high left, 8 moderate (no non-breaking fix exists).
+6. **Runs on Atlassian:** `forge eligibility` on development 4.37.0: not eligible, the only reason being the web trigger. **No "Runs on Atlassian" or "no data leaves Atlassian" claim** until the judges' build passes eligibility and the no-outbound-calls check is confirmed on that build.
+
+## UI polish queue (Jarvis, 2026-12-12; start only AFTER decision 1 is handled; demo-company-mode before/after screenshots in docs/evidence)
+
+1. Hero headline above the graph for the active scenario, computed from engine output only ("Losing <person> stalls N items; M miss their due date by <date>").
+2. Score clarity: one line each (a tooltip is fine) for "resilience" and "scenario impact". Investigate honestly why 25 stalled / 24 missed moves resilience only 49 → 46: formula or seed? **No formula tuning for drama**; if the Tarnwick seed should depend more on Priya, change the seed story and say so in DEVLOG.
+3. Label collisions: collision avoidance, or labels only on the largest nodes plus on hover.
+4. Demo-company mode never shows real account names (This site may). Demo company is the default landing for judges.
+5. Hide or explain odd nodes ("Former user").
+6. Keep colour + icon/pattern for accessibility, and support reduced motion.
 
 | Date | Work | Gate / owner |
 |---|---|---|
@@ -62,10 +87,10 @@ Freeze: **Mon Dec 21, 20:00 Tirana.** Deadline: Tue Dec 22, 21:00 Tirana. Target
 | Wed Dec 16 – Thu Dec 17 | Fix only what part C finds; re-run part C after each fix. README judge steps verified, screenshots (demo data only) | |
 | Fri Dec 18 | **Feature freeze review** (Jarvis): from here, bug fixes only. Ultron runs the demo script on the demo site for the video | Jarvis |
 | Sat Dec 19 – Sun Dec 20 | Buffer. Frame-rate check in a normal Chrome (👤 Joani, About → Measure frame rate) | |
-| **Mon Dec 21, 20:00** | **Code freeze**: final fresh clone of origin/main and log, final production deploy (only if something changed), tag `v1.0.0`, part C steps 1–4 re-checked with the final link | Jarvis |
+| **Mon Dec 21, 18:00** | **Last production deploy** (only if something changed), after a final fresh clone of origin/main and log; tag `v1.0.0`; part C steps 1–4 re-checked with the final link | Jarvis |
 | Tue Dec 22 | Submission text and video (Jarvis); Ultron checks every claim against DEVLOG; submit by 18:00 | |
 
-Rules after the freeze: no code changes. A production deploy after the freeze needs Jarvis's explicit OK and a full part C re-run. Scopes never change after the install link exists.
+Rules after the freeze: no code changes, except the hotfix exception above (install-breaking bug only, Jarvis's explicit OK, full part C re-run). Scopes never change after the install link exists. No deploys at all after Dec 22, 21:00.
 
 ## Plan changes from the spikes (APPROVED 2026-12-11)
 

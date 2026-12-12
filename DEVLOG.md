@@ -1605,3 +1605,30 @@ exit 0
 Reading: tests 34/34, UI build OK, **forge lint: "No issues found." (exit 0)**. Flagged for the freeze plan: npm audit (app: 7 moderate; static/app: 7 moderate + 5 high) and two UI packages with install scripts (esbuild, iframe-resizer). Not changed before Jarvis's review.
 
 **Docs written this session (no code changes):** README rewritten (judge section marked DRAFT until the install-link test; the developer steps had gone stale: they still built `static/spike` and opened "Fault Line (spike)"), RULES-NOTES category line, `docs/RELEASE.md` (judges' build, production deploy, install-link test checklist), and the code freeze plan plus BLOCKED ON JOANI items 3–4 in PLAN.md.
+
+## 2026-12-12T15:40:46+01:00 — forge eligibility, outbound-call check, npm audit (Jarvis items 5–6)
+**`forge eligibility -e development`** (real output, 15:37):
+```
+✔ Checking eligibility...
+ℹ The version of your app [4.37.0] that's deployed to [development] is not eligible for the Runs on Atlassian program.
+ - App is using a webtrigger module that can egress data
+```
+The only reason given is the spike web trigger, which the judges' build removes. **No "Runs on Atlassian" or "no data leaves Atlassian" claim** until the judges' build passes this check.
+
+**Outbound calls (static check of the current code):** the manifest has no `permissions.external` section. `grep` over `app/src` and `app/static/app/src` finds no `fetch(`, `XMLHttpRequest`, `axios`, `node-fetch` or `WebSocket`. Every request goes through `requestJira`, `requestConfluence`, `requestTeamworkGraph` or the `@forge/teamwork-graph` SDK. The only URL literals are test fixtures and one `https://example.com/...` *field value* in `spike.js` (an object URL in a spike write, not a request). It goes away with the trigger. This is a code reading, not a network capture.
+
+**npm audit (before):** app/: 7 moderate. static/app/: 12 (7 moderate, 5 high).
+- **All 5 highs are one chain:** `@forge/bridge@7.5.0` → `@atlaskit/adf-schema@56.7.3` → `@atlaskit/editor-prosemirror` → `prosemirror-view <1.42.3` (GHSA-c8x8-7fp4-3x9w, "XSS in prosemirror-view's paste handling"). npm's suggested fix is `@forge/bridge@5.8.0`, flagged semver-major (a *downgrade*), so it was rejected.
+- **Runtime or build?** The bundle we ship contains none of the vulnerable code: `grep` of `build/assets/*.js` for `prosemirror`, `EditorView`, `handlePaste`, `adf-schema`, `cheerio`, `minimatch` and `css-what` gives 0 files each. We import only `invoke` and `rovo` from `@forge/bridge`, and Vite tree-shakes the rest. **The highs affected install and build only, never runtime.**
+- **All moderates (both folders)** come through `@forge/api@8.6.0` / `@forge/bridge` → `@forge/manifest@13.10.0` → glob, minimatch, cheerio, css-select, css-what. These are the newest `@forge/api` (8.6.0) and `@forge/bridge` (7.5.0). The fixes need glob 14, minimatch 11 and css-what 8.1, all major bumps under a pinned `@forge/manifest`, so they are **not fixable without breaking changes**. They are build-time tooling (not in the bundle, see the grep).
+
+**Applied (non-breaking, branch chore/npm-audit → main):**
+- `npm audit fix` (no `--force`) in both folders: **changed nothing** (empty `git diff --stat`).
+- static/app `package.json`: `"overrides": {"prosemirror-view": "^1.42.3"}` gives prosemirror-view 1.44.3, a minor bump within 1.x. Audit after: **0 high, 8 moderate**.
+- Pinned `"@forge/bridge": "latest"` to `"^7.5.0"`, because a plain `npm install` could have pulled a new major during the freeze.
+- Tests 34/34, `forge lint` "No issues found.". The UI bundle file names (content hashes) are unchanged (`index-DEVtyEzj.js`, `index-UY2Xvkab.js`), which shows the runtime code is byte-for-byte the same.
+
+**Packages that run install scripts (flagged):**
+- static/app: `esbuild@0.28.2` (dev only, `postinstall: node install.js`, which picks a platform binary for Vite's build) and `iframe-resizer@4.4.5` (runtime dependency of `@forge/bridge`, `postinstall: node bin/post.js`, which prints an "IFRAME-RESIZER 5 is now available" notice; I read the file).
+- app/: none.
+- npm 11 warns that neither is covered by `allowScripts`. Nothing changed; for Jarvis: approve them explicitly or run `npm ci --ignore-scripts` (esbuild then needs its binary another way).
