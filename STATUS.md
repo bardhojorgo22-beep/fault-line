@@ -1,5 +1,10 @@
 # STATUS (updated 2026-12-12T16:09:11+01:00)
 
+## UPDATE 2026-12-12T21:03:48+01:00 (second site done)
+- The real app without the graph read scopes (dev 6.0/6.1) **installs as site admin only** on the Jira-only second site. The demo landing works without Confluence; demo data loaded into KAN (150 items, confirmation showed KAN + name + count); scan ~30 s for 170 items; cascade, headline and capability panel OK. Agent not testable there (Rovo off). Two small bugs fixed (stale map in the empty state; rovo "unknown" in the panel).
+- feat/no-graph-read merged after a fresh clone (61/61, build, lint "No issues found."). README + RELEASE: no org admin needed.
+- Usage this month: functions 530.8 of 200,000 GB-s; **KV reads 0.0594 of 0.1 GB**; KV writes 0.0178 of 0.1 GB; $0 charges. Keeping scans light.
+
 ## UPDATE 2026-12-12T20:53:12+01:00 (scope bisect done)
 - A (storage), B (+Jira + object write), C (+Confluence) install as site admin only. **D (+read:graph:user/team) is refused**, and so is the control (storage + graph reads only). The throwaway app is uninstalled and **deleted** (console shows only fault-line).
 - Branch **feat/no-graph-read** (9094ed8): the 2 read scopes and the team-read step are removed, and README/RULES-NOTES say the TWG bonus is weak. Fresh clone: 61/61, build ok, lint = only the expected scope-change approval. **Not merged or deployed: waiting for Jarvis's OK** (scope change to the real app).

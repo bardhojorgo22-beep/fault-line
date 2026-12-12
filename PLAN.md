@@ -54,7 +54,7 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
    - There's no workaround: a development app can only be installed from the CLI by a site admin, and an install link needs a production deploy, which isn't allowed yet. Steps 2–4 of Jarvis's second-site order (open the app, load demo data into KAN, scan, screenshots) wait on this.
 4. **Distribution consent** (RELEASE part B step 3): if the developer console asks for terms or consent when generating the install link, Joani accepts it.
 
-## PROPOSAL (2026-12-12 19:55): bisect shows the graph READ scopes are the blocker. Prepared on feat/no-graph-read (not merged or deployed). WAITING: Jarvis OK to deploy that scope change to development and test the real app on the second site.: drop the two remaining Teamwork Graph read scopes
+## DONE 21:05 (Jarvis OK; merged; dev 6.x installs on the second site as site admin). PROPOSAL (2026-12-12 19:55): bisect shows the graph READ scopes are the blocker. Prepared on feat/no-graph-read (not merged or deployed). WAITING: Jarvis OK to deploy that scope change to development and test the real app on the second site.: drop the two remaining Teamwork Graph read scopes
 **Why:** the judges' build (development 5.1.0) is still refused, 403 "Insufficient permissions to install app", on dunhillgri22-1797086032867 for an account that's site admin + Jira App admin + Jira User access admin, but not org admin. The docs say an app with Teamwork Graph scopes needs an org admin to install (SPIKES.md lines 103 and 256). Judges will be site admins, not org admins.
 
 **Not proven yet:** the error doesn't name the scopes. **Cheap test first (needs Jarvis's OK, because it registers a second Forge app on our developer account):** `forge create` a throwaway "hello" Jira app with only `storage:app` (no graph scopes), deploy it to development, and install it on the same site as the same account.
@@ -82,6 +82,9 @@ forge register -s 7cac79a1-f96a-4063-802e-6ce39ab78b98 "FL scope test (throwaway
 ```
 Read the agreement and accept it if you agree; that writes an app id into the manifest. Then tell Ultron, who runs layers A–D (install, log, uninstall) and afterwards uninstalls and deletes the app in the developer console. The app has no backend function, so it can't incur usage.
 
+## Usage budget (2026-12-12)
+KV reads 0.0594 of 0.1 GB this month (Dec 1–12). Keep scans light, prefer the demo company for UI checks, and re-check usage before the video and before Dec 21. Charges so far: $0.
+
 ## Code freeze plan (written 2026-12-12; Jarvis's changes of 2026-12-12 applied)
 
 **Last production deploy: Mon Dec 21, 18:00 Tirana.** After that only README, video and Devpost text change. Deadline: Tue Dec 22, 21:00 Tirana. Target submit: **Tue Dec 22, 18:00 Tirana** (3 h buffer).
@@ -97,7 +100,7 @@ Read the agreement and accept it if you agree; that writes an app id into the ma
    - [x] (d) a screenshot showing the team read working, plus a test for the read's parsing (DONE 2026-12-12: `docs/evidence/2026-12-12-twg-team-scenario-live.png`, teams.test.js + readteams.test.js)
    - [x] (e) tests for the cap and the progress line, and the cap constant defined once (DONE: scanprogress.js is the only definition; scanprogress.test.js + scanstep.test.js; a test found and fixed a short-page bug)
    - [x] (f) tests for the Jira write/remove code before it's used in any demo; live runs on our labelled project only (tests DONE: healing.test.js + demoseed.test.js, mocked Jira; no new live writes yet)
-   - [ ] (b) the empty-site test: BLOCKED ON JOANI (second site).
+   - [x] (b) the empty-site test: DONE 2026-12-12 on the second site (KAN, Jira-only, site admin only; DEVLOG).
 3. **Freeze:** see above (last production deploy Dec 21, 18:00).
 4. **Judges' build** on `release/judges`: remove the test trigger and the Teamwork Graph diagnostics. **No production deploy until decision 1 is made.** (Built 2026-12-12, 5d09f09; deployed to **staging** only, installed on our dev site for Jira.) **DONE: Jarvis approved the scope removal on 2026-12-12; fresh clone green; merged into main (e8f7ffc), tag v1.0.0-rc1; development is 5.0.0.**
    - **Claim rule (Jarvis):** the Teamwork Graph claim is only "team membership read as the user + findings published as linked documents". Nothing beyond that in README, submission text or video.

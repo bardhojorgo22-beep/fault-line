@@ -2008,3 +2008,75 @@ graph read refs in code: 0
 - **`forge lint` exit 1 is the expected scope-change approval** (`0 errors, 0 warnings, 1 approval`, "Change due to scope modification"). It clears once the change is deployed to development with `--approve MAJOR_VERSION_RULE`, which is a scope change to the real app and **waits for Jarvis's OK**.
 - **Still unproven:** the throwaway app had no `graph:connector` module, which the real app does have. Only installing the real branch build on the second site shows whether site admin is enough for the real app. That's the first step after the OK.
 - **What we lose:** real-team scenarios on This site (one real team, 9 of 23 people, in today's live scan). The demo company and Tarnwick demo data keep their teams.
+
+## 2026-12-12T21:03:48+01:00: real app without graph read scopes installs as site admin on the Jira-only second site; demo data, scan, panels; merged
+Jarvis OK: deploy feat/no-graph-read to development only and install on dunhillgri22-1797086032867 as site admin only.
+
+**Deploy and install (real output, 20:54):**
+```
+$ forge deploy -e development --non-interactive --approve MAJOR_VERSION_RULE
+✔ Deployed
+Deployed fault-line to the development environment with 1 approval acknowledged.
+ℹ The version of your app [6.0.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+$ forge install -e development --site dunhillgri22-1797086032867.atlassian.net --product jira --non-interactive
+Your app will be installed with the following scopes:
+- storage:app - read:jira-work - read:jira-user - write:jira-work - read:page:confluence - read:space:confluence
+- read:comment:confluence - write:page:confluence - read:confluence-user - write:object:jira - read:object:jira - delete:object:jira
+WARNING: You are about to install a development app to a production site. ...
+✔ Install in Jira complete!
+We detected your app requires scopes across multiple Atlassian apps.
+Run forge install for each of the following:
+ - forge install -p Confluence -s dunhillgri22-1797086032867.atlassian.net -e development
+Your app in the development environment is now installed in Jira on dunhillgri22-1797086032867.atlassian.net.
+install exit 0
+```
+(The scope list is joined onto fewer lines here.) The account is unchanged: site admin + Jira App admin + Jira User access admin, **not org admin**. **Site admin is enough for the real app, `graph:connector` module included.** Forge still suggests a Confluence install, but the site has none; the Jira install works on its own.
+
+**Second site, in the order Jarvis asked (browser, signed in as the same account):**
+1. **Without Confluence:** the page loads and lands on the demo company (same headline and numbers as on our dev site). No error anywhere. The agent button is hidden, because `rovo.isEnabled()` is false here (Jira "Standard trial"). This partly covers S9 (Rovo off): the core works and the agent entry point disappears.
+2. **This site, before any scan:** the "This site has not been scanned yet" box. **Bug found:** the demo map stayed drawn behind the box (the canvas wasn't cleared), and so did the legend. Fixed on the branch (6.1.0): empty state clears the canvas and hides the legend. Not re-checked live, because the site now has a snapshot.
+3. **Load demo data into KAN:**
+   - The picker starts at "Choose a project…" and lists the site's projects, so I picked KAN by typing. The Confluence space select shows **"No pages"**, with no error.
+   - Confirmation step: "Create demo data in KAN? · Project: KAN · My Data Science Team · 150 new work items … 72 dependency links … labelled fault-line-synthetic … Nobody is assigned or notified. · No Confluence pages." I clicked "Create 150 work items in KAN".
+   - Progress showed work items 30/150 at 12 s and 90/150 at 45 s, then links and statuses. Result: "Demo data created: 150 work items in KAN … Link direction checked on KAN-4 -> KAN-5: reversed and fixed."
+   - The new items start at KAN-4. The 3 existing tasks (KAN-1..3) weren't touched (the seed only creates).
+4. **Scan (light: 170 work items on the whole site):** polish item 7 works live. The box became "Scanning this site…" with "Scanning (access lists): 0 of 170 · 170 work items so far…", then 100 of 170. It finished in about 30 s.
+   - Overview: resilience **59**. Presets: "Priya Raman is out tomorrow" impact 24.5, "Team Platform (synthetic)" 30.6, "Vendor Lumen Contracting (fictional vendor)" 2.3. Headline: "Biggest single-person risk: losing Priya Raman stalls 25 items and delays 2; 24 miss their due date by 2027-02-07."
+   - Cascade (Priya): 25 stalled, 2 delayed, 24 miss a due date, 0 orphaned pages, 16 weakened, impact 24.5, resilience 59 → 54. The scrubber ended at "Day 57 · 2027-02-07 · 24 of 24 due dates missed · 25 stalled", the same date as the headline.
+   - **This site shows one real account:** the site owner, holder of the example projects' work. That's allowed in This site mode, but none of the evidence crops include it.
+5. **Agent: not testable on this site** (Rovo not enabled). Agent actions were last verified on our dev site (earlier DEVLOG). **Publish findings: not tried** (the connector isn't connected here; it would be a write).
+6. **Capability panel:** "core: available · rovo: unknown · teamworkGraphWrite: not_enabled · mcp: unknown". No Teamwork Graph read line, as intended. **Bug:** rovo showed "unknown" although the page knew it was off. Fixed (the panel now uses the page's `rovo.isEnabled()` result). Re-checked live on 6.1.0: "rovo: not_enabled".
+
+**Evidence** (docs/evidence, crops with synthetic names only, `2026-12-12-site2-*`): no-confluence-landing-demo, seed-confirm-KAN, first-scan-progress-box, headline-site-mode, overview-panel-synthetic, scenario-panel-priya, capability-panel.
+
+**Fresh clone of origin/feat/no-graph-read after the fixes:**
+```
+=== 2026-12-12T21:02:47+01:00 fresh clone of origin/feat/no-graph-read
+HEAD beb6a04; node v24.22.3
+app npm ci exit 0
+npm test exit 0
+ℹ tests 61
+ℹ pass 61
+ℹ fail 0
+static/app npm ci exit 0
+build:ui exit 0
+✓ built in 513ms
+forge lint exit 0
+No issues found.
+```
+Lint is green now that development carries the same scopes. **Merged into main.** Our first dev site was upgraded too (`forge install --upgrade … one-atlas-tryu` → "✔ Upgrade complete!"), so both development installs are major 6, Up-to-date. Staging (2.0.0, our dev site only) still has the older scope set; it gets updated with the next staging deploy. No production deploy.
+
+**Forge usage, developer console → fault-line → Usage and charges, "Current month, Dec 01 to Dec 12"** (the page says data may be up to 1 hour delayed):
+
+| Usage type | Included | Used | Left |
+|---|---|---|---|
+| Functions compute | 200,000 GB-seconds | 530.8 GB-s | ~199,469 GB-s (99.7% left) |
+| Key-value store reads | 0.1 GB | **0.0594 GB** | **0.0406 GB (41% left)** |
+| Key-value store writes | 0.1 GB | 0.0178 GB | 0.0822 GB (82% left) |
+| Logs written | 1 GB | 0 GB | all |
+| Object store, SQL, containers, LLM | (various) | 0 | all |
+
+Extra usage charges: **$0**, forecast **$0**.
+- **Risk: KV reads.** 59% of the monthly 0.1 GB went in 12 days. A "This site" page load reads the whole snapshot from KVS, and so does every scan step.
+- **Rule from now on:** keep test scans light (small sites, the 1000-item cap only when needed), avoid needless "This site" reloads on the big dev site, and prefer the demo company for UI checks (it uses no KVS).
+- Re-check before the video recording and before Dec 21.
