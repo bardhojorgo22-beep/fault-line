@@ -2191,7 +2191,7 @@ So the checks pass on this build. The claim is still held until they're repeated
 
 **5) Cleanup:**
 - **Emails:** none in tracked text files (only the commit trailer's noreply address).
-- **Real person's name:** "Jorgo Bardho" appeared once in PLAN (masked now) and once in DEVLOG (the 19:48 roles entry). DEVLOG is append-only, so that line waits for Jarvis's decision. **The repo is PUBLIC.** The account handle and the second site's address (which contains an email's local part) appear in DEVLOG (9 + 17 times), PLAN and STATUS. The GitHub owner name shows the handle anyway.
+- **Real person's name:** Jarvis's real name appeared once in PLAN (masked now) and once in DEVLOG (the 19:48 roles entry). DEVLOG is append-only, so that line waits for Jarvis's decision. **The repo is PUBLIC.** The account handle and the second site's address (which contains an email's local part) appear in DEVLOG (9 + 17 times), PLAN and STATUS. The GitHub owner name shows the handle anyway.
 - **Images:** I opened the 10 evidence images that could show site data: s2 rovo answer, s4 agent, probe panel, probe in frame, twg introspection, perf 322 nodes, scan progress, team-scenario-live, staging team preset, heal panel, old seed confirm. No real person's name in any. Two full-frame Jira shots show the avatar initials "JB". Some older ones show the old org names (Northwind, Halden): history only, not for the video. The site2 and polish images were cropped to demo names when taken.
 - **README fixes:**
   - The stale sentence that the development build still had the spike web trigger is removed (it was removed in the judges' build).
@@ -2202,3 +2202,4 @@ So the checks pass on this build. The claim is still held until they're repeated
 
 ## 2026-12-12T21:27:43+01:00: one name masked in this log (Jarvis OK)
 Jarvis approved masking his real name in the 19:48 entry ("The account's roles as the site shows them"). In that line I replaced the name with "(the second account; name masked 2026-12-12)". Nothing else was changed or removed. The repo is public, and git history still contains the earlier text.
+Correction: my own cleanup entry (21:40, item 5) quoted the name while reporting it. I masked that quote the same way. Now no tracked file contains the name.
