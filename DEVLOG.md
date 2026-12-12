@@ -1281,3 +1281,37 @@ scannedAt 2026-12-12T02:06:09Z  ms 20367  people 40 workItems 200 docs 100 edges
 teams: real 1, synthetic 5, realPeopleWithTeam 7 of realPeople 15
 ```
 The UI now offers "Team <real team> is unavailable" as a preset. **Risk:** the synchronous scan took 20.4 s against the 25 s resolver limit. The background job (step e) is next.
+
+## 2026-12-12T03:34:41+01:00 — Step e: capped, resumable scan with "scanned N of M" on screen
+
+**Mistake first.** My first design was a server-side Forge async-events queue (`@forge/events` 3.0.12, a consumer function with timeoutSeconds 900).
+It deployed, but every `queue.push` returned `400 Bad Request` with no body detail, both from the page resolver and from the test web trigger,
+including with a minimal event body `{ start: true }`. The installation was "Up-to-date" (version 4), and `forge logs` showed nothing.
+I did not find the cause, so I removed the consumer, the function and the package, and did no scope change. Time spent on it was about 10 minutes.
+
+**What replaced it (src/scanstep.js).** It is a step-wise scan driven by the page. Each `scanStep` call does one bounded slice of work
+(2 search pages, 80 remote-link reads, 50 access lists or 40 pages), well under the 25 s resolver limit.
+State and raw chunks are kept in app storage, so closing the page and opening it again resumes the scan.
+- Cap: the 1000 most recently updated work items. The total M comes from `POST /rest/api/3/search/approximate-count`.
+- Rate limits: 429 and 5xx responses are retried with backoff (at most 3 times, honouring Retry-After). Access lists that are still rate-limited
+  go into a slow retry queue after the main pass (up to 3 rounds). Anything still missing stays "unknown", which hides the item from everyone (fail closed).
+- Exact counts are shown only to the person who started the scan. Everyone else sees a percentage (counts reveal how much exists).
+- Teams: after the scan, the page calls `scanTeams`, which reads Teamwork Graph AS THE USER and applies the teams to the stored snapshot
+  through a new pure `withTeams(graph, teams)`.
+
+**Real runs on the demo site (test web trigger, same code path):**
+- Run 1: 1000 of about 48388 work items, 96232 ms. **43** access lists were unknown (hidden).
+- Run 2 (after adding retry with backoff and lowering parallelism from 10 to 6): 133412 ms. **20** were unknown, and all 20 were HTTP 429
+  (job.aclErrors = {'429': 20}).
+- Run 3 (with the slow retry queue): 148592 ms. **0** unknown, 21 lists recovered on retry, and the only warning is the cap.
+
+**In the page (Chrome, foreground tab, inside the Atlassian frame):** I pressed Rescan. The notice bar showed, among others,
+"Scanning (page links): 720 of 1000 · 1000 work items so far…" and "Scanning (access lists): 1000 of 1000…".
+Then it reloaded the map. Stored metadata afterwards: ms 146429; counts people 48, workItems 1000, docs 100, edges 1734;
+teams real 1, synthetic 5, realPeopleWithTeam 9 of realPeople 23. Evidence: docs/evidence/2026-12-12-scan-progress-in-frame.png
+(the progress line only; the full-frame capture shows real people's names, so it is not committed).
+
+**Correction to the Teamwork Graph entry:** the members field returns `AtlassianTeamMembersResponse`, and its nodes resolve to `AtlassianUser`
+(id, accountId, …), not "AtlassianUserMembers…" as I wrote. Only id and accountId are read.
+
+Still open: the single ~0.5 s frame in the performance runs is unexplained.

@@ -6,8 +6,9 @@
 import Resolver from '@forge/resolver';
 import { kvs } from '@forge/kvs';
 import * as A from './actions.js';
+import { scanBegin, scanStep, scanStatus } from './scanstep.js';
 import { seedOptions, seedStart, seedStep, seedRemoveStart, SeedError } from './demoseed.js';
-import { loadGraph, getSettings, saveSettings, scanSite, scanInfo, normaliseDataset } from './service.js';
+import { loadGraph, getSettings, saveSettings, scanSite, scanInfo, scanTeams, normaliseDataset } from './service.js';
 import { publishFindings, deleteFindings } from './graphwrite.js';
 import { capabilities } from './capabilities.js';
 import { simulate, rankPeople, resilience, indexGraph, resolveConfig, computeCriticality, personExposure, toJSON, DEFAULT_CONFIG } from './engine/index.js';
@@ -64,11 +65,14 @@ rv.define('bootstrap', async ({ context }) => {
   return { settings: await getSettings(), scan: await scanInfo(), capabilities: await capabilities(), defaults: DEFAULT_CONFIG };
 });
 
+rv.define('scanStatus', async ({ context }) => ({ ok: true, job: await scanStatus(context?.accountId) }));
+rv.define('scanStep', async ({ context }) => ({ ok: true, job: await scanStep(context?.accountId) }));
+rv.define('scanTeams', async () => { try { return { ok: true, ...(await scanTeams()) }; } catch (e) { if (e?.name === 'NEEDS_AUTHENTICATION_ERR') throw e; return { ok: false, error: String(e.message || e).slice(0, 200) }; } });
 rv.define('setDataset', async ({ payload }) => saveSettings({ dataset: normaliseDataset(payload?.dataset) || 'demo' }));
 
 rv.define('scan', async ({ context }) => {
-  // Returns only metadata safe for anyone (no counts: they would reveal how much exists that this user cannot see).
-  try { await scanSite({ siteUrl: context?.siteUrl, asUserAvailable: !!context?.accountId }); return { ok: true, info: await scanInfo() }; } catch (e) { return { ok: false, error: String(e.message || e).slice(0, 300) }; }
+  // Step-wise resumable scan (see scanstep.js): the page calls scanStep until done, then scanTeams.
+  try { return { ok: true, job: await scanBegin({ siteUrl: context?.siteUrl, accountId: context?.accountId }) }; } catch (e) { return { ok: false, error: String(e.message || e).slice(0, 300) }; }
 });
 
 // The whole graph plus per-item metrics, for the map view.

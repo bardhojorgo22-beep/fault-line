@@ -26,6 +26,9 @@ async function boot() {
   rovo.isEnabled().then(v => { S.rovo = !!v; $('agentBtn').hidden = !v; }).catch(() => {});
   wireUi();
   await load(S.dataset);
+  // Resume an unfinished scan this user started.
+  const st = await invoke('scanStatus').catch(() => null);
+  if (st?.job?.status === 'running' && st.job.mine) scan(true);
 }
 
 export async function load(dataset) {
@@ -410,13 +413,32 @@ function showEmpty(error) {
 }
 function renderNoticeEmpty() { $('notice').className = 'site'; $('notice').textContent = 'This site: no snapshot yet.'; }
 
-export async function scan() {
+// Background scan: start the job, poll its progress ("scanned N of M"), then read teams as this user, then show.
+export async function scan(resume = false) {
   const b = $('emptyScan') || $('scanBtn');
-  b.disabled = true; b.textContent = 'Scanning… (up to a minute)';
-  const r = await invoke('scan').catch(e => ({ ok: false, error: String(e) }));
-  b.disabled = false; b.textContent = 'Rescan';
-  if (!r.ok) { $('side').innerHTML = `<p class="note">Scan failed: ${esc(r.error)}</p>`; return; }
+  const say = t => { $('notice').className = 'site'; $('notice').textContent = t; };
+  if (b) b.disabled = true;
+  if (!resume) {
+    const r = await invoke('scan').catch(e => ({ ok: false, error: String(e) }));
+    if (!r.ok) { if (b) b.disabled = false; say(`Scan failed: ${r.error}`); return false; }
+  }
+  let fails = 0;
+  for (;;) {
+    const s = await invoke('scanStep').catch(() => null);
+    const j = s?.job;
+    if (!j) { if (++fails > 5) { say('Scan stopped: the app did not answer. Press Rescan to resume.'); if (b) b.disabled = false; return false; } continue; }
+    if (j.status === 'failed') { if (b) b.disabled = false; say(`Scan failed: ${j.error}`); return false; }
+    if (j.status === 'done') break;
+    say(j.mine && j.total != null
+      ? `Scanning (${j.phase}): ${j.done} of ${j.total}${j.phase === 'work items' && j.siteTotal != null && j.siteTotal > j.cap ? ` (capped at the ${j.cap} most recently updated of about ${j.siteTotal})` : ''} · ${j.scanned} work items so far. Keep this page open; if you close it, the scan resumes next time.`
+      : `Scanning (${j.phase}): ${j.percent}%.`);
+    if (S.dataset === 'demo') { /* the demo stays usable meanwhile */ }
+  }
+  say('Scan finished. Reading teams from the Teamwork Graph…');
+  await invoke('scanTeams').catch(() => null);
+  if (b) b.disabled = false;
   await load('site');
+  return true;
 }
 
 function wireUi() {

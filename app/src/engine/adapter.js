@@ -27,6 +27,22 @@ function pageIdFromRemoteLink(rl) {
   return m ? m[1] : null;
 }
 
+/** Return a copy of a live graph with Teamwork Graph teams applied (people keep an existing team, e.g. synthetic). */
+export function withTeams(graph, teams) {
+  const people = graph.people.map(p => ({ ...p }));
+  const byAccount = new Map(people.filter(p => p.accountId).map(p => [p.accountId, p]));
+  const keep = (graph.teams || []).filter(t => !t.id.startsWith('t-twg-'));
+  const added = [];
+  for (const p of people) if (p.teamId?.startsWith('t-twg-')) p.teamId = null;
+  for (const t of teams || []) {
+    const tid = `t-twg-${t.id}`;
+    let n = 0;
+    for (const m of t.members || []) { const p = byAccount.get(m); if (p && !p.teamId) { p.teamId = tid; n++; } }
+    if (n) added.push({ id: tid, name: t.name });
+  }
+  return { ...graph, people, teams: [...keep, ...added].sort((a, b) => (a.id < b.id ? -1 : 1)) };
+}
+
 export function fromAtlassian(input, { defaultRemainingDays = 3 } = {}) {
   if (!input || !Array.isArray(input.issues)) throw new Error('fromAtlassian: input.issues must be an array');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.asOf || '')) throw new Error('fromAtlassian: input.asOf must be YYYY-MM-DD');
