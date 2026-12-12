@@ -2140,3 +2140,62 @@ No issues found.
 - 0.1 GB a month is about 100 MB, so about **160 such sessions a month** (about 35 before).
 - A judge with a big site (cap 1000 items, about 140 KB per cold load): about 3 MB per session, about 30 a month.
 - **A handful of judges can't exhaust the allowance.** Our own testing is the bigger risk. December has about 40 MB left; judging (Jan 5 – Feb 3) falls in January's fresh allowance.
+
+## 2026-12-12T21:24:24+01:00: Best Agents proof, staging + second-site recheck, production prep, cleanup (Jarvis work order 2–5)
+**2) Rovo agent, real run.** Our dev site one-atlas-tryu has Rovo on. Development 6.2.0 has no graph read scopes. Demo dataset only, so no real names.
+- "Ask the agent" sent the starter "Using dataset demo: where are we most fragile?".
+- Rovo showed "Invoking tool: Find fragile spots". Answer: resilience **67/100**; top person Priya Raman, impact **18.9**, **14 stalled, 25 delayed**. Identical to the page.
+- My follow-up: "Using dataset demo: simulate Team Platform being unavailable. How many items stall, and why does the first one stall?"
+- Answer: **26 stalled, 27 delayed, 26 at risk, 12 orphaned pages, resilience 67 → 48**. It named PLAT-1 with the reason "Priya Raman was the only contributor … stalls on Day 0" and the chain `PLAT-1 ← [assignee] — Priya Raman`.
+- The page's preset "Team Platform is unavailable" shows the same numbers: 26 / 27 / 26, 12 orphaned, 67 → 48, impact 29.8.
+- **So the agent works without the dropped graph read scopes.**
+- Not shown here: the agent on site data (it calls the same `loadGraph` as the page, which works on 6.2.0), and publish-findings on 6.x (last proven on development before 6.0, DEVLOG 2026-12-12 ~01:30: 25 published). Publish-findings is a write and needs a connector connection; it's re-checked on the final build (RELEASE part D).
+- Evidence: `2026-12-12-rovo-6.2-find-fragile-spots-demo.png`, `…-simulate-team-platform-demo.png`, `…-why-first-item-stalls-demo.png`, `2026-12-12-page-6.2-team-platform-matches-agent.png`.
+- **MCP on 6.2.0 too:** `simulate-outage_development {target: "Lumen", dataset: "demo", targetType: "vendor"}` returned "1 stalled, 10 delayed, 1 at risk … 3 orphaned pages, 9 weakened. Scenario impact 2.6/100. Resilience score 67 -> 64", the same as the page preset (impact 2.6).
+
+**What we can honestly claim for Best Agents:** a Rovo agent with five actions (four read-only, one write that Rovo asks to confirm). Every answer carries the SYNTHETIC/HEURISTIC notice and reason chains. Its numbers are verified identical to the app's own engine on a Rovo-enabled site. The same actions work over MCP. On sites without Rovo the app works and the agent button hides itself (verified on the second site).
+
+**3) Staging + install recheck** (main 79fc599):
+```
+$ forge deploy -e staging --non-interactive --approve MAJOR_VERSION_RULE
+✔ Deployed
+Deployed fault-line to the staging environment with 1 approval acknowledged.
+ℹ The version of your app [3.0.0] that was just deployed to [staging] is eligible for the Runs on Atlassian program.
+$ forge install --upgrade -e staging --site one-atlas-tryu.atlassian.net --product jira --non-interactive
+Your app in the staging environment is now the latest in Jira on one-atlas-tryu.atlassian.net.
+$ forge install -e staging --site dunhillgri22-1797086032867.atlassian.net --product jira --non-interactive
+Your app will be installed with the following scopes: (the 12 scopes, as for development 6.0.0)
+✔ Install in Jira complete!   (exit 0)
+forge install list:
+ development  one-atlas-tryu: Jira (required)          major 6  Up-to-date
+ development  dunhillgri22-1797086032867: Jira         major 6  Up-to-date
+ staging      one-atlas-tryu: Jira                     major 3  Up-to-date
+ staging      dunhillgri22-1797086032867: Jira         major 3  Up-to-date
+```
+Same account, site admin only (not org admin). The staging page on the second site opened on the demo company after about 15–20 s on first open (cold start), with the same headline and numbers.
+
+**4) Production prep:**
+```
+$ forge eligibility -e staging
+ℹ The version of your app [3.0.0] that's deployed to [staging] is eligible for the Runs on Atlassian program.
+$ forge eligibility -e development
+ℹ The version of your app [6.2.0] that's deployed to [development] is eligible for the Runs on Atlassian program.
+```
+No-outbound-calls check on this build:
+- (a) The manifest has no `external`/egress permissions.
+- (b) Backend: no `fetch`, http(s) client or URL outside Atlassian product APIs.
+- (c) UI bundle: three absolute URLs, all inside strings: iframe-resizer's upgrade notice, and two Atlassian docs links in @forge/bridge. Four `fetch` calls, all library code: Vite module preload (same-origin), the bridge's relative i18n file, and the bridge's object-store upload/download, which Fault Line doesn't use.
+- (d) Live: page reload on the second site (development 6.2.0), demo company, a scenario, back to This site. All 17 captured requests went to Atlassian hosts: the site's own `/gateway/api/graphql` (the app's resolver calls), plus Jira's own analytics (`as.atlassian.com`, `xp.atlassian.com`, the latter blocked by the browser). The iframe's static files weren't captured by the tool; (c) covers them.
+
+So the checks pass on this build. The claim is still held until they're repeated on the exact production build (Jarvis's rule). The production steps and what's needed from Joani are in PLAN "Production prep".
+
+**5) Cleanup:**
+- **Emails:** none in tracked text files (only the commit trailer's noreply address).
+- **Real person's name:** "Jorgo Bardho" appeared once in PLAN (masked now) and once in DEVLOG (the 19:48 roles entry). DEVLOG is append-only, so that line waits for Jarvis's decision. **The repo is PUBLIC.** The account handle and the second site's address (which contains an email's local part) appear in DEVLOG (9 + 17 times), PLAN and STATUS. The GitHub owner name shows the handle anyway.
+- **Images:** I opened the 10 evidence images that could show site data: s2 rovo answer, s4 agent, probe panel, probe in frame, twg introspection, perf 322 nodes, scan progress, team-scenario-live, staging team preset, heal panel, old seed confirm. No real person's name in any. Two full-frame Jira shots show the avatar initials "JB". Some older ones show the old org names (Northwind, Halden): history only, not for the video. The site2 and polish images were cropped to demo names when taken.
+- **README fixes:**
+  - The stale sentence that the development build still had the spike web trigger is removed (it was removed in the judges' build).
+  - The install line now says development **and staging** were tested as site admin.
+  - The publish step says when it was last proven and that it's re-checked.
+- **RELEASE fixes:** part A notes the passed checks and the dropped read scopes. Part C step 3 matches the real empty-state text. Part D adds re-verifying publish and MCP, and a usage check.
+- **PLAN:** the old claim rule (team read) is marked superseded, the freeze line no longer waits on the scope decision, and eligibility is updated.

@@ -22,14 +22,14 @@ Built on [Atlassian Forge](https://developer.atlassian.com/platform/forge/) for 
 
 **You need:** a Jira Cloud site where you are a site admin (Confluence optional; Rovo optional).
 
-1. **Install** with the installation link from the submission. Approve the requested permissions (listed below). A **site admin** can install it; **no organization admin is needed**. Tested 2026-12-12: the development build was installed on a second, Jira-only site by an account that is site admin but not org admin. The final check with the real install link happens in the clean-site test. Jira is enough: on a site without Confluence, the install works, the Confluence parts stay empty, and "Load demo data" offers no pages.
+1. **Install** with the installation link from the submission. Approve the requested permissions (listed below). A **site admin** can install it; **no organization admin is needed**. Tested 2026-12-12: the development and staging builds were installed on a second, Jira-only site by an account that is site admin but not org admin. The final check with the real install link happens in the clean-site test. Jira is enough: on a site without Confluence, the install works, the Confluence parts stay empty, and "Load demo data" offers no pages.
 2. **Open it:** Jira → **Apps** → **Fault Line**.
 3. **See it work with no data at all:** press **Demo company**. Try the preset "Priya Raman is out tomorrow", drag the time scrubber, and click an affected item to read its reason chain. Everything here is synthetic.
 4. **(Optional) Real Jira objects:** create an empty project first (any template), then **Demo data…** → choose that project (the list shows only projects you can create work items in) → **Continue** → the confirmation names the project and says how many work items will be created → **Create**. It takes about two minutes. Then **Scan this site**. Remove it again with **Demo data… → Remove demo data**: it deletes only the items it created that still carry the label `fault-line-synthetic`.
 5. **(Optional) Your own data:** **This site → Scan this site**. The scan covers the 1000 most recently updated work items (it shows "N of M" while it runs, about 2.5 minutes for 1000) and resumes if you close the page. Everyone sees only the items they can open.
 6. **(Optional) Rovo:** if Rovo is on for your site, open Rovo chat → agents → **Fault Line**, and try a conversation starter.
 7. **(Optional) MCP:** a site admin enables the tools in admin.atlassian.com → Apps → Sites → *your site* → Connected apps → Fault Line (off by default). Then connect an MCP client to `https://mcp.atlassian.com/forge/4b1b98e7-d930-432a-a6c5-5b600b7ce319` and approve the consent screen. Tool names may carry an environment suffix.
-8. **(Optional) Publish findings to the Teamwork Graph:** an admin creates a connection for the Fault Line connector in admin.atlassian.com → Connected apps → Connections.
+8. **(Optional) Publish findings to the Teamwork Graph:** an admin creates a connection for the Fault Line connector in admin.atlassian.com → Connected apps → Connections. Then ask the agent (or MCP) to publish a scenario's findings for **This site** (the demo company has no real work items to link to). Verified once on our development site (25 findings published, 2026-12-12); it is re-checked on the final build before submission.
 9. **Capabilities:** the **?** button → About shows which optional pieces (Rovo, MCP, Teamwork Graph connector) are available on your site. The core never depends on them.
 
 **What it reads:** Jira work items (fields, links, comments, who can browse each item), projects and users; Confluence pages, versions and comments. Nothing from the Teamwork Graph. **What it writes, only when you confirm:** synthetic demo work items, handover tasks, and (if you publish) finding documents in the Teamwork Graph. It never assigns or notifies anyone.
@@ -65,8 +65,6 @@ Prerequisites (verified on WSL Ubuntu): Node.js 24.x (we use 24.22.3 through nvm
    ```
    If you changed scopes, `forge deploy` asks for `--approve MAJOR_VERSION_RULE`, and then `forge install --upgrade …`.
 6. Open Jira → **Apps** → **Fault Line**.
-
-The development build still contains a secret-guarded web trigger used for backend tests (`spike-trigger`). It will be removed before the judges' build (see `docs/RELEASE.md`).
 
 ## Run the engine locally (no Atlassian account needed)
 

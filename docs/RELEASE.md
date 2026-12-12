@@ -6,7 +6,8 @@ Freeze schedule: PLAN.md → "Code freeze plan".
 
 ## A. Judges' build: DONE 2026-12-12 (merged into main as e8f7ffc, tag `v1.0.0-rc1`; development 5.0.0 and staging 2.0.0 run it, both eligible for Runs on Atlassian; DEVLOG has the fresh clone)
 
-Before production, two checks remain: repeat the no-outbound-calls code check on the final build, and only then make any "Runs on Atlassian" claim (Jarvis).
+Before production, two checks remain: repeat the no-outbound-calls code check on the final build, and only then make any "Runs on Atlassian" claim (Jarvis). **Update 2026-12-12 21:30:** both checks passed on development 6.2.0 / staging 3.0.0 (PLAN "Production prep", DEVLOG). They're repeated once more on the exact production build.
+The graph **read** scopes are gone too (2026-12-12, installability: a site admin who isn't an org admin couldn't install with them). Current scopes: README "Permissions".
 
 Code changes, each a small commit, then the usual fresh-clone test:
 1. Remove the spike web trigger: the `webtrigger` module `spike-trigger`, the function `spikeTrigger`, `app/src/spike.js` and its export in `index.js` (PLAN "plan changes", item 10; it also blocks Runs on Atlassian eligibility). **Consequence:** after this, backend checks (`op=scanMeta`, `op=scanHistory`, …) are no longer possible on that build; tests run through the page only.
@@ -42,7 +43,7 @@ Check each step and record real output or screenshots (demo data only, no real n
 |---|---|---|
 | 1 | Open the install link as the site admin and install on the clean site | Install completes; the scopes shown match README's list |
 | 2 | Jira → Apps → Fault Line | The page loads inside the frame with no console errors from the app |
-| 3 | Empty state | "This site: no snapshot yet." with **Scan this site** and **View the demo company** |
+| 3 | Empty state (press **This site**) | The box "This site has not been scanned yet" with **Scan this site** and **View the demo company**; no demo map drawn behind it; the notice says "This site: no snapshot yet." |
 | 4 | Demo company | Map, presets, scrubber, explain panel work; the notice says SYNTHETIC and HEURISTIC |
 | 5 | Create an empty project, then Demo data… | The picker starts at "Choose a project…"; Continue is disabled until a project is picked; the confirmation names key and name and says 150 work items |
 | 6 | Create | "Demo data created. 150 work items in <KEY>"; REST read-back: 150 labelled, 0 assigned, nothing outside the project |
@@ -60,5 +61,7 @@ If any step fails: log it, fix it on a branch, redeploy to production (no scope 
 
 ## D. Before submitting
 - Re-run the fresh clone of `origin/main` (install, tests, build, lint) and log it.
+- Re-verify on the final build what README claims but was last proven on an older one: publishing findings to the Teamwork Graph (last proven 2026-12-12 on development, before 6.0), and the MCP tools (one demo call on 6.2.0, 2026-12-12).
+- Re-check Forge usage (developer console → Usage and charges) and log the numbers.
 - README: remove "DRAFT" from the judge section only if part C passed, and adjust any step that differed.
 - Ultron checks every claim in the submission text and video against DEVLOG (Jarvis writes them).

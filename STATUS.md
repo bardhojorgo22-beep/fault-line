@@ -1,4 +1,12 @@
-# STATUS (updated 2026-12-12T16:09:11+01:00)
+# STATUS (updated 2026-12-12 21:40 Tirana)
+
+## UPDATE 2026-12-12 21:40 (Jarvis work order 1–5 done; 6 not started)
+- **Waiting on Jarvis:** (1) masking the real name in one DEVLOG line, since DEVLOG is append-only and the repo is PUBLIC; (2) go for the production deploy; (3) clean site for part C: a third site, or clean up the second site.
+- **1 Storage reads:** a full scan reads 4.49 MB → 94 KB; a graph load 877 KB → 70 KB (harness). Real data compresses 6.3×. About 0.6 MB per judge session, about 160 sessions a month free. Merged, development 6.2.0.
+- **2 Best Agents:** a real Rovo run on the dev site (6.2.0, no graph read scopes). Numbers identical to the page. MCP also works on 6.2.0.
+- **3 Staging** 3.0.0 = main. Installed on the second site as site admin only ✔.
+- **4 Production prep:** in PLAN. Eligibility ✔ on both environments; no-outbound check ✔ on this build. 12 scopes.
+- **5 Cleanup:** no emails. One real name in DEVLOG (decision above). Images clean. README/RELEASE stale lines fixed.
 
 ## UPDATE 2026-12-12T21:03:48+01:00 (second site done)
 - The real app without the graph read scopes (dev 6.0/6.1) **installs as site admin only** on the Jira-only second site. The demo landing works without Confluence; demo data loaded into KAN (150 items, confirmation showed KAN + name + count); scan ~30 s for 170 items; cascade, headline and capability panel OK. Agent not testable there (Rovo off). Two small bugs fixed (stale map in the empty state; rovo "unknown" in the panel).

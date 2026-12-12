@@ -48,7 +48,7 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
 2. ~~Nothing else is blocked right now.~~ (superseded 2026-12-12, see 3)
 3. **Second account and clean site for the install-link test (docs/RELEASE.md part C).** Joani: an Atlassian account that is site admin on a *separate* cloud site with Jira, ideally nearly empty, and ideally one with Rovo off (that also closes S9). Sign it in to the Chrome profile Claude uses (Claude never creates accounts or types passwords). Also tell Ultron whether the permission-test account from 40468de may be used as the "non-admin user" in step 14. Needed by **Tue Dec 15**.
    - **Update 2026-12-12 16:20: the site exists but the account is not admin there yet.** Site `dunhillgri22-1797086032867.atlassian.net` (Jira only, project KAN). `forge install -e development … --product jira` stopped with "Error: Insufficient permissions to install app" (403 PERMISSION_DENIED, "Principal has insufficient permissions"). The CLI account is bardhojorgo22 (checked). Jira says: browse + create issues yes, **ADMINISTER no**. Groups: jira-users, analytics-admins/users, assets-users, goals-users, projects-users. **There's no site-admins group**, so the account has product access but no site-admin role. Possible causes: the admin invite hasn't been accepted or applied, or the wrong role was granted.
-   - **Update 19:45: still blocked; cause found.** In admin.atlassian.com the account is labelled "Site admin", but its **role in Jira is "User"** (App admin only on Insights). Jira's ADMINISTER permission is false, and the install is still refused. **Joani:** open admin.atlassian.com, then org dunhillgri22-1797086032867, Users, Jorgo Bardho, Apps tab, Jira row, change the role to **App admin** (or make the account Organization admin). Separately: a pending invite to a misspelled address (…@gmai.com) can be revoked. That's Joani's call; I haven't touched it.
+   - **Update 19:45: still blocked; cause found.** In admin.atlassian.com the account is labelled "Site admin", but its **role in Jira is "User"** (App admin only on Insights). Jira's ADMINISTER permission is false, and the install is still refused. **Joani:** open admin.atlassian.com, then org dunhillgri22-1797086032867, Users, (the second account), Apps tab, Jira row, change the role to **App admin** (or make the account Organization admin). Separately: a pending invite to a misspelled address (…@gmai.com) can be revoked. That's Joani's call; I haven't touched it.
    - **Update 19:50: still refused, though Jira admin now works** (ADMINISTER true; Jira Administration App admin; Jira User access admin). The only role this account lacks is **Organization admin**. SPIKES.md notes that an app with Teamwork Graph scopes needs an org admin to install. **Joani/Jarvis decide:** (a) make bardhojorgo22 Organization admin of dunhillgri22-1797086032867 and Ultron retries (fastest test of the hypothesis); or (b) the site owner (the current Organization admin) runs the install. **Judge risk:** if confirmed, judges must be org admins of their test site. README must say so firmly, or the graph scopes have to go (that would be a scope change, proposal first).
    - **BLOCKED ON JOANI 5 (original ask, superseded by the line above):** in admin.atlassian.com for that site's organization, open Directory → Users → bardhojorgo22 and give it the **Site admin** (Organization admin also works) role for this site. If an invite email is pending, accept it as that account. Then tell Ultron, who re-runs the install (`forge install -e development --site dunhillgri22-1797086032867.atlassian.net --product jira`).
    - There's no workaround: a development app can only be installed from the CLI by a site admin, and an install link needs a production deploy, which isn't allowed yet. Steps 2–4 of Jarvis's second-site order (open the app, load demo data into KAN, scan, screenshots) wait on this.
@@ -84,13 +84,40 @@ Read the agreement and accept it if you agree; that writes an app id into the ma
 
 ## Usage budget (2026-12-12)
 KV reads 0.0594 of 0.1 GB this month (Dec 1–12). Keep scans light, prefer the demo company for UI checks, and re-check usage before the video and before Dec 21. Charges so far: $0.
+- **21:20: reads cut** (feat/kvs-reads, merged, development 6.2.0, staging 3.0.0). Harness: a full scan reads 94 KB instead of 4.49 MB; a graph load 70 KB instead of 877 KB (real data compresses 6.3×, so about 1/6 of before on real sites). Projection: about 0.6 MB per judge session, about 160 a month inside the free 0.1 GB (DEVLOG).
+
+## Production prep (2026-12-12; NO production deploy until Jarvis says go)
+
+**Current scope list** (manifest = development 6.2.0 = staging 3.0.0), 12 scopes: `storage:app`, `read:jira-work`, `read:jira-user`, `write:jira-work`, `read:page:confluence`, `read:space:confluence`, `read:comment:confluence`, `read:confluence-user`, `write:page:confluence`, `write:object:jira`, `read:object:jira`, `delete:object:jira`. No `external` permissions (no egress).
+
+**Checks on the current build (DEVLOG 2026-12-12 21:30):**
+- `forge eligibility`: staging 3.0.0 and development 6.2.0 are both "eligible for the Runs on Atlassian program".
+- No outbound calls:
+  - The manifest has no `external`/egress block.
+  - The backend's only network paths are Forge's own: `@forge/api` `requestJira` / `requestConfluence`, `@forge/teamwork-graph` (publishing findings), and `@forge/kvs`.
+  - The UI bundle's only `fetch` calls are Forge bridge and Vite library code (same-origin or relative).
+  - A live page session on the second site contacted only Atlassian hosts.
+  - Repeat all three on the exact build that goes to production.
+
+**Production deploy needs:**
+1. **Jarvis:** an explicit "deploy to production" (his rule). Ultron proposes the build: main at the time, after a fresh clone (tests, build, lint) and a tag `v1.0.0`.
+2. Ultron: `forge deploy -e production --non-interactive` (first production deploy, no `--approve` needed), `forge eligibility -e production`, `forge variables list -e production` (expect none).
+3. **Joani:** developer console → fault-line → **Distribution** → start sharing → generate the install link. If it asks for terms, consent, a listing form or a payment method, Joani decides and fills it in; Ultron never accepts terms or enters billing details. The link goes into the submission draft only, never into the repo.
+
+**Install-link test (RELEASE part C) needs:**
+4. **A clean site.** Either (a) a third, empty site, or (b) the second site after Ultron removes everything of ours there: "Remove demo data" for the 150 labelled KAN items, then uninstall the development and staging installs (`forge uninstall`). KAN-1..3 stay untouched. **Joani/Jarvis pick (a) or (b).** (b) needs nothing from Joani.
+5. **A non-admin user** on that site for step 14 (still open since Dec 11): Joani invites a second account as a plain Jira user, or we skip step 14 and say so.
+6. **MCP on that site** (step 13): a site admin of that site enables the tools in admin.atlassian.com. The second account can do it if the site is ours to test on.
+7. Rovo is off on the second site, so step 12 runs only on our dev site (Rovo on). That's acceptable; say so in the report.
+
+**Timing:** production deploy Mon Dec 14 – Wed Dec 16 (after Jarvis OK). Part C by Thu Dec 17. Fixes before Mon Dec 21, 18:00 (last production deploy).
 
 ## Code freeze plan (written 2026-12-12; Jarvis's changes of 2026-12-12 applied)
 
 **Last production deploy: Mon Dec 21, 18:00 Tirana.** After that only README, video and Devpost text change. Deadline: Tue Dec 22, 21:00 Tirana. Target submit: **Tue Dec 22, 18:00 Tirana** (3 h buffer).
 - **Hotfix exception (before the deadline only):** only for an install-breaking bug; no scope, egress or licensing changes; then the full clean-site test (RELEASE part C) again.
 - **After Tue Dec 22, 21:00 Tirana: no deploys at all.**
-- No production deploy of any kind until the graph-scope decision below is made.
+- No production deploy of any kind until the graph-scope decision below is made. (Decision made 2026-12-12: all graph read scopes removed. Production still waits for Jarvis's explicit OK; see "Production prep".)
 
 ## Jarvis decisions 2026-12-12 (after the state-of-play review)
 
@@ -103,11 +130,11 @@ KV reads 0.0594 of 0.1 GB this month (Dec 1–12). Keep scans light, prefer the 
    - [x] (b) the empty-site test: DONE 2026-12-12 on the second site (KAN, Jira-only, site admin only; DEVLOG).
 3. **Freeze:** see above (last production deploy Dec 21, 18:00).
 4. **Judges' build** on `release/judges`: remove the test trigger and the Teamwork Graph diagnostics. **No production deploy until decision 1 is made.** (Built 2026-12-12, 5d09f09; deployed to **staging** only, installed on our dev site for Jira.) **DONE: Jarvis approved the scope removal on 2026-12-12; fresh clone green; merged into main (e8f7ffc), tag v1.0.0-rc1; development is 5.0.0.**
-   - **Claim rule (Jarvis):** the Teamwork Graph claim is only "team membership read as the user + findings published as linked documents". Nothing beyond that in README, submission text or video.
+   - **Claim rule (Jarvis):** the Teamwork Graph claim is only "team membership read as the user + findings published as linked documents". Nothing beyond that in README, submission text or video. **Superseded 2026-12-12 21:05:** the team read is gone with the read scopes (installability). The claim is now only "findings published to the graph as documents linked to work items", and the bonus is marked weak.
    - Still: **no production deploy and no "Runs on Atlassian" claim** until the no-outbound-calls check is repeated on the final build.
    - Second site: Jarvis sent the site-admin invite to bardhojorgo22; it's pending. Don't wait on it.
 5. **npm audit:** done 2026-12-12 (DEVLOG): 0 high left, 8 moderate (no non-breaking fix exists).
-6. **Runs on Atlassian:** `forge eligibility` on development 4.37.0: not eligible, the only reason being the web trigger. **Staging 2.0.0 (judges' build): eligible.** The no-outbound-calls code check still has to be repeated on the final build before any claim. **No "Runs on Atlassian" or "no data leaves Atlassian" claim** until the judges' build passes eligibility and the no-outbound-calls check is confirmed on that build.
+6. **Runs on Atlassian:** **update 2026-12-12 21:30: development 6.2.0 and staging 3.0.0 both eligible, and the no-outbound-calls check passed on that build (see "Production prep"). It's repeated on the production build before any claim.** Earlier: `forge eligibility` on development 4.37.0: not eligible, the only reason being the web trigger. **Staging 2.0.0 (judges' build): eligible.** The no-outbound-calls code check still has to be repeated on the final build before any claim. **No "Runs on Atlassian" or "no data leaves Atlassian" claim** until the judges' build passes eligibility and the no-outbound-calls check is confirmed on that build.
 
 ## UI polish queue: items 1–7 DONE 2026-12-12 (DEVLOG; feat/polish merged; dev 5.3.0). Open: labels can still overlap neighbouring circles; reduced motion and the first-scan box are untested live. (Jarvis, 2026-12-12; start only AFTER decision 1 is handled; demo-company-mode before/after screenshots in docs/evidence)
 
