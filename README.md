@@ -22,7 +22,7 @@ Built on [Atlassian Forge](https://developer.atlassian.com/platform/forge/) for 
 
 **You need:** a Jira Cloud site where you are a site admin (Confluence optional; Rovo optional).
 
-1. **Install** with the installation link from the submission. Approve the requested permissions (listed below). A **site admin** can install it; no organization admin is needed (tested 2026-12-12 with a throwaway app on a second site; final check with the real install link in the clean-site test).
+1. **Install** with the installation link from the submission. Approve the requested permissions (listed below). A **site admin** can install it; **no organization admin is needed**. Tested 2026-12-12: the development build was installed on a second, Jira-only site by an account that is site admin but not org admin. The final check with the real install link happens in the clean-site test. Jira is enough: on a site without Confluence, the install works, the Confluence parts stay empty, and "Load demo data" offers no pages.
 2. **Open it:** Jira → **Apps** → **Fault Line**.
 3. **See it work with no data at all:** press **Demo company**. Try the preset "Priya Raman is out tomorrow", drag the time scrubber, and click an affected item to read its reason chain. Everything here is synthetic.
 4. **(Optional) Real Jira objects:** create an empty project first (any template), then **Demo data…** → choose that project (the list shows only projects you can create work items in) → **Continue** → the confirmation names the project and says how many work items will be created → **Create**. It takes about two minutes. Then **Scan this site**. Remove it again with **Demo data… → Remove demo data**: it deletes only the items it created that still carry the label `fault-line-synthetic`.

@@ -20,7 +20,10 @@ Code changes, each a small commit, then the usual fresh-clone test:
 - Atlassian's distribution guide lists "deploy your app to the production environment" as the first step before sharing. Its staging/production page says that "Once your app is deployed to production, you can distribute it to users" (https://developer.atlassian.com/platform/forge/distribute-your-apps/, https://developer.atlassian.com/platform/forge/staging-and-production-apps/).
 - Development and staging apps are installed only with `forge install` by the app's contributors. Our second-site try showed that the installing account must be **admin of that site**: as a plain user the CLI is refused with 403 "Insufficient permissions to install app", and it points to the install link instead.
 - No page says outright that the console refuses a development or staging link. We have not tried, and we won't: judges get production.
-- Whoever opens the link must be **admin of the site** they install on (same page). The guide says nothing on whether Teamwork Graph scopes need an org admin. That's part C step 1's job to find out.
+- Whoever opens the link must be **admin of the site** they install on (same page). **No organization admin is needed** for the build without Teamwork Graph read scopes. Tested 2026-12-12 (DEVLOG):
+  - A scope bisect with a throwaway app showed `read:graph:user:atlassian` + `read:graph:team:atlassian` are the only scopes that stop a site admin who isn't an org admin. Jira, Confluence and `*:object:jira` scopes don't.
+  - With those two removed (development 6.0.0), the real app installed on a second, Jira-only site as site admin only.
+  - Part C step 1 still confirms this with the real production link.
 - Apps with a licence in the manifest can't be shared by link; ours has none.
 - From Feb 1, 2027, development and staging deployments get a time-to-live, and production does not (staging/production page). That's after judging starts, which is one more reason the judge link must be production.
 

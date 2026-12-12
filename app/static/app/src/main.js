@@ -29,7 +29,7 @@ export const S = {
 async function boot() {
   const b = await invoke('bootstrap').catch(() => null);
   S.dataset = b?.settings?.dataset === 'site' ? 'site' : 'demo';
-  rovo.isEnabled().then(v => { S.rovo = !!v; $('agentBtn').hidden = !v; }).catch(() => {});
+  rovo.isEnabled().then(v => { S.rovo = !!v; S.rovoChecked = true; $('agentBtn').hidden = !v; }).catch(() => {});
   wireUi();
   await load(S.dataset);
   // Resume an unfinished scan this user started.
@@ -55,6 +55,7 @@ export async function load(dataset) {
   const r = await invoke('graph', { dataset }).catch(e => ({ ok: false, error: String(e) }));
   if (!r.ok) return showEmpty(r.error);
   $('empty').hidden = true;
+  $('legend').hidden = false;
   S.graph = r.graph; S.notes = r.notes || []; S.scannedAt = r.scannedAt;
   analyse();
   buildMap();
@@ -244,6 +245,7 @@ function draw(now) {
 function loop(now) {
   if (S.sim && S.sim.alpha() > S.sim.alphaMin()) { S.sim.tick(); if (!S.userMoved) fit(); }
   if (S.graph) { const d0 = performance.now(); draw(now); S.lastDrawMs = performance.now() - d0; }
+  else if (W) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); } // no data: no stale map
   if (S.frameHook) S.frameHook(now);
   requestAnimationFrame(loop);
 }
@@ -451,8 +453,9 @@ function askAgent() {
 }
 
 function showEmpty(error) {
-  S.graph = null;
+  S.graph = null; S.nodes = []; S.links = []; if (S.sim) S.sim.stop(); S.sim = null;
   $('hero').hidden = true;
+  $('legend').hidden = true;
   const ctxNoScan = /No scan|scan this site|Scan/i.test(error || '');
   $('empty').hidden = false;
   $('empty').innerHTML = `<div class="box"><h2>${ctxNoScan ? 'This site has not been scanned yet' : 'Nothing to show'}</h2>

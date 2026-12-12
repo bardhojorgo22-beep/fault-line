@@ -20,6 +20,8 @@ export async function openAbout() {
   card.querySelector('#measure').onclick = () => measure(card);
   card.querySelector('#healTasks').onclick = () => openHealRemove();
   invoke('capabilities').then(c => {
+    // Rovo can only be checked in the browser: fill in what the page found with rovo.isEnabled().
+    if (c?.rovo && S.rovoChecked) c.rovo = { status: S.rovo ? 'available' : 'not_enabled' };
     const el = card.querySelector('#caps');
     if (el) el.textContent = Object.entries(c || {}).map(([k, v]) => `${k}: ${typeof v === 'object' ? (v.available ?? v.status ?? JSON.stringify(v).slice(0, 60)) : v}`).join(' · ');
   }).catch(() => {});
