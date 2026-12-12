@@ -203,7 +203,7 @@ rv.define('twgIntrospect', async ({ context }) => {
   // SPIKE (graph-scope time-box, until Sun Dec 13 23:59): can the user's work items and pages be read through the
   // Teamwork Graph (read:graph:issue:jira / read:graph:page:confluence)? Shapes, counts and id formats only, plus how
   // many returned work items are also in our scan snapshot. Never titles, names or emails.
-  try { out.work = await twgWorkProbe(context); } catch (e) { out.work = { error: String(e).slice(0, 300) }; }
+  try { out.work3 = await twgLastProbe(context); } catch (e) { out.work3 = { error: String(e).slice(0, 300) }; }
   out.at = new Date().toISOString();
   await kvs.set("twg:probe", out);
   return out;
@@ -258,6 +258,166 @@ async function twgWorkProbe(context) {
     info.read = { edges: edges.length, hasNextPage: body?.data?.[f.name]?.pageInfo?.hasNextPage ?? null, typenames: [...new Set(edges.map(e => e?.node?.__typename))],
       keys: edges[0]?.node ? Object.fromEntries(Object.entries(edges[0].node).map(([k, v]) => [k, shape(v)])) : null,
       issueIds: issueIds.length, alsoInScan: issueIds.filter(i => scanned.has(i)).length };
+  }
+  return out;
+}
+
+// Probe 2: does the graph add person->work knowledge the REST scan does not have? Counts only.
+async function twgValueProbe(context) {
+  const api = (await import('@forge/api')).default;
+  const out = { steps: [], cloudIdKnown: !!context?.cloudId };
+  const q = async (label, query) => {
+    const res = await api.asUser().requestTeamworkGraph(query);
+    let body = null;
+    try { body = JSON.parse(await res.text()); } catch { /* not json */ }
+    const errors = (body?.errors || []).map(e => String(e.message).slice(0, 220)).slice(0, 2);
+    if (errors.length || res.status !== 200) out.steps.push({ label, status: res.status, errors });
+    return body;
+  };
+  const T = 'name kind ofType { name kind ofType { name kind ofType { name kind } } }';
+  const tname = t => t?.name || t?.ofType?.name || t?.ofType?.ofType?.name || t?.ofType?.ofType?.ofType?.name;
+  const root = await q('query fields', `query faultline_queryinfo { __schema { queryType { fields { name type { ${T} } args { name type { ${T} } } } } } }`);
+  const fields = root?.data?.__schema?.queryType?.fields || [];
+  const sig = n => { const f = fields.find(x => x.name === n); return f ? `${f.args.map(a => `${a.name}:${tname(a.type)}${a.type?.kind === 'NON_NULL' ? '!' : ''}`).join(', ')} -> ${tname(f.type)}` : 'missing'; };
+  out.signatures = Object.fromEntries(['confluencePageContributors', 'confluencePageOwners', 'confluencePageCreator', 'confluencePageLinkedConfluencePages', 'jiraWorkItemHierarchy', 'jiraWorkItemComments', 'jiraSpaceWorkItems', 'spacesByAtlassianTeam', 'atlassianTeamsBySpace', 'atlassianUserContent'].map(n => [n, sig(n)]));
+  const nodeTypes = async conn => {
+    const c = (await q(`t ${conn}`, `query faultline_typeinfo { __type(name: "${conn}") { fields { name type { ${T} } } } }`))?.data?.__type;
+    const edge = tname((c?.fields || []).find(x => x.name === 'edges')?.type);
+    const e = edge ? (await q(`t ${edge}`, `query faultline_typeinfo { __type(name: "${edge}") { fields { name type { ${T} } } } }`))?.data?.__type : null;
+    const node = tname((e?.fields || []).find(x => x.name === 'node')?.type);
+    const n = node ? (await q(`t ${node}`, `query faultline_typeinfo { __type(name: "${node}") { kind name possibleTypes { name } } }`))?.data?.__type : null;
+    return n?.possibleTypes?.length ? n.possibleTypes.map(x => x.name) : n?.name ? [n.name] : [];
+  };
+  out.nodes = {};
+  for (const n of ['confluencePageContributors', 'confluencePageOwners', 'jiraWorkItemHierarchy', 'jiraSpaceWorkItems', 'spacesByAtlassianTeam']) {
+    const f = fields.find(x => x.name === n);
+    if (f) out.nodes[n] = await nodeTypes(tname(f.type));
+  }
+  const snap = await (await import('./service.js'))._rawSnapshotForTests().catch(() => null);
+  const g = snap?.graph;
+  if (!g) return { ...out, error: 'no snapshot' };
+  const work = new Set(g.workItems.map(w => w.id));
+  const has = new Set(g.edges.map(e => `${e.from}|${e.to}`));
+  const people = g.people.filter(p => p.accountId && !p.synthetic).slice(0, 15);
+  // `since` is a duration: find the accepted form on the first person, with and without a role filter
+  out.sinceTries = [];
+  let since = null;
+  for (const form of ['P365D', '365d', '-365d', 'P1Y', 'PT8760H', '365 days']) {
+    for (const roleArg of [', roles: UPDATED', '']) {
+      const body = await q(`since ${form}${roleArg ? ' role' : ''}`, `query faultline_userwork { atlassianUserWorkItems(userId: "ari:cloud:identity::user/${people[0]?.accountId}"${roleArg}, since: "${form}", first: 5) { edges { node { __typename } } } }`);
+      const ok = !!body?.data?.atlassianUserWorkItems && !(body?.errors || []).length;
+      out.sinceTries.push({ form, role: !!roleArg, ok, error: ok ? null : String(body?.errors?.[0]?.message || '').slice(0, 120) });
+      if (ok && roleArg && !since) since = form;
+    }
+  }
+  out.since = since;
+  out.roles = {};
+  for (const role of since ? ['UPDATED', 'CREATED', 'VIEWED'] : []) {
+    const r = { people: 0, peopleWithItems: 0, items: 0, inScan: 0, newEdges: 0, morePages: 0, failed: 0 };
+    for (const p of people) {
+      const body = await q(`${role} ${p.id.slice(0, 6)}`, `query faultline_userwork { atlassianUserWorkItems(userId: "ari:cloud:identity::user/${p.accountId}", roles: ${role}, since: "${since}", first: 25) { edges { node { __typename ... on JiraWorkItem { id issueId } } } pageInfo { hasNextPage } } }`);
+      const conn = body?.data?.atlassianUserWorkItems;
+      r.people++;
+      if (!conn) { r.failed++; continue; }
+      const ids = (conn.edges || []).map(e => e?.node?.issueId).filter(Boolean);
+      if (ids.length) r.peopleWithItems++;
+      if (conn.pageInfo?.hasNextPage) r.morePages++;
+      r.items += ids.length;
+      for (const i of ids) if (work.has(`w-${i}`)) { r.inScan++; if (!has.has(`${p.id}|w-${i}`)) r.newEdges++; }
+      if (role === 'VIEWED' && r.people >= 5) break; // viewing is not knowledge; just measure it
+    }
+    out.roles[role] = r;
+  }
+  // a few real reads on pages and hierarchy (ARI forms tried in order)
+  const cid = context?.cloudId;
+  // all scanned pages: graph contributors vs the person->doc edges REST gave us
+  const pageAll = { pages: 0, read: 0, graphContributors: 0, inScanPeople: 0, newEdges: 0 };
+  const personByAcct = new Map(g.people.filter(p => p.accountId).map(p => [p.accountId, p.id]));
+  for (const d of g.docs.filter(x => /^d-\d+$/.test(x.id)).slice(0, 40)) {
+    pageAll.pages++;
+    const body = await q('contrib all', `query faultline_pagecontrib { confluencePageContributors(id: "ari:cloud:confluence:${cid}:page/${d.id.slice(2)}", first: 25) { edges { node { __typename ... on AtlassianUser { accountId } } } } }`);
+    const edges = body?.data?.confluencePageContributors?.edges;
+    if (!Array.isArray(edges)) continue;
+    pageAll.read++;
+    for (const e of edges) {
+      pageAll.graphContributors++;
+      const pid = personByAcct.get(e?.node?.accountId);
+      if (!pid) continue;
+      pageAll.inScanPeople++;
+      if (!has.has(`${pid}|${d.id}`)) pageAll.newEdges++;
+    }
+  }
+  out.pageAll = pageAll;
+  const docs = g.docs.filter(d => /^d-\d+$/.test(d.id)).slice(0, 3);
+  out.pageReads = [];
+  for (const d of docs) {
+    const pid = d.id.slice(2);
+    for (const arg of [`ari:cloud:confluence:${cid}:page/${pid}`, pid]) {
+      const argName = (fields.find(x => x.name === 'confluencePageContributors')?.args || [])[0]?.name || 'pageId';
+      const types = out.nodes.confluencePageContributors || [];
+      const frag = types.map(t => `... on ${t} { __typename }`).join(' ') || '__typename';
+      const body = await q(`contrib ${arg.startsWith('ari') ? 'ari' : 'id'}`, `query faultline_pagecontrib { confluencePageContributors(${argName}: "${arg}", first: 25) { edges { node { __typename ${frag} } } } }`);
+      const edges = body?.data?.confluencePageContributors?.edges;
+      if (Array.isArray(edges)) { out.pageReads.push({ form: arg.startsWith('ari') ? 'ari' : 'id', contributors: edges.length, typenames: [...new Set(edges.map(e => e?.node?.__typename))], restEdges: g.edges.filter(e => e.to === d.id).length }); break; }
+    }
+  }
+  const items = g.workItems.filter(w => /^w-\d+$/.test(w.id)).slice(0, 3);
+  out.hierarchyReads = [];
+  for (const w of items) {
+    const argName = (fields.find(x => x.name === 'jiraWorkItemHierarchy')?.args || [])[0]?.name || 'workItemId';
+    const types = out.nodes.jiraWorkItemHierarchy || [];
+    const frag = types.map(t => `... on ${t} { __typename }`).join(' ') || '__typename';
+    const body = await q('hierarchy', `query faultline_hier { jiraWorkItemHierarchy(${argName}: "ari:cloud:jira:${cid}:issue/${w.id.slice(2)}", first: 25) { edges { node { __typename ${frag} } } } }`);
+    const edges = body?.data?.jiraWorkItemHierarchy?.edges;
+    out.hierarchyReads.push(Array.isArray(edges) ? { related: edges.length } : { failed: true });
+  }
+  return out;
+}
+
+// Probe 3: hierarchy links on many work items, and the spaces a real team owns. Counts only.
+async function twgLastProbe(context) {
+  const api = (await import('@forge/api')).default;
+  const out = { steps: [] };
+  const q = async (label, query) => {
+    const res = await api.asUser().requestTeamworkGraph(query);
+    let body = null;
+    try { body = JSON.parse(await res.text()); } catch { /* not json */ }
+    const errors = (body?.errors || []).map(e => String(e.message).slice(0, 200)).slice(0, 2);
+    if (errors.length || res.status !== 200) out.steps.push({ label, status: res.status, errors });
+    return body;
+  };
+  const snap = await (await import('./service.js'))._rawSnapshotForTests().catch(() => null);
+  const g = snap?.graph;
+  if (!g) return { error: 'no snapshot' };
+  const cid = context?.cloudId;
+  const work = new Set(g.workItems.map(w => w.id));
+  const linked = new Set(g.edges.filter(e => ['blocks', 'depends_on', 'relates'].includes(e.type)).flatMap(e => [`${e.from}|${e.to}`, `${e.to}|${e.from}`]));
+  const kinds = (await q('kinds', 'query faultline_typeinfo { __type(name: "JiraWorkItemHierarchyKind") { enumValues { name } } }'))?.data?.__type?.enumValues?.map(e => e.name) || [];
+  out.kinds = kinds;
+  const h = { items: 0, read: 0, related: 0, inScan: 0, newLinks: 0, withAny: 0 };
+  const sample = g.workItems.filter(w => /^w-\d+$/.test(w.id)).filter((_, i) => i % 25 === 0).slice(0, 40);
+  for (const w of sample) {
+    h.items++;
+    const body = await q('hier', `query faultline_hier { jiraWorkItemHierarchy(id: "ari:cloud:jira:${cid}:issue/${w.id.slice(2)}", first: 25) { edges { node { __typename ... on JiraWorkItem { issueId } } } } }`);
+    const edges = body?.data?.jiraWorkItemHierarchy?.edges;
+    if (!Array.isArray(edges)) continue;
+    h.read++;
+    if (edges.length) h.withAny++;
+    for (const e of edges) {
+      h.related++;
+      const other = `w-${e?.node?.issueId}`;
+      if (!work.has(other)) continue;
+      h.inScan++;
+      if (!linked.has(`${w.id}|${other}`)) h.newLinks++;
+    }
+  }
+  out.hierarchy = h;
+  const realTeams = (g.teams || []).filter(t => t.id.startsWith('t-twg-'));
+  out.teams = [];
+  for (const t of realTeams.slice(0, 3)) {
+    const body = await q('team spaces', `query faultline_teamspaces { spacesByAtlassianTeam(teamAri: "ari:cloud:identity::team/${t.id.slice(6)}", first: 25) { edges { node { __typename } } } }`);
+    const edges = body?.data?.spacesByAtlassianTeam?.edges;
+    out.teams.push(Array.isArray(edges) ? { spaces: edges.length, typenames: [...new Set(edges.map(e => e?.node?.__typename))] } : { failed: true });
   }
   return out;
 }
