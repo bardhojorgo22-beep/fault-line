@@ -2080,3 +2080,63 @@ Extra usage charges: **$0**, forecast **$0**.
 - **Risk: KV reads.** 59% of the monthly 0.1 GB went in 12 days. A "This site" page load reads the whole snapshot from KVS, and so does every scan step.
 - **Rule from now on:** keep test scans light (small sites, the 1000-item cap only when needed), avoid needless "This site" reloads on the big dev site, and prefer the demo company for UI checks (it uses no KVS).
 - Re-check before the video recording and before Dec 21.
+
+## 2026-12-12T21:15:56+01:00: storage reads cut (Jarvis work order item 1)
+**Why:** 0.0594 of the month's free 0.1 GB of app-storage (KVS) reads were used by Dec 12. Forge bills KVS reads by the size of the data returned; an empty read counts as 1 KB, and usage counts across all environments (Forge pricing page and usage-metrics page, read today). Whether installs on other people's sites count against our allowance isn't stated plainly; the console's "Site breakdown" suggests they do, so I assume they do.
+
+**Where the bytes went (code read):**
+- Every "This site" graph load, Rovo action and MCP call read the whole saved scan (uncompressed JSON).
+- Every page-link and access-list scan step re-read one or two whole chunks of 100 work items, only to get ids and keys.
+
+**Changes (branch feat/kvs-reads, merged):**
+- `app/src/packed.js`: values stored gzip-compressed (`z1:` + base64). Old plain values are still read.
+- The saved scan and the scan's working chunks are stored compressed.
+- An `[id, key]` index per chunk, so page-link and access-list steps read about 1 KB instead of about 75–150 KB.
+- Graph loads read the small summary `snapshot:info` first. A warm Forge function instance that already holds that same scan (same `scannedAt`) skips the full read. The cached copy is the stored text, parsed fresh on each call, so no caller can change it for the next.
+- A stale warning ("Teams are read after the scan…") is gone from new scan summaries; teams aren't read any more.
+- One log line per scan with sizes only (no names), to check real compression.
+
+**Measured, harness** (`app/src/test/kvsreads.test.js`, a scripted site of 1000 work items, 23 people, 40 pages; it counts bytes the way Forge bills, empty read = 1 KB). "Before" is the same test run against main before the change:
+
+| | Before | After |
+|---|---|---|
+| One full scan (42 steps) | 4,486,439 bytes | 94,396 bytes (−98%) |
+| Largest page-link step | 152,702 | 1,534 |
+| Largest access-list step | 76,596 | 1,012 |
+| Final saving step | 1,418,667 | 53,722 |
+| One "This site" graph load, cold | 876,872 | 70,245 (−92%) |
+| Same, warm instance | 876,872 | 192 |
+| Bootstrap (settings + summary) | 1,278 | 1,216 |
+
+The test also asserts budgets about 25% above the "after" numbers, so a regression fails. Old-format snapshots still load, and a new scan replaces the cached one.
+
+**Real data** (development 6.2.0 on the second site, 170 work items):
+- The old uncompressed scan still loaded.
+- A rescan took about 40 s, and the page showed the same headline and numbers afterwards.
+- `forge logs`: `snapshot saved: 14043 chars stored (89090 as plain JSON), 1 chunk(s), 170 work items`. That's **6.3×** on real data. The harness's synthetic data compresses better (12.5×), so expect a real cold load to read about 1/6 of what it did, not 1/12.
+- How often Forge reuses a warm instance isn't measured, so projections below assume every load is cold.
+
+**Fresh clone of origin/feat/kvs-reads:**
+```
+=== 2026-12-12T21:15:20+01:00 fresh clone of origin/feat/kvs-reads
+HEAD 2d8c49a; node v24.22.3
+app npm ci exit 0
+npm test exit 0
+ℹ tests 65
+ℹ pass 65
+ℹ fail 0
+KVS_READS {"scan":{"steps":42,"totalBytes":94396,"byPhase":{"work items":{"steps":4,"bytes":1621,"max":422},"page links":{"steps":13,"bytes":16006,"max":1534},"access lists":{"steps":21,"bytes":20993,"max":1012},"pages":{"steps":2,"bytes":928,"max":467},"saving":{"steps":1,"bytes":1126,"max":1126},"done":{"steps":1,"bytes":53722,"max":53722}}},"pageLoad":{"bootstrapBytes":1216,"graphBytes":70246,"graphGets":3,"repeatGraphBytes":192},"snapshotStoredBytes":70246}
+static/app npm ci exit 0
+build:ui exit 0
+✓ built in 522ms
+forge lint exit 0
+No issues found.
+```
+
+**Projection per judge session** (estimates, cold loads only; the parts marked "est." aren't measured):
+- Judge site like our second site (about 170–200 work items after "Load demo data").
+- Session: about 10 page opens (bootstrap plus a few empty 1 KB reads, about 5 KB each, so 50 KB), one "Load demo data" (est. ≤ 200 KB: about 30 seed steps reading a job record of up to about 6 KB), one scan (est. about 30–50 KB, scaled from the harness with real compression), 10 "This site" loads plus 10 agent or MCP questions on site data (20 × about 15 KB = 300 KB).
+- **About 0.6 MB per judge session after, against about 2.5–3 MB before.**
+- 0.1 GB a month is about 100 MB, so about **160 such sessions a month** (about 35 before).
+- A judge with a big site (cap 1000 items, about 140 KB per cold load): about 3 MB per session, about 30 a month.
+- **A handful of judges can't exhaust the allowance.** Our own testing is the bigger risk. December has about 40 MB left; judging (Jan 5 – Feb 3) falls in January's fresh allowance.
