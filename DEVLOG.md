@@ -1833,3 +1833,34 @@ Same checks as before, both times: Jira `mypermissions` → `ADMINISTER: False`;
 - The account's app page, roles per app: Insights **App admin, User**. Assets, Goals, **Jira** and Projects: **User** only. Jira plan: Standard.
 - **Cause:** the "Site admin" label doesn't give admin rights in Jira here. Jira grants the account only the *User* role, Jira's own permission check says ADMINISTER false, and Forge refuses to install into Jira. I changed no roles or settings (it's account administration, Joani's call). Nothing was installed or created on that site.
 - Still not tested: steps 2–5 (the Confluence-less check first, then demo data in KAN, the scan, cascade, agent, capability panel, screenshots).
+
+## 2026-12-12T19:48:08+01:00: second site, retry 3 (Jira App admin + User access admin granted): still refused; nothing changed
+Jarvis: bardhojorgo22 now has App admin on Jira Administration and Jira User access admin. Retry at 19:46:59 (main 883cbe3).
+- **The account now has Jira admin rights:** `mypermissions` → `ADMINISTER: True`. New groups: `jira-admins-…`, `jira-user-access-admins-…`, `assets-admins-…`, `goals-admins-…`, `projects-admins-…` (plus the earlier user groups). Still **no site-admins group**.
+- `/wiki/rest/api/space` → **401** (no Confluence on the site).
+- Install, same command as before:
+```
+Error: Insufficient permissions to install app (requestId: e6455256950e49b8bfe438073b2a5dc5)
+ - forge install -p Confluence -s dunhillgri22-1797086032867.atlassian.net -e development   (listed again although the site has no Confluence)
+Your app in development was not installed on any Atlassian apps on https://dunhillgri22-1797086032867.atlassian.net/.
+Error: Failed to install into the following Atlassian apps: Jira. ...
+exit 1
+```
+- `--verbose` (request id a3d118f1ed594c6b9e84759b54db6730): the GraphQL mutation `forge_cli_installApplication` returned `"message": "Authorization failed: Principal has insufficient permissions", "errorType": "PERMISSION_DENIED", "statusCode": 403`, thrown at `InstallationsGraphqlClient.submitInstallMutation`. Exit 1.
+
+**The account's roles as the site shows them** (admin.atlassian.com, org dunhillgri22-1797086032867, Users, Jorgo Bardho, Apps tab; read-only, 19:48). Header label: **Site admin**, Active.
+
+| App | Plan | Roles |
+|---|---|---|
+| Insights | Free | App admin, User |
+| Assets | Free | App admin, User |
+| Goals | Free | App admin, User |
+| Jira Administration | None | App admin |
+| Jira | Standard | User, User access admin |
+| Projects | Free | App admin, User |
+
+The only org-level role on the users list is **Organization admin**, held by the other account (the site owner). This account doesn't have it.
+
+**Likely cause (not proven):** SPIKES.md (lines 103 and 256, from the Teamwork Graph docs read during the spikes) says *"Installing an app with Teamwork Graph scopes needs an org admin."* Our manifest still asks for `read:graph:user:atlassian` and `read:graph:team:atlassian`. With Jira admin present and org admin the only role missing, that's the most likely reason. Proving it means either making the account Organization admin (Joani's decision) or installing a build without graph scopes (a scope change, so not done). **Nothing was changed:** no roles, no settings, no scopes, nothing on that site.
+
+**If confirmed, it matters for judges:** a judge who is site admin but not org admin couldn't install. README line 25 hedges this today ("may need an org admin"); it has to become a firm statement or be resolved before the link goes out.

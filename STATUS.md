@@ -1,5 +1,8 @@
 # STATUS (updated 2026-12-12T16:09:11+01:00)
 
+## UPDATE 2026-12-12T19:48:08+01:00 (second site, retry 3)
+- The account now has Jira admin (ADMINISTER true), but the install is still 403 "Principal has insufficient permissions". Roles shown: Jira Administration App admin; Jira User + User access admin; App admin on Insights/Assets/Goals/Projects; **not Organization admin**. Likely cause: an org admin is needed for apps with Teamwork Graph scopes (SPIKES.md). Nothing changed. Decision in PLAN (BLOCKED ON JOANI 5).
+
 ## UPDATE 2026-12-12T19:43:03+01:00 (second site, retry)
 - The install is still refused (403). The account is "Site admin" in the user list, but its **Jira role is User**, not App admin, so Jira's ADMINISTER permission is false. **BLOCKED ON JOANI 5:** set the Jira role to App admin (exact steps in PLAN). Steps 2–5 not run; nothing created on that site.
 
