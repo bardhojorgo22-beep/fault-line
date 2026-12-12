@@ -109,11 +109,6 @@ export async function scanInfo() {
   return info ? { scannedAt: info.scannedAt, asOf: info.asOf, warnings: info.warnings } : null;
 }
 
-/** INTERNAL ONLY (spike test harness): the unfiltered snapshot. Never return its content to a user. */
-export async function _rawSnapshotForTests() {
-  return getChunked('snapshot');
-}
-
 // ---------- live scan (asApp, read-only) ----------
 async function getJson(kind, path) {
   const app = api.asApp();
