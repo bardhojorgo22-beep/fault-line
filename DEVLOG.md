@@ -2405,3 +2405,80 @@ Reading the no-outbound check above:
 - B's "still to confirm" line is now marked confirmed, and the run is summarized under part C.
 
 **Evidence** (fictional names only), `docs/evidence/2026-12-13-link-*`: the install dialog, the Jira-only site chosen, installation successful, opens on the demo company, empty state, demo Priya scenario, seed confirm KAN, seed progress, handovers created. Screens showing the site owner's real name on the This site map, or the owner's name on the install page, weren't saved.
+
+## 2026-12-13T00:27:05+01:00: production 2.1.0 (UI fixes), checks on that build, install-link retest (Jarvis)
+**Changes** (branch `fix/polish-wording`, merged into main):
+- **Headline/legend:** both now sit in one `#maptop` column in normal flow, so a headline that wraps pushes the legend down. Seen on development 6.4.0 at a 1022 px window width: two-line headline, legend below it, no overlap (`docs/evidence/2026-12-13-headline-wrap-1022px-fixed.png`, demo company).
+- **Remove demo data result:** removal now clears the seed-time notes and counts what it deletes (`removedItems`, `removedPages`). The dialog says "Deleted N demo work item(s) from KEY", plus pages moved to trash if there were any. The removal test now also checks the count (29) and that "Link direction checked" isn't repeated. **Not seen live:** it would mean seeding and removing 150 items again.
+- **Scan / Rescan:** the button reads "Scan" until a snapshot exists, then "Rescan". The "scan stopped" message names whichever label is showing. Seen live on 2.1.0: the empty site shows **Scan** (`2026-12-13-2.1.0-empty-state-scan-label.jpg`).
+- Tests: 65/65 (same count; the removal test was extended). Development 6.4.0 lint: "No issues found."
+
+**Production build:** main `36324bc2450233afb5583262f1650b5382cc06cd`, tag **v1.0.1**. Output:
+```
+=== 2026-12-13T00:21:44+01:00 fresh clone of origin at tag v1.0.1
+warning: refs/tags/v1.0.1 266ed5a74bccd788fd684743017cedbabcda4f24 is not a commit!
+Note: switching to '36324bc2450233afb5583262f1650b5382cc06cd'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD 36324bc2450233afb5583262f1650b5382cc06cd
+npm ci ok
+ℹ tests 65
+ℹ pass 65
+ℹ fail 0
+✓ built in 1.25s
+$ forge lint
+
+--- scopes in manifest
+- storage:app - read:jira-work - read:jira-user - write:jira-work - read:page:confluence - read:space:confluence - read:comment:confluence - read:confluence-user - write:page:confluence - write:object:jira - read:object:jira - delete:object:jira 
+--- no-outbound check
+external/egress/remotes in manifest: 0
+backend network code other than @forge/*: 0
+backend imports: from '@forge/api' from '@forge/kvs' from '@forge/resolver' from '@forge/teamwork-graph' 
+UI bundle fetch( calls: 5
+UI bundle absolute URLs: https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/rovo/ https://go.atlassian.com/forge-tunneling-with-custom-ui https://iframe-resizer.com/upgrade 
+$ forge deploy -e production --non-interactive
+ℹ Deploying to environment
+✔ Deployed
+Deployed fault-line to the production environment.
+ℹ The version of your app [2.1.0] that was just deployed to [production] is eligible for the Runs on Atlassian program.
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+$ forge eligibility -e production
+✔ Checking eligibility...
+ℹ The version of your app [2.1.0] that's deployed to [production] is eligible for the Runs on Atlassian program.
+$ forge install list
+│ cbf89006-3311-44f1-8749-756751f56f8a │ production  │ Site         │ dunhillgri22-1797086032867.atlassian.net: Jira │ 2       │ Up-to-date │
+$ forge lint (rerun in the same clone; the first capture cut the result line)
+The linter checks the app code for known errors. Warnings are issues you should fix, but they won't stop the app code from building.
+Press Ctrl+C to cancel.
+No issues found.
+exit 0
+=== 2026-12-13T00:23:22+01:00 uninstall before the link retest
+✔ Uninstalled
+✔ Uninstalled from the production environment in Jira on dunhillgri22-1797086032867.atlassian.net.
+production installs left: 0
+=== 2026-12-13T00:25:54+01:00 after the link install (retest)
+│ a91a5af7-5da6-4f12-ad28-bfc6fcb9ede2 │ production  │ Site         │ dunhillgri22-1797086032867.atlassian.net: Jira │ 2       │ Up-to-date │
+```
+Notes:
+- The first lint capture lost its result line, so I reran it in the same clone: "No issues found.", exit 0.
+- The clone's "refs/tags/v1.0.1 … is not a commit!" warning is git noting an annotated tag. HEAD is the tagged commit.
+- **2.1.0 is a minor version.** The scopes are the same 12. No-outbound result is the same as 2.0.0: 0 external/egress entries, 0 non-Forge network code in the backend, the same 5 library `fetch(` calls and 3 string URLs in the bundle. Still no "Runs on Atlassian" claim until Jarvis confirms.
+- Production auto-upgraded the existing install (`cbf89006…`, "Up-to-date").
+
+**Install-link retest on 2.1.0:** uninstalled `cbf89006…` ("✔ Uninstalled"), then opened the same link as the second account (site admin only) → Get app → dunhillgri22 → Confluence unticked → Install → "Installation successful" after about 40 s. New install `a91a5af7-5da6-4f12-ad28-bfc6fcb9ede2`, production, Jira. It opens on the demo company with the fixed layout. This site shows the empty state with **Scan**.
+
+**README:** with Jarvis's OK, the judge section now holds the install link and no longer says DRAFT. Steps 1–2 now match the tested dialog and sidebar path. The link isn't recorded in DEVLOG.

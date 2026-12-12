@@ -71,7 +71,9 @@ Check each step and record real output or screenshots (demo data only, no real n
 - **Step 8 not seen this time:** the scan of 170 items finished in under 20 s. It passed in the pre-check.
 - **12–14 not run**, for the same reasons as the pre-check.
 - **15 not done:** the install is left in place for Jarvis.
-- **Finding:** in a window about 1000 px wide, the two-line headline overlaps the legend.
+- **Finding:** in a window about 1000 px wide, the two-line headline overlaps the legend. Fixed in 2.1.0.
+
+**Retest 2026-12-13 after production 2.1.0 (tag v1.0.1, a minor version with no scope change):** uninstalled, then installed again through the same link on the same Jira-only site, as site admin only. Step 1 passed ("Installation successful"). Step 3 now shows a **Scan** button before the first scan.
 
 If any step fails: log it, fix it on a branch, redeploy to production (no scope change), and re-run **all** steps from 1 on the clean site.
 
