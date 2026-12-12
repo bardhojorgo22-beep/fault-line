@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fault Line</title>
+</head>
+<body>
+  <header id="top">
+    <div class="brand"><span class="logo" aria-hidden="true"></span><b>Fault Line</b><span class="tagline">See which releases depend on one person, before they're out.</span></div>
+    <div class="controls">
+      <div class="seg" role="radiogroup" aria-label="Dataset">
+        <button id="dsDemo" role="radio" aria-checked="true">Demo company</button>
+        <button id="dsSite" role="radio" aria-checked="false">This site</button>
+      </div>
+      <button id="scanBtn" class="ghost" hidden>Rescan</button>
+      <button id="seedBtn" class="ghost">Demo data…</button>
+      <button id="agentBtn" class="ghost" hidden>Ask the agent</button>
+      <button id="aboutBtn" class="ghost" aria-label="About and diagnostics">?</button>
+    </div>
+  </header>
+  <div id="notice" role="note"></div>
+
+  <main>
+    <section id="stage">
+      <canvas id="map" aria-label="Organisation map: people, work items and pages"></canvas>
+      <div id="tip" hidden></div>
+      <div id="legend">
+        <span><i class="dot person"></i>person (size = critical work only they hold)</span>
+        <span><i class="dot work"></i>work item</span>
+        <span><i class="dot doc"></i>page</span>
+        <span><i class="dot sole"></i>held by one person</span>
+      </div>
+      <div id="empty" hidden></div>
+      <footer id="scrub" hidden>
+        <button id="play" aria-label="Play">▶</button>
+        <input id="day" type="range" min="0" max="30" value="0" aria-label="Day" />
+        <span id="dayLabel"></span>
+      </footer>
+    </section>
+    <aside id="side"></aside>
+  </main>
+
+  <div id="modal" hidden role="dialog" aria-modal="true"><div class="card" id="modalCard"></div></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

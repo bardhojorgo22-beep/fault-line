@@ -48,7 +48,8 @@ export async function onConnectionChange(request) {
 
 // ---------- Custom UI resolver ----------
 const rv = new Resolver();
-const seedCall = fn => async req => { try { return { ok: true, ...(await fn(req)) }; } catch (e) { return { ok: false, error: e instanceof SeedError ? e.message : `Unexpected error: ${String(e.message || e).slice(0, 200)}` }; } };
+// NEEDS_AUTHENTICATION_ERR is rethrown so the platform shows its own "Allow access" prompt to the user.
+const seedCall = fn => async req => { try { return { ok: true, ...(await fn(req)) }; } catch (e) { if (e?.name === 'NEEDS_AUTHENTICATION_ERR') throw e; return { ok: false, error: e instanceof SeedError ? e.message : `Unexpected error: ${String(e.message || e).slice(0, 200)}` }; } };
 // Demo data: options (read-only), start (needs confirm:true + the counts shown), step, remove (needs confirm:true).
 rv.define('seedOptions', seedCall(() => seedOptions()));
 rv.define('seedStart', seedCall(({ payload, context }) => seedStart(payload || {}, context?.accountId).then(job => ({ job }))));
