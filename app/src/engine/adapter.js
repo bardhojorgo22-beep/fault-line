@@ -1,3 +1,4 @@
+import { SITE_MIXED_NOTE } from './org.js';
 // Live adapter: builds the engine's Graph from real Jira + Confluence REST responses.
 // PURE transform (no fetching here): the Forge resolver fetches with the S5-verified scopes and
 // endpoints, then passes the raw JSON in. That keeps this file testable with fixtures in plain Node.
@@ -184,7 +185,7 @@ export function fromAtlassian(input, { defaultRemainingDays = 3 } = {}) {
   const byId = (a, b) => (a.id < b.id ? -1 : 1);
   return {
     meta: { version: 1, source: 'live', asOf: input.asOf, syntheticItems,
-      label: syntheticItems ? 'Live data from this site (read-only). It includes SYNTHETIC demo issues/pages created by "Load demo data"; the people named in them are fictional.' : 'Live data from this site (read-only).' },
+      label: syntheticItems ? `Live data from this site (read-only). ${SITE_MIXED_NOTE}` : 'Live data from this site (read-only).' },
     people: [...people.values()].sort(byId),
     teams: teams.sort(byId),
     vendors: vendors.sort(byId),

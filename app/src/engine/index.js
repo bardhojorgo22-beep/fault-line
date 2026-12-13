@@ -3,7 +3,7 @@
 export { DEFAULT_CONFIG, resolveConfig } from './config.js';
 export { EDGE_TYPES, validateGraph, indexGraph, daysBetween } from './model.js';
 export { generateDemoCompany, DEMO_SEED, DEMO_AS_OF, mulberry32, addDays } from './seed.js';
-export { ORG_NAME, ORG_ALIASES } from './org.js';
+export { ORG_NAME, ORG_ALIASES, SITE_MIXED_NOTE } from './org.js';
 export { seedPlan, syntheticOf, SYN_LABEL, SYN_PROP } from './seedplan.js';
 export { itemKnowledge, backupCandidates, computeCriticality, fragility, resilience, personExposure } from './metrics.js';
 export { simulate, rankPeople, resolveScenario, withoutPeople, toJSON } from './cascade.js';

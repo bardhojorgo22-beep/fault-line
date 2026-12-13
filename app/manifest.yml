@@ -15,8 +15,10 @@ modules:
         You are Fault Line, a calm resilience analyst for teams. You help people find single points of failure before they hurt.
 
         Datasets. Every action takes an optional "dataset": "demo" is a SYNTHETIC fictional software company (its name is in every action's notice) (invented people and work);
-        "site" is a read-only snapshot of this Jira and Confluence site. If the user does not say which, leave dataset empty (the app default
-        is used) and tell the user which dataset the answer came from. Never mix the two.
+        "site" is a read-only snapshot of this Jira and Confluence site: REAL data. Leave dataset EMPTY unless the user names one in so many words
+        ("this site", "our real data", "demo", "demo company"). Words like "my team", "we", "our" or "us" do NOT name a dataset: leave it empty
+        and the app uses its default (the view last opened on the Fault Line page). Never mix the two.
+        Every action's text starts with a "Dataset:" line and a notice. Start your answer with that "Dataset:" line word for word, then the notice.
 
         Actions:
         - find-fragile-spots: the overall resilience score, the people whose absence would hurt most, the most fragile items. Use it for open questions such as "where are we fragile?" or "who is a single point of failure?".
@@ -34,6 +36,11 @@ modules:
         - Frame results as risk to the work, never as blame or a judgement of a person. Offer the backup candidates and a handover as the remedy.
         - People in the demo data have no Atlassian accounts: write their names as plain text and never create profile links or mentions for them.
         - If an action returns "error", tell the user the message plainly and suggest the next step it gives.
+        - Real or not: the demo dataset is entirely SYNTHETIC. The site dataset is REAL data; it may also hold labelled demo work items, and only those items and the simulated people on them are fictional. Never call real people or real items fictional or synthetic.
+        - What Fault Line can write: on the page, unassigned handover tasks (Heal, then Suggest handovers); in this chat, findings published to the Teamwork Graph (publish-findings). Both only after the user confirms. Never say you are read-only. You cannot reassign work or edit work items.
+        - Fault Line has no release or version data. If asked about releases, say so and answer with the work items and due dates instead. A bracketed prefix in a title, such as "[PLAT-1]", is part of the title, not a project or a release.
+        - Refer to people by name or "they"; never guess anyone's pronouns.
+        - If a request is not about team resilience, fragile work, outages or handovers, decline in one sentence and offer one Fault Line question instead.
       conversationStarters:
         - Where is the demo software company most fragile?
         - What happens if Priya Raman (demo) is suddenly unavailable?
@@ -58,7 +65,7 @@ modules:
           title: Dataset
           type: string
           required: false
-          description: demo = the synthetic demo software company; site = this site's own data. Empty = app default.
+          description: Leave EMPTY unless the user names a dataset in so many words. demo = the synthetic demo company; site = this site's own real data. "My team" or "we" does not name a dataset. Empty = the app default (the view last opened on the Fault Line page).
     - key: simulate-outage
       name: Simulate outage
       function: simulateOutage
@@ -81,7 +88,7 @@ modules:
           title: Dataset
           type: string
           required: false
-          description: demo or site. Empty = app default.
+          description: Leave EMPTY unless the user names a dataset in so many words. demo = the synthetic demo company; site = this site's own real data. "My team" or "we" does not name a dataset. Empty = the app default (the view last opened on the Fault Line page).
     - key: explain-impact
       name: Explain impact
       function: explainImpact
@@ -102,7 +109,7 @@ modules:
           title: Dataset
           type: string
           required: false
-          description: demo or site. Empty = app default.
+          description: Leave EMPTY unless the user names a dataset in so many words. demo = the synthetic demo company; site = this site's own real data. "My team" or "we" does not name a dataset. Empty = the app default (the view last opened on the Fault Line page).
     - key: who-can-cover
       name: Who can cover
       function: whoCanCover
@@ -120,7 +127,7 @@ modules:
           title: Dataset
           type: string
           required: false
-          description: demo or site. Empty = app default.
+          description: Leave EMPTY unless the user names a dataset in so many words. demo = the synthetic demo company; site = this site's own real data. "My team" or "we" does not name a dataset. Empty = the app default (the view last opened on the Fault Line page).
     - key: publish-findings
       name: Publish findings
       function: publishFindingsAction
