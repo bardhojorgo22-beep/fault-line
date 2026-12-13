@@ -11,3 +11,4 @@ export { fromAtlassian, withTeams } from './adapter.js';
 export { healingPlan, applyHealing, healingImpact } from './heal.js';
 export { visibleSubgraph, visibleWorkFor, findingAudience } from './visibility.js';
 export { scenarioHeadline, lastMissedDueDate, SCORE_HELP } from './headline.js';
+export { briefing, storySentence, rowLine, subjectOf, WHY_LINE, PLAIN } from './briefing.js';

@@ -1,7 +1,7 @@
 // One action set, used by BOTH the Rovo agent and the MCP server (same manifest `action` modules).
 // Each handler returns { dataset, notice, text, data }: `text` is what an agent should read and relay;
 // `data` is the structured version for clients that want it. Payloads stay small on purpose.
-import { simulate, rankPeople, resilience, indexGraph, resolveConfig, computeCriticality, itemKnowledge, backupCandidates, toJSON } from './engine/index.js';
+import { simulate, rankPeople, resilience, indexGraph, resolveConfig, computeCriticality, itemKnowledge, backupCandidates, toJSON, briefing, PLAIN } from './engine/index.js';
 import { loadGraph, UserFacingError } from './service.js';
 import { ORG_NAME, ORG_ALIASES } from './engine/index.js';
 import { publishFindings } from './graphwrite.js';
@@ -157,16 +157,20 @@ export async function findFragileSpotsAction(payload, context) {
     const { graph, dataset: ds, notes } = await loadGraph(payload?.dataset, callerOf(payload, context));
     const idx = indexGraph(graph, resolveConfig());
     const res = resilience(idx);
-    const ranked = rankPeople(graph).filter(p => p.impactScore > 0).slice(0, 5);
+    // Same module and numbers as the page's Briefing (engine/briefing.js).
+    const b = briefing(graph);
+    const ranked = b.people.slice(0, 5).map(p => ({ personId: p.id, name: p.label, ...p.s }));
     const nm = namer(graph);
     const text = [
-      `Resilience score: ${res.score}/100 (100 = every critical item is shared by several people).`,
-      ranked.length ? 'People whose sudden absence would hurt most (by simulated impact):' : 'No single person\'s absence stalls or delays anything.',
-      ...ranked.map((p, i) => `${i + 1}. ${p.name}: impact ${p.impactScore}/100; ${p.stalled} stalled, ${p.delayed} delayed, ${p.atRisk} at risk of missing a due date.`),
+      b.story,
+      b.why,
+      b.rows.length ? 'Who your team can least afford to lose (ranked by how much critical work stalls or slips):' : '',
+      ...b.rows.map((r, i) => `${i + 1}. ${r.label}: ${r.line} (${r.affected} ${PLAIN.affected}; impact ${r.s.impactScore}/100).`),
+      `Resilience: ${res.score}/100. ${PLAIN.resilience}`,
       'Most fragile items:',
       ...res.topCosts.slice(0, 5).map(c => `- ${nm.name(c.id)}: ${c.why}${c.holder ? ` (${nm.name(c.holder)})` : ''}; criticality ${c.criticality}.`),
-    ].join('\n');
-    return reply(ds, text, { resilience: res.score, people: ranked, items: res.topCosts.slice(0, 5) }, notes);
+    ].filter(Boolean).join('\n');
+    return reply(ds, text, { resilience: res.score, story: b.story, briefing: b.rows.map(r => ({ type: r.type, label: r.label, line: r.line, affected: r.affected, ...r.s })), people: ranked, items: res.topCosts.slice(0, 5) }, notes);
   });
 }
 

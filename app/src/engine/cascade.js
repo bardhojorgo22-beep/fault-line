@@ -166,6 +166,8 @@ export function simulate(graph, { remove, config } = {}) {
       row.slipsOnDay = row.atRisk ? Math.max(0, toDue) : null;
       row.lateByDays = row.atRisk ? (d === STALLED ? null : w.remainingDays + d - toDue) : null;
       row.projectedFinish = d === STALLED ? null : addDays(asOf, w.remainingDays + d);
+      // Every person who ever worked on it (assignee, reporter, commenter) is among the unavailable.
+      row.noOtherContributor = !!l && l.state !== 'weakened';
     } else {
       row.title = idx.docs.get(id).title;
       row.state = l.state;
@@ -203,6 +205,10 @@ export function simulate(graph, { remove, config } = {}) {
       stalled: count('stalled'),
       delayed: count('delayed'),
       atRisk: affected.filter(a => a.atRisk).length,
+      // The earliest due date that is missed (ISO date), or null.
+      firstMissedDue: affected.filter(a => a.atRisk && a.dueDate).map(a => a.dueDate).sort()[0] ?? null,
+      // Stalled or delayed work items that nobody else (no other assignee, reporter or commenter) has worked on.
+      noOtherContributor: affected.filter(a => a.noOtherContributor && (a.state === 'stalled' || a.state === 'delayed')).length,
       weakened: count('weakened'),
       orphanedDocs: count('orphaned-doc'),
       impactScore: impDen ? round1((100 * impNum) / impDen) : 0,

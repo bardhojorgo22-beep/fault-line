@@ -4,7 +4,7 @@
 import './style.css';
 import { invoke, rovo } from '@forge/bridge';
 import { forceSimulation, forceLink, forceManyBody, forceX, forceY, forceCollide } from 'd3-force';
-import { simulate, indexGraph, resolveConfig, computeCriticality, resilience, personExposure, itemKnowledge, backupCandidates, ORG_NAME, scenarioHeadline, SCORE_HELP } from '../../../src/engine/index.js';
+import { simulate, indexGraph, resolveConfig, computeCriticality, resilience, personExposure, itemKnowledge, backupCandidates, ORG_NAME, scenarioHeadline, SCORE_HELP, briefing, PLAIN } from '../../../src/engine/index.js';
 import { scanProgressText, afterScanView } from '../../../src/engine/scanprogress.js';
 import { openSeed } from './seed.js';
 import { openAbout } from './about.js';
@@ -65,7 +65,36 @@ export async function load(dataset) {
   renderNotice();
   renderOverview();
   renderHero();
+  renderBriefing();
 }
+
+const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
+function renderBriefing() {
+  const el = $('briefing');
+  const b = S.brief;
+  if (!S.graph || S.result || !b) { el.hidden = true; return; }
+  const rows = b.rows.map((r, i) => {
+    const former = r.type === 'person' && isFormer(peopleOf(r.id));
+    const label = r.type === 'person' ? r.label : `${capFirst(r.label)} (all of them)`;
+    return `<li data-b="${i}" tabindex="0" role="button" class="${r.type === 'person' ? '' : 'group'}" aria-label="${esc(`${label}: ${r.affected} ${PLAIN.affected}; ${r.line}. Press to see it on the map.`)}">
+      <div class="top"><span class="n">${esc(label)}${former ? ' <span class="small">(left the site)</span>' : ''}</span><span class="small">${r.affected} ${PLAIN.affected}</span></div>
+      <div class="bar" aria-hidden="true"><i class="w${r.bar}"></i></div>
+      <div class="small">${esc(r.line)}</div></li>`;
+  }).join('');
+  el.innerHTML = `<div>
+      <h2>Briefing</h2>
+      <p class="story">${esc(b.story)}</p>
+      <p class="why">${esc(b.why)}</p>
+      <p class="res"><b>Resilience ${S.res.score}/100</b> · ${esc(PLAIN.resilience)}</p>
+    </div>
+    <div>
+      <h2>Who your team can least afford to lose</h2>
+      ${rows ? `<ul class="list brank">${rows}</ul><p class="small">Ranked by how much critical work stalls or slips. Press a row to play it on the map below.</p>` : '<p class="small">Nobody\'s absence stalls or delays any work item.</p>'}
+    </div>`;
+  el.hidden = false;
+  el.querySelectorAll('[data-b]').forEach(li => onActivate(li, () => { const r = b.rows[+li.dataset.b]; runScenario({ type: r.type, id: r.id }); }));
+}
+const peopleOf = id => S.graph.people.find(p => p.id === id);
 
 function analyse() {
   const t0 = performance.now();
@@ -73,13 +102,13 @@ function analyse() {
   S.crit = computeCriticality(S.idx);
   S.res = resilience(S.idx, S.crit);
   S.exposure = new Map(personExposure(S.idx, S.crit).map(p => [p.personId, p]));
-  // Rank everyone by simulated impact (the same cascade the scenario view runs), plus team and vendor presets.
-  S.ranked = S.graph.people.map(p => ({ p, s: simulate(S.graph, { remove: { type: 'person', id: p.id }, config: S.cfg }).summary }))
-    .filter(x => x.s.impactScore > 0).sort((a, b) => b.s.impactScore - a.s.impactScore || (a.p.id < b.p.id ? -1 : 1));
-  const groups = [
-    ...(S.graph.teams || []).map(t => ({ type: 'team', id: t.id, label: `Team ${t.name} is unavailable` })),
-    ...(S.graph.vendors || []).map(v => ({ type: 'vendor', id: v.id, label: `Vendor ${v.name} pulls out` })),
-  ].map(g => { try { return { ...g, s: simulate(S.graph, { remove: g, config: S.cfg }).summary }; } catch { return null; } }).filter(g => g && g.s.impactScore > 0);
+  // Rank everyone (and every team and vendor) by simulated impact: the same cascade the scenario view runs, and the
+  // same module (engine/briefing.js) the Rovo agent uses, so page and agent give the same numbers.
+  S.brief = briefing(S.graph, { config: S.cfg });
+  const peopleById = new Map(S.graph.people.map(p => [p.id, p]));
+  S.ranked = S.brief.people.map(x => ({ p: peopleById.get(x.id), s: x.s }));
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const groups = S.brief.groups.map(g => ({ type: g.type, id: g.id, label: `${cap(g.label)} ${g.type === 'team' ? 'is unavailable' : 'pulls out'}`, s: g.s }));
   const topTeam = groups.filter(g => g.type === 'team').sort((a, b) => b.s.impactScore - a.s.impactScore)[0];
   S.presets = [
     ...(S.ranked[0] ? [{ type: 'person', id: S.ranked[0].p.id, label: `${S.ranked[0].p.name} is out tomorrow`, s: S.ranked[0].s, hint: 'highest single-person impact' }] : []),
@@ -98,7 +127,8 @@ function analyse() {
 
 function renderHero() {
   const el = $('hero');
-  const text = S.result ? scenarioHeadline(S.result) : S.heroOverview;
+  // With the Briefing on screen its story is the headline; the map's own headline only shows in a scenario.
+  const text = S.result ? scenarioHeadline(S.result) : (S.brief?.top ? null : S.heroOverview);
   el.textContent = text || '';
   el.hidden = !text;
 }
@@ -323,13 +353,14 @@ export function runScenario(remove) {
   $('day').max = String(S.maxDay);
   renderScenario();
   renderHero();
+  renderBriefing();
   if (RM.matches) setDay(S.maxDay); // reduced motion: show the end state; the scrubber still works by hand
   else play(true);
 }
 function clearScenario(render = true) {
   S.result = null; S.rows = new Map(); S.selected = null; stopPlay();
   $('scrub').hidden = true;
-  if (render && S.graph) { renderOverview(); renderHero(); }
+  if (render && S.graph) { renderOverview(); renderHero(); renderBriefing(); }
 }
 function setDay(d) {
   S.day = d; $('day').value = String(d);
@@ -375,10 +406,10 @@ function renderOverview() {
   $('side').innerHTML = `
     <h3>Resilience</h3>
     <div class="score" title="${esc(SCORE_HELP.resilience)}"><span class="big">${res.score}</span><span class="small">/ 100</span></div>
-    <p class="small help">${esc(SCORE_HELP.resilience)}</p>
+    <p class="small help">${esc(PLAIN.resilience)}</p>
     ${S.notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
     <h3>Try a scenario</h3>
-    <div class="presets">${S.presets.map((p, i) => `<button data-preset="${i}"><span>${esc(p.label)}</span><span class="pill">impact ${p.s.impactScore}</span></button>`).join('') || '<p class="small">No absence stalls or delays anything.</p>'}</div>
+    <div class="presets">${S.presets.map((p, i) => `<button data-preset="${i}"><span>${esc(p.label)}</span><span class="pill" title="Scenario impact ${p.s.impactScore}/100">${p.s.stalled + p.s.delayed} ${PLAIN.affected}</span></button>`).join('') || '<p class="small">No absence stalls or delays anything.</p>'}</div>
     <h3>Hidden single points of failure</h3>
     <ul class="list">${ranked.map(r => `<li data-person="${esc(r.p.id)}" tabindex="0" role="button"${isFormer(r.p) ? ' title="A deleted or deactivated account; Atlassian hides its name."' : ''}><span class="n">${esc(r.p.name)}${isFormer(r.p) ? ' <span class="small">(left the site)</span>' : ''}</span><span><span class="pill stalled">${r.s.stalled} stall</span> <span class="pill risk">${r.s.atRisk} miss due</span></span></li>`).join('') || '<li>None found.</li>'}</ul>
     <p class="small">Ranked by simulating each person's sudden absence. Click a name, or a person on the map.</p>
@@ -461,6 +492,7 @@ function askAgent() {
 function showEmpty(error) {
   S.graph = null; S.nodes = []; S.links = []; if (S.sim) S.sim.stop(); S.sim = null;
   $('hero').hidden = true;
+  $('briefing').hidden = true; S.brief = null;
   $('legend').hidden = true;
   $('scanBtn').textContent = 'Scan';
   const ctxNoScan = /No scan|scan this site|Scan/i.test(error || '');
