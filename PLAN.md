@@ -209,3 +209,8 @@ Seeding demo data there stopped with Jira 403 "Tenant is restricted: migration" 
 ## 2026-12-13: release 2.3.0 (waits for Jarvis's review of feat/briefing; not started)
 - Contents: the Briefing (`feat/briefing`, development 6.11.0), the delete-retry fix (main, 6.7.0), and the "Scan and show this site" fix (on the branch). **That last one is a regression in production 2.2.0**: after demo data, the button scans but stays on the demo company.
 - Steps when Jarvis says go: merge `feat/briefing` into main, tag, fresh clone (tests, build, lint), deploy production as a minor version (same 12 scopes), eligibility, no-outbound check, install-link retest on the Jira-only site as site admin only.
+
+## 2026-12-13: Briefing ranking: where the engine's weighted impact disagrees (Jarvis review item 2)
+- The page and the agent now rank by **work items affected** (stalled + delayed), the number the viewer sees; ties go to weighted impact. The engine's `impactScore` (and `rankPeople`, used by the `rank` resolver and the CLI) still ranks by weighted impact, which counts critical work more.
+- On the demo company the two orders differ. By impact the top 5 are Priya Raman 18.9, Aisha Bello 1.8 (4 items), Sven Aalto 1.3 (13), Victor Lane 1.3 (3), Owen Clarke 0.9 (6). By items affected they are Priya 39, Sven 13, Chloe Martin 11, Owen 6, Amara Diallo 6. Both put Priya first. A test pins the difference (`briefing.test.js`).
+- The impact number is still shown in the agent's answer ("impact X/100") and in the pill tooltips. Options if it confuses: (a) drop it from the agent text, (b) leave it. Recommendation: (b). It is labelled and doesn't drive the order the viewer sees.

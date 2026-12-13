@@ -1,4 +1,10 @@
-# STATUS (updated 2026-12-13 03:40 Tirana)
+# STATUS (updated 2026-12-13 03:50 Tirana)
+
+## UPDATE 2026-12-13 03:50 (Jarvis Briefing review, items 1–6)
+- **Done on `feat/briefing` only** (development 6.13.0 = `7de00f6`, not merged, not in production): compact Briefing capped at half the height; one-line why plus "?"; Resilience in one place; rows ranked by work items affected, with the story about row 1; "only ever been touched by"; one list; the agent says "Team Platform (whole team)" (seen live).
+- Fresh clone: 87/87 tests, build ok, lint "No issues found.", 12 scopes. Storage reads identical to main.
+- Screenshots at real widths (1536, 1216, 1097, 777 px; demo company), the live agent, and This site on the second site (real account blacked out). Second site cleaned up and the development install removed.
+- Waiting: Jarvis's browser review, then C (production 2.3.0).
 
 ## UPDATE 2026-12-13 03:40 (Jarvis combined order: A, B; C waits)
 - **A Done:** publish-findings on **production** 2.2.0 with site data works. The agent reported 25 findings, production metrics show `publish-findings` with 0 errors, and the production connector went from 0 to 25 objects. FACTS updated.
