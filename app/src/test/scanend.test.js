@@ -31,3 +31,17 @@ test('"Scan and show this site" (after demo data) switches to This site once the
   assert.match(seed, /Scan and show this site/);
   assert.match(seed, /if \(\(await scan\(\)\) && S\.dataset !== 'site'\) await load\('site'\);/);
 });
+
+test('one list and one resilience: the side panel has no second ranked list, the Briefing shows no resilience', () => {
+  assert.ok(!main.includes('Hidden single points of failure'));
+  const rb = main.slice(main.indexOf('function renderBriefing'), main.indexOf('function analyse'));
+  assert.ok(!/S\.res\b|Resilience \$\{/.test(rb), 'renderBriefing shows no resilience');
+});
+
+test('the Briefing never takes more than half the stage, so the map keeps at least half', () => {
+  const css = readFileSync(new URL('../../static/app/src/style.css', import.meta.url), 'utf8');
+  const rules = [...css.matchAll(/#briefing\s*\{[^}]*\}/g)].map(m => m[0]);
+  assert.ok(rules.length >= 2);
+  for (const r of rules) { const m = r.match(/max-height:\s*(\d+)%/); if (m) assert.ok(+m[1] <= 50, r); }
+  assert.match(css, /#mapArea \{[^}]*flex: 1/);
+});

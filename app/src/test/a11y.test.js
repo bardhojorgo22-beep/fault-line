@@ -16,14 +16,14 @@ test('Enter and Space activate; other keys do not', () => {
 });
 
 test('every clickable list row is focusable and announced as a button', () => {
-  const rows = main.match(/<li data-(person|item)=[^>]*>/g) || [];
-  assert.ok(rows.length >= 3, `expected the person and item rows, found ${rows.length}`);
+  const rows = main.match(/<li data-(person|item|b)=[^>]*>/g) || [];
+  assert.ok(rows.length >= 3, `expected the Briefing, person and item rows, found ${rows.length}`);
   for (const r of rows) assert.match(r, /tabindex="0" role="button"/, r);
 });
 
 test('list rows get click AND keyboard handlers (no click-only rows)', () => {
   assert.doesNotMatch(main, /li\.onclick\s*=/);
-  assert.equal((main.match(/\[data-(person|item)\]'\)\.forEach\(li => onActivate\(/g) || []).length, 3);
+  assert.equal((main.match(/\[data-(person|item|b)\]'\)\.forEach\(li => onActivate\(/g) || []).length, 3);
 });
 
 test('focus is visible on rows and controls', () => {

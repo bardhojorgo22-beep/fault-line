@@ -163,8 +163,8 @@ export async function findFragileSpotsAction(payload, context) {
     const nm = namer(graph);
     const text = [
       b.story,
-      b.why,
-      b.rows.length ? 'Who your team can least afford to lose (ranked by how much critical work stalls or slips):' : '',
+      `${b.why} ${b.whyDetail}`,
+      b.rows.length ? `Who your team can least afford to lose (${PLAIN.ranking.charAt(0).toLowerCase()}${PLAIN.ranking.slice(1, -1)}):` : '',
       ...b.rows.map((r, i) => `${i + 1}. ${r.label}: ${r.line} (${r.affected} ${PLAIN.affected}; impact ${r.s.impactScore}/100).`),
       `Resilience: ${res.score}/100. ${PLAIN.resilience}`,
       'Most fragile items:',

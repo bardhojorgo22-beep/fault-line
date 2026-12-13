@@ -68,29 +68,28 @@ export async function load(dataset) {
   renderBriefing();
 }
 
-const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
 function renderBriefing() {
   const el = $('briefing');
   const b = S.brief;
   if (!S.graph || S.result || !b) { el.hidden = true; return; }
   const rows = b.rows.map((r, i) => {
     const former = r.type === 'person' && isFormer(peopleOf(r.id));
-    const label = r.type === 'person' ? r.label : `${capFirst(r.label)} (whole ${r.type})`;
+    const label = r.label; // engine/briefing.js displayLabel: the agent prints the same name
     return `<li data-b="${i}" tabindex="0" role="button" class="${r.type === 'person' ? '' : 'group'}" aria-label="${esc(`${label}: ${r.affected} ${PLAIN.affected}; ${r.line}. Press to see it on the map.`)}">
       <span class="n">${esc(label)}${former ? ' <span class="small">(left the site)</span>' : ''}</span>
       <div class="bar" aria-hidden="true"><i class="w${r.bar}"></i></div>
       <span class="small aff">${r.affected} ${PLAIN.affected}</span>
       <span class="small line">${esc(r.line)}</span></li>`;
   }).join('');
-  el.innerHTML = `<div>
-      <h2>Briefing</h2>
+  // Compact on purpose: story, one why line, then the list; the map below keeps at least half the height (style.css).
+  // Resilience lives in the side panel only.
+  el.innerHTML = `<div class="bstory">
       <p class="story">${esc(b.story)}</p>
-      <p class="why">${esc(b.why)}</p>
-      <p class="res"><b>Resilience ${S.res.score}/100</b> · ${esc(PLAIN.resilience)}</p>
+      <p class="why"><span>${esc(b.why)}</span> <button class="q" type="button" title="${esc(b.whyDetail)}" aria-label="How: ${esc(b.whyDetail)}">?</button></p>
     </div>
-    <div>
-      <h2>Who your team can least afford to lose</h2>
-      ${rows ? `<ul class="list brank">${rows}</ul><p class="small">Ranked by how much critical work stalls or slips (the bar). Press a row to play it on the map below.</p>` : '<p class="small">Nobody\'s absence stalls or delays any work item.</p>'}
+    <div class="blist">
+      <h2 title="${esc(PLAIN.ranking)}">Who your team can least afford to lose <span class="small">· press a row to see it on the map</span></h2>
+      ${rows ? `<ul class="list brank" title="${esc(PLAIN.ranking)}">${rows}</ul>` : '<p class="small">Nobody\'s absence stalls or delays any work item.</p>'}
     </div>`;
   el.hidden = false;
   el.querySelectorAll('[data-b]').forEach(li => onActivate(li, () => { const r = b.rows[+li.dataset.b]; runScenario({ type: r.type, id: r.id }); }));
@@ -110,9 +109,9 @@ function analyse() {
   S.ranked = S.brief.people.map(x => ({ p: peopleById.get(x.id), s: x.s }));
   const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   const groups = S.brief.groups.map(g => ({ type: g.type, id: g.id, label: `${cap(g.label)} ${g.type === 'team' ? 'is unavailable' : 'pulls out'}`, s: g.s }));
-  const topTeam = groups.filter(g => g.type === 'team').sort((a, b) => b.s.impactScore - a.s.impactScore)[0];
+  const topTeam = groups.find(g => g.type === 'team'); // briefing order: most work items affected
   S.presets = [
-    ...(S.ranked[0] ? [{ type: 'person', id: S.ranked[0].p.id, label: `${S.ranked[0].p.name} is out tomorrow`, s: S.ranked[0].s, hint: 'highest single-person impact' }] : []),
+    ...(S.ranked[0] ? [{ type: 'person', id: S.ranked[0].p.id, label: `${S.ranked[0].p.name} is out tomorrow`, s: S.ranked[0].s, hint: 'most work items affected' }] : []),
     ...(topTeam ? [{ ...topTeam, hint: 'most exposed team' }] : []),
     ...groups.filter(g => g.type === 'vendor').map(g => ({ ...g, hint: 'external contractor' })),
   ];
@@ -402,7 +401,6 @@ function renderNotice() {
 
 function renderOverview() {
   const res = S.res;
-  const ranked = S.ranked.slice(0, 6);
   const costs = res.topCosts.slice(0, 6);
   $('side').innerHTML = `
     <h3>Resilience</h3>
@@ -411,15 +409,11 @@ function renderOverview() {
     ${S.notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
     <h3>Try a scenario</h3>
     <div class="presets">${S.presets.map((p, i) => `<button data-preset="${i}"><span>${esc(p.label)}</span><span class="pill" title="Scenario impact ${p.s.impactScore}/100">${p.s.stalled + p.s.delayed} ${PLAIN.affected}</span></button>`).join('') || '<p class="small">No absence stalls or delays anything.</p>'}</div>
-    <h3>Hidden single points of failure</h3>
-    <ul class="list">${ranked.map(r => `<li data-person="${esc(r.p.id)}" tabindex="0" role="button"${isFormer(r.p) ? ' title="A deleted or deactivated account; Atlassian hides its name."' : ''}><span class="n">${esc(r.p.name)}${isFormer(r.p) ? ' <span class="small">(left the site)</span>' : ''}</span><span><span class="pill stalled">${r.s.stalled} stall</span> <span class="pill risk">${r.s.atRisk} miss due</span></span></li>`).join('') || '<li>None found.</li>'}</ul>
-    <p class="small">Ranked by simulating each person's sudden absence. Click a name, or a person on the map.</p>
     <h3>Most fragile work</h3>
     <ul class="list">${costs.map(c => `<li data-item="${esc(c.id)}" tabindex="0" role="button"><span class="n">${esc(nameOf(c.id))}</span><span class="small">${esc(c.why)}</span></li>`).join('')}</ul>
     <div id="explain"></div>
     <p class="small">${S.graph.people.length} people · ${S.graph.workItems.length} work items · ${S.graph.docs.length} pages · analysis ${S.analysisMs} ms</p>`;
   $('side').querySelectorAll('[data-preset]').forEach(b => { b.onclick = () => runScenario(S.presets[+b.dataset.preset]); });
-  $('side').querySelectorAll('[data-person]').forEach(li => onActivate(li, () => runScenario({ type: 'person', id: li.dataset.person })));
   $('side').querySelectorAll('[data-item]').forEach(li => onActivate(li, () => selectItem(li.dataset.item)));
 }
 
