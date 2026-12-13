@@ -179,3 +179,6 @@ Rules after the freeze: no code changes, except the hotfix exception above (inst
 8. **Capability panel** (S9): Rovo, MCP, Teamwork Graph and connector each shown as Available / Not enabled / Unknown. The core never depends on them.
 9. **Scope hygiene:** granular Confluence scopes (v2 rejects classic ones at runtime), bounded JQL, and scopes frozen before the judges' link (scope changes force a major-version upgrade).
 10. **Remove the spike web trigger** before the judges' build (it blocks Runs on Atlassian eligibility).
+
+### 2026-12-13: candidate fix for Jarvis (not started; production behaviour)
+- **Scan end jumps to "This site".** When a scan finishes while the demo company is open, `main.js` calls `load('site')` and the page shows real names unasked. That's a risk during a recorded demo. Fix: reload "This site" only if it's the open dataset; otherwise say "Scan finished" with a button. About 5 lines plus a test. It ships to judges only with a minor production deploy and the full re-check.

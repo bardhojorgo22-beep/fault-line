@@ -2507,3 +2507,40 @@ forge deploy -e development -> [6.5.0] … eligible for the Runs on Atlassian pr
   - contrast: true for text, lowest ratio computed 5.04:1;
   - reduced motion: true in code, not verified live.
 - RELEASE C10: removed the stale line "The dialog gives no count". From 2.1.0 it says "Deleted N demo work item(s) from <KEY>"; that is unit-tested, not yet seen live.
+
+## 2026-12-13T02:25:48+01:00: production agent recheck (Jarvis work order 2026-12-13, item 3)
+**What was installed:** `forge install list` showed production only on the second site (a91a5af7). Development 6.5.0 and staging 3.0.0 were on our dev site one-atlas-tryu. So I installed production there, Jira only:
+```
+=== 2026-12-13T02:14:57+01:00 forge install -e production --site one-atlas-tryu.atlassian.net --product jira --non-interactive
+Your app will be installed with the following scopes:
+- read:confluence-user - write:object:jira - read:object:jira - delete:object:jira - storage:app - read:jira-work
+- read:jira-user - write:jira-work - read:page:confluence - read:space:confluence - read:comment:confluence - write:page:confluence
+Installing your app in Jira on to production...
+✔ Install in Jira complete!
+exit 0
+```
+(12 scopes, the same list. Forge also suggested a Confluence install, which I didn't do.)
+
+**Five actions from Rovo chat** ("Ask the agent" on the production page, demo dataset, so fictional names only):
+
+| Action | Agent answer | Production page |
+|---|---|---|
+| find-fragile-spots ("where are we most fragile?") | 67/100; Priya Raman 18.9: 14 stalled, 25 delayed, 15 at risk, 6 orphaned | Overview 67; Priya preset 18.9, tiles 14 / 25 / 15, 6 orphaned, 67 → 59 ✔ |
+| simulate-outage (Team Platform) | 26 stalled, 27 delayed, 26 at risk, 12 orphaned, 67 → 48; names the 6 team members | Team Platform preset: 26 / 27 / 26, 12 orphaned, 29.8, 67 → 48 ✔ |
+| explain-impact (PAY-11, Priya Raman) | stalled from day 0, misses due 2026-12-24, criticality 7 | Same as the 6.2/MCP output in DEVLOG (day 10, criticality 7) ✔ |
+| who-can-cover (PLAT-1) | only contributor Priya Raman; nobody nearby | Matches the MCP output ✔ |
+| publish-findings (demo) | Rovo showed "Please review", then "Confirm selected". After I confirmed, the agent said it can't publish for demo data (the designed refusal), so nothing was written | n/a |
+
+- **Agent wording slip:** for PAY-11 it wrote "a 10-day slip". The action said "(day 10)", meaning the date falls on day 10. That's the model's paraphrase, not our number.
+- **Which agent answered:** the site has three "Fault Line" agents (development, staging, production), and the chat header doesn't show the environment. The developer console's Invocation metrics (Production, site one-atlas-tryu, last hour, grouped by module key) list explain-impact, find-fragile-spots, publish-findings, simulate-outage, who-can-cover and fault-line-page, with 55 invocations and 0 errors. So the production agent answered. Per-module counts can't be read from the chart.
+- "View agent profile" opened an id.atlassian.com sign-in tab. I closed it without signing in.
+- Evidence (cropped below the Jira bar): `docs/evidence/2026-12-13-prod-2.1.0-rovo-{find-fragile-spots,simulate-team-platform,explain-pay-11,who-can-cover-plat-1,publish-findings-confirm,publish-findings-demo-refused}-demo.png`, `2026-12-13-prod-2.1.0-invocations-by-module-dev-site.png`.
+- **Not tested on production:** publish-findings writing for real (the production connector isn't connected anywhere), the agent on site data, and MCP.
+
+**Usage, console, Dec 1–13** ("may be up to 1 hour delayed"): KVS reads 0.0619 GB of 0.1, writes 0.0188 GB, functions 671.6925 GB-s, charges $0, forecast $0. That's +0.0025 GB of reads since the Dec 12 reading.
+
+## 2026-12-13T02:25:48+01:00: video stills (Jarvis work order 2026-12-13, item 4)
+- 10 stills in `docs/evidence/video/` from production 2.1.0 on our dev site, demo company except 01 and 02. All are cropped below the Jira bar, so no address bar, site name, email or avatar. The list and the scenes I didn't capture are in `docs/evidence/video/README.md`.
+- For the "scan in progress" still I ran one real production scan of our dev site: "page links 320 of 1000 · 1000 work items so far". It finished in about 2 minutes. Light enough: one scan.
+- **Bug found (not fixed):** when a scan finishes, `main.js` (line 499) calls `load('site')` even when the user has switched to the demo company meanwhile. The page jumps to "This site" and shows real names. I didn't save that screen. Candidate fix: only reload "This site" if it's the open dataset. It's in PLAN for Jarvis, because it changes production behaviour.
+- **Not captured:** handover tasks created in Jira (demo can't create them, and the dev site has real work). The existing labelled run `2026-12-13-link-9-handovers-created.png` covers it.
