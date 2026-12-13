@@ -1,4 +1,9 @@
-# STATUS (updated 2026-12-13 17:35 Tirana)
+# STATUS (updated 2026-12-13 17:45 Tirana)
+
+## UPDATE 2026-12-13 17:45: PART B stage 1 (foundation) on development 6.17.0, waiting for Jarvis's review
+- Branch `feat/visual` (5a812b3): 85 design tokens, no colour literal outside :root, inline SVG logo mark, type scale; no behaviour change. Fresh clone 99/99, build ok, `forge lint` "No issues found.", 12 scopes. Not merged, not in production.
+- Before/after at the real app widths 1536 / 1216 / 777 in `docs/evidence/2026-12-13-visual-s1-*`. 1097 px was not reachable (window can't be resized).
+- Next after review: stage 2 (map glow-up).
 
 ## UPDATE 2026-12-13 17:35: PART A DONE, production 2.4.0 shipped (text-only fixes)
 - Production **2.4.0** from tag `v1.2.0` (`bd2ddd9`): fresh clone 94/94, build ok, `forge lint` "No issues found.", 12 scopes, no-outbound unchanged, eligible. Install link retested on the Jira-only site as site admin only: "Installation successful".

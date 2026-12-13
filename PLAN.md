@@ -239,3 +239,9 @@ Evidence: `docs/evidence/agent-judge-test.md` (production 2.3.0, 12 hand-typed q
 2. "can you fix it?" doesn't name the writes it can do (no wrong claim any more). Option: one reply line in who-can-cover: "To act: Heal → Suggest handovers on the page creates unassigned handover tasks after you confirm."
 3. The This site banner cuts the mixed-data sentence after "(label fault-line-synthetic)" on one line; the side panel shows it in full. Option: let the banner wrap, or a shorter banner version.
 4. Found while reading, not from the agent test: the Demo data confirmation says "Nobody is assigned or notified." The code doesn't set `notifyUsers=false`, so "notified" is not backed (the README was already reworded). Option: "Nobody is assigned."
+
+## 2026-12-13 17:45: Part B (visual upgrade) on feat/visual
+- Stage 1 (foundation): done on development 6.17.0, **waiting for Jarvis's review** before stage 2. Not merged, not in production.
+- Widths: real app widths available on our dev site are 1536 / 1216 / 777 (window maximized, can't resize; sidebar drag didn't change width). 1097 not tested unless someone can resize the browser window.
+- For stage 2: at 777 px the wrapped legend collides with person labels; label placement should avoid the legend box.
+- Deadline: a build Jarvis is happy with by Dec 18 evening; a stage not ready then is dropped (keep production 2.4.0).

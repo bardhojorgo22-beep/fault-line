@@ -56,7 +56,7 @@ function confirmSeed(o, project, space) {
     <p>Project: <b>${esc(project.key)}</b> · ${esc(project.name)}</p>
     <ul>
       <li><b>${c.issues}</b> new work items will be created in <b>${esc(project.key)}</b>, with <b>${c.links}</b> dependency links between them.</li>
-      <li>Every item is labelled <code>${esc(o.label)}</code> and belongs to the fictional company ${esc(o.org)}. Nobody is assigned or notified.</li>
+      <li>Every item is labelled <code>${esc(o.label)}</code> and belongs to the fictional company ${esc(o.org)}. Nobody is assigned.</li>
       <li>${space ? `<b>${c.pages}</b> Confluence pages in <b>${esc(space.name)}</b> (${esc(space.key)}).` : 'No Confluence pages.'}</li>
     </ul>
     <div class="row"><button class="primary" id="ok">Create ${c.issues} work items in ${esc(project.key)}</button><button id="back">Back</button></div>`);
