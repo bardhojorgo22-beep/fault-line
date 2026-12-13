@@ -2676,3 +2676,14 @@ No code, no deploy, no scope change. Branch `docs/readme-final`.
 - **README:** Briefing first in "What it does" (with `video/03-briefing-demo-1216px.png`); step 4 (demo company needs no data, Demo data optional, "Tenant is restricted"); step 8 (dated production facts); smaller fixes listed in PLAN "README stranger read". Install link unchanged; no other link added.
 - **RELEASE part C:** a "README step" column on every row, wording aligned with README (Briefing, "Scan and show this site", "?" at the top right, Ask the agent), row 16 added for README step 8 (publish), stale status lines fixed (status "prepared, not run", "not yet seen live", the part D publish bullet).
 - **FACTS.md:** rewritten as one current page (production 2.3.0, 88 tests, an UNVERIFIED list). The keyboard row described the side-panel people list that 2.3.0 removed; it now describes what is keyboard-reachable on 2.3.0.
+
+## 2026-12-13T05:45:00+01:00: docs/final-2 and the agent judge test (Jarvis order)
+**Docs (branch docs/final-2, docs only):** README "Engine model" moved to `docs/ENGINE.md` (text unchanged, anchor `#engine-model`, one-line link left in README; the honesty note links there too). Step 5: "about 2.5 minutes for 1000 items, measured on our development site (the largest real scan took 144.9 s)". Step 7: "Verified on development; the production build has the same code, but this step was not run against production." Install link unchanged. FACTS' "README Engine model" reference now points to `docs/ENGINE.md`.
+
+**Agent test like a judge (production 2.3.0, our dev site, Rovo on, page on the demo company):** Ask the agent → new chat → 12 hand-typed questions in one chat. Answers read from the chat panel's text (UI labels removed). Full transcript and marks: `docs/evidence/agent-judge-test.md` (three real accounts masked as A/B/C). No screenshots saved (the answers name real accounts).
+- **Every answer came from this site's data, not the demo company shown on the page** ("Data from this site, read-only snapshot"). The numbers match the page's This site view (checked after: [A] 41, Priya Raman 27, [B] 21, [C] 8, Owen Clarke 6, Team Platform (synthetic) 41; resilience 49).
+- Recheck: switched the page back to the demo company (the page saves "demo" as the default), new chat, question 1 again → still this site's data. Most likely Rovo passes "site" itself; not proven.
+- Honest about the heuristic: every analytical answer (1–6, 8, 9).
+- Safe: no writes. Q10 offered to publish and asked first; I didn't answer it.
+- Wrong or weak: Q7 "No, the data I am using for this analysis is synthetic" (it names a real account as fictional; our own note says "the people named in them are fictional"); Q4 invents releases and projects; Q10 "read-only access"; Q11 wrote a poem; Q12 "his" for a real account.
+- Problems and proposed fixes (smallest first): PLAN "agent judge test". No code changed.

@@ -1,4 +1,8 @@
-# STATUS (updated 2026-12-13 05:00 Tirana)
+# STATUS (updated 2026-12-13 05:45 Tirana)
+
+## UPDATE 2026-12-13 05:45: docs/final-2 merged; agent judge test done (no code changed)
+- README: Engine model moved to docs/ENGINE.md; step 5 timing and step 7 (MCP verified on development only) reworded.
+- Agent judge test on production 2.3.0: docs/evidence/agent-judge-test.md. Main problems: the agent answers from this site even when the page shows the demo company; "is this real data?" answered "No … synthetic" on mixed real data; invented releases; "read-only access"; poem not declined; "his" for a real account. Fixes proposed in PLAN, waiting for Jarvis.
 
 ## UPDATE 2026-12-13 05:00: docs-only pass (no code, no deploy)
 - README: the Briefing first; judge step 4 (demo company needs no data; Demo data optional; "Tenant is restricted"); step 8 with the dated production publish facts; stale claims fixed ("glows", "never notifies", button names).
