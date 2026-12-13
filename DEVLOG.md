@@ -2770,3 +2770,59 @@ scope count: 12
 **Seen, not fixed (stage 2):** at 777 px the legend wraps to two lines and runs into the name label "Pablo Ruiz" (same before and after). Frame times: not measured in stage 1 (drawing code unchanged apart from colour lookups); measured from stage 2 on.
 
 **My mistakes (none reached the repo):** a stray `python -` in a command waited on stdin and hung; I stopped my own task and redid it.
+
+## 2026-12-13T18:00:00+01:00: Part A leftovers (text only), merged into main and feat/visual; not deployed to production
+Branch `fix/leftovers` (b5…→ main `f373cb2`, merged into feat/visual `981df48`):
+- Pronouns: the agent rule now covers the fictional demo people too ("never write he, she, his, him or her about anyone").
+- "can you fix it?": new `ACT_LINE` at the end of the simulate-outage and who-can-cover answers: Heal → Suggest handovers creates unassigned handover tasks after you confirm; on site data the agent can publish findings to the Teamwork Graph after you confirm; Fault Line never reassigns or edits work. Prompt: "When asked to fix or act on a risk, name both writes and how to start them."
+- This site banner: the mixed-data clause moved right after "real data", in a short form (`SITE_MIXED_SHORT`, ≤ 110 chars: "Also holds SYNTHETIC demo items (label fault-line-synthetic): only those and their people are fictional."); the full sentence is its tooltip and stays in the side panel.
+- "Nobody is assigned or notified" → "Nobody is assigned." in the Demo data dialog **and** in the handover dialog (heal.js had the same unbacked "notified").
+- Tests: agenttext.test.js +2 tests and 3 tightened; `npm test` 96/96 on the branch, 101/101 after merging into feat/visual.
+- **Live check on development 6.18.0** (demo company, one chat): "what should I do about it?" → no gendered pronoun ("If they are unavailable"); "can you fix it?" → named the handover tasks (Heal) but not publish-findings, and wrote "@Priya Raman" (a mention for a demo person, against the prompt rule). Both answers came without an action call, so **neither opened with the "Dataset:" line** (that line is added by the actions). One run only; LLM output can vary.
+
+## 2026-12-13T18:05:00+01:00: PART B stage 2 (map glow-up), feat/visual b87150e, development 6.18.0. Not merged, not in production
+**What changed:**
+- Map code moved out of `main.js` into `static/app/src/mapview.js` (no DOM access): layout, fit, drawing, label placement. The page, the unit tests and a local perf harness all run the same code.
+- **Fit to panel:** team anchors sit on an ellipse shaped like the panel, and the camera may stretch positions up to 2.6× more along x than y (node circles stay round; sizes use the smaller scale). Margins 24 px on the sides; the headline and legend on top and the scrubber at the bottom are measured on the page and kept clear. Width used by the demo map (unit test, panel sizes from our dev site): **77% / 87% / 92%** at 1536 / 1216 / 777 px app width, 91% of the height. Before (6.17.0) it was **33% / 37% / 56%** of the width (same test against the old fit).
+- **Labels** are placed in screen pixels: above, then below, right, left of the node; never over another label, another person, the headline/legend or the scrubber, and inside the panel; dark halo behind the text. Labels that fit nowhere show on hover. At 777 px the legend no longer runs into a name (it ran into "Pablo Ruiz" before).
+- **Focus:** healthy work calm and dim (75% opacity, links 18%); in a scenario everything unaffected fades to 22%; stalled work gets a red glow and its reason chains a soft red glow under the line; delayed work a softer amber glow; the unavailable person a pulsing red halo, a pulsing ring and the x. Affected nodes grow into place (ease-out over 450 ms) as the cascade reaches them. People get a soft drop shadow in the overview. Bigger nodes (person 5.5 + 1.7·√criticality, work 3.2, page 3.4).
+- **Shapes kept:** ring = stalled (dark centre), hollow = weakened, outer ring = misses due date, x = unavailable (tested on a recorded canvas). Reduced motion: no pulse, no ripple, no grow; the end state at once (tested).
+- Tests: new `mapview.test.js` (9 tests): layout follows the panel shape, fit at the three widths, label placement, shapes, reduced motion, perf page not in the build.
+
+**Fresh clone:**
+```
+=== 2026-12-13T17:46:31+01:00 fresh clone feat/visual b87150e4ad98f3e128b024695761d3b1e73b84c5
+npm ci exit 0
+ℹ tests 102
+ℹ pass 101
+ℹ fail 1        <- my script ran the tests BEFORE installing the UI packages
+build/assets/index-EMtjVT73.css   13.33 kB │ gzip:  3.68 kB
+build/assets/index-BLhEDCMZ.js   149.59 kB │ gzip: 51.21 kB
+✓ built in 548ms
+build files: build: assets index.html  build/assets: index-BLhEDCMZ.js index-CiI6s4BU.js index-EMtjVT73.css
+forge lint exit 0
+No issues found.
+scope count: 12
+✔ Deployed
+ℹ The version of your app [6.18.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+=== 2026-12-13T17:47:34+01:00 same clone, UI packages installed
+ℹ tests 109
+ℹ pass 109
+ℹ fail 0
+```
+The failing file was `mapview.test.js`: `ERR_MODULE_NOT_FOUND: Cannot find package 'd3-force' imported from …/static/app/src/mapview.js` (confirmed in a second clean clone). The map tests need the UI's packages, so the README build steps on feat/visual now install `static/app` **before** `npm test`. My release script deployed to development although a test had failed (it didn't stop on the grep'd failure); development only, and the same commit then passed 109/109. Next stages' scripts will stop on a failing test before deploying.
+
+**Frame times** (local perf harness `static/app/perf.html` with the real `mapview.js`, served by `npx vite` on 127.0.0.1:4174, not part of the app build; canvas 856×320 = the map panel at a 1216 px app width; Chrome 159, DPR 0.83; overview = 5 s while the layout settles, cascade = 8 s after running the top person's scenario):
+```
+demo company: 215 nodes, 767 links  analysisMs 3  layoutMs 148  simulateMs 4  affected 60
+  overview: frames 651  avgFps 126.2  p95FrameMs 7.1   worstFrameMs 264    drawMs p50 0.3  p95 0.6  max 2.2
+  cascade:  frames 1099 avgFps 137.5  p95FrameMs 7.1   worstFrameMs 277.6  drawMs p50 0.5  p95 1.0  max 6.5
+5 copies:  1075 nodes, 3835 links  analysisMs 8  layoutMs 754  simulateMs 13  affected 60
+  overview: frames 620  avgFps 107.3  p95FrameMs 13.8  worstFrameMs 791.7  drawMs p50 1.3  p95 2.1  max 13.5
+  cascade:  frames 1140 avgFps 142.8  p95FrameMs 7.1   worstFrameMs 48.7   drawMs p50 1.7  p95 2.7  max 11.9
+```
+(The "150-node demo" is 215 nodes: 25 people, 150 work items, 40 pages. "~1000 nodes" = 5 copies of it.) A first run of the 215-node page recorded 0 frames: the tab had just been created and the browser did not run animation frames yet (checked afterwards: 145 rAF/s); rerun. The single long frames (264–792 ms) are not explained; the 792 ms one is in the 1075-node overview while the layout settles; p95 stays 7.1 ms except the 1075-node overview (13.8 ms, the force layout ticking 1000 nodes per frame). Measured outside the Jira iframe, like spike S6. I stopped the vite server afterwards (my process).
+
+**Widths:** 1536 (sidebar collapsed), 1216 (sidebar open), 777 (sidebar + Rovo panel) app widths on our dev site; **1097 not testable** (the window can't be resized). Screenshots, demo company only: before = `2026-12-13-visual-s1-after-{1536,1216,777}.png` (stage 1) and `2026-12-13-visual-s2-before-1216-scenario.png`; after = `2026-12-13-visual-s2-after-{1536,1216,777}.png`, `…-after-1216-scenario-day3.png`, `…-after-1216-scenario-end.png`.
+
+**Seen, not fixed:** with the stretch, fewer names fit (1216 overview: Pablo Ruiz, Jonas Berg and Aisha Bello not labelled; they show on hover). The scenario view is less wide-filled than the overview (the panel is taller there). Long horizontal chain lines are a side effect of the x-stretch.

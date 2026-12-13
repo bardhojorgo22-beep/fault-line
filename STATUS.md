@@ -1,4 +1,9 @@
-# STATUS (updated 2026-12-13 17:45 Tirana)
+# STATUS (updated 2026-12-13 18:10 Tirana)
+
+## UPDATE 2026-12-13 18:10: Part B stage 2 (map glow-up) on development 6.18.0, waiting for review
+- feat/visual: map fills the panel (77/87/92% of the width at 1536/1216/777, was 33/37/56%), labels never overlap the legend, glow for stalled/delayed, halo for the removed person, shapes kept. 109/109 tests, forge lint "No issues found.", 12 scopes.
+- Frame times: 215 nodes p95 7.1 ms; 1075 nodes cascade p95 7.1 ms, overview p95 13.8 ms while the layout settles.
+- Part A leftovers merged into main and feat/visual (not deployed to production).
 
 ## UPDATE 2026-12-13 17:45: PART B stage 1 (foundation) on development 6.17.0, waiting for Jarvis's review
 - Branch `feat/visual` (5a812b3): 85 design tokens, no colour literal outside :root, inline SVG logo mark, type scale; no behaviour change. Fresh clone 99/99, build ok, `forge lint` "No issues found.", 12 scopes. Not merged, not in production.

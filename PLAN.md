@@ -245,3 +245,8 @@ Evidence: `docs/evidence/agent-judge-test.md` (production 2.3.0, 12 hand-typed q
 - Widths: real app widths available on our dev site are 1536 / 1216 / 777 (window maximized, can't resize; sidebar drag didn't change width). 1097 not tested unless someone can resize the browser window.
 - For stage 2: at 777 px the wrapped legend collides with person labels; label placement should avoid the legend box.
 - Deadline: a build Jarvis is happy with by Dec 18 evening; a stage not ready then is dropped (keep production 2.4.0).
+
+## 2026-12-13 18:05: Part B stage 2 (map glow-up) on development 6.18.0, waiting for Jarvis's review before stage 3
+- Part A leftovers merged (main f373cb2); they ship with the next production release.
+- Release scripts from now on stop before deploying if any test fails (stage 2's script deployed to development after a test-order failure; fixed, 109/109).
+- Open for stage 3: the agent's chat answers without an action call don't carry the "Dataset:" line; it wrote "@Priya Raman" once (mention for a demo person).
