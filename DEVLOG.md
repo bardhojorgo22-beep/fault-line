@@ -2613,3 +2613,53 @@ Commits on `feat/briefing`: `888b515` (review fixes), `7de00f6` (long team names
    - The team row "Team Platform (synthetic) (whole team)" was cut off ("Team Platform (synthetic) (…"). Fixed in 6.13.0 (names wrap); **that fix is not seen live**.
    - Cleanup: Remove demo data said "Deleted 150 demo work item(s) from KAN."; read-back found 0 labelled items and KAN = KAN-1..3. `forge uninstall -i 60d6aaa5…` → "✔ Uninstalled from the development environment". The production install on that site stays.
 - Not checked: the "?" detail appears as a native browser tooltip (`title`), which screenshots don't capture. Keyboard users get it from the `aria-label`, not from a visible popup.
+
+## 2026-12-13T04:15:00+01:00: production 2.3.0 (Jarvis: review approved, ship the Briefing)
+**Before the release (on `feat/briefing`):**
+- Agent rows lost "impact X/100" (`… (39 work items affected).`). The find-fragile-spots description in the manifest now says "ranked by work items affected" (text only, no scope change). simulate-outage keeps its labelled "Scenario impact X/100". Test: no ranked row contains "impact" (`briefingagent.test.js`).
+- "?" detail is now a popover: a box under the why line (inside the Briefing, so it can't be clipped), `aria-controls`/`aria-expanded`, no `title`. It opens on click and on keyboard focus, and closes on Escape and when focus leaves. Logic: `popoverNext` in `static/app/src/a11y.js`, tested.
+  - **Bug found live on development 6.14.0:** a mouse click didn't open it. Focus opened it, then my "just focused" flag was cleared by `setTimeout(0)` before the click arrived (a real click comes well after the focus), so the click closed it again. Fixed: a focus that follows `pointerdown` doesn't open it, and the click toggles it. A test covers that sequence.
+  - Seen live on development 6.15.0: click opens, Escape closes, Shift+Tab then Tab opens it from the keyboard. Still: `video/14-briefing-why-popover.png`.
+- Fresh clone of `feat/briefing` `9d605aa` (03:56): npm ci 0, UI npm ci 0, `ℹ tests 88 ℹ pass 88 ℹ fail 0`, build 0, lint exit 0, "No issues found."
+
+**Release:** merged into main `3e39492` (with the delete-retry fix already on main), tag `v1.1.0`. Fresh clone of the tag (log `/home/hp/fl-prod-230.log`):
+```
+HEAD 3e39492cabadfbb10b0d19ddc33d364130fba992
+npm ci exit 0
+ℹ tests 88
+ℹ pass 88
+ℹ fail 0
+build/assets/index-BKx1SMB4.js   145.03 kB │ gzip: 48.72 kB
+✓ built in 739ms
+$ forge lint
+exit 0
+No issues found.
+--- scopes in manifest
+- storage:app - read:jira-work - read:jira-user - write:jira-work - read:page:confluence - read:space:confluence - read:comment:confluence - read:confluence-user - write:page:confluence - write:object:jira - read:object:jira - delete:object:jira
+--- no-outbound check
+external/egress/remotes in manifest: 0
+backend network code other than @forge/*: 0
+backend imports: from '@forge/api' from '@forge/kvs' from '@forge/resolver' from '@forge/teamwork-graph'
+UI bundle fetch( calls: 5
+UI bundle absolute URLs: https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/rovo/ https://go.atlassian.com/forge-tunneling-with-custom-ui https://iframe-resizer.com/upgrade
+$ forge deploy -e production --non-interactive
+✔ Deployed
+ℹ The version of your app [2.3.0] that was just deployed to [production] is eligible for the Runs on Atlassian program.
+$ forge eligibility -e production
+ℹ The version of your app [2.3.0] that's deployed to [production] is eligible for the Runs on Atlassian program.
+```
+Same no-outbound result as 2.1.0/2.2.0 (the 5 `fetch(` and 3 URLs are library code). Still no "Runs on Atlassian" claim until Jarvis confirms.
+
+**Install-link retest (Jira-only site, site admin only):** `forge uninstall -i 02b7c2c8…` → "✔ Uninstalled from the production environment", 0 production installs left there. Then the README link in the browser: Get app, dunhillgri22 site, Jira (Confluence left unticked), Install → "Installation successful" (`2026-12-13-link-retest-2.3.0-installation-successful.png`). The production page opens on the demo company with the Briefing.
+- **Long team name, live on 2.3.0:** demo data into KAN (150 created), "Scan and show this site" switched to This site. The row reads "Team Platform (synthetic)" / "(whole team)" on two lines, not cut off. Evidence `2026-12-13-prod-2.3.0-site2-long-team-name-wraps-redacted.png` (the site owner's real account is blacked out). Then Remove demo data: "Deleted 150 demo work item(s) from KAN."; read-back found 0 labelled items, KAN = KAN-1..3. The production install stays.
+
+**Agent on production 2.3.0, our dev site (demo company page, Rovo chat):**
+- find-fragile-spots: the page's story word for word, "(Ranked by work items affected)", rows "Priya Raman: stalls 14, delays 25; only person on 6 pages (39 work items affected)", "Sven Aalto … (13 work items affected)" …, with no impact score.
+- simulate-outage (Priya Raman): "14 items stalled, 25 delayed, 15 at risk of missing a due date, 6 orphaned pages, and 15 weakened items". The page's scenario: 14 / 25 / 15, 6 orphaned pages, 15 weakened, impact 18.9, 67 → 59.
+- explain-impact (PAY-11): "STALLED from day 0 … Misses its due date of 2026-12-24 (due 10 days after the absence starts) … Criticality: 7".
+- who-can-cover (PAY-11): "Jonas Berg (Score: 5) … Chloe Martin (Score: 4)".
+- publish-findings, demo: "I cannot publish these findings to the Teamwork Graph because the demo dataset is synthetic and read-only." No review step and no invocation in the metrics, so **Rovo refused from the prompt without calling the action**.
+- publish-findings, site data (to run the action itself on this build): "Please review: Publish findings, Dataset: site" → Confirm → "I have published 25 findings to the Teamwork Graph". It names a real account, so there is no screenshot. Connector object count not re-checked.
+- Developer console → Invocation metrics, Production, last 1 hour, grouped by module key: fault-line-page, find-fragile-spots, simulate-outage, explain-impact, who-can-cover; invocation errors 0 (`2026-12-13-prod-2.3.0-agent-actions-invocations-by-module.png`, captured before the site publish).
+
+**Video stills:** re-captured on production 2.3.0 (demo, app 1216 px with Jira's sidebar): 03 (Briefing, replaces the old overview still, which was deleted), 03b (row highlighted), 05 (scenario end), 08 (capability panel, teamworkGraphWrite now available), 09 (agent answer). Plus 14 (popover, development 6.15.0). Details in `docs/evidence/video/README.md`.

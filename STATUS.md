@@ -1,4 +1,11 @@
-# STATUS (updated 2026-12-13 03:50 Tirana)
+# STATUS (updated 2026-12-13 04:15 Tirana)
+
+## UPDATE 2026-12-13 04:15: production 2.3.0 shipped (Jarvis approval)
+- **Production 2.3.0** from tag `v1.1.0` (`3e39492`, merge of `feat/briefing`). Minor version with the same 12 scopes. Fresh clone: 88/88 tests, build ok, `forge lint` "No issues found.", eligible, no-outbound check unchanged.
+- Before the release: agent rows without "impact X/100" (simulate-outage keeps its labelled "Scenario impact"); "?" popover opens on click and on keyboard focus and closes on Escape (a mouse bug found live and fixed). Both are tested.
+- Install link retested on the Jira-only site as site admin only: "Installation successful". The long team name wraps live on 2.3.0. Demo data loaded and removed again (0 left).
+- Agent on production: 4 read actions ran and match the page (metrics 0 errors). publish-findings on site data: "published 25 findings". On demo, Rovo refused before calling it.
+- Video stills re-captured (03, 03b, 05, 08, 09, 14); see `docs/evidence/video/README.md`.
 
 ## UPDATE 2026-12-13 03:50 (Jarvis Briefing review, items 1–6)
 - **Done on `feat/briefing` only** (development 6.13.0 = `7de00f6`, not merged, not in production): compact Briefing capped at half the height; one-line why plus "?"; Resilience in one place; rows ranked by work items affected, with the story about row 1; "only ever been touched by"; one list; the agent says "Team Platform (whole team)" (seen live).
