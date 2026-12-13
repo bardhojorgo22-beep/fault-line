@@ -2482,3 +2482,18 @@ Notes:
 **Install-link retest on 2.1.0:** uninstalled `cbf89006…` ("✔ Uninstalled"), then opened the same link as the second account (site admin only) → Get app → dunhillgri22 → Confluence unticked → Install → "Installation successful" after about 40 s. New install `a91a5af7-5da6-4f12-ad28-bfc6fcb9ede2`, production, Jira. It opens on the demo company with the fixed layout. This site shows the empty state with **Scan**.
 
 **README:** with Jarvis's OK, the judge section now holds the install link and no longer says DRAFT. Steps 1–2 now match the tested dialog and sidebar path. The link isn't recorded in DEVLOG.
+
+## 2026-12-13T02:14:39+01:00: keyboard access fix (Jarvis work order 2026-12-13, item 2)
+**Found in the design audit:** the people and work-item rows in the side panel were `<li>` elements with only a click handler. Tab never reached them, so the person selector couldn't be used from the keyboard.
+**Fix (branch fix/a11y-keyboard):** `tabindex="0" role="button"` on the rows, Enter/Space through `app/static/app/src/a11y.js`, and a visible `:focus-visible` ring on rows and controls. New test `app/src/test/a11y.test.js` (4 tests).
+```
+cd app && npm test
+ℹ tests 69
+ℹ pass 69
+ℹ fail 0
+npm run build:ui   -> build/assets/index-DUJ7spQm.js 140.47 kB │ gzip: 47.07 kB, ✓ built in 527ms
+forge lint         -> No issues found.
+forge deploy -e development -> [6.5.0] … eligible for the Runs on Atlassian program.
+```
+**Live (development 6.5.0, our dev site, demo company):** I clicked plain text in the side panel and pressed Tab 4 times (past the 3 presets). Focus landed on "Priya Raman" with a blue ring, and Enter opened her scenario (14 stalled / 25 delayed / 15 miss a due date, 67 → 59), the same as clicking. Evidence: `docs/evidence/2026-12-13-keyboard-focus-person-row-6.5.0.png` (cropped below the Jira bar).
+**Not fixed:** the canvas map stays mouse-only (pan, hover). Everything on it can also be reached through the side-panel lists. Production 2.1.0 doesn't include this fix.

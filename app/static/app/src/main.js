@@ -9,6 +9,7 @@ import { scanProgressText } from '../../../src/engine/scanprogress.js';
 import { openSeed } from './seed.js';
 import { openAbout } from './about.js';
 import { renderHeal } from './heal.js';
+import { onActivate } from './a11y.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -375,15 +376,15 @@ function renderOverview() {
     <h3>Try a scenario</h3>
     <div class="presets">${S.presets.map((p, i) => `<button data-preset="${i}"><span>${esc(p.label)}</span><span class="pill">impact ${p.s.impactScore}</span></button>`).join('') || '<p class="small">No absence stalls or delays anything.</p>'}</div>
     <h3>Hidden single points of failure</h3>
-    <ul class="list">${ranked.map(r => `<li data-person="${esc(r.p.id)}"${isFormer(r.p) ? ' title="A deleted or deactivated account; Atlassian hides its name."' : ''}><span class="n">${esc(r.p.name)}${isFormer(r.p) ? ' <span class="small">(left the site)</span>' : ''}</span><span><span class="pill stalled">${r.s.stalled} stall</span> <span class="pill risk">${r.s.atRisk} miss due</span></span></li>`).join('') || '<li>None found.</li>'}</ul>
+    <ul class="list">${ranked.map(r => `<li data-person="${esc(r.p.id)}" tabindex="0" role="button"${isFormer(r.p) ? ' title="A deleted or deactivated account; Atlassian hides its name."' : ''}><span class="n">${esc(r.p.name)}${isFormer(r.p) ? ' <span class="small">(left the site)</span>' : ''}</span><span><span class="pill stalled">${r.s.stalled} stall</span> <span class="pill risk">${r.s.atRisk} miss due</span></span></li>`).join('') || '<li>None found.</li>'}</ul>
     <p class="small">Ranked by simulating each person's sudden absence. Click a name, or a person on the map.</p>
     <h3>Most fragile work</h3>
-    <ul class="list">${costs.map(c => `<li data-item="${esc(c.id)}"><span class="n">${esc(nameOf(c.id))}</span><span class="small">${esc(c.why)}</span></li>`).join('')}</ul>
+    <ul class="list">${costs.map(c => `<li data-item="${esc(c.id)}" tabindex="0" role="button"><span class="n">${esc(nameOf(c.id))}</span><span class="small">${esc(c.why)}</span></li>`).join('')}</ul>
     <div id="explain"></div>
     <p class="small">${S.graph.people.length} people · ${S.graph.workItems.length} work items · ${S.graph.docs.length} pages · analysis ${S.analysisMs} ms</p>`;
   $('side').querySelectorAll('[data-preset]').forEach(b => { b.onclick = () => runScenario(S.presets[+b.dataset.preset]); });
-  $('side').querySelectorAll('[data-person]').forEach(li => { li.onclick = () => runScenario({ type: 'person', id: li.dataset.person }); });
-  $('side').querySelectorAll('[data-item]').forEach(li => { li.onclick = () => selectItem(li.dataset.item); });
+  $('side').querySelectorAll('[data-person]').forEach(li => onActivate(li, () => runScenario({ type: 'person', id: li.dataset.person })));
+  $('side').querySelectorAll('[data-item]').forEach(li => onActivate(li, () => selectItem(li.dataset.item)));
 }
 
 function renderScenario() {
@@ -407,14 +408,14 @@ function renderScenario() {
     ${r.meta.scenario.type === 'person' ? '<h3>Heal</h3><div id="heal"><button id="healBtn">Suggest handovers</button></div>' : ''}
     <div id="explain"></div>
     <h3>Affected (${rows.length})</h3>
-    <ul class="list">${rows.slice(0, 60).map(a => `<li data-item="${esc(a.id)}"><span class="n">${esc(a.kind === 'work' ? `${a.name} ${a.title}` : a.title)}</span><span><span class="pill ${a.state}">${a.state === 'orphaned-doc' ? 'orphaned' : a.state}</span>${a.atRisk ? ' <span class="pill risk">due</span>' : ''}</span></li>`).join('') || '<li>Nothing stalls or slips.</li>'}</ul>
+    <ul class="list">${rows.slice(0, 60).map(a => `<li data-item="${esc(a.id)}" tabindex="0" role="button"><span class="n">${esc(a.kind === 'work' ? `${a.name} ${a.title}` : a.title)}</span><span><span class="pill ${a.state}">${a.state === 'orphaned-doc' ? 'orphaned' : a.state}</span>${a.atRisk ? ' <span class="pill risk">due</span>' : ''}</span></li>`).join('') || '<li>Nothing stalls or slips.</li>'}</ul>
     <h3>Assumptions</h3>
     <p class="small">Backup ramp-up ${r.meta.config.rampUpDays} d · orphaned page costs ${r.meta.config.docLossDays} d · dependency slack ${r.meta.config.dependencySlackDays} d · horizon ${r.meta.config.horizonDays} d. Stalled = nobody nearby has worked on it or its neighbours.</p>
     <div class="row">${S.rovo ? '<button id="askAgent">Ask the agent about this</button>' : ''}${S.dataset === 'site' ? '<button id="publish">Publish findings</button>' : ''}</div>
     <p class="small">computed in ${S.simMs} ms in your browser</p>`;
   $('back').onclick = () => clearScenario();
   if ($('healBtn')) $('healBtn').onclick = () => renderHeal($('heal'), r.meta.scenario.id);
-  $('side').querySelectorAll('[data-item]').forEach(li => { li.onclick = () => selectItem(li.dataset.item); });
+  $('side').querySelectorAll('[data-item]').forEach(li => onActivate(li, () => selectItem(li.dataset.item)));
   if ($('askAgent')) $('askAgent').onclick = () => askAgent();
   if ($('publish')) $('publish').onclick = async () => {
     $('publish').disabled = true; $('publish').textContent = 'Publishing…';
