@@ -51,7 +51,7 @@ modules:
       function: findFragileSpots
       actionVerb: GET
       description: |
-        Return the resilience score (0-100), the people whose sudden absence would hurt the work most (ranked by simulated impact),
+        Return the resilience score (0-100), the people whose sudden absence would hurt the work most (ranked by work items affected),
         and the most fragile work items and pages. Heuristic model.
       inputs:
         dataset:

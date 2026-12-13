@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { isActivateKey } from '../../static/app/src/a11y.js';
+import { isActivateKey, popoverNext } from '../../static/app/src/a11y.js';
 
 const main = readFileSync(new URL('../../static/app/src/main.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../../static/app/src/style.css', import.meta.url), 'utf8');
@@ -30,4 +30,21 @@ test('focus is visible on rows and controls', () => {
   assert.match(css, /\.list li\[tabindex\]:focus-visible/);
   assert.match(css, /button:focus-visible/);
   assert.doesNotMatch(css, /outline:\s*(none|0)\b/);
+});
+
+test('the "?" detail opens on click and on keyboard focus, and closes on Escape', () => {
+  assert.equal(popoverNext(false, { type: 'focus' }), true, 'Tab onto it opens it');
+  assert.equal(popoverNext(true, { type: 'keydown', key: 'Escape' }), false, 'Escape closes it');
+  assert.equal(popoverNext(false, { type: 'click' }), true, 'a click opens it');
+  assert.equal(popoverNext(true, { type: 'click' }), false, 'a second click closes it');
+  // Mouse: pointerdown, then focus (does not open), then click (opens). Seen live: without this the click closed it again.
+  assert.equal(popoverNext(false, { type: 'focus', pointer: true }), false);
+  assert.equal(popoverNext(popoverNext(false, { type: 'focus', pointer: true }), { type: 'click' }), true, 'one mouse click opens it');
+  assert.equal(popoverNext(true, { type: 'blur' }), false);
+  assert.equal(popoverNext(true, { type: 'keydown', key: 'a' }), true);
+  // Wired in the page: the button controls a visible element (not a hover-only title tooltip).
+  assert.match(main, /aria-controls="whyPop" aria-expanded="false"/);
+  assert.match(main, /<p class="whypop" id="whyPop" role="note" hidden>/);
+  assert.match(main, /wirePopover\(\$\('whyQ'\), \$\('whyPop'\)\)/);
+  assert.doesNotMatch(main, /class="q"[^>]*title=/);
 });

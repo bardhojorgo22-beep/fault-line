@@ -165,7 +165,7 @@ export async function findFragileSpotsAction(payload, context) {
       b.story,
       `${b.why} ${b.whyDetail}`,
       b.rows.length ? `Who your team can least afford to lose (${PLAIN.ranking.charAt(0).toLowerCase()}${PLAIN.ranking.slice(1, -1)}):` : '',
-      ...b.rows.map((r, i) => `${i + 1}. ${r.label}: ${r.line} (${r.affected} ${PLAIN.affected}; impact ${r.s.impactScore}/100).`),
+      ...b.rows.map((r, i) => `${i + 1}. ${r.label}: ${r.line} (${r.affected} ${PLAIN.affected}).`),
       `Resilience: ${res.score}/100. ${PLAIN.resilience}`,
       'Most fragile items:',
       ...res.topCosts.slice(0, 5).map(c => `- ${nm.name(c.id)}: ${c.why}${c.holder ? ` (${nm.name(c.holder)})` : ''}; criticality ${c.criticality}.`),

@@ -9,7 +9,7 @@ import { scanProgressText, afterScanView } from '../../../src/engine/scanprogres
 import { openSeed } from './seed.js';
 import { openAbout } from './about.js';
 import { renderHeal } from './heal.js';
-import { onActivate } from './a11y.js';
+import { onActivate, wirePopover } from './a11y.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -85,13 +85,15 @@ function renderBriefing() {
   // Resilience lives in the side panel only.
   el.innerHTML = `<div class="bstory">
       <p class="story">${esc(b.story)}</p>
-      <p class="why"><span>${esc(b.why)}</span> <button class="q" type="button" title="${esc(b.whyDetail)}" aria-label="How: ${esc(b.whyDetail)}">?</button></p>
+      <p class="why"><span>${esc(b.why)}</span> <button class="q" id="whyQ" type="button" aria-label="How Fault Line finds these dependencies" aria-controls="whyPop" aria-expanded="false">?</button></p>
+      <p class="whypop" id="whyPop" role="note" hidden>${esc(b.whyDetail)}</p>
     </div>
     <div class="blist">
       <h2 title="${esc(PLAIN.ranking)}">Who your team can least afford to lose <span class="small">· press a row to see it on the map</span></h2>
       ${rows ? `<ul class="list brank" title="${esc(PLAIN.ranking)}">${rows}</ul>` : '<p class="small">Nobody\'s absence stalls or delays any work item.</p>'}
     </div>`;
   el.hidden = false;
+  wirePopover($('whyQ'), $('whyPop'));
   el.querySelectorAll('[data-b]').forEach(li => onActivate(li, () => { const r = b.rows[+li.dataset.b]; runScenario({ type: r.type, id: r.id }); }));
 }
 const peopleOf = id => S.graph.people.find(p => p.id === id);
