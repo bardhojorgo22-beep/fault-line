@@ -25,6 +25,12 @@ export function publicJob(j, accountId) {
   return base.mine ? { ...base, done: phaseProgress[0], total: phaseProgress[1], scanned: j.issues, cap: j.cap, siteTotal: j.siteTotal, ms: j.ms ?? null } : base;
 }
 
+/**
+ * What the page does when a scan finishes. It reloads "This site" only if "This site" is open; with the demo company
+ * open it stays there (switching on its own would put real names on screen during a demo).
+ */
+export const afterScanView = dataset => (dataset === 'site' ? 'load-site' : 'stay');
+
 /** The progress line on the page, from publicJob's output. `resumedAt` is a formatted time or null. */
 export function scanProgressText(j, resumedAt = null) {
   const resumed = resumedAt ? ` (resumed; you started it at ${resumedAt})` : '';

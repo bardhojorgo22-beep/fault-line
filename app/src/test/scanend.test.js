@@ -1,0 +1,27 @@
+// Jarvis 2026-12-13: when a scan finished while the demo company was open, the page switched itself to
+// "This site" and put real names on screen. It must never switch away from the demo company on its own.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { afterScanView } from '../engine/scanprogress.js';
+
+const main = readFileSync(new URL('../../static/app/src/main.js', import.meta.url), 'utf8');
+const scanFn = main.slice(main.indexOf('export async function scan('), main.indexOf('function wireUi()'));
+
+test('a finished scan reloads "This site" only when it is open', () => {
+  assert.equal(afterScanView('site'), 'load-site');
+  assert.equal(afterScanView('demo'), 'stay');
+  assert.equal(afterScanView(undefined), 'stay');
+});
+
+test('scan(): every load of "This site" is guarded by afterScanView', () => {
+  assert.ok(scanFn.length > 200, 'scan() found in main.js');
+  const loads = scanFn.match(/load\('site'\)/g) || [];
+  assert.equal(loads.length, 1);
+  assert.match(scanFn, /if \(afterScanView\(S\.dataset\) === 'load-site'\) \{ say\('Scan finished\.'\); await load\('site'\); \}/);
+});
+
+test('while the demo company is open, scan progress keeps the SYNTHETIC label in the notice', () => {
+  assert.match(scanFn, /if \(S\.dataset === 'demo'\) \{ S\.bgNote = /);
+  assert.match(main, /S\.bgNote\s*\n?\s*\? `<b>SYNTHETIC<\/b> demo data/);
+});

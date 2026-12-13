@@ -5,7 +5,7 @@ import './style.css';
 import { invoke, rovo } from '@forge/bridge';
 import { forceSimulation, forceLink, forceManyBody, forceX, forceY, forceCollide } from 'd3-force';
 import { simulate, indexGraph, resolveConfig, computeCriticality, resilience, personExposure, itemKnowledge, backupCandidates, ORG_NAME, scenarioHeadline, SCORE_HELP } from '../../../src/engine/index.js';
-import { scanProgressText } from '../../../src/engine/scanprogress.js';
+import { scanProgressText, afterScanView } from '../../../src/engine/scanprogress.js';
 import { openSeed } from './seed.js';
 import { openAbout } from './about.js';
 import { renderHeal } from './heal.js';
@@ -47,6 +47,7 @@ async function boot() {
 
 export async function load(dataset) {
   S.dataset = dataset;
+  if (dataset === 'site') S.bgNote = null;
   $('dsDemo').setAttribute('aria-checked', String(dataset === 'demo'));
   $('dsSite').setAttribute('aria-checked', String(dataset === 'site'));
   $('scanBtn').hidden = dataset !== 'site';
@@ -356,7 +357,10 @@ function renderNotice() {
   const el = $('notice');
   if (S.dataset === 'demo') {
     el.className = '';
-    el.innerHTML = `<b>SYNTHETIC</b> demo data: ${esc(ORG_NAME)}, a fictional software company. Every person and item is invented. · The model is a <b>HEURISTIC</b>: it shows the consequences of its stated assumptions, not a measurement.`;
+    // A background scan of this site reports here, after the SYNTHETIC label, so the label never disappears.
+    el.innerHTML = S.bgNote
+      ? `<b>SYNTHETIC</b> demo data (${esc(ORG_NAME)}, fictional) · <b>HEURISTIC</b> model · ${esc(S.bgNote)}`
+      : `<b>SYNTHETIC</b> demo data: ${esc(ORG_NAME)}, a fictional software company. Every person and item is invented. · The model is a <b>HEURISTIC</b>: it shows the consequences of its stated assumptions, not a measurement.`;
   } else {
     el.className = 'site';
     const ago = S.scannedAt ? `${Math.max(0, Math.round((Date.now() - Date.parse(S.scannedAt)) / 60000))} min ago` : 'unknown';
@@ -478,7 +482,11 @@ export async function scan(resume = false) {
   if (!$('empty').hidden) {
     $('empty').innerHTML = '<div class="box" role="status" aria-live="polite"><h2>Scanning this site…</h2><p id="emptyProgress">Starting…</p><p class="small">Read-only. You can switch to the demo company meanwhile.</p></div>';
   }
-  const say = t => { $('notice').className = 'site'; $('notice').textContent = t; if ($('emptyProgress')) $('emptyProgress').textContent = t; };
+  const say = t => {
+    if (S.dataset === 'demo') { S.bgNote = `This site, in the background: ${t}`; renderNotice(); }
+    else { $('notice').className = 'site'; $('notice').textContent = t; }
+    if ($('emptyProgress')) $('emptyProgress').textContent = t;
+  };
   if (b) b.disabled = true;
   if (!resume) {
     const r = await invoke('scan').catch(e => ({ ok: false, error: String(e) }));
@@ -494,9 +502,10 @@ export async function scan(resume = false) {
     say(scanProgressText(j, resume && j.startedAt ? new Date(j.startedAt).toLocaleString() : null));
     if (S.dataset === 'demo') { /* the demo stays usable meanwhile */ }
   }
-  say('Scan finished.');
   if (b) b.disabled = false;
-  await load('site');
+  // Never switch away from the demo company on its own: a finished scan only reloads "This site" if it is open.
+  if (afterScanView(S.dataset) === 'load-site') { say('Scan finished.'); await load('site'); }
+  else { S.bgNote = 'This site: scan finished. Press "This site" to see it.'; renderNotice(); }
   return true;
 }
 
