@@ -56,8 +56,8 @@ Prerequisites (verified on WSL Ubuntu): Node.js 24.x (we use 24.22.3 through nvm
    ```
    cd app
    npm ci
+   npm --prefix static/app ci   # before the tests: the map tests use the UI's d3-force
    npm test
-   npm --prefix static/app ci
    npm run build:ui
    forge lint
    ```
