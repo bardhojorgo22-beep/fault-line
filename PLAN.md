@@ -206,7 +206,7 @@ Needed only to prove publish-findings on production (FACTS marks it UNVERIFIED).
 ## Note 2026-12-13 02:52: second site (dunhillgri22) refuses some writes
 Seeding demo data there stopped with Jira 403 "Tenant is restricted: migration" after 30 items (all removed again by the app; KAN is back to KAN-1..3). Cause unknown; the site shows a "Standard trial" banner. Not blocking: the install-link test there passes. Worth a look by Joani before judging only if judges' trial sites could show the same.
 
-## 2026-12-13: release 2.3.0 (waits for Jarvis's review of feat/briefing; not started)
+## 2026-12-13: release 2.3.0: DONE 04:15 (production 2.3.0, tag v1.1.0; DEVLOG)
 - Contents: the Briefing (`feat/briefing`, development 6.11.0), the delete-retry fix (main, 6.7.0), and the "Scan and show this site" fix (on the branch). **That last one is a regression in production 2.2.0**: after demo data, the button scans but stays on the demo company.
 - Steps when Jarvis says go: merge `feat/briefing` into main, tag, fresh clone (tests, build, lint), deploy production as a minor version (same 12 scopes), eligibility, no-outbound check, install-link retest on the Jira-only site as site admin only.
 
@@ -214,3 +214,12 @@ Seeding demo data there stopped with Jira 403 "Tenant is restricted: migration" 
 - The page and the agent now rank by **work items affected** (stalled + delayed), the number the viewer sees; ties go to weighted impact. The engine's `impactScore` (and `rankPeople`, used by the `rank` resolver and the CLI) still ranks by weighted impact, which counts critical work more.
 - On the demo company the two orders differ. By impact the top 5 are Priya Raman 18.9, Aisha Bello 1.8 (4 items), Sven Aalto 1.3 (13), Victor Lane 1.3 (3), Owen Clarke 0.9 (6). By items affected they are Priya 39, Sven 13, Chloe Martin 11, Owen 6, Amara Diallo 6. Both put Priya first. A test pins the difference (`briefing.test.js`).
 - The impact number is still shown in the agent's answer ("impact X/100") and in the pill tooltips. Options if it confuses: (a) drop it from the agent text, (b) leave it. Recommendation: (b). It is labelled and doesn't drive the order the viewer sees.
+
+## 2026-12-13 ~05:00: README stranger read (5 minutes, top to bottom): what's left after the docs fixes
+Fixed in docs (branch docs/readme-final): "What it does" now opens with the Briefing and a screenshot; "glows" → "drawn in amber" (the code draws single-holder work amber, no glow); step 4 says the demo company needs no data and Demo data is optional, plus the "Tenant is restricted" behaviour; step 8 now states the dated production facts; the "Load demo data" button name → "Demo data…"; "?" → "the ? at the top right" (there are two now); "never notifies anyone" → "never assigns anyone and sends no messages of its own" (the code sets no `notifyUsers`, so Jira's notification scheme can still email on created items); Confluence demo pages added to "What it writes"; demo company is dated as of 2026-12-14, and demo data on a site is dated from the load day (explains why This site numbers differ); developer section's verification line updated to the v1.1.0 fresh clone.
+Not fixable with docs edits alone, for Jarvis:
+1. **MCP on production is unverified.** README step 7 (and "Tool names may carry an environment suffix") was only seen on development. Either run one MCP call against production before submission or mark step 7 "tested on development".
+2. **Length:** the "Engine model" section is about half the README. A stranger with 5 minutes never reaches it, which is fine, but moving it to `docs/ENGINE.md` with a one-line link would make the page shorter. Proposal only; not done.
+3. **No video link yet:** the README should link the demo video once it exists.
+4. **Step 5 timing** ("about 2.5 minutes for 1000") was measured on our dev site only.
+5. **Notifications:** if we want "notifies nobody" to be true, the demo-data and handover writes would need `notifyUsers=false` (a code change, and Jira allows it only for admins). Not proposed for the freeze; the README now says what is true.

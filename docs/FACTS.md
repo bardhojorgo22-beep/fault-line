@@ -1,34 +1,51 @@
 # Fault Line: verified facts for the Devpost text
 
-Each line was checked in the repo, DEVLOG or on the live build. The evidence is next to it. **UNVERIFIED** means it was not checked; don't use it as a fact.
-Last checked: 2026-12-13 ~04:15. Production runs **2.3.0** (tag `v1.1.0`, `3e39492`): the Briefing, the delete-retry fix, the "Scan and show this site" fix, the "?" popover, and agent rows without the impact score. It also has everything from 2.2.0 (keyboard fix, scan-end fix, plain due-date wording).
+One page, current as of **2026-12-13 ~05:00 (Tirana)**. Every row was checked in the repo, DEVLOG or on the live build; the evidence is next to it (images are in `docs/evidence/`). Anything not checked is listed under **UNVERIFIED** at the end: don't use those as facts.
 
-## Product facts
+## The build
 
 | Fact | Evidence |
 |---|---|
-| **12 scopes, exactly:** `storage:app`, `read:jira-work`, `read:jira-user`, `write:jira-work`, `read:page:confluence`, `read:space:confluence`, `read:comment:confluence`, `read:confluence-user`, `write:page:confluence`, `write:object:jira`, `read:object:jira`, `delete:object:jira` | `app/manifest.yml` (permissions); DEVLOG 2026-12-13, fresh-clone checks of production 2.1.0, 2.2.0 and 2.3.0 |
-| No outside network access: the manifest lists no external hosts, and the backend calls only Atlassian product APIs through `@forge/api` | `app/manifest.yml`; DEVLOG 2026-12-13, production 2.1.0, 2.2.0 and 2.3.0 checks (2.3.0: 0 external entries, 0 non-Forge network code, backend imports only `@forge/*`) |
-| Install needs a **site admin**. No org admin is needed. Confluence is optional (`compatibility: confluence required: false`) | DEVLOG 2026-12-13, install-link test on a Jira-only site; evidence `2026-12-13-link-1-*.png`, `2026-12-13-link-retest-2.1.0-installation-successful.png`, `2026-12-13-link-retest-2.2.0-installation-successful.png`, `2026-12-13-link-retest-2.3.0-installation-successful.png` (2.3.0, through the README link, site admin only, Confluence left unticked) |
-| `forge eligibility`: production 2.3.0 (and 2.2.0, 2.1.0 before it) is "eligible for the Runs on Atlassian program". **No Runs on Atlassian claim until Jarvis confirms.** | DEVLOG 2026-12-13, production 2.3.0 |
-| **Tests:** 88 pass, 0 fail. Command: `cd app && npm test` (`node --test` over `src/engine/test` and `src/test`) | Fresh clone of tag `v1.1.0` (production 2.3.0), 2026-12-13 03:56: `ℹ tests 88 ℹ pass 88 ℹ fail 0`; `forge lint`: "No issues found." (DEVLOG) |
-| **Scan cap: 1000 work items** (`SCAN_CAP = 1000`, the most recently updated first). Confluence: the 100 most recently modified pages (one request with `limit=100`) | `app/src/engine/scanprogress.js`, `app/src/scanstep.js` |
-| Progress line: "Scanning (phase): N of M … work items so far". When the site has more than the cap, it adds "capped at the 1000 most recently updated of about M" | `scanProgressText` in `scanprogress.js`; evidence `2026-12-12-scan-progress-in-frame.png` |
-| **Largest real scan:** 1000 of about 48,388 work items, 100 pages, 48 people, 1734 edges, 144.9 s | DEVLOG `scanMeta: ms 144855, workItems 1000 of about 48388` |
-| **5 Rovo actions:** find-fragile-spots, simulate-outage, explain-impact, who-can-cover (read-only), publish-findings (a write; `actionVerb: CREATE`, so Rovo asks before it runs) | `app/manifest.yml` |
-| Live in Rovo chat (development 6.2.0, demo dataset): find-fragile-spots and simulate-outage. Their numbers matched the page exactly (67/100, Priya Raman 18.9, 14 stalled / 25 delayed; Team Platform 26/27/26, 67 → 48) | DEVLOG 2026-12-12 21:24; `2026-12-12-rovo-6.2-*.png`, `2026-12-12-page-6.2-team-platform-matches-agent.png` |
-| Live over MCP (development): all five ran. explain-impact and who-can-cover OK. publish-findings on demo gives the designed refusal. publish-findings on site data: "Published 25 finding(s)", 0 rejected (development 6.3.0) | DEVLOG "S3 PASS" and 2026-12-12, publish-findings recheck on 6.3.0 |
-| Agent on **production** 2.1.0 (our dev site, Rovo on, demo dataset, 2026-12-13): all 5 actions ran from Rovo chat. find-fragile-spots: 67/100, Priya Raman 18.9, 14 stalled / 25 delayed / 15 at risk / 6 orphaned. simulate-outage (Team Platform): 26 / 27 / 26, 12 orphaned, 67 → 48. explain-impact (PAY-11): stalled from day 0, due 2026-12-24, criticality 7. who-can-cover (PLAT-1): nobody nearby. publish-findings: Rovo asked "Please review" first, then gave the designed refusal for demo data, so nothing was written. **The numbers match the production page** (Priya preset 14/25/15, 18.9, 67 → 59; Team Platform preset 26/27/26, 12 orphaned, 29.8, 67 → 48). The developer console's production invocation metrics for that site list all five action modules | DEVLOG 2026-12-13 item 3; `2026-12-13-prod-2.1.0-rovo-*-demo.png`, `2026-12-13-prod-2.1.0-invocations-by-module-dev-site.png`, `video/10-team-platform-scenario.png` |
-| Due-date wording, fixed in 2.2.0: on 2.1.0 the agent called PAY-11 "a 10-day slip". The action now says "misses its due date of 2026-12-24 (due 10 days after the absence starts; it is stalled, so it does not finish by then without a backup)". Live on production 2.2.0 the agent answered "misses its due date of 2026-12-24 (which is 10 days after the absence starts). Because the item is stalled, it cannot finish by this date without a backup." | `app/src/engine/duewording.js`, `engine/test/duewording.test.js`; DEVLOG 2026-12-13 02:52; `2026-12-13-prod-2.2.0-rovo-explain-pay-11-due-wording-demo.png` |
-| publish-findings writing to the Teamwork Graph on **production** 2.2.0 (our dev site, site data, 2026-12-13): Rovo asked for review, then the agent said "published 25 findings". The production invocation metrics list `publish-findings` and `fault-line-connector` with 0 errors, and the Connectors list went from **0 to 25 objects** (about 25 minutes later). The agent didn't quote a rejected count | DEVLOG 2026-12-13 03:35; `2026-12-13-prod-2.2.0-publish-findings-invocations-by-module.png`, `2026-12-13-prod-2.2.0-connector-25-objects.png` |
-| publish-findings on **production 2.3.0** (our dev site, site data, 2026-12-13 ~04:10): Rovo asked "Please review: Publish findings, Dataset: site", then the agent said "I have published 25 findings to the Teamwork Graph". The Connectors object count after this run was **not re-checked** | DEVLOG 2026-12-13 04:15 |
-| **Teamwork Graph, today:** publish only. A `graph:connector` writes findings as `atlassian:document` objects linked to the affected Jira work items (`write/read/delete:object:jira`). The app reads **nothing** from the Teamwork Graph; its read scopes were removed so site admins can install it | `app/manifest.yml`; `app/src/graphwrite.js`; DEVLOG 2026-12-12, scope bisect. RULES-NOTES rates this bonus as weak |
-| Handover tasks (live, production 2.2.0, our labelled HWDS demo project): 6 created, unassigned, labelled `fault-line-healing`, each linked to its item; then removed by the app ("Deleted 6; kept 0"), 0 left | DEVLOG 2026-12-13 02:52; `video/11-*`, `12-*`, `13-handover-tasks-*.png` |
-| **The Briefing (production 2.3.0, demo company, real page text):** "If Priya Raman is out, 14 work items stall, 25 are delayed, and 15 miss their due date, the first on 2026-12-21. 12 of those have only ever been touched by Priya Raman." Rows, ranked by work items affected: Priya Raman 39, Sven Aalto 13, Chloe Martin 11, Owen Clarke 6, Amara Diallo 6, Team Platform (whole team) 53. Resilience 67/100. Priya's scenario: 14 stalled / 25 delayed / 15 miss a due date, impact 18.9, resilience 67 → 59, last missed due date 2027-02-08. Every number comes from the engine (tests in `engine/test/briefing.test.js`) | `video/03-briefing-demo-1216px.png`, `video/05-cascade-end-headline-priya.png`; DEVLOG 2026-12-13 04:15 |
-| Agent on **production 2.3.0** (our dev site, demo dataset): find-fragile-spots opens with the page's story word for word and lists the same six rows with the same numbers, "(Ranked by work items affected)", with no impact score in the rows. simulate-outage (Priya Raman): 14 stalled, 25 delayed, 15 at risk, 6 orphaned pages, 15 weakened. explain-impact (PAY-11): stalled from day 0, misses its due date of 2026-12-24 (10 days after the absence starts), criticality 7. who-can-cover (PAY-11): Jonas Berg (score 5), Chloe Martin (4). publish-findings on demo: refused by Rovo before the action ran (no invocation). Production invocation metrics for that hour list find-fragile-spots, simulate-outage, explain-impact and who-can-cover, with 0 errors | `video/09-agent-answer-find-fragile-spots.png`, `2026-12-13-prod-2.3.0-agent-actions-invocations-by-module.png`; DEVLOG 2026-12-13 04:15 |
-| **Judge steps:** `docs/RELEASE.md` part C has **15** steps. Steps 1–7 and 9–11 passed through the real install link; 8 passed in the CLI pre-check of the same build; 12–14 were not run on that site (Rovo off, MCP needs an admin toggle, no second user) | `docs/RELEASE.md` part C; DEVLOG 2026-12-12 and 2026-12-13 |
+| **Production runs 2.3.0**, deployed 2026-12-13 from tag `v1.1.0` (`3e39492`), built from a fresh clone | DEVLOG 2026-12-13 04:15 |
+| **88 tests pass, 0 fail.** Command: `cd app && npm test` (`node --test` over `src/engine/test` and `src/test`). Fresh clone of `v1.1.0`: `ℹ tests 88 ℹ pass 88 ℹ fail 0`; `forge lint`: "No issues found." | DEVLOG 2026-12-13 04:15 |
+| **12 scopes, exactly:** `storage:app`, `read:jira-work`, `read:jira-user`, `write:jira-work`, `read:page:confluence`, `read:space:confluence`, `read:comment:confluence`, `read:confluence-user`, `write:page:confluence`, `write:object:jira`, `read:object:jira`, `delete:object:jira` | `app/manifest.yml`; DEVLOG 2026-12-13 04:15 |
+| **No outside network access** on 2.3.0: 0 external/egress entries in the manifest, 0 backend network code other than `@forge/*` (imports: `@forge/api`, `@forge/kvs`, `@forge/resolver`, `@forge/teamwork-graph`); the 5 `fetch(` calls and 3 URLs in the UI bundle are library code | DEVLOG 2026-12-13 04:15 |
+| `forge eligibility`: 2.3.0 "is eligible for the Runs on Atlassian program". **Make no Runs on Atlassian claim until Jarvis confirms** | DEVLOG 2026-12-13 04:15 |
+| **Install needs a site admin, no org admin.** Confluence is an optional checkbox. Installed through the README link on a Jira-only site, site admin only, on 2.1.0, 2.2.0 and 2.3.0: "Installation successful" each time | `2026-12-13-link-retest-2.3.0-installation-successful.png` (and the 2.1.0, 2.2.0 ones); DEVLOG |
+| The graph **read** scopes were removed because they blocked that install: a bisect with a throwaway app showed `read:graph:user:atlassian` + `read:graph:team:atlassian` were the only scopes that stopped a site admin who isn't an org admin | DEVLOG 2026-12-12, scope bisect |
 
-## What is stored (Forge storage, per site)
+## What the app does (as built)
+
+| Fact | Evidence |
+|---|---|
+| **The Briefing** is the first thing shown (demo company, and This site after a scan): a story sentence and a ranked list "Who your team can least afford to lose" (top 5 people plus the worst team), ranked by work items affected, ties by weighted impact. Every number comes from the engine; nothing is hard-coded | `app/src/engine/briefing.js`; tests `engine/test/briefing.test.js`, `src/test/briefingagent.test.js` |
+| **Real page text, production 2.3.0, demo company:** "If Priya Raman is out, 14 work items stall, 25 are delayed, and 15 miss their due date, the first on 2026-12-21. 12 of those have only ever been touched by Priya Raman." Rows: Priya Raman 39, Sven Aalto 13, Chloe Martin 11, Owen Clarke 6, Amara Diallo 6, Team Platform (whole team) 53 work items affected. Resilience 67/100. 25 people · 150 work items · 40 pages | `video/03-briefing-demo-1216px.png`; DEVLOG 2026-12-13 04:15 |
+| **Priya Raman scenario (2.3.0):** 14 stalled, 25 delayed, 15 miss a due date (last 2027-02-08), 6 orphaned pages, 15 weakened, scenario impact 18.9, resilience 67 → 59. **Team Platform:** 26 / 27 / 26, impact 29.8, 67 → 48 | `video/05-cascade-end-headline-priya.png`, `video/10-team-platform-scenario.png` |
+| The model is a **heuristic**, not a measurement; the page and the agent both say so | `app/src/engine/config.js`; README "Engine model" |
+| **Scan cap: 1000 work items** (most recently updated first) and the 100 most recently modified Confluence pages. The progress line shows "N of M" and says when the cap applies | `app/src/engine/scanprogress.js`, `app/src/scanstep.js`; `2026-12-12-scan-progress-in-frame.png` |
+| **Largest real scan:** 1000 of about 48,388 work items, 100 pages, 48 people, 1734 edges, 144.9 s | DEVLOG `scanMeta: ms 144855` |
+| **Demo data** creates 150 labelled work items in a project the user picks, after a confirmation; **Remove demo data** deletes only items in its own record that still carry the label. Live on 2.3.0: "Deleted 150 demo work item(s) from KAN", 0 labelled left | `app/src/demoseed.js`; DEVLOG 2026-12-13 04:15 |
+| Once, on a new site, Jira refused bulk writes ("Tenant is restricted: migration") after 30 items; the app stopped and Remove demo data took out those 30. The same site accepted 150 later that day | DEVLOG 2026-12-13 ~02:50 and later runs |
+| **Handover tasks** (production 2.2.0, our labelled HWDS project): 6 created, unassigned, labelled `fault-line-healing`, each linked to its item; then removed by the app ("Deleted 6; kept 0"), 0 left | `video/11-*`, `12-*`, `13-handover-tasks-*.png` |
+
+## Rovo agent, MCP, Teamwork Graph
+
+| Fact | Evidence |
+|---|---|
+| **5 Rovo actions:** find-fragile-spots, simulate-outage, explain-impact, who-can-cover (read-only) and publish-findings (a write; Rovo asks for review before it runs) | `app/manifest.yml` |
+| **On production 2.3.0** (our dev site, Rovo on, demo company): find-fragile-spots repeats the page's sentence word for word and the same six rows, with no impact score; simulate-outage (Priya) 14 / 25 / 15, 6 orphaned, 15 weakened, the same as the page; explain-impact (PAY-11) stalled from day 0, misses its due date of 2026-12-24 (10 days after the absence starts), criticality 7; who-can-cover (PAY-11) Jonas Berg (5), Chloe Martin (4). Production metrics list these four actions, 0 errors | `video/09-agent-answer-find-fragile-spots.png`, `2026-12-13-prod-2.3.0-agent-actions-invocations-by-module.png`; DEVLOG 2026-12-13 04:15 |
+| **publish-findings on production:** 2.2.0, site data: Rovo asked for review, the agent said "published 25 findings", and the connector's object count went **0 → 25**. 2.3.0, site data: "I have published 25 findings to the Teamwork Graph". On the demo company, Rovo declined before calling the action | `2026-12-13-prod-2.2.0-connector-25-objects.png`, `2026-12-13-prod-2.2.0-publish-findings-invocations-by-module.png`; DEVLOG 2026-12-13 03:35, 04:15 |
+| **MCP:** all five tools ran on **development** (6.3.0, 2026-12-12), including publish-findings on site data (25 published, 0 rejected) | DEVLOG 2026-12-12 |
+| **Teamwork Graph, today: publish only.** A `graph:connector` writes findings as `atlassian:document` objects linked to the affected Jira work items. The app reads **nothing** from the Teamwork Graph. RULES-NOTES rates this bonus as weak | `app/manifest.yml`, `app/src/graphwrite.js` |
+
+## Judge steps
+
+| Fact | Evidence |
+|---|---|
+| README has **9 judge steps** (1–3 needed, 4–9 optional). `docs/RELEASE.md` part C has **16 test rows**, each mapped to a README step | `README.md`, `docs/RELEASE.md` |
+| Through the real link on the Jira-only site: rows 1–7 and 9–11 passed (2.0.0); 1–2, 4–7 and 10 re-passed on 2.3.0. Row 8 (resume after closing the page) passed in the CLI pre-check of 2.0.0. Row 16 (publish) passed on our dev site on 2.2.0 and 2.3.0. Rows 12–15 not run on that site | `docs/RELEASE.md` part C; DEVLOG 2026-12-12, 2026-12-13 |
+
+## Stored data (Forge storage, per site)
 
 | Stored | Evidence |
 |---|---|
@@ -42,22 +59,34 @@ Last checked: 2026-12-13 ~04:15. Production runs **2.3.0** (tag `v1.1.0`, `3e394
 
 | Number | Evidence |
 |---|---|
-| Forge allowance: 0.1 GB of KVS reads a month. Used Dec 1–12: **0.0594 GB** (59%), before the read cut | Developer console, read 2026-12-12; DEVLOG |
-| After the read cut, test harness (1000 work items): one full scan reads 94,396 bytes (was 4,486,439); one cold "This site" load reads 70,245 bytes (was 876,872); a warm load reads 192 bytes | `app/src/test/kvsreads.test.js`; DEVLOG 2026-12-12 21:15 |
+| Allowance: 0.1 GB of KVS reads a month. Dec 1–13 (console read 2026-12-13 ~02:30, "may be up to 1 hour delayed"): **0.0619 GB** reads, 0.0188 GB writes, 671.7 GB-s of 200,000 compute, charges $0, forecast $0 | Developer console → Usage and charges; DEVLOG 2026-12-13 |
+| After the read cut (test harness, 1000 work items): one full scan reads 94,396 bytes (was 4,486,439); one cold "This site" load 70,246 bytes (was 876,872); a warm load 192 bytes. The Briefing added no reads (same numbers before and after) | `app/src/test/kvsreads.test.js`; DEVLOG 2026-12-12 21:15, 2026-12-13 |
 | Real compression on our second site: 14,043 chars stored against 89,090 as plain JSON (6.3×), 170 work items | `forge logs`; DEVLOG 2026-12-12 21:15 |
-| About 0.6 MB per judge session: an **estimate**, not measured (cold loads only) | DEVLOG 2026-12-12 21:15 |
-| Dec 1–13 (console read 2026-12-13 ~02:30 local, "may be up to 1 hour delayed"): KVS reads **0.0619 GB** of 0.1 GB, writes 0.0188 GB, functions 671.7 GB-s of 200,000, charges $0, forecast $0. So +0.0025 GB (about 2.5 MB) of reads since Dec 12, from our own testing. The 1000-item production scan at ~02:25 may not be counted yet | Developer console → Usage and charges; DEVLOG 2026-12-13 item 3 |
 
-## Design and accessibility audit (Duet's pack claims), 2026-12-13
+## Design and accessibility (Duet's pack claims), audited 2026-12-13
 
-Checked in the code (`app/static/app/src/style.css`, `index.html`, `main.js`) and on the live page (development 6.5.0, demo company).
+Checked in the code and on the live page (development 6.5.0); the keyboard and screen-reader rows were updated for 2.3.0. The token and contrast counts are from 6.5.0: the Briefing added CSS since, and they were not recounted. Use the verdicts, not the original claims.
 
 | Claim | Verdict | What is true |
 |---|---|---|
 | Design tokens | **PARTLY TRUE** | 12 colour tokens (CSS custom properties in `:root`), used 53 times. But 34 lines still carry hard-coded hex colours (panel and button shades, pill colours, canvas colours in `main.js`). There are no spacing or type tokens. Say "a small colour-token palette", not "a design-token system" |
 | Light/dark mode | **FALSE** | Dark theme only. There is no `prefers-color-scheme` rule, and Jira's theme setting is not followed. The page is dark even when Jira is light (seen live). Don't claim it |
-| Keyboard use | **PARTLY TRUE, one bug fixed** | Every control is a native `<button>`, `<select>` or range input, so Tab, Enter and Space work, and Escape closes dialogs and leaves a scenario. **Bug (fixed):** the people and work-item rows in the side panel were `<li>` with click only, so the keyboard never reached them. They now have `tabindex="0" role="button"` and Enter/Space (`a11y.js`), plus a visible focus ring. Test: `app/src/test/a11y.test.js`. Seen live: Tab reaches "Priya Raman", and Enter opens her scenario (`2026-12-13-keyboard-focus-person-row-6.5.0.png`). **In production since 2.2.0.** **Still mouse-only:** the nodes on the canvas map (pan and hover). Everything on the map can also be reached through the Briefing rows and the side-panel list. **Since 2.3.0:** the Briefing rows are keyboard buttons (Enter/Space runs the scenario), and the "?" detail opens on click and on keyboard focus and closes on Escape (`popoverNext` in `a11y.js`, tested; seen live on development 6.15.0) |
+| Keyboard use | **PARTLY TRUE, one bug fixed** | Every control is a native `<button>`, `<select>` or range input, so Tab, Enter and Space work, and Escape closes dialogs and leaves a scenario. **Bug (fixed in 2.2.0):** list rows were `<li>` with click only, so the keyboard never reached them; they now have `tabindex="0" role="button"` and Enter/Space (`a11y.js`, test `app/src/test/a11y.test.js`). **On 2.3.0** that covers the Briefing rows (Enter/Space plays the scenario, with a visible focus ring) and the side-panel work-item lists ("Most fragile work", the affected items). The "?" detail opens on click and on keyboard focus and closes on Escape (`popoverNext`, tested; seen live on development 6.15.0, same code as 2.3.0). **Still mouse-only:** the nodes on the canvas map (pan and hover); the same people and items are reachable through the Briefing and the side-panel lists |
 | Contrast | **TRUE for text (WCAG AA)** | Computed ratios for all text colour pairs in the CSS: lowest is 5.04:1 (`--missed` red tile number on its tile), body text 13.5–14.6:1, muted text 6.5–7.0:1, pills 8.3–10.1:1, primary button 6.6:1. All are ≥ 4.5:1. Disabled buttons (opacity 0.5) are exempt and not checked. Canvas labels: light grey on near-black (85% opacity). Not measured with a tool on the rendered page |
 | Colour not the only signal | **TRUE** | Each state has a shape too (ring = stalled, hollow = weakened, outer ring = misses due date, ✕ = unavailable). The legend shows them. Evidence `2026-12-12-polish-after-*.png` |
 | Reduced motion | **TRUE in code, UNVERIFIED live** | `prefers-reduced-motion` turns off CSS animation, and the canvas skips ripples and shows the end state at once (`main.js` `RM`). The OS setting couldn't be switched from the browser extension |
-| Screen-reader labels | **PARTLY TRUE** | The dataset switch is a labelled radiogroup, the headline is a live region, and dialogs have `role="dialog" aria-modal`. The canvas has only an `aria-label`; its content is available as text in the side panel |
+| Screen-reader labels | **PARTLY TRUE** | The dataset switch is a labelled radiogroup, the scenario headline and the scan progress are live regions, dialogs have `role="dialog" aria-modal`, and each Briefing row has an `aria-label` with its numbers. The canvas has only an `aria-label`; its content is available as text in the Briefing and the side panel |
+
+## UNVERIFIED (don't present as fact)
+
+- **"Runs on Atlassian":** eligible, but no claim until Jarvis confirms.
+- **"No data leaves Atlassian":** shown by the code check only; no network capture on 2.3.0.
+- **MCP on production:** only run on development.
+- **Connector object count after the 2.3.0 publish:** not re-checked (only the agent's "published 25").
+- **A non-admin user** seeing only items they can open: unit-tested (40468de), never run live with a second user.
+- **Reduced motion live:** code only; the OS setting couldn't be switched.
+- **Contrast** measured on the rendered page: only computed from the CSS.
+- **Light mode:** not supported (dark only); don't claim it.
+- **How long Atlassian keeps app storage after uninstall:** PRIVACY.md defers to Atlassian's rules; not checked.
+- **About 0.6 MB of reads per judge session:** an estimate, not measured.
+- **Judge-session cost against the allowance during judging (Jan 5–Feb 3):** not measured; recheck usage before Dec 21.

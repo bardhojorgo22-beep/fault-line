@@ -2663,3 +2663,16 @@ Same no-outbound result as 2.1.0/2.2.0 (the 5 `fetch(` and 3 URLs are library co
 - Developer console → Invocation metrics, Production, last 1 hour, grouped by module key: fault-line-page, find-fragile-spots, simulate-outage, explain-impact, who-can-cover; invocation errors 0 (`2026-12-13-prod-2.3.0-agent-actions-invocations-by-module.png`, captured before the site publish).
 
 **Video stills:** re-captured on production 2.3.0 (demo, app 1216 px with Jira's sidebar): 03 (Briefing, replaces the old overview still, which was deleted), 03b (row highlighted), 05 (scenario end), 08 (capability panel, teamworkGraphWrite now available), 09 (agent answer). Plus 14 (popover, development 6.15.0). Details in `docs/evidence/video/README.md`.
+
+## 2026-12-13T05:00:00+01:00: docs-only pass (Jarvis: README final, FACTS tidy, RELEASE part C)
+No code, no deploy, no scope change. Branch `docs/readme-final`.
+- **Checks behind the README wording:**
+  - `npm run simulate` commands in "Run the engine locally": all five ran (e.g. `--remove priya` → "Fault Line cascade: remove Priya Raman … as of 2026-12-14"; `--rank` → "Organisation resilience score: 67/100").
+  - Tool versions in "Build from source": `node -v` → v24.22.3, `forge --version` → 16.1.0.
+  - Map: single-holder work is drawn amber (`fill = n.sole ? '#ffb547'` in `main.js`); there is no glow, so "glows" was wrong.
+  - Writes: no `notifyUsers` anywhere in `app/src`, so "never notifies anyone" was not backed; reworded. Demo data also writes Confluence pages (`/wiki/api/v2/pages` in `demoseed.js`); added.
+  - Remove demo data works from the job's own record and checks the label (`removeStep` in `demoseed.js`), which backs the "Tenant is restricted" cleanup sentence.
+  - Demo company dates are fixed (`DEMO_AS_OF = '2026-12-14'` in `engine/seed.js`); seeded demo data uses the load day (`seedPlan(…, { today })`).
+- **README:** Briefing first in "What it does" (with `video/03-briefing-demo-1216px.png`); step 4 (demo company needs no data, Demo data optional, "Tenant is restricted"); step 8 (dated production facts); smaller fixes listed in PLAN "README stranger read". Install link unchanged; no other link added.
+- **RELEASE part C:** a "README step" column on every row, wording aligned with README (Briefing, "Scan and show this site", "?" at the top right, Ask the agent), row 16 added for README step 8 (publish), stale status lines fixed (status "prepared, not run", "not yet seen live", the part D publish bullet).
+- **FACTS.md:** rewritten as one current page (production 2.3.0, 88 tests, an UNVERIFIED list). The keyboard row described the side-panel people list that 2.3.0 removed; it now describes what is keyboard-reachable on 2.3.0.
