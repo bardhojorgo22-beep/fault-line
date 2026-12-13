@@ -30,6 +30,13 @@ be.on('POST', '/rest/api/3/issue/bulk', ({ body }) => {
   return [201, { issues, errors: [] }];
 });
 
+// Swappable so a later test can script refusals (the fake backend uses the first matching handler).
+let deleteHandler = ({ url }) => {
+  const id = url.pathname.split('/').pop();
+  for (const [k, v] of jira) if (v.id === id) jira.delete(k);
+  return [204, ''];
+};
+
 const confirmFor = async () => (await seedOptions()).counts.issues;
 
 test('seedOptions: lists every page of creatable projects (as the user) and the exact counts', async () => {
@@ -94,11 +101,7 @@ test('removal deletes only created items that still carry the label, and nothing
     const wanted = /key in \(([^)]*)\)/.exec(jql)[1].split(',');
     return [200, { issues: wanted.filter(k => jira.get(k)?.labels.includes(SYN_LABEL)).map(k => ({ key: k, fields: { labels: jira.get(k).labels } })) }];
   });
-  be.on('DELETE', /^\/rest\/api\/3\/issue\/\d+\?deleteSubtasks=false$/, ({ url }) => {
-    const id = url.pathname.split('/').pop();
-    for (const [k, v] of jira) if (v.id === id) jira.delete(k);
-    return [204, ''];
-  });
+  be.on('DELETE', /^\/rest\/api\/3\/issue\/\d+\?deleteSubtasks=false$/, ctx => deleteHandler(ctx));
   await assert.rejects(seedRemoveStart({}), /confirmation is missing/);
   await seedRemoveStart({ confirm: true });
   be.calls.length = 0;
@@ -114,4 +117,29 @@ test('removal deletes only created items that still carry the label, and nothing
   assert.ok(deleted.every(c => c.as === 'app'));
   assert.deepEqual([...jira.keys()], [keys[3]], 'only the relabelled item is left');
   assert.ok(s.warnings.some(w => w.includes(keys[3]) && /no longer carries the synthetic label/.test(w)));
+});
+
+test('removal retries a refused delete: a temporary 403 leaves no warning, a lasting one is reported once', async () => {
+  // Seen live on 2026-12-13: KAN-480 got a 403 once, was deleted on retry, and the result still said "was not deleted".
+  const mk = n => ({ id: `9${n}`, key: `TMP-${n}` });
+  const job = store.store.get('seed:job');
+  Object.assign(job, { status: 'done', created: { a: mk(1), b: mk(2) }, pages: {}, parentPageId: null, spaceId: null, warnings: [] });
+  store.store.set('seed:job', job);
+  jira.set('TMP-1', { id: '91', labels: [SYN_LABEL] }); jira.set('TMP-2', { id: '92', labels: [SYN_LABEL] });
+  let refusedOnce = false;
+  deleteHandler = ({ url }) => {
+    const id = url.pathname.split('/').pop();
+    if (id === '91' && !refusedOnce) { refusedOnce = true; return [403, { message: 'Tenant is restricted: migration' }]; }
+    if (id === '92') return [403, { message: 'forbidden' }];
+    for (const [k, v] of jira) if (v.id === id) jira.delete(k);
+    return [204, ''];
+  };
+  await seedRemoveStart({ confirm: true });
+  let s;
+  for (let i = 0; i < 10 && s?.status !== 'removed'; i++) s = await seedStep();
+  assert.equal(s.status, 'removed', 'removal finishes even when one item keeps being refused');
+  assert.equal(s.progress.removedItems, 1);
+  assert.ok(!jira.has('TMP-1'), 'the item refused once is deleted on retry');
+  assert.ok(!s.warnings.some(w => w.includes('TMP-1')), 'no stale warning for the item that was deleted');
+  assert.equal(s.warnings.filter(w => w.includes('TMP-2') && /was not deleted \(403\)/.test(w)).length, 1);
 });

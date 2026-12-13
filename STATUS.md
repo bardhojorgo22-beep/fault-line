@@ -1,4 +1,12 @@
-# STATUS (updated 2026-12-12 21:50 Tirana)
+# STATUS (updated 2026-12-13 02:55 Tirana)
+
+## UPDATE 2026-12-13 02:55 (Jarvis "answers and next order", items 1–5)
+- **Blocked (item 5):** the production Teamwork Graph connector. Connecting it accepts the connector data terms, which is Joani's step (BLOCKED ON JOANI 8 in PLAN). Nothing connected; publish on production stays UNVERIFIED.
+- **1 Done:** production **2.2.0** from tag `v1.0.2` (`51f7bf7`), minor version, same 12 scopes. It includes the scan-end fix and the keyboard fix. Fresh clone: 75/75, build ok, lint "No issues found." (third clone), eligible, no-outbound check passed. The install link was retested on the Jira-only site as site admin only: "Installation successful" (install `02b7c2c8…`). FACTS updated.
+- **2 Done:** healing closed in PLAN as "decided: not doing".
+- **3 Done:** due-date wording. The agent on production 2.2.0 says "misses its due date of 2026-12-24 (which is 10 days after the absence starts)… stalled". No "slip".
+- **4 Done, with a detour:** the second site refused the demo seed (403 "Tenant is restricted: migration", 30 items created, then all removed by the app). Stills were taken instead on our HWDS demo project: 6 handover tasks created and removed, nothing left. Cropped to the dialog.
+- **Bug fixed on main, not in production:** the removal result said "KAN-480 was not deleted (403)" although a retry had deleted it. A refused delete is now retried quietly up to 3 times, and only a lasting refusal is reported. Test added; 76/76.
 
 ## UPDATE 2026-12-13 02:26 (Jarvis work order 2026-12-13: items 1–5 done)
 - **1 FACTS.md:** `docs/FACTS.md`, one page of checked facts with evidence paths. Two items are marked UNVERIFIED: publish-findings writing on production, and reduced motion live.

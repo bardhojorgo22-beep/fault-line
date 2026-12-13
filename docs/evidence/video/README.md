@@ -15,7 +15,17 @@ Captured from **production 2.1.0** on our dev site, mostly in the demo company (
 | `09-agent-answer-find-fragile-spots.png` | Rovo agent answer with the SYNTHETIC/HEURISTIC notice and 67/100, Priya Raman 18.9 |
 | `10-team-platform-scenario.png` | Team scenario: 26 / 27 / 26, impact 29.8, 67 → 48 (the same numbers the agent gave) |
 
+Added 2026-12-13 ~02:50, **production 2.2.0**, our dev site's labelled demo project HWDS (synthetic items, fictional people). Cropped to the dialog only, because the map behind it is in "This site" mode and shows real account names:
+
+| File | Scene |
+|---|---|
+| `11-handover-tasks-confirm.png` | "Create 6 handover task(s)?": what gets created, where, labelled `fault-line-healing`, nobody assigned or notified |
+| `12-handover-tasks-created.png` | "Created 6 of 6." HWDS-457 … HWDS-462, each linked to its item |
+| `13-handover-tasks-removed.png` | About → Handover tasks → Remove: "Deleted 6; kept 0 …; still to do 0" |
+
+The tasks were removed right after; none are left.
+
 **Not captured as a still, and why:**
-- **Handover tasks created in Jira:** demo-company handovers can't be created (there are no real items), and creating them on the dev site would put tasks on real work. Use the existing labelled run on the Jira-only site instead: `../2026-12-13-link-9-handovers-created.png`.
-- **Person selector with keyboard focus:** production 2.1.0 doesn't have the keyboard fix yet. Development 6.5.0 shows it: `../2026-12-13-keyboard-focus-person-row-6.5.0.png`.
-- **Scan finished on "This site":** it shows real people on our dev site, so it isn't used. Note for recording: when a scan finishes while the demo company is open, the page switches itself to "This site". Switch back to the demo company before you film.
+- **A handover task opened in Jira's issue view:** Jira showed an onboarding survey ("What kind of work do you do?") instead, and I didn't answer it for the account. The REST read-back is in DEVLOG.
+- **Person selector with keyboard focus:** taken on development 6.5.0, not re-shot on production: `../2026-12-13-keyboard-focus-person-row-6.5.0.png`. The fix is in production since 2.2.0.
+- **Scan finished on "This site":** it shows real people on our dev site, so it isn't used. Since 2.2.0 a scan that finishes while the demo company is open no longer switches the page to "This site".

@@ -18,7 +18,7 @@ Branches: `main` holds the core. Stretch work goes on `stretch/healing`, which i
   - [ ] MID-POINT CHECK: "if a judge only saw this, would it stand out?" Give an honest answer, and upgrade the plan if the answer is no.
 - [x] 6. Hero view: the org x-ray (calm dark map, fragile spots glow red)
 - [x] 7. Cascade animation (shockwave), time scrubber, click-to-explain, preset scenarios
-- [~] 8. STRETCH (branch `stretch/healing`; 2026-12-12: backup suggestions, before/after score and approved Jira handover tasks DONE; Confluence handover doc, panels and weekly scan NOT done): healing loop with human approval (handover doc in Confluence, backup suggestions, Jira tasks), before/after resilience score, Jira issue and Confluence page panels, weekly scheduled scan
+- [x] 8. STRETCH, closed 2026-12-13 (Jarvis: no more healing; what exists stays) (branch `stretch/healing`; 2026-12-12: backup suggestions, before/after score and approved Jira handover tasks DONE; Confluence handover doc, panels and weekly scan NOT done): healing loop with human approval (handover doc in Confluence, backup suggestions, Jira tasks), before/after resilience score, Jira issue and Confluence page panels, weekly scheduled scan
 - [ ] 9. Polish (UI polish queue below; also: hide the "not scanned yet" box while the first scan runs), clean-site install test, README and judge setup instructions
   - [x] APPROVED and DONE 2026-12-12: the demo-data picker defaults to "Choose a project…"; Continue stays disabled until a project is picked; it lists only projects the user can create work items in (all pages, plus a CREATE_ISSUES check at start); a confirmation step shows the project key, name and counts; the dialog uses the org stored with the job.
   - [x] DONE 2026-12-12 (diagnostics for the leftover-scan investigation): scan provenance (`startedVia`, resume times, `scan:history`) and a visible "resumed" notice.
@@ -180,10 +180,10 @@ Rules after the freeze: no code changes, except the hotfix exception above (inst
 9. **Scope hygiene:** granular Confluence scopes (v2 rejects classic ones at runtime), bounded JQL, and scopes frozen before the judges' link (scope changes force a major-version upgrade).
 10. **Remove the spike web trigger** before the judges' build (it blocks Runs on Atlassian eligibility).
 
-### 2026-12-13: candidate fix for Jarvis (not started; production behaviour)
+### 2026-12-13: candidate fix for Jarvis: DONE, in production 2.2.0 (tag v1.0.2; DEVLOG 2026-12-13 02:52)
 - **Scan end jumps to "This site".** When a scan finishes while the demo company is open, `main.js` calls `load('site')` and the page shows real names unasked. That's a risk during a recorded demo. Fix: reload "This site" only if it's the open dataset; otherwise say "Scan finished" with a button. About 5 lines plus a test. It ships to judges only with a minor production deploy and the full re-check.
 
-### 2026-12-13: healing stretch, what's left (notes only, no code; Jarvis decides)
+### 2026-12-13: healing stretch: **DECIDED: NOT DOING** (Jarvis 2026-12-13). Nothing below gets built; the notes stay for the record.
 **State:** `origin/stretch/healing` (75031e2) is fully merged into main. Main and production 2.1.0 already have:
 - backup suggestions;
 - the modelled before/after score (67 → 71 for Priya in the demo);
@@ -199,3 +199,9 @@ Three parts of PLAN item 8 are not built:
 | c) Weekly scheduled scan | 4–6 h | `scheduledTrigger` module plus chaining (async events), because one function call can't finish a 1000-item scan; no new scope expected (**UNVERIFIED**) | Runs on every judge site every week without anyone asking: KVS writes and reads with no user present, against our free allowance (0.0619 of 0.1 GB of reads used by Dec 13). Hard to test inside the fresh-run test. It changes the privacy story ("scans only when someone presses Scan") |
 
 **Recommendation:** at most (a), and only if it's merged by Thu Dec 17 with a fresh-run test and re-checked on the Jira-only site; then it goes to production as a minor version with the full re-check. Don't do (b) or (c) before the freeze: their storage cost runs during judging, and (b) may need a major version. Healing is optional: the core and the current healing loop already pass.
+
+## BLOCKED ON JOANI 8 (2026-12-13 02:52): Teamwork Graph connector for **production**
+Needed only to prove publish-findings on production (FACTS marks it UNVERIFIED). In admin.atlassian.com, org **one-atlas-tryu** → Connectors → **Add connector** → search "Fault Line" → pick the **production** entry (not "[development]") → name it → **Connect**. Connect accepts the connector data terms shown on that screen, so it's Joani's consent, not Ultron's. Then tell Ultron, who runs publish-findings with dataset "site" on production and logs what it published.
+
+## Note 2026-12-13 02:52: second site (dunhillgri22) refuses some writes
+Seeding demo data there stopped with Jira 403 "Tenant is restricted: migration" after 30 items (all removed again by the app; KAN is back to KAN-1..3). Cause unknown; the site shows a "Standard trial" banner. Not blocking: the install-link test there passes. Worth a look by Joani before judging only if judges' trial sites could show the same.

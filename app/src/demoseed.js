@@ -264,8 +264,14 @@ async function removeStep(job) {
       await Promise.all(left.slice(i, i + 6).map(async ([ref, v]) => {
         if (ok.has(v.key)) {
           const r = await call('jira', route`/rest/api/3/issue/${v.id}?deleteSubtasks=false`, { method: 'DELETE' });
-          if (!r.ok && r.status !== 404) { job.warnings.push(`${v.key} was not deleted (${r.status}).`); return; }
-          job.removed++; job.removedItems = (job.removedItems || 0) + 1;
+          if (!r.ok && r.status !== 404) {
+            // Retried on the next step (a 403 can be temporary); after 3 refusals the item is left and reported.
+            v.tries = (v.tries || 0) + 1;
+            if (v.tries < 3) return;
+            job.warnings.push(`${v.key} was not deleted (${r.status}).`);
+          } else {
+            job.removed++; job.removedItems = (job.removedItems || 0) + 1;
+          }
         } else job.warnings.push(`${v.key} was left alone: it no longer carries the synthetic label.`);
         delete job.created[ref];
       }));
