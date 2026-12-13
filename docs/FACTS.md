@@ -1,17 +1,19 @@
 # Fault Line: verified facts for the Devpost text
 
-One page, current as of **2026-12-13 ~05:00 (Tirana)**. Every row was checked in the repo, DEVLOG or on the live build; the evidence is next to it (images are in `docs/evidence/`). Anything not checked is listed under **UNVERIFIED** at the end: don't use those as facts.
+One page, current as of **2026-12-13 ~19:55 (Tirana), production 2.5.0**. Every row was checked in the repo, DEVLOG or on the live build; the evidence is next to it (images are in `docs/evidence/`). Anything not checked is listed under **UNVERIFIED** at the end: don't use those as facts.
 
 ## The build
 
 | Fact | Evidence |
 |---|---|
-| **Production runs 2.4.0**, deployed 2026-12-13 ~17:00 from tag `v1.2.0` (`bd2ddd9`), built from a fresh clone. It is 2.3.0 plus text-only fixes from the agent judge test (no scope change) | DEVLOG 2026-12-13 17:30 |
-| **94 tests pass, 0 fail.** Command: `cd app && npm test` (`node --test` over `src/engine/test` and `src/test`). Fresh clone of `v1.2.0`: `ℹ tests 94 ℹ pass 94 ℹ fail 0`; `forge lint`: "No issues found." | DEVLOG 2026-12-13 17:30 |
+| **Production runs 2.5.0**, deployed 2026-12-13 ~19:20 from tag `v1.3.0` (`9650953`), built from a fresh clone. It adds the visual upgrade (design tokens, logo, map glow-up, Play the failure, Before / after, loading screen) to 2.4.0, with no scope change. **Feature freeze** for the app code from here: bug fixes only | DEVLOG 2026-12-13 19:55 |
+| **121 tests pass, 0 fail.** Command: `cd app && npm ci && npm --prefix static/app ci && npm test` (`node --test` over `src/engine/test` and `src/test`). Fresh clone of `v1.3.0`: `ℹ tests 121 ℹ pass 121 ℹ fail 0`; `forge lint`: "No issues found." | DEVLOG 2026-12-13 19:55 |
+| **No web font, CDN script or remote image** in the 2.5.0 bundle: the built `index.html` loads only local files; 0 `url(`, `@import` or `@font-face` in the CSS; no font or image files; 0 remote `<img>`, `<script>` or `new Image` | DEVLOG 2026-12-13 19:55 |
+| **Load times** (2.5.0 code, measured on development 6.20.0 and the 2.5.0 install link): loading screen 76–324 ms after the app frame opens and map 0.89–2.16 s on repeat opens; first open after a deploy or a long pause: loading screen about 2.8–2.9 s, map about 5.1 s. Opening the page reads storage once (1,024 bytes), down from 6 reads (5,312 bytes) | About → Diagnostics; `app/src/test/kvsreads.test.js`; DEVLOG 2026-12-13 19:05, 19:55 |
 | **12 scopes, exactly:** `storage:app`, `read:jira-work`, `read:jira-user`, `write:jira-work`, `read:page:confluence`, `read:space:confluence`, `read:comment:confluence`, `read:confluence-user`, `write:page:confluence`, `write:object:jira`, `read:object:jira`, `delete:object:jira` | `app/manifest.yml`; DEVLOG 2026-12-13 04:15 |
-| **No outside network access** on 2.4.0 (same result on 2.3.0): 0 external/egress entries in the manifest, 0 backend network code other than `@forge/*` (imports: `@forge/api`, `@forge/kvs`, `@forge/resolver`, `@forge/teamwork-graph`); the 5 `fetch(` calls and 3 URLs in the UI bundle are library code | DEVLOG 2026-12-13 04:15 |
-| `forge eligibility`: 2.4.0 "is eligible for the Runs on Atlassian program". **Make no Runs on Atlassian claim until Jarvis confirms** | DEVLOG 2026-12-13 17:30 |
-| **Install needs a site admin, no org admin.** Confluence is an optional checkbox. Installed through the README link on a Jira-only site, site admin only, on 2.1.0, 2.2.0, 2.3.0 and 2.4.0: "Installation successful" each time | `2026-12-13-link-retest-2.3.0-installation-successful.png` (and the 2.1.0, 2.2.0 ones); DEVLOG |
+| **No outside network access** on 2.5.0 (same result on 2.3.0 and 2.4.0): 0 external/egress entries in the manifest, 0 backend network code other than `@forge/*` (imports: `@forge/api`, `@forge/kvs`, `@forge/resolver`, `@forge/teamwork-graph`); the 5 `fetch(` calls and 3 URLs in the UI bundle are library code | DEVLOG 2026-12-13 04:15 |
+| `forge eligibility`: 2.5.0 "is eligible for the Runs on Atlassian program" (2.4.0 too). **Make no Runs on Atlassian claim until Jarvis confirms** | DEVLOG 2026-12-13 17:30 |
+| **Install needs a site admin, no org admin.** Confluence is an optional checkbox. Installed through the README link on a Jira-only site, site admin only, on 2.1.0, 2.2.0, 2.3.0, 2.4.0 and 2.5.0: "Installation successful" each time. On 2.5.0 the whole judge path (RELEASE part C rows 1–7 and 9–11) passed through the link | `2026-12-13-prod-2.5.0-link-*.png`, `2026-12-13-link-retest-2.3.0-installation-successful.png`; DEVLOG 2026-12-13 19:55 |
 | The graph **read** scopes were removed because they blocked that install: a bisect with a throwaway app showed `read:graph:user:atlassian` + `read:graph:team:atlassian` were the only scopes that stopped a site admin who isn't an org admin | DEVLOG 2026-12-12, scope bisect |
 
 ## What the app does (as built)
@@ -46,6 +48,8 @@ One page, current as of **2026-12-13 ~05:00 (Tirana)**. Every row was checked in
 | Fact | Evidence |
 |---|---|
 | README has **9 judge steps** (1–3 needed, 4–9 optional). `docs/RELEASE.md` part C has **16 test rows**, each mapped to a README step | `README.md`, `docs/RELEASE.md` |
+| **Production 2.5.0, through the real link on the Jira-only site, site admin only:** rows 1–7 and 9–11 passed: the loading screen, demo company, Play the failure (counter 14 / 25 / 15), Before / after (767 connections, 70 lost), a scenario with the scrubber and an explanation, 150 demo items in KAN, the scan (170 items), This site with Play (25 / 2 / 24) and Before / after (590 connections, 58 lost) on scanned data, 6 handover tasks created and removed, Remove demo data ("Deleted 150 demo work item(s) from KAN"; 0 labelled left; KAN back to KAN-1..3), capabilities. Row 8 not seen (the scan was too fast) | `2026-12-13-prod-2.5.0-link-*.png`; DEVLOG 2026-12-13 19:55 |
+| **Agent on production 2.5.0** (our dev site, demo company): find-fragile-spots repeats the page's sentence and rows; simulate-outage 14 / 25 / 15, 6 orphaned, 15 weakened, impact 18.9, 67 → 59; explain-impact PAY-11 stalled from day 0, misses its due date of 2026-12-24; who-can-cover matches the page's Heal list (PLAT-1 no backup, PLAT-3 → Kenji Mori); publish refused on the demo company. "my team" used the demo company | `docs/evidence/agent-judge-test.md` (2.5.0 section) |
 | Through the real link on the Jira-only site: rows 1–7 and 9–11 passed (2.0.0); 1–2, 4–7 and 10 re-passed on 2.3.0. Row 8 (resume after closing the page) passed in the CLI pre-check of 2.0.0. Row 16 (publish) passed on our dev site on 2.2.0 and 2.3.0. Rows 12–15 not run on that site | `docs/RELEASE.md` part C; DEVLOG 2026-12-12, 2026-12-13 |
 
 ## Stored data (Forge storage, per site)
@@ -72,8 +76,7 @@ Checked in the code and on the live page (development 6.5.0); the keyboard and s
 
 | Claim | Verdict | What is true |
 |---|---|---|
-| Design tokens | **PARTLY TRUE** | 12 colour tokens (CSS custom properties in `:root`), used 53 times. But 34 lines still carry hard-coded hex colours (panel and button shades, pill colours, canvas colours in `main.js`). There are no spacing or type tokens. Say "a small colour-token palette", not "a design-token system" |
-| Design tokens on **feat/visual** (development 6.17.0, **not in production**) | **TRUE there** | 85 tokens in `:root` (61 colours, 24 type/space/radius/motion), 214 `var()` uses, 0 colour literals outside `:root` in CSS, UI JS and HTML; the canvas reads the same tokens. Tested in `visual.test.js`. Production 2.4.0 still has the old CSS: until a release, the row above is the one that holds |
+| Design tokens (**production 2.5.0**) | **TRUE** | 85 tokens in `:root` (61 colours, 24 type/space/radius/motion), counted on development 6.17.0; 0 colour literals outside `:root` in CSS, UI JS and HTML, and the canvas reads the same tokens. `visual.test.js` checks this on every run, so it still holds on 2.5.0; the count was not redone after stages 2–4. (Before 2.5.0 the verdict was PARTLY TRUE: 12 colour tokens and 34 hard-coded lines) |
 | Light/dark mode | **FALSE** | Dark theme only. There is no `prefers-color-scheme` rule, and Jira's theme setting is not followed. The page is dark even when Jira is light (seen live). Don't claim it |
 | Keyboard use | **PARTLY TRUE, one bug fixed** | Every control is a native `<button>`, `<select>` or range input, so Tab, Enter and Space work, and Escape closes dialogs and leaves a scenario. **Bug (fixed in 2.2.0):** list rows were `<li>` with click only, so the keyboard never reached them; they now have `tabindex="0" role="button"` and Enter/Space (`a11y.js`, test `app/src/test/a11y.test.js`). **On 2.3.0** that covers the Briefing rows (Enter/Space plays the scenario, with a visible focus ring) and the side-panel work-item lists ("Most fragile work", the affected items). The "?" detail opens on click and on keyboard focus and closes on Escape (`popoverNext`, tested; seen live on development 6.15.0, same code as 2.3.0). **Still mouse-only:** the nodes on the canvas map (pan and hover); the same people and items are reachable through the Briefing and the side-panel lists |
 | Contrast | **TRUE for text (WCAG AA)** | Computed ratios for all text colour pairs in the CSS: lowest is 5.04:1 (`--missed` red tile number on its tile), body text 13.5–14.6:1, muted text 6.5–7.0:1, pills 8.3–10.1:1, primary button 6.6:1. All are ≥ 4.5:1. Disabled buttons (opacity 0.5) are exempt and not checked. Canvas labels: light grey on near-black (85% opacity). Not measured with a tool on the rendered page |
@@ -84,7 +87,8 @@ Checked in the code and on the live page (development 6.5.0); the keyboard and s
 ## UNVERIFIED (don't present as fact)
 
 - **"Runs on Atlassian":** eligible, but no claim until Jarvis confirms.
-- **"No data leaves Atlassian":** shown by the code check only; no network capture on 2.4.0.
+- **"No data leaves Atlassian":** shown by the code and bundle check only; no network capture on 2.5.0.
+- **Reduced motion for Play the failure and Before / after:** unit-tested (they jump to the end state), not seen live; the OS setting couldn't be switched.
 - **MCP on production:** only run on development.
 - **Connector object count after the 2.3.0 publish:** not re-checked (only the agent's "published 25").
 - **A non-admin user** seeing only items they can open: unit-tested (40468de), never run live with a second user.

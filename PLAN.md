@@ -258,3 +258,10 @@ Evidence: `docs/evidence/agent-judge-test.md` (production 2.3.0, 12 hand-typed q
 - Not merged, not in production. Production is 2.4.0; main has the part A leftovers (not deployed).
 - Proposal (not done): draw the demo company before the bootstrap answer arrives (map ~0.3 s after the frame opens instead of 0.9–1.6 s), at the cost of a short demo flash for people who chose "This site".
 - Seen, not fixed: at 777 px the before/after right caption wraps and the right map sits ~18 px lower.
+
+## 2026-12-13 19:55: production 2.5.0 shipped (tag v1.3.0, feat/visual merged into main); feature freeze for the app code
+- **Decided, not doing:** drawing the demo company before the bootstrap answer (Jarvis: "not wanted").
+- **Done:** the 777 px caption wrap, fixed with one CSS line (`.split figcaption { min-height: 2.8em }`); seen live on production 2.5.0, both maps now start at the same height.
+- **Feature freeze (Jarvis):** from here, app code changes are bug fixes only. Each one is a production minor version with the full re-check (fresh clone, tests, build, lint, eligibility, no-outbound, install-link retest).
+- Open, small (no code change planned): asked "can you fix it?", the agent names Heal → Suggest handovers on the page but not publishing findings. The poem was declined in two lines, not one.
+- Not seen on 2.5.0: part C row 8 (resuming a scan after leaving the page), because the 170-item scan finished in about 20 s. Rows 12–14 can't run on the Jira-only site (Rovo off, no MCP toggle, no second user); the agent was checked on our dev site instead.

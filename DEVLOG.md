@@ -2956,3 +2956,72 @@ Rechecked live on 6.21.0: the split opens with the same captions and the dashed 
   split:   frames 814  avgFps 135.8  p95FrameMs 8.0  worst 277.7  drawMs p50 4.5  p95 6.3  max 9.8
 ```
 My mistake: the first harness run of this stage failed ("Cannot access 'q' before initialization", I put the size constants above `q`); fixed and rerun (above). I started and stopped my own vite server for these runs.
+
+## 2026-12-13 19:55 (Tirana): production 2.5.0 shipped (tag v1.3.0), judge path through the install link, agent on production
+
+**Merge and release:** I merged `feat/visual` into `main` after a fresh-clone run. The 2.5.0 release ran from a new fresh clone of tag `v1.3.0` (log `/home/hp/fl-prod-250.log`, real output):
+```
+HEAD 9650953fd69ce499a1d08dd0000be4d6ec5ae270
+npm ci exit 0
+ui npm ci exit 0
+ℹ tests 121
+ℹ pass 121
+ℹ fail 0
+build/assets/index-B4W-XG4Q.css   14.60 kB │ gzip:  3.95 kB
+build/assets/index-SR22CtB5.js    30.04 kB │ gzip: 10.88 kB
+build/assets/index-kxpOwqEF.js   165.27 kB │ gzip: 57.41 kB
+forge lint: exit 0
+No issues found.
+scope count: 12
+external/egress/remotes in manifest: 0
+UI bundle fetch( calls: 5   (library code, as on 2.4.0)
+CSS url( / @import / @font-face:  (count 0)
+font files / font hosts anywhere in build: (none)
+✔ Deployed
+Deployed fault-line to the production environment.
+ℹ The version of your app [2.5.0] that was just deployed to [production] is eligible for the Runs on Atlassian program.
+ℹ The version of your app [2.5.0] that's deployed to [production] is eligible for the Runs on Atlassian program.
+```
+**No-outbound check, 2.5.0:**
+- Backend imports are only `@forge/api`, `@forge/kvs`, `@forge/resolver` and `@forge/teamwork-graph`; there is no other network code.
+- The built files are 2 JS, 1 CSS and `index.html`.
+- `index.html` loads only local `src`/`href`.
+- There are 0 font files and no font hosts.
+- There are 0 image files, and 0 remote `<img>`, `<script>` or `new Image`.
+- The bundle contains three absolute URLs, all library strings and never fetched: the developer.atlassian.com Rovo docs, go.atlassian.com tunnelling and the iframe-resizer upgrade page.
+
+The 777 px caption wrap is fixed with one CSS line (`.split figcaption { min-height: 2.8em }`). It's included in v1.3.0, and live the two before/after maps now start at the same height (`2026-12-13-prod-2.5.0-before-after-777-fixed.png`).
+
+**Install link on the Jira-only site:**
+- `forge uninstall` of the earlier production install returned: "✔ Uninstalled from the production environment in Jira on [second site]."
+- Then I installed through the README link as the second account (site admin only), with Confluence unticked: "Installation successful" (about 35 s).
+
+**Judge path, RELEASE part C:**
+
+| Row | Result | What I saw |
+|---|---|---|
+| 1 | PASS | "Installation successful" |
+| 2 | PASS | "Loading Fault Line…" first, then the demo company with the Briefing and "▶ Play the failure: what if Priya Raman leaves?"; 0 console errors from the app. About → Diagnostics on this first open: "loading screen painted at 2832 ms, backend bootstrap 2534 ms, data 5 ms, map drawn at 5114 ms" |
+| 3 | PASS | "This site has not been scanned yet", with no map behind it; the button says "Scan" |
+| 4 | PASS | Play: the counter read 6 / 17 / 0 at about 2 s and 14 / 25 / 15 at the end, with the headline "Losing Priya Raman stalls 14 items and delays 25; 15 miss their due date by 2027-02-08."; the side panel then shows 14 / 25 / 15, 18.9, 67 → 59. Before / after: "Today 767 connections", "The day after Priya Raman is gone 70 connections lost · 14 stalled · 25 delayed". Team Platform scenario: 26 / 27 / 26, 29.8, 67 → 48; scrubber to day 44; PLAT-1 explanation "stalled · misses its due date 2026-12-23 (day 9)" |
+| 5 | PASS | Picker at "Choose a project…" with Continue disabled; confirmation "Create demo data in KAN? Project: KAN · My Data Science Team · 150 new work items … 72 dependency links" |
+| 6 | PASS | "Demo data created. 150 work items in KAN. Scanning this site next, so the map shows them." (about 2 min) |
+| 7 | PASS | "Scanning (page links): 0 of 170 · 170 work items so far"; then the page switched to This site by itself |
+| This site | PASS | Play on scanned data: counter 25 / 2 / 24, the same as the side panel (impact 24.5, 59 → 54). Before / after: "Today 590 connections", "58 connections lost · 25 stalled · 2 delayed". The view shows one real account, so no screenshot was saved |
+| 8 | not seen | The scan finished in about 20 s, before the page could be left |
+| 9 | PASS | "Created 6 of 6" (KAN-1096..1101, linked), then About → Handover tasks → "Deleted 6; kept 0 (label removed by someone, or not deletable); already gone 0; still to do 0." |
+| 10 | PASS | "Deleted 150 demo work item(s) from KAN." JQL afterwards: `labels = fault-line-synthetic` → [], `labels = fault-line-healing` → [], `project = KAN` → KAN-1, KAN-2, KAN-3 |
+| 11 | PASS | "core: available · rovo: not_enabled · teamworkGraphWrite: not_enabled · mcp: unknown" |
+| 12–14 | not run here | Rovo is off and there's no MCP toggle or second user on that site; the agent was checked on our dev site (below) |
+
+Afterwards I rescanned that site so its stored snapshot holds only its own 20 items and no removed demo data, then switched the page back to the demo company. The install is left in place.
+
+**Agent on production 2.5.0** (our dev site, demo company):
+- All five actions and 4 judge questions are in `docs/evidence/agent-judge-test.md`.
+- The numbers match the page: 14 / 25 / 15, 18.9, 67 → 59.
+- Publish on the demo company was refused.
+- "my team" used the demo company.
+
+**Mistake:** one helper command started with Windows `python3`, which hung. I stopped that background task of mine and made the edits with the Edit tool instead; no repo file was affected.
+
+**Screenshots** (demo or fictional names only; the site name, email and avatar are cropped out): `2026-12-13-prod-2.5.0-link-*.png` (11 files), `2026-12-13-prod-2.5.0-agent-offtopic-777.png`, `2026-12-13-prod-2.5.0-before-after-777-fixed.png`.

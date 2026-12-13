@@ -1,4 +1,11 @@
-# STATUS (updated 2026-12-13 19:10 Tirana)
+# STATUS (updated 2026-12-13 19:55 Tirana)
+
+## UPDATE 2026-12-13 19:55: PRODUCTION 2.5.0 SHIPPED (visual upgrade); feature freeze for the app code
+- **Release:** production 2.5.0 from tag `v1.3.0` (`9650953`), `feat/visual` merged into main. Fresh clone: 121/121 tests, build ok, `forge lint` "No issues found.", 12 scopes, eligible, no-outbound check clean (no web font, CDN script or remote image in the bundle).
+- **Install link on the Jira-only site (site admin only):** "Installation successful". RELEASE part C rows 1–7 and 9–11 passed, including Play and Before / after on scanned data. Cleaned up afterwards: 0 labelled items left, KAN back to KAN-1..3.
+- **Agent on production (dev site):** the 5 actions match the page; 4 judge questions answered correctly.
+- **777 px caption:** fixed with one CSS line, seen live.
+- **Not done:** row 8 (scan resume; the scan was too fast to see it); no "Runs on Atlassian" claim yet.
 
 ## UPDATE 2026-12-13 19:10: Part B stage 4 + review fixes on development 6.21.0, waiting for the release decision
 - Before/after split from the scenario panel (767 connections today, 70 lost for Priya Raman, 14 stalled / 25 delayed). Side-panel numbers hidden during Play. Agent: five actions only, handovers on the page only.

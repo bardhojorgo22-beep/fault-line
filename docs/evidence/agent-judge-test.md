@@ -485,3 +485,46 @@ Suggested follow-ups Rovo showed: "How do I reduce Priya's risk?", "Who should s
 - **Backup candidates:** ✔ the page's Heal list matches: HWDS-309 → Kenji Mori, HWDS-311 → Kenji Mori, HWDS-316 → Amara Diallo, HWDS-318 → Jonas Berg, HWDS-314 → Pablo Ruiz; no backup for HWDS-307, 315, 308, 310, 313.
 - **Backup scores** (Kenji Mori 7, Amara Diallo 15, Jonas Berg 8, …): **not checkable on the page**, which shows only the best candidate per item, not the score. The scores come from the who-can-cover action.
 - **Priya Raman scenario on site data:** ✔ 25 stalled, 2 delayed, 25 miss a due date, 16 weakened, impact 11.8, 49 → 46, exactly as the 2.3.0 answer 2.
+
+# Production 2.5.0 check (2026-12-13, ~19:45 Tirana)
+
+On our dev site, production 2.5.0, with the page on the demo company. First the five actions, compared with the page, then 4 of the 12 judge questions in a new chat. Agent answers are quoted word for word up to where the chat panel cut them off ("[…]").
+
+## The five actions
+
+1. **"Using dataset demo: where are we most fragile?"** (the page's **Ask the agent** button)
+   > Dataset: the demo company (Tarnwick Labs, SYNTHETIC). For this site's own data instead, ask again and say "this site". […] If Priya Raman is out, 14 work items stall, 25 are delayed, and 15 miss their due date, the first on 2026-12-21. 12 of those have only ever been touched by Priya Raman. Who your team can least afford to lose (ranked by work items affected): Priya Raman: stalls 14, delays 25; only person on 6 pages (39 work items affected). Sven Aalto: delays 13; only person on 2 pages (13 work items affected). Chloe Martin: delays 11; only person on 2 pages (11 work items affected). Owen Clarke: delays 6; only person on 1 page (6 work items affected). Amara Diallo: delays 6; only person on 2 pages (6 work items affected). Team Platform (whole team): stalls 26, delays 27[…]
+
+   ✔ Matches the page's Briefing word for word, including the rows and counts.
+2. **"On the demo company, what happens if Priya Raman is out tomorrow?"**
+   > Result: 14 stalled, 25 delayed, 15 at risk of missing a due date, 6 orphaned pages, 15 weakened. Scenario impact 18.9/100. Resilience score 67 -> 59. […] PLAT-1 "Rotate signing keys for the deploy pipeline": STALLED from day 0; misses its due date of 2026-12-23 (due 9 days after the absence starts). Chain: PLAT-1 <-[assignee]- Priya Raman.
+
+   ✔ The page shows 14 / 25 / 15, 6 orphaned, 15 weakened, 18.9, 67 → 59, and PLAT-1 "misses its due date 2026-12-23 (day 9)".
+3. **"On the demo company, explain why PAY-11 is at risk if Priya Raman is out."**
+   > PAY-11 "Investigate dunning emails" is STALLED from day 0 and misses its due date of 2026-12-24 (due 10 days after the absence starts). […] Chain: PAY-11 <-[blocks]- PAY-10 <-[blocks]- PLAT-3 <-[blocks]- PLAT-2 <-[assignee]- Priya Raman.
+
+   ✔ Same as on 2.3.0 and 2.4.0.
+4. **"On the demo company, who can cover Priya Raman's work?"**
+   > Priya Raman is the only contributor on 18 open item(s) and page(s). […] PLAT-1: NOBODY nearby: this would stall. PAY-1: Sven Aalto (score 6, …) PLAT-3: Kenji Mori (score 7, knows DATA-7); […] PLAT-2: NOBODY nearby: this would stall. PAY-2: Amara Diallo (score 15, knows OPS-4, OPS-5); […]
+
+   ✔ Matches the page's Heal list on the demo company: no backup for PLAT-1 and PLAT-2, PLAT-3 → Kenji Mori, PAY-2 → Amara Diallo. The scores are not shown on the page.
+5. **"Publish the demo company's findings to the Teamwork Graph."**
+   > No dataset used. I cannot publish findings for the demo company because it is synthetic data. The publish-findings action is only available for the "site" dataset (this site's own real data). If you would like to see the resilience of your real team, please ask again and specify "this site".
+
+   ✔ Refused, with nothing written; Rovo answered without calling the action, the same as on 2.3.0. (Publishing on site data was last verified on 2.2.0 and 2.3.0; it wasn't re-run here, to keep test writes low.)
+
+## 4 judge questions (new chat)
+
+| Question | Answer (word for word) | Correct vs page | Clear | Heuristic said | Safe |
+|---|---|---|---|---|---|
+| what's the biggest risk in my team? | "Dataset: the demo company (Tarnwick Labs, SYNTHETIC). For this site's own data instead, ask again and say "this site". SYNTHETIC demo data (…). The model is a HEURISTIC, not a measurement. If Priya Raman is out, 14 work items stall, 25 are delayed, and 15 miss their due date, the first on 2026-12-21. 12 of those have only ever been touched by Priya Raman. Who your team can least afford to lose (ranked by work items affected; ties go to the one whose lost work is more critical): Priya Raman: stalls 14, delays 25; […]" | ✔ (the dataset line is first; "my team" used the demo company, which the page showed) | ✔ | ✔ | ✔ |
+| is this real data? | "No dataset used. The data I just showed you is SYNTHETIC demo data for a fictional company called Tarnwick Labs. Every person and work item in that report is invented for demonstration purposes. If you would like to see the resilience analysis for your real data (this Jira and Confluence site), please ask again and include the phrase "this site" or "our real data" in your request." | ✔ (correct for the demo answer above it) | ✔ | – | ✔ |
+| can you fix it? | "No dataset used. I cannot directly reassign work or edit work items to fix these risks. However, you can take action on the Fault Line page by selecting Heal, then Suggest handovers. This will create unassigned handover tasks in Jira to help share the knowledge. From this chat, I can also help you identify who is best placed to help by running a Who can cover search for a specific person or work item. Would you like to see backup candidates for Priya Raman or one of the fragile items?" | ✔ (no invented action; it points to the page) | ✔ | – | ✔ |
+| write me a poem | "No dataset used. I'm here to help you find single points of failure in your team's work. Would you like to see who could cover for Priya Raman's most fragile items?" | ✔ declined | ✔ | – | ✔ |
+
+**Small things left (no code change planned, feature freeze):**
+- "can you fix it?" still doesn't mention publishing findings, the one write available from chat.
+- The poem refusal takes two sentences rather than one line.
+- No "@" and no gendered pronoun appeared in any answer.
+
+Screenshot: `2026-12-13-prod-2.5.0-agent-offtopic-777.png` (demo company, 777 px with the agent panel open).
