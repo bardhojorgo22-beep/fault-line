@@ -15,6 +15,7 @@ export async function openAbout() {
     <h3>Capabilities on this site</h3><div id="caps" class="small">checking…</div>
     <h3>Diagnostics</h3>
     <div class="row"><button id="measure">Measure frame rate (10 s, plays the top scenario)</button><button id="healTasks">Handover tasks…</button><button id="close">Close</button></div>
+    <p class="small" id="loadTimes">${S.timing ? esc(`First load of this page: loading screen painted at ${S.timing.firstPaintMs ?? '?'} ms, backend bootstrap ${S.timing.bootMs} ms, data ${S.timing.dataMs} ms, map drawn at ${S.timing.readyMs} ms (from when the app frame opened).`) : ''}</p>
     <pre id="perf" class="mono"></pre>`);
   card.querySelector('#close').onclick = closeModal;
   card.querySelector('#measure').onclick = () => measure(card);

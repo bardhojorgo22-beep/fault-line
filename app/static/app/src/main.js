@@ -3,7 +3,7 @@
 // the signed-in user may see (server side), so nothing here can show more than the user can open.
 import './style.css';
 import { invoke, rovo } from '@forge/bridge';
-import { simulate, indexGraph, resolveConfig, computeCriticality, resilience, personExposure, itemKnowledge, backupCandidates, ORG_NAME, SITE_MIXED_NOTE, SITE_MIXED_SHORT, scenarioHeadline, SCORE_HELP, briefing, PLAIN } from '../../../src/engine/index.js';
+import { simulate, indexGraph, resolveConfig, computeCriticality, resilience, personExposure, itemKnowledge, backupCandidates, ORG_NAME, SITE_MIXED_NOTE, SITE_MIXED_SHORT, scenarioHeadline, SCORE_HELP, briefing, PLAIN, generateDemoCompany } from '../../../src/engine/index.js';
 import { scanProgressText, afterScanView } from '../../../src/engine/scanprogress.js';
 import { openSeed } from './seed.js';
 import { openAbout } from './about.js';
@@ -12,6 +12,7 @@ import { onActivate, wirePopover } from './a11y.js';
 import { tokens } from './tokens.js';
 import { buildLayout, reshape, fitCamera, drawMap, missed } from './mapview.js';
 import { playPlan, counterAt, playLabel } from './play.js';
+import { openSplit, afterTitle } from './split.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29,11 +30,13 @@ export const S = {
 
 // ---------------------------------------------------------------- data
 async function boot() {
+  const tb = performance.now();
   const b = await invoke('bootstrap').catch(() => null);
+  S.timing = { bootMs: Math.round(performance.now() - tb) };
   S.dataset = b?.settings?.dataset === 'site' ? 'site' : 'demo';
   rovo.isEnabled().then(v => { S.rovo = !!v; S.rovoChecked = true; $('agentBtn').hidden = !v; }).catch(() => {});
   wireUi();
-  await load(S.dataset);
+  await load(S.dataset, { persist: false }); // first load: nothing changed, so nothing to save
   // Resume an unfinished scan this user started.
   const st = await invoke('scanStatus').catch(() => null);
   if (st?.job?.status === 'running' && st.job.mine) {
@@ -46,16 +49,19 @@ async function boot() {
   }
 }
 
-export async function load(dataset) {
+export async function load(dataset, { persist = true } = {}) {
   S.dataset = dataset;
   if (dataset === 'site') S.bgNote = null;
   $('dsDemo').setAttribute('aria-checked', String(dataset === 'demo'));
   $('dsSite').setAttribute('aria-checked', String(dataset === 'site'));
   $('scanBtn').hidden = dataset !== 'site';
-  invoke('setDataset', { dataset }).catch(() => {});
+  if (persist) invoke('setDataset', { dataset }).catch(() => {});
   clearScenario(false);
   $('side').innerHTML = '<p class="small">Loading…</p>';
-  const r = await invoke('graph', { dataset }).catch(e => ({ ok: false, error: String(e) }));
+  // The demo company is generated in the browser (deterministic, same as the server's): no backend call, no storage read.
+  const tg = performance.now();
+  const r = dataset === 'demo' ? { ok: true, dataset: 'demo', graph: generateDemoCompany(), notes: [] } : await invoke('graph', { dataset }).catch(e => ({ ok: false, error: String(e) }));
+  if (S.timing && S.timing.dataMs == null) S.timing.dataMs = Math.round(performance.now() - tg);
   if (!r.ok) return showEmpty(r.error);
   $('empty').hidden = true;
   $('legend').hidden = false;
@@ -67,6 +73,16 @@ export async function load(dataset) {
   renderOverview();
   renderHero();
   renderBriefing();
+  loaded();
+}
+// Hide the loading screen; on the first load, keep the real timings for the About dialog.
+function loaded() {
+  $('boot').hidden = true;
+  if (S.timing && S.timing.readyMs == null) {
+    S.timing.readyMs = Math.round(performance.now());
+    const fcp = performance.getEntriesByName?.('first-contentful-paint')?.[0];
+    S.timing.firstPaintMs = fcp ? Math.round(fcp.startTime) : null;
+  }
 }
 
 function renderBriefing() {
@@ -294,6 +310,7 @@ function tickPlay(now) {
 }
 // End of the sequence, or Escape: jump to the end state (all revealed, last day, final counter = engine summary).
 function endPlay() {
+  if ($('scenNums')) { $('scenNums').hidden = false; $('scenWait')?.remove(); } // side-panel numbers only after the sequence
   S.play = null; S.fadeFrom = undefined; S.revealAt = -1e9;
   setDay(S.maxDay);
   renderCounter(counterAt(S.result, S.playPlan, S.playPlan.totalMs));
@@ -366,6 +383,25 @@ function renderOverview() {
   $('side').querySelectorAll('[data-item]').forEach(li => onActivate(li, () => selectItem(li.dataset.item)));
 }
 
+// Before/after: two small maps, today and the day after the scenario's person/team/vendor is gone (split.js).
+function openCompare() {
+  if (!S.result) return;
+  const label = S.result.meta.scenario.label;
+  const card = modal(`<h2>Before and after</h2>
+    <div class="split">
+      <figure><figcaption><b>Today</b> <span class="small" id="capL"></span></figcaption><canvas id="splitL" aria-label="Map today"></canvas></figure>
+      <figure><figcaption><b>${esc(afterTitle(label))}</b> <span class="small" id="capR"></span></figcaption><canvas id="splitR" aria-label="${esc(afterTitle(label))}"></canvas></figure>
+    </div>
+    <p class="small">Dashed red: the connections that drop out with ${esc(label)}. Same scenario and numbers as the main map.</p>
+    <div class="row"><button id="splitReplay" type="button">↻ Replay</button><button id="close" type="button">Close</button></div>`);
+  card.classList.add('wide');
+  const sum = openSplit(card, S, { rm: RM.matches });
+  card.querySelector('#capL').textContent = `${sum.today.connections} connections`;
+  card.querySelector('#capR').textContent = `${sum.after.lost} connections lost · ${sum.after.stalled} stalled · ${sum.after.delayed} delayed`;
+  card.querySelector('#close').onclick = closeModal;
+  card.querySelector('#close').focus();
+}
+
 function renderScenario() {
   const r = S.result, s = r.summary;
   const rows = r.affected.filter(a => a.state !== 'weakened');
@@ -373,6 +409,8 @@ function renderScenario() {
     <button id="back">← Overview</button>
     <h3>Scenario</h3>
     <div><b>${esc(r.meta.scenario.label)}</b> becomes unavailable${r.meta.scenario.removedPeople.length > 1 ? ` (${r.meta.scenario.removedPeople.length} people)` : ''}.</div>
+    ${S.play ? '<p class="small" id="scenWait">The numbers appear when the sequence ends.</p>' : ''}
+    <div id="scenNums"${S.play ? ' hidden' : ''}>
     <div class="tiles mt">
       <div class="tile stalled"><div class="v">${s.stalled}</div><div class="small">stalled</div></div>
       <div class="tile delayed"><div class="v">${s.delayed}</div><div class="small">delayed</div></div>
@@ -383,6 +421,8 @@ function renderScenario() {
     <p class="small help">${esc(SCORE_HELP.impact)}</p>
     <div class="score" title="${esc(SCORE_HELP.resilience)}"><span class="mid">${s.resilienceBefore}</span><span class="arrow">→ ${s.resilienceAfter}</span><span class="small">resilience</span></div>
     <p class="small help">${esc(SCORE_HELP.resilience)}</p>
+    </div>
+    <div class="row mt"><button id="splitBtn" type="button">⇆ Before / after</button></div>
     ${S.notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
     ${r.meta.scenario.type === 'person' ? '<h3>Heal</h3><div id="heal"><button id="healBtn">Suggest handovers</button></div>' : ''}
     <div id="explain"></div>
@@ -393,6 +433,7 @@ function renderScenario() {
     <div class="row">${S.rovo ? '<button id="askAgent">Ask the agent about this</button>' : ''}${S.dataset === 'site' ? '<button id="publish">Publish findings</button>' : ''}</div>
     <p class="small">computed in ${S.simMs} ms in your browser</p>`;
   $('back').onclick = () => clearScenario();
+  $('splitBtn').onclick = () => openCompare();
   if ($('healBtn')) $('healBtn').onclick = () => renderHeal($('heal'), r.meta.scenario.id);
   $('side').querySelectorAll('[data-item]').forEach(li => onActivate(li, () => selectItem(li.dataset.item)));
   if ($('askAgent')) $('askAgent').onclick = () => askAgent();
@@ -434,6 +475,7 @@ function askAgent() {
 }
 
 function showEmpty(error) {
+  loaded();
   S.graph = null; S.nodes = []; S.links = []; if (S.sim) S.sim.stop(); S.sim = null;
   $('hero').hidden = true;
   $('briefing').hidden = true; S.brief = null;
@@ -498,7 +540,7 @@ function wireUi() {
   $('replay').onclick = () => { if (S.playRemove) runScenario(S.playRemove, { play: true }); };
 }
 
-export function modal(html) { $('modalCard').innerHTML = html; $('modal').hidden = false; return $('modalCard'); }
+export function modal(html) { $('modalCard').className = 'card'; $('modalCard').innerHTML = html; $('modal').hidden = false; return $('modalCard'); }
 export function closeModal() { $('modal').hidden = true; }
 export { esc };
 

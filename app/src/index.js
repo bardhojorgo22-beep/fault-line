@@ -8,10 +8,10 @@ import * as A from './actions.js';
 import { scanBegin, scanStep, scanStatus, scanResumed } from './scanstep.js';
 import { healCreate, healRemove, healCount, HealError } from './healing.js';
 import { seedOptions, seedStart, seedStep, seedRemoveStart, SeedError } from './demoseed.js';
-import { loadGraph, getSettings, saveSettings, scanSite, scanInfo, normaliseDataset } from './service.js';
+import { loadGraph, getSettings, saveSettings, scanSite, normaliseDataset } from './service.js';
 import { publishFindings, deleteFindings } from './graphwrite.js';
 import { capabilities } from './capabilities.js';
-import { simulate, rankPeople, resilience, indexGraph, resolveConfig, computeCriticality, personExposure, toJSON, DEFAULT_CONFIG } from './engine/index.js';
+import { simulate, rankPeople, resilience, indexGraph, resolveConfig, computeCriticality, personExposure, toJSON } from './engine/index.js';
 
 // ---------- actions (Rovo agent + MCP tools) ----------
 // Records only the SHAPE of an invocation (key names, never values) so we can tell how MCP calls differ from Rovo calls.
@@ -65,7 +65,9 @@ const callerOfResolver = context => ({ accountId: context?.accountId || null });
 rv.define('bootstrap', async ({ context }) => {
   const settings = await getSettings();
   if (context?.siteUrl && settings.siteUrl !== context.siteUrl) await saveSettings({ siteUrl: context.siteUrl });
-  return { settings: await getSettings(), scan: await scanInfo(), capabilities: await capabilities(), defaults: DEFAULT_CONFIG };
+  // Only what the page needs at start (the dataset). Capabilities are asked for by the About dialog; the scan's info
+  // comes with the graph. Fewer storage reads per page load and a faster first answer.
+  return { settings: await getSettings() };
 });
 
 rv.define('scanStatus', async ({ context }) => ({ ok: true, job: await scanStatus(context?.accountId) }));

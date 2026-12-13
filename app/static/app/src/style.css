@@ -202,3 +202,15 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 #counter .cnt b { font-size: var(--fs-2xl); font-weight: var(--fw-bold); color: var(--white); font-variant-numeric: tabular-nums; min-width: 1.4em; text-align: right; }
 #counter .cnt .dot { align-self: center; }
 #counter button { pointer-events: auto; }
+
+/* First load: shown by the HTML itself (before any script or backend call), hidden once the data is drawn. */
+#boot { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; gap: var(--sp-3); background: var(--bg); color: var(--text); font-size: var(--fs-lg); }
+#boot .logo { width: 28px; height: 28px; }
+#boot[hidden] { display: none; }
+/* Before/after split (opened from the scenario panel). */
+#modal .card.wide { width: min(1100px, 96vw); }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.split figure { margin: 0; min-width: 0; }
+.split figcaption { margin-bottom: var(--sp-1); font-size: var(--fs-md); color: var(--text); }
+.split canvas { display: block; width: 100%; height: min(46vh, 340px); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-md); }
+@media (max-width: 720px) { .split { grid-template-columns: 1fr; } .split canvas { height: 30vh; } }

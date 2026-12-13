@@ -65,11 +65,14 @@ test('one full scan of 1000 work items, step by step', async () => {
 });
 
 test('one "This site" page load (bootstrap + graph) after the scan', async () => {
-  const boot = await measure(async () => { await getSettings(); await scanInfo(); });
+  // bootstrap before 2026-12-13 stage 4: settings (twice), scan info and the capability keys; now: settings only.
+  const { capabilities } = await import('../capabilities.js');
+  const bootOld = await measure(async () => { await getSettings(); await getSettings(); await scanInfo(); await capabilities(); });
+  const boot = await measure(async () => { await getSettings(); });
   const first = await measure(() => loadGraph('site', { accountId: acc(1) }));
   const again = await measure(() => loadGraph('site', { accountId: acc(1) }));
   assert.equal(first.r.graph.workItems.length, N);
-  report.pageLoad = { bootstrapBytes: boot.bytes, graphBytes: first.bytes, graphGets: first.gets, repeatGraphBytes: again.bytes };
+  report.pageLoad = { bootstrapBytesBefore: bootOld.bytes, bootstrapGetsBefore: bootOld.gets, bootstrapBytes: boot.bytes, bootstrapGets: boot.gets, graphBytes: first.bytes, graphGets: first.gets, repeatGraphBytes: again.bytes };
   const stored = [...store.store.entries()].filter(([k]) => k.startsWith('snapshot:')).reduce((a, [, v]) => a + Buffer.byteLength(JSON.stringify(v)), 0);
   report.snapshotStoredBytes = stored;
   if (process.env.KVS_READS_REPORT) console.log('KVS_READS', JSON.stringify(report));
