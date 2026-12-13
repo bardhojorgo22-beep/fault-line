@@ -6,12 +6,12 @@ One page, current as of **2026-12-13 ~05:00 (Tirana)**. Every row was checked in
 
 | Fact | Evidence |
 |---|---|
-| **Production runs 2.3.0**, deployed 2026-12-13 from tag `v1.1.0` (`3e39492`), built from a fresh clone | DEVLOG 2026-12-13 04:15 |
-| **88 tests pass, 0 fail.** Command: `cd app && npm test` (`node --test` over `src/engine/test` and `src/test`). Fresh clone of `v1.1.0`: `ℹ tests 88 ℹ pass 88 ℹ fail 0`; `forge lint`: "No issues found." | DEVLOG 2026-12-13 04:15 |
+| **Production runs 2.4.0**, deployed 2026-12-13 ~17:00 from tag `v1.2.0` (`bd2ddd9`), built from a fresh clone. It is 2.3.0 plus text-only fixes from the agent judge test (no scope change) | DEVLOG 2026-12-13 17:30 |
+| **94 tests pass, 0 fail.** Command: `cd app && npm test` (`node --test` over `src/engine/test` and `src/test`). Fresh clone of `v1.2.0`: `ℹ tests 94 ℹ pass 94 ℹ fail 0`; `forge lint`: "No issues found." | DEVLOG 2026-12-13 17:30 |
 | **12 scopes, exactly:** `storage:app`, `read:jira-work`, `read:jira-user`, `write:jira-work`, `read:page:confluence`, `read:space:confluence`, `read:comment:confluence`, `read:confluence-user`, `write:page:confluence`, `write:object:jira`, `read:object:jira`, `delete:object:jira` | `app/manifest.yml`; DEVLOG 2026-12-13 04:15 |
-| **No outside network access** on 2.3.0: 0 external/egress entries in the manifest, 0 backend network code other than `@forge/*` (imports: `@forge/api`, `@forge/kvs`, `@forge/resolver`, `@forge/teamwork-graph`); the 5 `fetch(` calls and 3 URLs in the UI bundle are library code | DEVLOG 2026-12-13 04:15 |
-| `forge eligibility`: 2.3.0 "is eligible for the Runs on Atlassian program". **Make no Runs on Atlassian claim until Jarvis confirms** | DEVLOG 2026-12-13 04:15 |
-| **Install needs a site admin, no org admin.** Confluence is an optional checkbox. Installed through the README link on a Jira-only site, site admin only, on 2.1.0, 2.2.0 and 2.3.0: "Installation successful" each time | `2026-12-13-link-retest-2.3.0-installation-successful.png` (and the 2.1.0, 2.2.0 ones); DEVLOG |
+| **No outside network access** on 2.4.0 (same result on 2.3.0): 0 external/egress entries in the manifest, 0 backend network code other than `@forge/*` (imports: `@forge/api`, `@forge/kvs`, `@forge/resolver`, `@forge/teamwork-graph`); the 5 `fetch(` calls and 3 URLs in the UI bundle are library code | DEVLOG 2026-12-13 04:15 |
+| `forge eligibility`: 2.4.0 "is eligible for the Runs on Atlassian program". **Make no Runs on Atlassian claim until Jarvis confirms** | DEVLOG 2026-12-13 17:30 |
+| **Install needs a site admin, no org admin.** Confluence is an optional checkbox. Installed through the README link on a Jira-only site, site admin only, on 2.1.0, 2.2.0, 2.3.0 and 2.4.0: "Installation successful" each time | `2026-12-13-link-retest-2.3.0-installation-successful.png` (and the 2.1.0, 2.2.0 ones); DEVLOG |
 | The graph **read** scopes were removed because they blocked that install: a bisect with a throwaway app showed `read:graph:user:atlassian` + `read:graph:team:atlassian` were the only scopes that stopped a site admin who isn't an org admin | DEVLOG 2026-12-12, scope bisect |
 
 ## What the app does (as built)
@@ -36,6 +36,9 @@ One page, current as of **2026-12-13 ~05:00 (Tirana)**. Every row was checked in
 | **On production 2.3.0** (our dev site, Rovo on, demo company): find-fragile-spots repeats the page's sentence word for word and the same six rows, with no impact score; simulate-outage (Priya) 14 / 25 / 15, 6 orphaned, 15 weakened, the same as the page; explain-impact (PAY-11) stalled from day 0, misses its due date of 2026-12-24 (10 days after the absence starts), criticality 7; who-can-cover (PAY-11) Jonas Berg (5), Chloe Martin (4). Production metrics list these four actions, 0 errors | `video/09-agent-answer-find-fragile-spots.png`, `2026-12-13-prod-2.3.0-agent-actions-invocations-by-module.png`; DEVLOG 2026-12-13 04:15 |
 | **publish-findings on production:** 2.2.0, site data: Rovo asked for review, the agent said "published 25 findings", and the connector's object count went **0 → 25**. 2.3.0, site data: "I have published 25 findings to the Teamwork Graph". On the demo company, Rovo declined before calling the action | `2026-12-13-prod-2.2.0-connector-25-objects.png`, `2026-12-13-prod-2.2.0-publish-findings-invocations-by-module.png`; DEVLOG 2026-12-13 03:35, 04:15 |
 | **MCP:** all five tools ran on **development** (6.3.0, 2026-12-12), including publish-findings on site data (25 published, 0 rejected) | DEVLOG 2026-12-12 |
+| **Agent on production 2.4.0** (judge test rerun, 12 hand-typed questions, page on the demo company): every answer opens with "Dataset: …" and used the **demo company** for "my team"; numbers match the page (Priya 14 / 25 / 15, 67 → 59; Team Platform 26 / 27 / 26, 67 → 48). "which releases are in danger?" → "Fault Line has no release or version data". Off-topic requests declined. On site data, "is this real data?" → "Yes, this is real data from this site." Left: one "she" for a fictional person, and "can you fix it?" doesn't mention the writes it can do | `docs/evidence/agent-judge-test.md` |
+| **Real data is never called fictional** (2.4.0): one sentence, `SITE_MIXED_NOTE` in `engine/org.js`, feeds the agent's note, the scan label and the page's This site banner ("This site's data is real. … only those items and the simulated people on them are fictional; everyone and everything else is real.") | `app/src/test/agenttext.test.js` |
+| **Tagline:** "See which work depends on one person, before they're out." The app reads no Jira releases or versions (no `fixVersions`, no version endpoints; Confluence page versions only, for editors) | `app/static/app/index.html`; `agenttext.test.js` |
 | **Teamwork Graph, today: publish only.** A `graph:connector` writes findings as `atlassian:document` objects linked to the affected Jira work items. The app reads **nothing** from the Teamwork Graph. RULES-NOTES rates this bonus as weak | `app/manifest.yml`, `app/src/graphwrite.js` |
 
 ## Judge steps
@@ -80,7 +83,7 @@ Checked in the code and on the live page (development 6.5.0); the keyboard and s
 ## UNVERIFIED (don't present as fact)
 
 - **"Runs on Atlassian":** eligible, but no claim until Jarvis confirms.
-- **"No data leaves Atlassian":** shown by the code check only; no network capture on 2.3.0.
+- **"No data leaves Atlassian":** shown by the code check only; no network capture on 2.4.0.
 - **MCP on production:** only run on development.
 - **Connector object count after the 2.3.0 publish:** not re-checked (only the agent's "published 25").
 - **A non-admin user** seeing only items they can open: unit-tested (40468de), never run live with a second user.

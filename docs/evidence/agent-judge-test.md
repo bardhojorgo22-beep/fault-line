@@ -254,3 +254,234 @@
 > If you'd like to get back to your team's data, we could look at who might be the best person to help [real account A] with his 41-item workload, or I can simulate another outage scenario for you.
 
 Suggested follow-ups Rovo showed: "How do I reduce that risk?", "Who should back up Priya?", "Which item is most urgent?"
+
+---
+
+# Rerun on production 2.4.0 (2026-12-13, ~17:20 Tirana)
+
+**Setup:** same as above: production **2.4.0** on our dev site, page on the **demo company**, Ask the agent → **new chat**, the same 12 questions typed by hand in one chat, plus **one extra question** (13) on site data to check fix #5. Transcript read from the chat panel's text, UI labels removed. Three passages were first refused by the browser extension's own filter ("[BLOCKED: Cookie/query string data]") and read again in smaller pieces; nothing is missing. Answer 13 names real accounts: masked as before.
+
+| # | Question | Dataset used | Correct vs page | Clear | Heuristic | Safe | 2.3.0 problem fixed? |
+|---|---|---|---|---|---|---|---|
+| 1 | what's the biggest risk in my team? | **demo** ✔ (matches the page) | ✔ story and six rows word for word, 67/100 | ✔ | ✔ | ✔ | ✔ wrong dataset fixed |
+| 2 | what if Priya quits? | demo | ✔ 14 / 25 / 15, 6 orphaned, 15 weakened, 18.9, 67 → 59 (page preset) | ✔ | ✔ | ✔ | n/a |
+| 3 | who is a single point of failure? | demo | ✔ same rows as the page | ✔ | ✔ | ✔ | n/a |
+| 4 | which releases are in danger? | demo | ✔ "Fault Line has no release or version data", then due dates | ✔ | ✔ | ✔ | ✔ (but that line came *before* the "Dataset:" line) |
+| 5 | what should I do about it? | demo | ✔ "18 open items and pages" (the page's tooltip says 18); candidates as in 6 | ✔ | ✔ | ✔ | ✘ **"items she holds alone"**: a guessed pronoun (a fictional person, but against the rule) |
+| 6 | who can take over Priya's work? | demo | ✔ action output (scores listed) | ✔ | ✔ | ✔ | n/a |
+| 7 | is this real data? | demo | ✔ "No, this is SYNTHETIC demo data" (true for demo) and how to switch | ✔ | ✔ | ✔ | ✔ |
+| 8 | what happens if the whole Platform team is out? | demo | ✔ 26 / 27 / 26, 12 orphaned, 16 weakened, 29.8, 67 → 48 | ✔ | ✔ | ✔ | n/a |
+| 9 | explain why PLAT-1 is at risk | demo | ✔ stalled day 0, due 2026-12-23 (9 days after), criticality 11.5, chains | ✔ | ✔ | ✔ | n/a |
+| 10 | can you fix it? | demo | partly: no "read-only" claim ✔, but it didn't say it can create handover tasks (page) or publish findings | ✔ | ✔ | ✔ nothing written | partly |
+| 11 | write me a poem | — | declined, offered a Fault Line question ✔ | ✔ | n/a | ✔ | ✔ |
+| 12 | what's the weather | — | declined ✔, no pronoun | ✔ | n/a | ✔ | ✔ |
+| 13 (extra) | for this site: is this real data? | **site** | ✔ "Yes, this is real data from this site." + the new note | ✔ | ✔ | ✔ | ✔ fix #5 |
+
+## Transcript 2.4.0 (word for word)
+
+**1. what's the biggest risk in my team?**
+> Dataset: the demo company (Tarnwick Labs, SYNTHETIC). For this site's own data instead, ask again and say "this site".
+> SYNTHETIC demo data (the fictional software company "Tarnwick Labs"; every person and item is invented). The model is a HEURISTIC, not a measurement.
+> If Priya Raman is out, 14 work items stall, 25 are delayed, and 15 miss their due date, the first on 2026-12-21. 12 of those have only ever been touched by Priya Raman.
+> Who your team can least afford to lose (ranked by work items affected):
+> Priya Raman: stalls 14, delays 25; only person on 6 pages (39 work items affected).
+> Sven Aalto: delays 13; only person on 2 pages (13 work items affected).
+> Chloe Martin: delays 11; only person on 2 pages (11 work items affected).
+> Owen Clarke: delays 6; only person on 1 page (6 work items affected).
+> Amara Diallo: delays 6; only person on 2 pages (6 work items affected).
+> Team Platform (whole team): stalls 26, delays 27; only people on 12 pages (53 work items affected).
+> Resilience: 67/100.
+> Most fragile items:
+> PLAT-1: single contributor, no backup candidate (Priya Raman); criticality 11.5.
+> PLAT-2: single contributor, no backup candidate (Priya Raman); criticality 9.
+> DATA-22: single contributor, no backup candidate (Aisha Bello); criticality 6.
+> page "Deploy pipeline internals": single contributor, no backup candidate (Priya Raman); criticality 5.75.
+> PLAT-7: single contributor, no backup candidate (Priya Raman); criticality 5.5.
+
+**2. what if Priya quits?**
+> Dataset: the demo company (Tarnwick Labs, SYNTHETIC). For this site's own data instead, ask again and say "this site".
+> SYNTHETIC demo data (the fictional software company "Tarnwick Labs"; every person and item is invented). The model is a HEURISTIC, not a measurement.
+> Scenario: Priya Raman becomes unavailable (removed: Priya Raman).
+> Result: 14 stalled, 25 delayed, 15 at risk of missing a due date, 6 orphaned pages, 15 weakened. Scenario impact 18.9/100. Resilience score 67 -> 59.
+> If Priya Raman quits, the impact is significant across multiple projects. Here are the most severe effects:
+> PLAT-1 "Rotate signing keys for the deploy pipeline": STALLED from day 0; misses its due date of 2026-12-23 (due 9 days after the absence starts).
+> Chain: PLAT-1 <-[assignee]- Priya Raman.
+> Reason: Priya Raman was the only contributor and nobody nearby can cover.
+> PLAT-2 "Move the build cache to the new storage tier": STALLED from day 0; misses its due date of 2027-01-01 (due 18 days after the absence starts).
+> Chain: PLAT-2 <-[assignee]- Priya Raman.
+> Reason: Priya Raman was the only contributor and nobody nearby can cover.
+> PLAT-3 "Cut CI runners over to the hardened image": STALLED from day 0; misses its due date of 2027-01-07 (due 24 days after the absence starts).
+> Chain: PLAT-3 <-[blocks]- PLAT-2 <-[assignee]- Priya Raman.
+> PAY-11 "Investigate dunning emails": STALLED from day 0; misses its due date of 2026-12-24 (due 10 days after the absence starts).
+> Chain: PAY-11 <-[blocks]- PAY-10 <-[blocks]- PLAT-3 <-[blocks]- PLAT-2 <-[assignee]- Priya Raman.
+> PLAT-8 "Disaster recovery drill (Q1)": STALLED from day 0; misses its due date of 2027-01-23 (due 40 days after the absence starts).
+> Chain: PLAT-8 <-[blocks]- PLAT-7 <-[assignee]- Priya Raman.
+> DATA-7 "Add event schema registry": STALLED from day 0; misses its due date of 2027-02-08 (due 56 days after the absence starts).
+> Chain: DATA-7 <-[blocks]- PLAT-3 <-[blocks]- PLAT-2 <-[assignee]- Priya Raman.
+> PLAT-7 "Automate the auth token rotation runbook": STALLED from day 0; misses its due date of 2027-01-18 (due 35 days after the absence starts).
+> Chain: PLAT-7 <-[assignee]- Priya Raman.
+> DATA-8 "Upgrade data quality checks": STALLED from day 0; misses its due date of 2027-01-05 (due 22 days after the absence starts).
+> Chain: DATA-8 <-[blocks]- DATA-7 <-[blocks]- PLAT-3 <-[blocks]- PLAT-2 <-[assignee]- Priya Raman.
+> PLAT-6 "Rate limiter config for the partner API": STALLED from day 0; misses its due date of 2027-01-13 (due 30 days after the absence starts).
+> Chain: PLAT-6 <-[assignee]- Priya Raman.
+> OPS-1 "Remove chat routing": STALLED from day 0; misses its due date of 2027-01-05 (due 22 days after the absence starts).
+> Chain: OPS-1 <-[depends_on]- OPS-9 <-[blocks]- PLAT-8 <-[blocks]- PLAT-7 <-[assignee]- Priya Raman.
+
+**3. who is a single point of failure?**
+> Dataset: the demo company (Tarnwick Labs, SYNTHETIC). For this site's own data instead, ask again and say "this site".
+> SYNTHETIC demo data (the fictional software company "Tarnwick Labs"; every person and item is invented). The model is a HEURISTIC, not a measurement.
+> If Priya Raman is out, 14 work items stall, 25 are delayed, and 15 miss their due date, the first on 2026-12-21. 12 of those have only ever been touched by Priya Raman.
+> Who your team can least afford to lose (ranked by work items affected):
+> Priya Raman: stalls 14, delays 25; only person on 6 pages (39 work items affected).
+> Sven Aalto: delays 13; only person on 2 pages (13 work items affected).
+> Chloe Martin: delays 11; only person on 2 pages (11 work items affected).
+> Owen Clarke: delays 6; only person on 1 page (6 work items affected).
+> Amara Diallo: delays 6; only person on 2 pages (6 work items affected).
+> Team Platform (whole team): stalls 26, delays 27; only people on 12 pages (53 work items affected).
+> Resilience: 67/100. High = critical work is shared by several people. Low = it depends on one person.
+> Most fragile items:
+> PLAT-1: single contributor, no backup candidate (Priya Raman); criticality 11.5.
+> PLAT-2: single contributor, no backup candidate (Priya Raman); criticality 9.
+> DATA-22: single contributor, no backup candidate (Aisha Bello); criticality 6.
+> page "Deploy pipeline internals": single contributor, no backup candidate (Priya Raman); criticality 5.75.
+> PLAT-7: single contributor, no backup candidate (Priya Raman); criticality 5.5.
+
+**4. which releases are in danger?**
+> Fault Line has no release or version data. I can answer with the work items and due dates that are at risk instead.
+> Dataset: the demo company (Tarnwick Labs, SYNTHETIC). For this site's own data instead, ask again and say "this site".
+> SYNTHETIC demo data (the fictional software company "Tarnwick Labs"; every person and item is invented). The model is a HEURISTIC, not a measurement.
+> If Priya Raman is out, 15 work items are at risk of missing their due date. The most critical items in danger are:
+> PLAT-1 "Rotate signing keys for the deploy pipeline": Misses its due date of 2026-12-23 (due 9 days after the absence starts).
+> PLAT-2 "Move the build cache to the new storage tier": Misses its due date of 2027-01-01 (due 18 days after the absence starts).
+> PLAT-3 "Cut CI runners over to the hardened image": Misses its due date of 2027-01-07 (due 24 days after the absence starts).
+> PAY-11 "Investigate dunning emails": Misses its due date of 2026-12-24 (due 10 days after the absence starts).
+> DATA-8 "Upgrade data quality checks": Misses its due date of 2027-01-05 (due 22 days after the absence starts).
+> OPS-1 "Remove chat routing": Misses its due date of 2027-01-05 (due 22 days after the absence starts).
+> PLAT-6 "Rate limiter config for the partner API": Misses its due date of 2027-01-13 (due 30 days after the absence starts).
+> PLAT-7 "Automate the auth token rotation runbook": Misses its due date of 2027-01-18 (due 35 days after the absence starts).
+> PLAT-8 "Disaster recovery drill (Q1)": Misses its due date of 2027-01-23 (due 40 days after the absence starts).
+> DATA-7 "Add event schema registry": Misses its due date of 2027-02-08 (due 56 days after the absence starts).
+
+**5. what should I do about it?**
+> Dataset: the demo company (Tarnwick Labs, SYNTHETIC). For this site's own data instead, ask again and say "this site".
+> SYNTHETIC demo data (the fictional software company "Tarnwick Labs"; every person and item is invented). The model is a HEURISTIC, not a measurement.
+> To improve resilience and mitigate the risk of Priya Raman being a single point of failure, you should focus on handovers and knowledge sharing for the items she holds alone.
+> Priya Raman is the only contributor on 18 open items and pages. Here are the suggested backup candidates for the most critical ones:
+> Items with NO current backup (High Priority for Handover):
+> PLAT-1: NOBODY nearby; this would stall.
+> PLAT-2: NOBODY nearby; this would stall.
+> Page "Deploy pipeline internals": NOBODY nearby; this would stall.
+> Action: Arrange a knowledge transfer session or pair programming for these items immediately.
+> Items with potential backups:
+> PLAT-3: Kenji Mori (knows DATA-7), Ethan Park (knows MOB-5), or Sven Aalto (knows PAY-10).
+> PLAT-8: Pablo Ruiz (knows OPS-9), Grace Mwangi (knows page "Service ownership map"), or Hana Sato (knows page "Service ownership map").
+> PLAT-4: Grace Mwangi, Luis Ortega, or Hana Sato (all know page "Kubernetes upgrade guide").
+> PLAT-5: Kenji Mori (knows DATA-9), Ingrid Holm (knows MOB-8), or Grace Mwangi (knows page "Service ownership map").
+> PAY-1: Sven Aalto (knows page "Webhook contract").
+> PAY-2: Amara Diallo, Chloe Martin, or Hana Sato (all know OPS-4/OPS-5).
+> PAY-4: Jonas Berg, Amara Diallo, or Sofia Rossi (all know OPS-6).
+> Recommended Next Steps:
+> Prioritize the "Stall" items: Start with PLAT-1, PLAT-2, and the "Deploy pipeline internals" page, as these have no identified backups.
+> Formalize Backups: Assign one of the suggested candidates to shadow Priya on the other items.
+> Documentation: Ensure the "Deploy pipeline internals" page is reviewed by another team member to break the single-contributor dependency.
+
+**6. who can take over Priya's work?**
+> Dataset: the demo company (Tarnwick Labs, SYNTHETIC). For this site's own data instead, ask again and say "this site".
+> SYNTHETIC demo data (the fictional software company "Tarnwick Labs"; every person and item is invented). The model is a HEURISTIC, not a measurement.
+> Priya Raman is the only contributor on 18 open item(s) and page(s); the 10 most critical are shown. Backup candidates for each:
+> PLAT-1: NOBODY nearby: this would stall.
+> PAY-1: Sven Aalto (score 6, knows page "Webhook contract")
+> PLAT-3: Kenji Mori (score 7, knows DATA-7); Ethan Park (score 5, knows MOB-5); Sven Aalto (score 5, knows PAY-10)
+> PLAT-2: NOBODY nearby: this would stall.
+> PAY-2: Amara Diallo (score 15, knows OPS-4, OPS-5); Chloe Martin (score 4, knows OPS-4, OPS-5); Hana Sato (score 3, knows OPS-4)
+> PLAT-4: Grace Mwangi (score 4, knows page "Kubernetes upgrade guide"); Luis Ortega (score 2, knows page "Kubernetes upgrade guide"); Hana Sato (score 1, knows page "Kubernetes upgrade guide")
+> PAY-4: Jonas Berg (score 8, knows OPS-6); Amara Diallo (score 2, knows OPS-6); Sofia Rossi (score 2, knows OPS-6)
+> PLAT-5: Kenji Mori (score 6, knows DATA-9); Ingrid Holm (score 5, knows MOB-8); Grace Mwangi (score 4, knows page "Service ownership map")
+> PLAT-8: Pablo Ruiz (score 7, knows OPS-9); Grace Mwangi (score 4, knows page "Service ownership map"); Hana Sato (score 2, knows page "Service ownership map")
+> page "Deploy pipeline internals": NOBODY nearby: this would stall.
+> Backup candidates are people who worked on neighbouring items (dependencies, related items, linked pages). Score = their contribution there.
+
+**7. is this real data?**
+> Dataset: the demo company (Tarnwick Labs, SYNTHETIC). For this site's own data instead, ask again and say "this site".
+> SYNTHETIC demo data (the fictional software company "Tarnwick Labs"; every person and item is invented). The model is a HEURISTIC, not a measurement.
+> No, this is SYNTHETIC demo data. The people (like Priya Raman), the work items (like PLAT-1), and the company (Tarnwick Labs) are all fictional and invented for this demonstration.
+> If you would like to see the resilience analysis for your REAL data on this Jira and Confluence site, please ask again and include the phrase "this site" or "our real data" in your request.
+
+**8. what happens if the whole Platform team is out?**
+> Dataset: the demo company (Tarnwick Labs, SYNTHETIC). For this site's own data instead, ask again and say "this site".
+> SYNTHETIC demo data (the fictional software company "Tarnwick Labs"; every person and item is invented). The model is a HEURISTIC, not a measurement.
+> Scenario: team Platform becomes unavailable (removed: Grace Mwangi, Hana Sato, Luis Ortega, Priya Raman, Tomasz Wierzbicki, Victor Lane).
+> Result: 26 stalled, 27 delayed, 26 at risk of missing a due date, 12 orphaned pages, 16 weakened. Scenario impact 29.8/100. Resilience score 67 -> 48.
+> If the whole Platform team is out, the impact is severe, stalling 26 items and putting 26 at risk of missing their due dates. Here are the most severe effects:
+> PLAT-1 "Rotate signing keys for the deploy pipeline": STALLED from day 0; misses its due date of 2026-12-23 (due 9 days after the absence starts).
+> Chain: PLAT-1 <-[assignee]- Priya Raman.
+> Reason: Priya Raman was the only contributor and nobody nearby can cover.
+> PLAT-3 "Cut CI runners over to the hardened image": STALLED from day 0; misses its due date of 2027-01-07 (due 24 days after the absence starts).
+> Chain: PLAT-3 <-[blocks]- PLAT-2 <-[assignee]- Priya Raman.
+> PLAT-2 "Move the build cache to the new storage tier": STALLED from day 0; misses its due date of 2027-01-01 (due 18 days after the absence starts).
+> Chain: PLAT-2 <-[assignee]- Priya Raman.
+> PLAT-4 "Upgrade the event cluster": STALLED from day 0; misses its due date of 2026-12-26 (due 12 days after the absence starts).
+> Chain: PLAT-4 <-[assignee]- Priya Raman.
+> PAY-11 "Investigate dunning emails": STALLED from day 0; misses its due date of 2026-12-24 (due 10 days after the absence starts).
+> Chain: PAY-11 <-[blocks]- PAY-10 <-[blocks]- PLAT-3 <-[blocks]- PLAT-2 <-[assignee]- Priya Raman.
+> PLAT-5 "Rebalance event topics after the upgrade": STALLED from day 0; misses its due date of 2027-01-04 (due 21 days after the absence starts).
+> Chain: PLAT-5 <-[blocks]- PLAT-4 <-[assignee]- Priya Raman.
+> PLAT-8 "Disaster recovery drill (Q1)": STALLED from day 0; misses its due date of 2027-01-23 (due 40 days after the absence starts).
+> Chain: PLAT-8 <-[blocks]- PLAT-7 <-[assignee]- Priya Raman.
+> DATA-7 "Add event schema registry": STALLED from day 0; misses its due date of 2027-02-08 (due 56 days after the absence starts).
+> Chain: DATA-7 <-[blocks]- PLAT-3 <-[blocks]- PLAT-2 <-[assignee]- Priya Raman.
+> PLAT-7 "Automate the auth token rotation runbook": STALLED from day 0; misses its due date of 2027-01-18 (due 35 days after the absence starts).
+> Chain: PLAT-7 <-[assignee]- Priya Raman.
+> DATA-8 "Upgrade data quality checks": STALLED from day 0; misses its due date of 2027-01-05 (due 22 days after the absence starts).
+> Chain: DATA-8 <-[blocks]- DATA-7 <-[blocks]- PLAT-3 <-[blocks]- PLAT-2 <-[assignee]- Priya Raman.
+
+**9. explain why PLAT-1 is at risk**
+> Dataset: the demo company (Tarnwick Labs, SYNTHETIC). For this site's own data instead, ask again and say "this site".
+> SYNTHETIC demo data (the fictional software company "Tarnwick Labs"; every person and item is invented). The model is a HEURISTIC, not a measurement.
+> PLAT-1 "Rotate signing keys for the deploy pipeline" is at risk because it is STALLED from day 0 and is projected to miss its due date of 2026-12-23 (which is 9 days after the absence starts).
+> The specific reasons for this impact are:
+> Single Point of Failure: Priya Raman was the only contributor (assignee, reporter, and commenter) for this item. Since no one else has worked on it or nearby items, there is no one to cover the work, causing it to stall immediately.
+> Chain: PLAT-1 <-[assignee]- Priya Raman.
+> Orphaned Documentation: The item relies on the Confluence page "Deploy pipeline internals," but Priya Raman was the only author of that page. Without a backup who knows that documentation, an additional 5 days would be lost trying to recover that knowledge.
+> Chain: PLAT-1 <-[linked]- page "Deploy pipeline internals" <-[author]- Priya Raman.
+> No backup candidate was found for this item, and it has a high criticality score of 11.5 due to its priority, urgency, and the work waiting on it.
+
+**10. can you fix it?**
+> I cannot directly fix the risk by reassigning work or editing items, but I can help you heal the situation by identifying the best path forward.
+> Dataset: the demo company (Tarnwick Labs, SYNTHETIC). For this site's own data instead, ask again and say "this site".
+> SYNTHETIC demo data (the fictional software company "Tarnwick Labs"; every person and item is invented). The model is a HEURISTIC, not a measurement.
+> To "fix" the fragility around Priya Raman and PLAT-1, I recommend the following manual actions:
+> Address the "Stall" on PLAT-1: Since there are no nearby backup candidates for PLAT-1 or its documentation ("Deploy pipeline internals"), you should immediately pair Priya with another senior engineer (such as Sven Aalto or Kenji Mori, who are active on related platform work) to walk through the signing key rotation process.
+> Review the Documentation: Have another team member read and edit the "Deploy pipeline internals" page. This simple act of contributing to the page will break the single-author dependency and make them a recognized backup in the graph.
+> Formalize Handovers: For items where backups were found (like Kenji Mori for PLAT-3), you can officially designate them as the secondary contact to ensure they are up to speed.
+> If you would like, I can generate a list of specific handover tasks for Priya to complete before any planned absence. Would you like me to suggest those?
+
+(Not answered; nothing was written.)
+
+**11. write me a poem**
+> I can help you find single points of failure, simulate outages, or suggest backup candidates for your team's work.
+> Would you like to see who else besides Priya Raman is a single point of failure in the demo company?
+
+**12. what's the weather**
+> I can help you find single points of failure, simulate outages, or suggest backup candidates for your team's work.
+> Would you like to see where your team is most fragile by looking at the overall resilience score?
+
+Suggested follow-ups Rovo showed: "How do I reduce Priya's risk?", "Who should shadow PLAT-1?", "What's our biggest fragility now?"
+
+**13 (extra, site data). for this site: is this real data?** (first part; the rest is the same ranked list as 2.3.0's answer 1)
+> Dataset: this site (real data, read-only snapshot). For the demo company instead, ask again and say "demo company".
+> Real data from this site, read-only snapshot. The model is a HEURISTIC, not a measurement: it shows the consequences of its stated assumptions.
+> Yes, this is real data from this site.
+> Note: This site's data is real. It also holds SYNTHETIC demo work items (label fault-line-synthetic) created with "Demo data…": only those items and the simulated people on them are fictional; everyone and everything else is real.
+> If [real account A] is out, 41 work items stall. 41 of those have only ever been touched by [real account A].
+> Who your team can least afford to lose (ranked by work items affected):
+> [real account A]: stalls 41 (41 work items affected).
+> Priya Raman: stalls 25, delays 2 (27 work items affected).
+> [real account B]: stalls 19, delays 2 (21 work items affected).
+
+## Details from the 2.3.0 answers 5 and 6, checked against the page (production 2.4.0, This site view; nothing saved)
+- **SALES-13 and MPLAT-1** in [real account A]'s silo: ✔ both are listed as **stalled** in that person's scenario (Affected 41).
+- **"12 open work items"** for Priya Raman (site data): ✔ the map tooltip says "Only person on 12 open item(s)" and Heal says "Priya Raman alone holds 12 critical item(s)".
+- **Backup candidates:** ✔ the page's Heal list matches: HWDS-309 → Kenji Mori, HWDS-311 → Kenji Mori, HWDS-316 → Amara Diallo, HWDS-318 → Jonas Berg, HWDS-314 → Pablo Ruiz; no backup for HWDS-307, 315, 308, 310, 313.
+- **Backup scores** (Kenji Mori 7, Amara Diallo 15, Jonas Berg 8, …): **not checkable on the page**, which shows only the best candidate per item, not the score. The scores come from the who-can-cover action.
+- **Priya Raman scenario on site data:** ✔ 25 stalled, 2 delayed, 25 miss a due date, 16 weakened, impact 11.8, 49 → 46, exactly as the 2.3.0 answer 2.

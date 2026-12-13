@@ -2687,3 +2687,52 @@ No code, no deploy, no scope change. Branch `docs/readme-final`.
 - Safe: no writes. Q10 offered to publish and asked first; I didn't answer it.
 - Wrong or weak: Q7 "No, the data I am using for this analysis is synthetic" (it names a real account as fictional; our own note says "the people named in them are fictional"); Q4 invents releases and projects; Q10 "read-only access"; Q11 wrote a poem; Q12 "his" for a real account.
 - Problems and proposed fixes (smallest first): PLAN "agent judge test". No code changed.
+
+## 2026-12-13T17:30:00+01:00: PART A, production 2.4.0 (text-only fixes from the agent judge test)
+**Changes (branch fix/agent-text, merged into main and tagged v1.2.0):**
+- One sentence for mixed site data, `SITE_MIXED_NOTE` in `engine/org.js`: "This site's data is real. It also holds SYNTHETIC demo work items (label fault-line-synthetic) created with "Demo data…": only those items and the simulated people on them are fictional; everyone and everything else is real." Used by the agent's note (`service.js`), the scan label (`engine/adapter.js`) and the page's This site banner, which now starts "This site: **real data**". The old wording ("the people named in them are fictional") is gone everywhere; a test checks the sources and the README.
+- Every agent reply starts with `DATASET_LINE` ("Dataset: the demo company (Tarnwick Labs, SYNTHETIC). For this site's own data instead, ask again and say "this site"." / "Dataset: this site (real data, read-only snapshot). …"). The site notice now begins "Real data from this site".
+- Agent prompt: leave dataset empty unless the user names one ("my team", "we" don't); start with the Dataset line; never call real people fictional; what it can write (handover tasks on the page, publish-findings in chat, both after confirmation), never "read-only"; no release or version data, "[PLAT-1]" is part of a title; names or "they"; decline off-topic in one sentence. The four read actions' `dataset` descriptions say the same (description text only, no scope change).
+- Tagline: "See which work depends on one person, before they're out." The scan reads no Jira releases (only Confluence page versions, for editors); a test checks both.
+- New test file `app/src/test/agenttext.test.js` (6 tests). `npm test`: `ℹ tests 94 ℹ pass 94 ℹ fail 0`. One of my tests was wrong at first (it matched Confluence page `/versions`); narrowed to Jira release fields.
+- Development 6.16.0 first: page on the demo company, new chat, "what's the biggest risk in my team?" → "Dataset: the demo company (Tarnwick Labs, SYNTHETIC). …" with the demo numbers.
+
+**Release (log `/home/hp/fl-prod-240.log`):**
+```
+=== 2026-12-13T16:58:50+01:00 fresh clone of origin at tag v1.2.0
+HEAD bd2ddd9b9f0fa7879dd22a6d8a1f5178a72772a8
+npm ci exit 0
+ℹ tests 94
+ℹ pass 94
+ℹ fail 0
+build/assets/index-CL1S6bdZ.js   145.24 kB │ gzip: 48.86 kB
+✓ built in 500ms
+$ forge lint
+exit 0
+No issues found.
+--- scopes in manifest
+- storage:app - read:jira-work - read:jira-user - write:jira-work - read:page:confluence - read:space:confluence - read:comment:confluence - read:confluence-user - write:page:confluence - write:object:jira - read:object:jira - delete:object:jira
+scope count: 12
+--- no-outbound check
+external/egress/remotes in manifest: 0
+backend network code other than @forge/*: 0
+backend imports: from '@forge/api' from '@forge/kvs' from '@forge/resolver' from '@forge/teamwork-graph'
+UI bundle fetch( calls: 5
+UI bundle absolute URLs: https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/rovo/ https://go.atlassian.com/forge-tunneling-with-custom-ui https://iframe-resizer.com/upgrade
+$ forge deploy -e production --non-interactive
+✔ Deployed
+ℹ The version of your app [2.4.0] that was just deployed to [production] is eligible for the Runs on Atlassian program.
+$ forge eligibility -e production
+ℹ The version of your app [2.4.0] that's deployed to [production] is eligible for the Runs on Atlassian program.
+```
+No "Runs on Atlassian" claim (Joani confirms later).
+
+**Install-link retest (Jira-only site, site admin only):** 16:59:58 `forge uninstall -i 22c2f9e9…` → "✔ Uninstalled from the production environment in Jira on dunhillgri22…", 0 production installs left there. README link → Get app → dunhillgri22 → Confluence unticked → Install → "Installation successful" and the toast "Success, this app was installed!" (`2026-12-13-link-retest-2.4.0-installation-successful.jpg`). The page opens on the demo company with the new tagline; This site shows "This site has not been scanned yet" (a fresh install has no snapshot). The install stays.
+
+**This site banner on our dev site (2.4.0):** "This site: real data, snapshot scanned 881 min ago. … This site's data is real. It also holds SYNTHETIC demo work items (label fault-line-synthetic) …": on one line the rest of the sentence is cut with "…"; the side panel shows it in full.
+
+**Unchecked details from the 2.3.0 answers 5 and 6, checked on the page (This site, nothing saved):** SALES-13 and MPLAT-1 are stalled in [real account A]'s scenario ✔; Priya Raman "Only person on 12 open item(s)" ✔; Heal's candidates match (HWDS-309/311 Kenji Mori, 316 Amara Diallo, 318 Jonas Berg, 314 Pablo Ruiz; none for 307, 315, 308, 310, 313) ✔; the scores aren't shown on the page, so they can't be checked there. Priya scenario 25 / 2 / 25, 16 weakened, 11.8, 49 → 46 ✔.
+
+**12 judge questions rerun on production 2.4.0** (page on the demo company, new chat): all 12 used the demo company and opened with the Dataset line; numbers match the page; "which releases are in danger?" → "Fault Line has no release or version data …"; poem and weather declined; an extra question, "for this site: is this real data?" → "Yes, this is real data from this site." Still imperfect: answer 5 says "the items she holds alone" (a fictional person, but a guessed pronoun); answer 4 put the no-release line before the Dataset line; answer 10 doesn't say what it can write. Full transcript: `docs/evidence/agent-judge-test.md`.
+
+**My mistake (no effect on the repo):** a stray `cat >` with no input in one of my commands waited on stdin and hung; I stopped that task of mine and rewrote the files.

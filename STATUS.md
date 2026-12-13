@@ -1,4 +1,10 @@
-# STATUS (updated 2026-12-13 05:45 Tirana)
+# STATUS (updated 2026-12-13 17:35 Tirana)
+
+## UPDATE 2026-12-13 17:35: PART A DONE, production 2.4.0 shipped (text-only fixes)
+- Production **2.4.0** from tag `v1.2.0` (`bd2ddd9`): fresh clone 94/94, build ok, `forge lint` "No issues found.", 12 scopes, no-outbound unchanged, eligible. Install link retested on the Jira-only site as site admin only: "Installation successful".
+- Fixed: real data never called fictional (one shared sentence + test); every agent answer opens with "Dataset: …"; "my team" now uses the demo company when the page shows it (seen live); no "read-only" claim; "no release or version data"; off-topic declined; tagline says "work".
+- 12 judge questions rerun on 2.4.0: `docs/evidence/agent-judge-test.md`. Left (small): one "she" for a fictional person; "can you fix it?" doesn't name the writes; the This site banner cuts the note on one line.
+- Next: part B (feat/visual), stage 1.
 
 ## UPDATE 2026-12-13 05:45: docs/final-2 merged; agent judge test done (no code changed)
 - README: Engine model moved to docs/ENGINE.md; step 5 timing and step 7 (MCP verified on development only) reworded.

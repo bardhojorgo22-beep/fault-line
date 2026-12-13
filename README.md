@@ -21,7 +21,7 @@ Built on [Atlassian Forge](https://developer.atlassian.com/platform/forge/) for 
 
 ## For judges: install and try it
 
-These steps were checked through the real install link on 2026-12-13, last on production 2.3.0, on a second, Jira-only site, by an account that is site admin but not org admin (see `docs/RELEASE.md` part C and DEVLOG). Only steps 1–3 are needed to see the app; the rest are optional.
+These steps were checked through the real install link on 2026-12-13, last on production 2.4.0, on a second, Jira-only site, by an account that is site admin but not org admin (see `docs/RELEASE.md` part C and DEVLOG). Only steps 1–3 are needed to see the app; the rest are optional.
 
 **You need:** a Jira Cloud site where you are a site admin (Confluence optional; Rovo optional).
 
@@ -40,7 +40,7 @@ These steps were checked through the real install link on 2026-12-13, last on pr
 
 **Permissions (scopes):** `read:jira-work`, `read:jira-user`, `write:jira-work`, `read:page:confluence`, `read:space:confluence`, `read:comment:confluence`, `read:confluence-user`, `write:page:confluence`, `write:object:jira`, `read:object:jira`, `delete:object:jira`, `storage:app`.
 
-## Build from source (developers; verified 2026-12-13 by a fresh clone of tag `v1.1.0`: 88 tests pass, `forge lint` "No issues found."; see DEVLOG)
+## Build from source (developers; verified 2026-12-13 by a fresh clone of tag `v1.2.0`: 94 tests pass, `forge lint` "No issues found."; see DEVLOG)
 
 Prerequisites (verified on WSL Ubuntu): Node.js 24.x (we use 24.22.3 through nvm) and the Forge CLI (`npm install -g @forge/cli`, verified with 16.1.0).
 
