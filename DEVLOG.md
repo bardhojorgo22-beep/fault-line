@@ -2497,3 +2497,13 @@ forge deploy -e development -> [6.5.0] … eligible for the Runs on Atlassian pr
 ```
 **Live (development 6.5.0, our dev site, demo company):** I clicked plain text in the side panel and pressed Tab 4 times (past the 3 presets). Focus landed on "Priya Raman" with a blue ring, and Enter opened her scenario (14 stalled / 25 delayed / 15 miss a due date, 67 → 59), the same as clicking. Evidence: `docs/evidence/2026-12-13-keyboard-focus-person-row-6.5.0.png` (cropped below the Jira bar).
 **Not fixed:** the canvas map stays mouse-only (pan, hover). Everything on it can also be reached through the side-panel lists. Production 2.1.0 doesn't include this fix.
+
+## 2026-12-13T02:14:39+01:00: docs/FACTS.md (Jarvis work order 2026-12-13, items 1 and 2)
+- New `docs/FACTS.md`: one page of checked facts for the Devpost text, each with its evidence path. Usage after Dec 12 is marked UNVERIFIED.
+- Design and accessibility audit results are in FACTS.md:
+  - design tokens: partly true;
+  - light/dark mode: **false**, the app is dark only;
+  - keyboard use: partly true, one bug fixed (entry above);
+  - contrast: true for text, lowest ratio computed 5.04:1;
+  - reduced motion: true in code, not verified live.
+- RELEASE C10: removed the stale line "The dialog gives no count". From 2.1.0 it says "Deleted N demo work item(s) from <KEY>"; that is unit-tested, not yet seen live.

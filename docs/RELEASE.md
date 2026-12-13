@@ -56,7 +56,7 @@ Check each step and record real output or screenshots (demo data only, no real n
 | 7 | Scan this site | "Scanning (…): N of M"; finishes; the map shows the demo items |
 | 8 | Close the page mid-scan, reopen | "Scanning (resumed; you started it at …)"; it finishes |
 | 9 | Heal → Suggest handovers → create, then About → Handover tasks… → Remove | Tasks are created unassigned and labelled, then deleted exactly |
-| 10 | Demo data… → Remove demo data | "Demo data removed". The dialog gives no count, so check with JQL `labels = fault-line-synthetic`: 0 left. Untouched items in the project stay |
+| 10 | Demo data… → Remove demo data | "Demo data removed" and, from 2.1.0, "Deleted N demo work item(s) from <KEY>" (unit-tested; not yet seen live). Check with JQL `labels = fault-line-synthetic`: 0 left. Untouched items in the project stay |
 | 11 | About → Capabilities | Rovo / MCP / Teamwork Graph / connector each say Available, Not enabled or Unknown (no crash where they are missing) |
 | 12 | Rovo (if on) | The agent answers a conversation starter and repeats the SYNTHETIC/HEURISTIC notice |
 | 13 | MCP (admin toggle, then an MCP client) | A tool call returns a result for the demo dataset |
