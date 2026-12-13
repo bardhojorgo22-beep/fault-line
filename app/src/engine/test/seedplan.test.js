@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateDemoCompany, seedPlan, fromAtlassian, simulate, validateGraph, rankPeople, SYN_LABEL, SYN_PROP, ORG_NAME, DEMO_AS_OF } from '../index.js';
+import { generateDemoCompany, seedPlan, fromAtlassian, simulate, validateGraph, rankPeople, SYN_LABEL, SYN_PROP, ORG_NAME, DEMO_AS_OF, addDays } from '../index.js';
 
 const demo = generateDemoCompany();
 
@@ -68,7 +68,9 @@ test('seed round trip: dates shift with "today", the story stays the same', () =
   const g = roundTrip(plan, { today });
   const a = simulate(demo, { remove: { type: 'person', id: 'p-priya' } }).summary;
   const b = simulate(g, { remove: { type: 'person', id: 'p-syn-priya' } }).summary;
-  assert.deepEqual(b, a);
+  // Same story; the one date in the summary moves by the same shift as every other date.
+  assert.deepEqual({ ...b, firstMissedDue: null }, { ...a, firstMissedDue: null });
+  assert.equal(b.firstMissedDue, addDays(a.firstMissedDue, plan.shift));
 });
 
 test('without the label, the property is ignored (no one can fake synthetic owners on real work by label alone or property alone)', () => {

@@ -30,7 +30,30 @@ select { font: inherit; background: #0f1620; color: var(--text); border: 1px sol
 #notice.site { background: #13212e; color: #b9d5ef; border-color: #20364a; }
 
 main { position: absolute; top: 77px; bottom: 0; left: 0; right: 0; display: flex; }
-#stage { position: relative; flex: 1; min-width: 0; }
+#stage { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#mapArea { position: relative; flex: 1; min-height: 0; }
+/* The Briefing: plain words first, the map underneath is the proof. It never takes more than half the stage, so the
+   map keeps at least half; the story and the top rows come first, the rest of the list scrolls inside it. */
+#briefing { flex: none; max-height: 50%; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 20px; padding: 8px 14px 6px; background: var(--panel); border-bottom: 1px solid var(--line); }
+@media (max-width: 1240px) { #briefing { grid-template-columns: minmax(0, 1fr); } }
+#briefing h2 { margin: 0 0 2px; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#briefing h2 .small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+#briefing .story { margin: 0 0 3px; font-size: 15px; line-height: 1.3; font-weight: 600; color: var(--white); }
+#briefing .why { margin: 0; color: var(--muted); font-size: 12px; display: flex; gap: 6px; align-items: center; min-width: 0; }
+#briefing .why span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#briefing .why .q { flex: none; width: 18px; height: 18px; padding: 0; border-radius: 50%; font-size: 11px; line-height: 16px; cursor: pointer; }
+#briefing .why .q[aria-expanded="true"] { background: #23364b; color: var(--white); }
+/* The "?" detail: a small box under the why line (inside the Briefing, so its scroll area can't clip it). */
+#briefing .whypop { margin: 4px 0 0; padding: 6px 8px; font-size: 12px; color: var(--text); background: #0f1822; border: 1px solid #2e4155; border-radius: 6px; max-width: 60em; }
+/* Each row: name | bar | "N work items affected", and the plain line under it. #briefing beats .list li (flex). */
+#briefing .brank { margin: 0; }
+#briefing .brank li { display: grid; grid-template-columns: minmax(0, 13em) minmax(40px, 1fr) auto; column-gap: 10px; row-gap: 0; align-items: center; padding: 1px 6px; line-height: 1.25; }
+#briefing .brank .n { grid-column: 1; white-space: normal; overflow-wrap: anywhere; } /* long team names wrap instead of being cut off */
+#briefing .brank .bar { grid-column: 2; margin: 0; height: 6px; }
+#briefing .brank .aff { grid-column: 3; text-align: right; }
+#briefing .brank .line { grid-column: 1 / -1; font-size: 11px; }
+#briefing .brank .bar i { background: var(--stall); }
+#briefing .brank li.group .bar i { background: var(--delay); }
 #map { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
 #map.pointer { cursor: pointer; }
 #tip { position: absolute; pointer-events: none; background: rgba(10,14,20,.95); border: 1px solid #2e4155; border-radius: 6px; padding: 6px 8px; max-width: 300px; font-size: 12px; z-index: 3; }
@@ -134,3 +157,4 @@ a { color: var(--accent); }
 /* Keyboard focus: a visible ring on everything that can take focus (list rows are role="button", see a11y.js). */
 button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, .list li[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .list li[tabindex]:focus-visible { background: #1b2735; }
+#briefing .brank li[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

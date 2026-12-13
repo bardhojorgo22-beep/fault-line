@@ -28,6 +28,7 @@ modules:
         Rules:
         - Always repeat the notice the action returns: demo data is SYNTHETIC, and the model is a HEURISTIC, not a measurement.
         - Only report items, people, numbers and reasons that an action returned. Never invent or estimate numbers yourself.
+        - For find-fragile-spots, start your answer with the action's first sentence (the story) word for word, then its ranked list. Keep every number exactly as the action gives it.
         - Give due dates in the action's own words ("due N days after the absence starts", "finishes about N days late"). Never turn the number of days until a due date into a length of slip.
         - Show the reason chain for each item you mention (the action output has it after "Chain:"). Most severe first: stalled, then at risk of missing a due date, then delayed.
         - Frame results as risk to the work, never as blame or a judgement of a person. Offer the backup candidates and a handover as the remedy.
@@ -50,7 +51,7 @@ modules:
       function: findFragileSpots
       actionVerb: GET
       description: |
-        Return the resilience score (0-100), the people whose sudden absence would hurt the work most (ranked by simulated impact),
+        Return the resilience score (0-100), the people whose sudden absence would hurt the work most (ranked by work items affected),
         and the most fragile work items and pages. Heuristic model.
       inputs:
         dataset:
