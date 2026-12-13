@@ -76,7 +76,7 @@ function renderBriefing() {
     const former = r.type === 'person' && isFormer(peopleOf(r.id));
     const label = r.label; // engine/briefing.js displayLabel: the agent prints the same name
     return `<li data-b="${i}" tabindex="0" role="button" class="${r.type === 'person' ? '' : 'group'}" aria-label="${esc(`${label}: ${r.affected} ${PLAIN.affected}; ${r.line}. Press to see it on the map.`)}">
-      <span class="n">${esc(label)}${former ? ' <span class="small">(left the site)</span>' : ''}</span>
+      <span class="n" title="${esc(label)}">${esc(label)}${former ? ' <span class="small">(left the site)</span>' : ''}</span>
       <div class="bar" aria-hidden="true"><i class="w${r.bar}"></i></div>
       <span class="small aff">${r.affected} ${PLAIN.affected}</span>
       <span class="small line">${esc(r.line)}</span></li>`;

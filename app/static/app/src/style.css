@@ -45,7 +45,7 @@ main { position: absolute; top: 77px; bottom: 0; left: 0; right: 0; display: fle
 /* Each row: name | bar | "N work items affected", and the plain line under it. #briefing beats .list li (flex). */
 #briefing .brank { margin: 0; }
 #briefing .brank li { display: grid; grid-template-columns: minmax(0, 13em) minmax(40px, 1fr) auto; column-gap: 10px; row-gap: 0; align-items: center; padding: 1px 6px; line-height: 1.25; }
-#briefing .brank .n { grid-column: 1; }
+#briefing .brank .n { grid-column: 1; white-space: normal; overflow-wrap: anywhere; } /* long team names wrap instead of being cut off */
 #briefing .brank .bar { grid-column: 2; margin: 0; height: 6px; }
 #briefing .brank .aff { grid-column: 3; text-align: right; }
 #briefing .brank .line { grid-column: 1 / -1; font-size: 11px; }
