@@ -10,11 +10,11 @@ import { openSeed } from './seed.js';
 import { openAbout } from './about.js';
 import { renderHeal } from './heal.js';
 import { onActivate, wirePopover } from './a11y.js';
+import { tokens, alpha } from './tokens.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const TEAM_COLORS = ['#6aa7ff', '#4fd1a5', '#f6c560', '#c792ea', '#ff8f7a', '#7fdbff', '#a3d977', '#f78fb3'];
-const STATE_COLOR = { stalled: '#ff5d5d', delayed: '#ffb547', weakened: '#e9d66b', 'orphaned-doc': '#b48cff' };
+// Colours come from the tokens in style.css (see tokens.js); there are no colour literals in this file.
 // Reduced motion: no ripples or pulses, the cascade shows its end state at once, the layout settles before the first frame.
 const RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 // Jira shows deleted or deactivated accounts as "Former user" (the real name is hidden by Atlassian).
@@ -155,10 +155,11 @@ function buildMap() {
   const people = new Map(g.people.map(p => [p.id, p]));
   const sole = new Set([...S.exposure.values()].flatMap(p => p.soleItems));
   const nodes = [];
+  const T = tokens();
   for (const p of g.people) {
     const ex = S.exposure.get(p.id);
     const ti = teamOf(p);
-    nodes.push({ id: p.id, kind: 'person', r: 4.5 + Math.sqrt(ex?.soleCriticality || 0) * 1.5, team: ti, color: ti < 0 ? '#8fb3d9' : TEAM_COLORS[ti % TEAM_COLORS.length], name: p.name, former: isFormer(p), a: anchor(ti) });
+    nodes.push({ id: p.id, kind: 'person', r: 4.5 + Math.sqrt(ex?.soleCriticality || 0) * 1.5, team: ti, color: ti < 0 ? T.person : T.teams[ti % T.teams.length], name: p.name, former: isFormer(p), a: anchor(ti) });
   }
   for (const w of g.workItems) {
     const top = itemKnowledge(S.idx, w.id).topPersonId;
@@ -204,6 +205,7 @@ function revealed(row, now) { return RM.matches || now - S.revealAt >= (depthOf(
 function missed(row) { return row.atRisk && row.slipsOnDay != null && row.slipsOnDay <= S.day; }
 
 function draw(now) {
+  const T = tokens();
   const { k, x, y } = S.cam;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, W, H);
@@ -212,7 +214,7 @@ function draw(now) {
   const pulse = RM.matches ? 0.6 : 0.5 + 0.5 * Math.sin(now / 260);
   // links
   ctx.lineWidth = 0.7 / Math.max(k, 0.6);
-  ctx.strokeStyle = S.result ? 'rgba(110,135,165,0.10)' : 'rgba(110,135,165,0.20)';
+  ctx.strokeStyle = alpha(T.link, S.result ? 0.10 : 0.20);
   ctx.beginPath();
   for (const l of S.links) { ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y); }
   ctx.stroke();
@@ -222,7 +224,7 @@ function draw(now) {
     for (const row of S.result.affected) {
       if (!revealed(row, now)) continue;
       const p = row.reasons?.[0]?.path || [];
-      ctx.strokeStyle = missed(row) ? 'rgba(255,46,99,0.85)' : row.state === 'stalled' ? 'rgba(255,93,93,0.6)' : row.state === 'weakened' ? 'rgba(233,214,107,0.25)' : 'rgba(255,181,71,0.5)';
+      ctx.strokeStyle = missed(row) ? alpha(T.missed, 0.85) : row.state === 'stalled' ? alpha(T.stall, 0.6) : row.state === 'weakened' ? alpha(T.weak, 0.25) : alpha(T.delay, 0.5);
       ctx.beginPath();
       for (let i = 0; i < p.length - 1; i++) { const a = S.byId.get(p[i]), b = S.byId.get(p[i + 1]); if (a && b) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); } }
       ctx.stroke();
@@ -234,31 +236,31 @@ function draw(now) {
     const row = rowFor(n.id);
     const show = row && revealed(row, now);
     let fill;
-    if (n.kind === 'person') fill = removed.has(n.id) ? '#3a4656' : n.color;
-    else if (show) fill = missed(row) ? '#ff2e63' : STATE_COLOR[row.state];
-    else if (S.result) fill = n.kind === 'doc' ? 'rgba(90,168,155,0.35)' : 'rgba(93,120,148,0.35)';
-    else fill = n.sole ? '#ffb547' : n.kind === 'doc' ? '#5aa89b' : n.done ? '#3b4b5c' : '#5d7894';
+    if (n.kind === 'person') fill = removed.has(n.id) ? T.removed : n.color;
+    else if (show) fill = missed(row) ? T.missed : T.state[row.state];
+    else if (S.result) fill = alpha(n.kind === 'doc' ? T.page : T.work, 0.35);
+    else fill = n.sole ? T.delay : n.kind === 'doc' ? T.page : n.done ? T.done : T.work;
     ctx.fillStyle = fill;
     ctx.beginPath();
     if (n.kind === 'doc') { const r = n.r * 1.1; ctx.moveTo(n.x, n.y - r); ctx.lineTo(n.x + r, n.y); ctx.lineTo(n.x, n.y + r); ctx.lineTo(n.x - r, n.y); ctx.closePath(); }
     else ctx.arc(n.x, n.y, n.r, 0, 6.2832);
     ctx.fill();
     // Shape, not only colour: stalled = dark centre, weakened = hollow (outline only).
-    if (show && row.state === 'stalled') { ctx.fillStyle = '#0c1117'; ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.45, 0, 6.2832); ctx.fill(); }
-    if (show && row.state === 'weakened') { ctx.fillStyle = '#0c1117'; ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.6, 0, 6.2832); ctx.fill(); }
+    if (show && row.state === 'stalled') { ctx.fillStyle = T.bg; ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.45, 0, 6.2832); ctx.fill(); }
+    if (show && row.state === 'weakened') { ctx.fillStyle = T.bg; ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.6, 0, 6.2832); ctx.fill(); }
     if (show && !RM.matches && now - S.revealAt - (depthOf(row) - 1) * 380 < 700) { // ripple when the cascade reaches it
       const t = (now - S.revealAt - (depthOf(row) - 1) * 380) / 700;
-      ctx.strokeStyle = `rgba(255,120,120,${1 - t})`; ctx.lineWidth = 1.2 / k;
+      ctx.strokeStyle = alpha(T.stall, 1 - t); ctx.lineWidth = 1.2 / k;
       ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 2 + t * 14, 0, 6.2832); ctx.stroke();
     }
-    if (show && missed(row)) { ctx.strokeStyle = 'rgba(255,46,99,0.9)'; ctx.lineWidth = 1 / k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 2.5, 0, 6.2832); ctx.stroke(); }
-    if (!S.result && top3.has(n.id)) { ctx.strokeStyle = `rgba(255,93,93,${0.35 + 0.5 * pulse})`; ctx.lineWidth = 1.4 / k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 3 + 4 * pulse, 0, 6.2832); ctx.stroke(); }
-    if (removed.has(n.id)) { ctx.strokeStyle = '#ff5d5d'; ctx.lineWidth = 1.6 / k; const r = n.r * 0.8; ctx.beginPath(); ctx.moveTo(n.x - r, n.y - r); ctx.lineTo(n.x + r, n.y + r); ctx.moveTo(n.x + r, n.y - r); ctx.lineTo(n.x - r, n.y + r); ctx.stroke(); }
-    if (S.selected === n.id || S.hover === n) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2 / k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 2, 0, 6.2832); ctx.stroke(); }
+    if (show && missed(row)) { ctx.strokeStyle = alpha(T.missed, 0.9); ctx.lineWidth = 1 / k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 2.5, 0, 6.2832); ctx.stroke(); }
+    if (!S.result && top3.has(n.id)) { ctx.strokeStyle = alpha(T.stall, 0.35 + 0.5 * pulse); ctx.lineWidth = 1.4 / k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 3 + 4 * pulse, 0, 6.2832); ctx.stroke(); }
+    if (removed.has(n.id)) { ctx.strokeStyle = T.stall; ctx.lineWidth = 1.6 / k; const r = n.r * 0.8; ctx.beginPath(); ctx.moveTo(n.x - r, n.y - r); ctx.lineTo(n.x + r, n.y + r); ctx.moveTo(n.x + r, n.y - r); ctx.lineTo(n.x - r, n.y + r); ctx.stroke(); }
+    if (S.selected === n.id || S.hover === n) { ctx.strokeStyle = T.white; ctx.lineWidth = 1.2 / k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 2, 0, 6.2832); ctx.stroke(); }
   }
   // person labels: most important first, and a label is skipped if it would overlap one already drawn
   // (the rest show on hover). "Former user" nodes get no label; their tooltip explains them.
-  ctx.font = `${11 / k}px -apple-system, Segoe UI, sans-serif`;
+  ctx.font = `${11 / k}px ${T.font}`;
   ctx.textAlign = 'center';
   const prio = n => (S.hover === n || S.selected === n.id ? 4 : removed.has(n.id) ? 3 : top3.has(n.id) ? 2 : 0) * 100 + n.r;
   const cands = S.nodes.filter(n => n.kind === 'person' && !n.former
@@ -271,7 +273,7 @@ function draw(now) {
     const box = [n.x - w / 2 - pad, base - h - pad, n.x + w / 2 + pad, base + pad];
     if (placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
     placed.push(box);
-    ctx.fillStyle = removed.has(n.id) ? '#ff9b9b' : 'rgba(225,235,245,0.85)';
+    ctx.fillStyle = removed.has(n.id) ? T.removedLabel : alpha(T.label, 0.85);
     ctx.fillText(n.name, n.x, base);
   }
   S.labelsShown = placed.length;
