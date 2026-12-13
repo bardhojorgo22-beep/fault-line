@@ -3,14 +3,14 @@
 // the signed-in user may see (server side), so nothing here can show more than the user can open.
 import './style.css';
 import { invoke, rovo } from '@forge/bridge';
-import { forceSimulation, forceLink, forceManyBody, forceX, forceY, forceCollide } from 'd3-force';
 import { simulate, indexGraph, resolveConfig, computeCriticality, resilience, personExposure, itemKnowledge, backupCandidates, ORG_NAME, SITE_MIXED_NOTE, SITE_MIXED_SHORT, scenarioHeadline, SCORE_HELP, briefing, PLAIN } from '../../../src/engine/index.js';
 import { scanProgressText, afterScanView } from '../../../src/engine/scanprogress.js';
 import { openSeed } from './seed.js';
 import { openAbout } from './about.js';
 import { renderHeal } from './heal.js';
 import { onActivate, wirePopover } from './a11y.js';
-import { tokens, alpha } from './tokens.js';
+import { tokens } from './tokens.js';
+import { buildLayout, reshape, fitCamera, drawMap, missed } from './mapview.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -135,7 +135,7 @@ function renderHero() {
   el.hidden = !text;
 }
 
-// ---------------------------------------------------------------- map
+// ---------------------------------------------------------------- map (layout, fit and drawing live in mapview.js)
 const canvas = $('map');
 const ctx = canvas.getContext('2d');
 let W = 0, H = 0, DPR = 1;
@@ -144,152 +144,52 @@ function resize() {
   DPR = window.devicePixelRatio || 1; W = r.width; H = r.height;
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
 }
-new ResizeObserver(() => { resize(); if (!S.userMoved) fit(); }).observe(canvas);
+// Screen boxes (canvas pixels) the map keeps clear: the headline and legend on top, the scrubber at the bottom.
+function reserved() {
+  const c = canvas.getBoundingClientRect();
+  const box = el => { if (!el || el.hidden) return null; const r = el.getBoundingClientRect(); return r.width && r.height ? [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top] : null; };
+  const top = [box($('hero')), box($('legend'))].filter(Boolean);
+  const scrub = box($('scrub'));
+  return { avoid: [...top, ...(scrub ? [scrub] : [])], top: top.length ? Math.max(...top.map(b => b[3])) : 0, bottom: scrub ? H - scrub[1] : 0 };
+}
+const aspectOf = rv => W / Math.max(1, H - rv.top - rv.bottom);
+function fit(rv = reserved()) { if (!S.nodes.length || !W) return; S.cam = fitCamera(S.nodes, W, H, rv); }
+new ResizeObserver(() => {
+  resize();
+  const rv = reserved();
+  // The panel changed shape (Rovo panel, sidebar): re-shape the layout to the new panel, then fit it again.
+  if (S.layout && W && Math.abs(Math.log(aspectOf(rv) / S.layout.aspect)) > 0.25) reshape(S.layout, aspectOf(rv), RM.matches);
+  if (!S.userMoved) fit(rv);
+}).observe(canvas);
 
 function buildMap() {
-  const g = S.graph;
-  const teamIdx = new Map((g.teams || []).map((t, i) => [t.id, i]));
-  const teamOf = p => (p?.teamId && teamIdx.has(p.teamId) ? teamIdx.get(p.teamId) : -1);
-  const nT = Math.max(1, (g.teams || []).length);
-  const anchor = i => (i < 0 ? { x: 0, y: 0 } : { x: Math.cos((i / nT) * 2 * Math.PI) * 260, y: Math.sin((i / nT) * 2 * Math.PI) * 190 });
-  const people = new Map(g.people.map(p => [p.id, p]));
-  const sole = new Set([...S.exposure.values()].flatMap(p => p.soleItems));
-  const nodes = [];
-  const T = tokens();
-  for (const p of g.people) {
-    const ex = S.exposure.get(p.id);
-    const ti = teamOf(p);
-    nodes.push({ id: p.id, kind: 'person', r: 4.5 + Math.sqrt(ex?.soleCriticality || 0) * 1.5, team: ti, color: ti < 0 ? T.person : T.teams[ti % T.teams.length], name: p.name, former: isFormer(p), a: anchor(ti) });
-  }
-  for (const w of g.workItems) {
-    const top = itemKnowledge(S.idx, w.id).topPersonId;
-    const ti = teamOf(people.get(top));
-    nodes.push({ id: w.id, kind: 'work', r: w.status === 'done' ? 2 : 2.8, team: ti, done: w.status === 'done', sole: sole.has(w.id), name: w.key, a: anchor(ti) });
-  }
-  for (const d of g.docs) {
-    const top = itemKnowledge(S.idx, d.id).topPersonId;
-    const ti = teamOf(people.get(top));
-    nodes.push({ id: d.id, kind: 'doc', r: 3, team: ti, sole: sole.has(d.id), name: d.title, a: anchor(ti) });
-  }
-  const byId = new Map(nodes.map(n => [n.id, n]));
-  const links = g.edges.filter(e => byId.has(e.from) && byId.has(e.to)).map(e => ({ source: e.from, target: e.to, type: e.type, id: e.id }));
-  S.nodes = nodes; S.links = links; S.byId = byId; S.userMoved = false;
-  // Deterministic start positions (seeded spiral around each team anchor): same data => same picture.
-  nodes.forEach((n, i) => { const t = i * 2.399963; const rr = 6 * Math.sqrt(i + 1); n.x = n.a.x + Math.cos(t) * rr * 0.6; n.y = n.a.y + Math.sin(t) * rr * 0.6; });
   if (S.sim) S.sim.stop();
-  S.sim = forceSimulation(nodes)
-    .force('link', forceLink(links).id(d => d.id).distance(l => (l.type === 'blocks' || l.type === 'depends_on' ? 26 : 18)).strength(0.35))
-    .force('charge', forceManyBody().strength(n => (n.kind === 'person' ? -90 : -14)).distanceMax(260))
-    .force('x', forceX(n => n.a.x).strength(n => (n.kind === 'person' ? 0.07 : 0.03)))
-    .force('y', forceY(n => n.a.y).strength(n => (n.kind === 'person' ? 0.07 : 0.03)))
-    .force('collide', forceCollide(n => n.r + 1.5))
-    .alphaDecay(0.035).stop();
-  const t0 = performance.now();
-  for (let i = 0; i < (RM.matches ? 300 : 120); i++) S.sim.tick(); // most of the layout before the first frame
-  if (RM.matches) S.sim.alpha(0); // reduced motion: the map does not drift into place
-  S.layoutMs = Math.round(performance.now() - t0);
-  resize(); fit();
-}
-
-function fit() {
-  if (!S.nodes.length || !W) return;
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const n of S.nodes) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y); }
-  const k = Math.min((W - 40) / (x1 - x0 || 1), (H - 90) / (y1 - y0 || 1), 2.2);
-  S.cam = { k, x: W / 2 - ((x0 + x1) / 2) * k, y: (H - 30) / 2 - ((y0 + y1) / 2) * k };
+  resize();
+  const L = buildLayout(S.graph, { exposure: S.exposure, idx: S.idx, T: tokens(), aspect: W ? aspectOf(reserved()) : 1.6, reducedMotion: RM.matches, isFormer });
+  S.layout = L; S.nodes = L.nodes; S.links = L.links; S.byId = L.byId; S.sim = L.sim; S.layoutMs = L.layoutMs; S.userMoved = false;
+  fit();
 }
 
 function rowFor(id) { return S.result ? S.rows.get(id) : null; }
-function depthOf(row) { return Math.max(1, (row.reasons?.[0]?.path?.length || 2) - 1); }
-function revealed(row, now) { return RM.matches || now - S.revealAt >= (depthOf(row) - 1) * 380; }
-function missed(row) { return row.atRisk && row.slipsOnDay != null && row.slipsOnDay <= S.day; }
-
-function draw(now) {
-  const T = tokens();
-  const { k, x, y } = S.cam;
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.clearRect(0, 0, W, H);
-  ctx.setTransform(DPR * k, 0, 0, DPR * k, DPR * x, DPR * y);
-  const removed = new Set(S.result?.meta.scenario.removedPeople.map(p => p.id) || []);
-  const pulse = RM.matches ? 0.6 : 0.5 + 0.5 * Math.sin(now / 260);
-  // links
-  ctx.lineWidth = 0.7 / Math.max(k, 0.6);
-  ctx.strokeStyle = alpha(T.link, S.result ? 0.10 : 0.20);
-  ctx.beginPath();
-  for (const l of S.links) { ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y); }
-  ctx.stroke();
-  // reason chains of revealed affected items
-  if (S.result) {
-    ctx.lineWidth = 1.6 / Math.max(k, 0.6);
-    for (const row of S.result.affected) {
-      if (!revealed(row, now)) continue;
-      const p = row.reasons?.[0]?.path || [];
-      ctx.strokeStyle = missed(row) ? alpha(T.missed, 0.85) : row.state === 'stalled' ? alpha(T.stall, 0.6) : row.state === 'weakened' ? alpha(T.weak, 0.25) : alpha(T.delay, 0.5);
-      ctx.beginPath();
-      for (let i = 0; i < p.length - 1; i++) { const a = S.byId.get(p[i]), b = S.byId.get(p[i + 1]); if (a && b) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); } }
-      ctx.stroke();
-    }
-  }
-  // nodes
-  const top3 = new Set((S.ranked || []).slice(0, 3).map(r => r.p.id));
-  for (const n of S.nodes) {
-    const row = rowFor(n.id);
-    const show = row && revealed(row, now);
-    let fill;
-    if (n.kind === 'person') fill = removed.has(n.id) ? T.removed : n.color;
-    else if (show) fill = missed(row) ? T.missed : T.state[row.state];
-    else if (S.result) fill = alpha(n.kind === 'doc' ? T.page : T.work, 0.35);
-    else fill = n.sole ? T.delay : n.kind === 'doc' ? T.page : n.done ? T.done : T.work;
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    if (n.kind === 'doc') { const r = n.r * 1.1; ctx.moveTo(n.x, n.y - r); ctx.lineTo(n.x + r, n.y); ctx.lineTo(n.x, n.y + r); ctx.lineTo(n.x - r, n.y); ctx.closePath(); }
-    else ctx.arc(n.x, n.y, n.r, 0, 6.2832);
-    ctx.fill();
-    // Shape, not only colour: stalled = dark centre, weakened = hollow (outline only).
-    if (show && row.state === 'stalled') { ctx.fillStyle = T.bg; ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.45, 0, 6.2832); ctx.fill(); }
-    if (show && row.state === 'weakened') { ctx.fillStyle = T.bg; ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.6, 0, 6.2832); ctx.fill(); }
-    if (show && !RM.matches && now - S.revealAt - (depthOf(row) - 1) * 380 < 700) { // ripple when the cascade reaches it
-      const t = (now - S.revealAt - (depthOf(row) - 1) * 380) / 700;
-      ctx.strokeStyle = alpha(T.stall, 1 - t); ctx.lineWidth = 1.2 / k;
-      ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 2 + t * 14, 0, 6.2832); ctx.stroke();
-    }
-    if (show && missed(row)) { ctx.strokeStyle = alpha(T.missed, 0.9); ctx.lineWidth = 1 / k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 2.5, 0, 6.2832); ctx.stroke(); }
-    if (!S.result && top3.has(n.id)) { ctx.strokeStyle = alpha(T.stall, 0.35 + 0.5 * pulse); ctx.lineWidth = 1.4 / k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 3 + 4 * pulse, 0, 6.2832); ctx.stroke(); }
-    if (removed.has(n.id)) { ctx.strokeStyle = T.stall; ctx.lineWidth = 1.6 / k; const r = n.r * 0.8; ctx.beginPath(); ctx.moveTo(n.x - r, n.y - r); ctx.lineTo(n.x + r, n.y + r); ctx.moveTo(n.x + r, n.y - r); ctx.lineTo(n.x - r, n.y + r); ctx.stroke(); }
-    if (S.selected === n.id || S.hover === n) { ctx.strokeStyle = T.white; ctx.lineWidth = 1.2 / k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 2, 0, 6.2832); ctx.stroke(); }
-  }
-  // person labels: most important first, and a label is skipped if it would overlap one already drawn
-  // (the rest show on hover). "Former user" nodes get no label; their tooltip explains them.
-  ctx.font = `${11 / k}px ${T.font}`;
-  ctx.textAlign = 'center';
-  const prio = n => (S.hover === n || S.selected === n.id ? 4 : removed.has(n.id) ? 3 : top3.has(n.id) ? 2 : 0) * 100 + n.r;
-  const cands = S.nodes.filter(n => n.kind === 'person' && !n.former
-    && (n.r >= 7 || k > 1.5 || removed.has(n.id) || top3.has(n.id) || S.hover === n)).sort((a, b) => prio(b) - prio(a));
-  const placed = [];
-  const pad = 2 / k, h = 12 / k;
-  for (const n of cands) {
-    const w = ctx.measureText(n.name).width;
-    const base = n.y - n.r - 4 / k;
-    const box = [n.x - w / 2 - pad, base - h - pad, n.x + w / 2 + pad, base + pad];
-    if (placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
-    placed.push(box);
-    ctx.fillStyle = removed.has(n.id) ? T.removedLabel : alpha(T.label, 0.85);
-    ctx.fillText(n.name, n.x, base);
-  }
-  S.labelsShown = placed.length;
-}
 
 function loop(now) {
-  if (S.sim && S.sim.alpha() > S.sim.alphaMin()) { S.sim.tick(); if (!S.userMoved) fit(); }
-  if (S.graph) { const d0 = performance.now(); draw(now); S.lastDrawMs = performance.now() - d0; }
-  else if (W) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); } // no data: no stale map
+  const rv = W ? reserved() : null;
+  if (S.sim && S.sim.alpha() > S.sim.alphaMin()) { S.sim.tick(); if (!S.userMoved) fit(rv); }
+  if (S.graph && W) {
+    const d0 = performance.now();
+    const T = tokens();
+    const top3 = new Set((S.ranked || []).slice(0, 3).map(r => r.p.id));
+    const out = drawMap(ctx, { ...S, top3 }, { W, H, DPR, rm: RM.matches, avoid: rv.avoid, font: T.font }, now, T);
+    S.lastDrawMs = performance.now() - d0; S.labelsShown = out.labelsShown; S.labelBoxes = out.labelBoxes;
+  } else if (W) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); } // no data: no stale map
   if (S.frameHook) S.frameHook(now);
   requestAnimationFrame(loop);
 }
 
 // ---------------------------------------------------------------- interaction
-function worldAt(ev) { const r = canvas.getBoundingClientRect(); return { x: (ev.clientX - r.left - S.cam.x) / S.cam.k, y: (ev.clientY - r.top - S.cam.y) / S.cam.k }; }
-function nodeAt(ev) { if (!S.sim) return null; const p = worldAt(ev); return S.sim.find(p.x, p.y, 12 / S.cam.k + 4) || null; }
+const camKx = () => S.cam.kx ?? S.cam.k, camKy = () => S.cam.ky ?? S.cam.k;
+function worldAt(ev) { const r = canvas.getBoundingClientRect(); return { x: (ev.clientX - r.left - S.cam.x) / camKx(), y: (ev.clientY - r.top - S.cam.y) / camKy() }; }
+function nodeAt(ev) { if (!S.sim) return null; const p = worldAt(ev); return S.sim.find(p.x, p.y, 12 / Math.min(camKx(), camKy()) + 4) || null; }
 let drag = null;
 canvas.addEventListener('pointerdown', ev => { drag = { x: ev.clientX, y: ev.clientY, cx: S.cam.x, cy: S.cam.y, moved: false }; canvas.setPointerCapture(ev.pointerId); });
 canvas.addEventListener('pointermove', ev => {
@@ -323,8 +223,8 @@ canvas.addEventListener('wheel', ev => {
   const r = canvas.getBoundingClientRect();
   const mx = ev.clientX - r.left, my = ev.clientY - r.top;
   const f = Math.exp(-ev.deltaY * 0.0015);
-  const k = Math.min(6, Math.max(0.3, S.cam.k * f));
-  S.cam.x = mx - ((mx - S.cam.x) * k) / S.cam.k; S.cam.y = my - ((my - S.cam.y) * k) / S.cam.k; S.cam.k = k; S.userMoved = true;
+  const k = Math.min(6, Math.max(0.3, S.cam.k * f)), g = k / S.cam.k;
+  S.cam.x = mx - (mx - S.cam.x) * g; S.cam.y = my - (my - S.cam.y) * g; S.cam.k = k; S.cam.kx = camKx() * g; S.cam.ky = camKy() * g; S.userMoved = true;
 }, { passive: false });
 
 function tipHtml(n) {
@@ -370,7 +270,7 @@ function setDay(d) {
   S.day = d; $('day').value = String(d);
   if (!S.result) return;
   const date = addDays(S.result.meta.asOf, d);
-  const m = S.result.affected.filter(missed).length;
+  const m = S.result.affected.filter(r => missed(r, S.day)).length;
   $('dayLabel').innerHTML = `Day ${d} · ${date} · <b>${m}</b> of ${S.result.summary.atRisk} due date${S.result.summary.atRisk === 1 ? '' : 's'} missed · ${S.result.summary.stalled} stalled`;
 }
 function play(fromStart) {
