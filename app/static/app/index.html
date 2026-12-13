@@ -7,7 +7,7 @@
 </head>
 <body>
   <header id="top">
-    <div class="brand"><span class="logo" aria-hidden="true"></span><b>Fault Line</b><span class="tagline">See which work depends on one person, before they're out.</span></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="logo-bg" x="0.5" y="0.5" width="23" height="23" rx="6"/><path class="logo-a" d="M4 5h8l-2 5 3 3-2 6H4z"/><path class="logo-b" d="M14 5h6v14h-7l2-6-3-3z"/></svg><b>Fault Line</b><span class="tagline">See which work depends on one person, before they're out.</span></div>
     <div class="controls">
       <div class="seg" role="radiogroup" aria-label="Dataset">
         <button id="dsDemo" role="radio" aria-checked="true">Demo company</button>
@@ -22,6 +22,7 @@
   <div id="notice" role="note"></div>
 
   <main>
+    <div id="boot" role="status"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="logo-bg" x="0.5" y="0.5" width="23" height="23" rx="6"/><path class="logo-a" d="M4 5h8l-2 5 3 3-2 6H4z"/><path class="logo-b" d="M14 5h6v14h-7l2-6-3-3z"/></svg><span>Loading Fault Line…</span></div>
     <section id="stage">
       <section id="briefing" aria-label="Briefing" hidden></section>
       <div id="mapArea">
@@ -39,6 +40,13 @@
         <span><i class="dot weakened"></i>weakened</span>
         <span><i class="dot missed"></i>misses due date</span>
         <span><i class="dot removed">✕</i>unavailable</span>
+      </div>
+      <div id="counter" hidden>
+        <span class="cnt"><i class="dot stalled"></i><b id="cS">0</b> stalled</span>
+        <span class="cnt"><i class="dot delayed"></i><b id="cD">0</b> delayed</span>
+        <span class="cnt"><i class="dot missed"></i><b id="cM">0</b> missing a due date</span>
+        <button id="replay" class="ghost" type="button">↻ Replay</button>
+        <span class="small" id="escHint">Esc to stop</span>
       </div>
       </div>
       <div id="empty" hidden></div>
