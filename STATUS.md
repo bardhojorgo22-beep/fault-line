@@ -1,4 +1,8 @@
-# STATUS (updated 2026-12-13 18:10 Tirana)
+# STATUS (updated 2026-12-13 18:45 Tirana)
+
+## UPDATE 2026-12-13 18:45: Part B stage 3 (Play the failure) on development 6.19.0, waiting for review
+- Button under the Briefing story plays Priya Raman leaving: fade, cascade along the reason chains, live counter, headline at 7 s; Replay, Escape. Counter ends on the engine output (tested for all 25 demo people; live 14/25/15).
+- 114/114 tests, forge lint "No issues found.", 12 scopes. Agent: "No dataset used." and no @ seen live; one invented chat step logged in PLAN.
 
 ## UPDATE 2026-12-13 18:10: Part B stage 2 (map glow-up) on development 6.18.0, waiting for review
 - feat/visual: map fills the panel (77/87/92% of the width at 1536/1216/777, was 33/37/56%), labels never overlap the legend, glow for stalled/delayed, halo for the removed person, shapes kept. 109/109 tests, forge lint "No issues found.", 12 scopes.

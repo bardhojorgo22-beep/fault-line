@@ -2826,3 +2826,50 @@ demo company: 215 nodes, 767 links  analysisMs 3  layoutMs 148  simulateMs 4  af
 **Widths:** 1536 (sidebar collapsed), 1216 (sidebar open), 777 (sidebar + Rovo panel) app widths on our dev site; **1097 not testable** (the window can't be resized). Screenshots, demo company only: before = `2026-12-13-visual-s1-after-{1536,1216,777}.png` (stage 1) and `2026-12-13-visual-s2-before-1216-scenario.png`; after = `2026-12-13-visual-s2-after-{1536,1216,777}.png`, `…-after-1216-scenario-day3.png`, `…-after-1216-scenario-end.png`.
 
 **Seen, not fixed:** with the stretch, fewer names fit (1216 overview: Pablo Ruiz, Jonas Berg and Aisha Bello not labelled; they show on hover). The scenario view is less wide-filled than the overview (the panel is taller there). Long horizontal chain lines are a side effect of the x-stretch.
+
+## 2026-12-13T18:40:00+01:00: PART B stage 3 ("Play the failure"), feat/visual 31eeeb7, development 6.19.0. Not merged, not in production
+**What it does:** under the Briefing story there is a button "▶ Play the failure: what if {top person} leaves?" with the Briefing's top person (demo company: Priya Raman). Pressing it opens the scenario view and plays one 7 s sequence: the person fades out (0.6 s), the cascade spreads hop by hop along the engine's reason chains (the deepest hop lands by 4.6 s), a counter on the map counts stalled / delayed / missing a due date as the cascade reaches each item, the day runs from 0 to the last missed due date (2.6 s to 6.4 s), and at 7 s the headline appears. "↻ Replay" plays it again; Escape (or reduced motion) jumps to the end state.
+- New `static/app/src/play.js` (no DOM): one timeline for cascade, counter and day; everything is computed from `simulate()`'s `affected` rows and `summary`.
+- Agent instructions (manifest prompt, text only): "Never put @ before anyone's name."; answers without an action call start with "No dataset used." and offer to run an action if asked about the data.
+- Tests: new `play.test.js` (5 tests): button names the Briefing top person (same as the story); the counter's final values equal the engine output for **all 25 demo people** (and 14/25/15 for Priya Raman); duration 6–8 s, counts never go down, last hop inside the cascade window; Escape/Replay/reduced motion/headline wiring; the two agent lines.
+
+**Fresh clone (script stops before deploying if a test fails):**
+```
+=== 2026-12-13T18:12:50+01:00 fresh clone feat/visual 31eeeb70075f22e6c4a42a50e9256df976a55bb2
+npm ci exit 0
+ui npm ci exit 0
+ℹ tests 114
+ℹ pass 114
+ℹ fail 0
+build/assets/index-BloJw1na.css   13.90 kB │ gzip:  3.78 kB
+build/assets/index-MHknblaS.js    30.04 kB │ gzip: 10.88 kB
+build/assets/index-CuAgSPAd.js   151.86 kB │ gzip: 52.06 kB
+✓ built in 1.47s
+forge lint exit 0
+No issues found.
+scope count: 12
+✔ Deployed
+ℹ The version of your app [6.19.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+```
+
+**Seen live on development 6.19.0 (demo company, app width 1216 px, Jira sidebar open):** the 5-frame sequence `2026-12-13-visual-s3-frame{1..5}-1216.png`, taken by screenshot about 1 s apart after one press (screenshot latency, so times are approximate):
+1. counter 0 / 0 / 0, Priya Raman marked unavailable, nothing reached yet (Day 0);
+2. 6 stalled / 17 delayed / 0 missing (first hops, amber chains);
+3. 10 / 22 / 0, Day 3, red chains appear;
+4. 14 / 25 / 12, Day 33 · 2027-01-16;
+5. end: 14 / 25 / 15, Day 56 · 2027-02-08, headline "Losing Priya Raman stalls 14 items and delays 25; 15 miss their due date by 2027-02-08." — the same numbers as the side panel, the Briefing story and the agent.
+Replay restarted at 0 / 0 / 0; Escape during the replay jumped to 14 / 25 / 15 with the headline (`…-escape-end-state-1216.png`); the Replay button kept a visible focus ring. First screen with the button: `…-first-screen-1216.png`. On the first load of 6.19.0 the app area stayed empty for about 10 s (only the legend), then rendered normally; the console showed no app error (only a Jira Statsig network error). Not seen again.
+Not tested live: reduced motion (can't switch the OS setting from the extension; unit-tested), keyboard-only activation of the Play button (it is a native `<button>`).
+
+**Agent check on 6.19.0 (one chat, demo company):** "can you fix it?" → started with **"No dataset used."**, no @, no gendered pronoun; but it said "you can ask me to 'Suggest handovers from Priya Raman to [Name]'", **an action the agent does not have** (handover tasks are created on the page only), and it did not name publishing findings. "who is Priya Raman?" → "Dataset: the demo company …", 14 stalled / 25 delayed as on the page, "They are the only contributor…", no @, and it pointed to Heal → Suggest handovers on the page. One run; LLM output varies.
+
+**Frame times** (local perf harness, same 856×320 panel, now running the same 7 s play timeline; Chrome 159; final counter = engine summary in both runs):
+```
+215 nodes:  analysisMs 7   layoutMs 217   simulateMs 9   finalCounter 14/25/15 = summary 14/25/15
+  overview: frames 542  avgFps 103.5  p95FrameMs 13.9  worst 241.2   drawMs p50 0.9  p95 2.7  max 11.1
+  cascade:  frames 945  avgFps 118.1  p95FrameMs 11.8  worst 20.3    drawMs p50 1.4  p95 3.8  max 10.1
+1075 nodes: analysisMs 18  layoutMs 1189  simulateMs 27  finalCounter 14/25/15 = summary 14/25/15
+  overview: frames 430  avgFps 69.0   p95FrameMs 22.8  worst 1261.6  drawMs p50 2.7  p95 5.5  max 21.4
+  cascade:  frames 854  avgFps 107.2  p95FrameMs 13.9  worst 112.8   drawMs p50 3.7  p95 7.6  max 20.4
+```
+All numbers are slower than the stage 2 run (e.g. layout 217 vs 148 ms for the same layout code), so the machine was busier this time; I can't separate that from the new fade drawing. The cascade (the part a viewer watches) stays above 100 fps at both sizes; the 1075-node overview p95 22.8 ms (about 44 fps) while the layout settles, with one 1.26 s frame at the start. A first 215-node run that overlapped a screenshot gave 47 fps overview / 1006 ms worst frame; rerun without screenshots (above). I started and then stopped my own vite server.

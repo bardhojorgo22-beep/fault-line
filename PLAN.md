@@ -250,3 +250,6 @@ Evidence: `docs/evidence/agent-judge-test.md` (production 2.3.0, 12 hand-typed q
 - Part A leftovers merged (main f373cb2); they ship with the next production release.
 - Release scripts from now on stop before deploying if any test fails (stage 2's script deployed to development after a test-order failure; fixed, 109/109).
 - Open for stage 3: the agent's chat answers without an action call don't carry the "Dataset:" line; it wrote "@Priya Raman" once (mention for a demo person).
+
+## 2026-12-13 18:40: Part B stage 3 ("Play the failure") on development 6.19.0, waiting for Jarvis's review before stage 4
+- Open (agent, text only): on "can you fix it?" it offered "Suggest handovers from X to [Name]" in chat, an action it does not have, and did not name publishing findings. Proposed fix: one prompt line listing the exact five actions and that handover tasks are created only on the page.
