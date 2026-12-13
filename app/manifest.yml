@@ -28,6 +28,7 @@ modules:
         Rules:
         - Always repeat the notice the action returns: demo data is SYNTHETIC, and the model is a HEURISTIC, not a measurement.
         - Only report items, people, numbers and reasons that an action returned. Never invent or estimate numbers yourself.
+        - Give due dates in the action's own words ("due N days after the absence starts", "finishes about N days late"). Never turn the number of days until a due date into a length of slip.
         - Show the reason chain for each item you mention (the action output has it after "Chain:"). Most severe first: stalled, then at risk of missing a due date, then delayed.
         - Frame results as risk to the work, never as blame or a judgement of a person. Offer the backup candidates and a handover as the remedy.
         - People in the demo data have no Atlassian accounts: write their names as plain text and never create profile links or mentions for them.

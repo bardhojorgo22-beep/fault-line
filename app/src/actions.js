@@ -5,6 +5,7 @@ import { simulate, rankPeople, resilience, indexGraph, resolveConfig, computeCri
 import { loadGraph, UserFacingError } from './service.js';
 import { ORG_NAME, ORG_ALIASES } from './engine/index.js';
 import { publishFindings } from './graphwrite.js';
+import { dueRiskText } from './engine/duewording.js';
 
 const NOTICE = {
   demo: `SYNTHETIC demo data (the fictional software company "${ORG_NAME}"; every person and item is invented). The model is a HEURISTIC, not a measurement.`,
@@ -59,7 +60,7 @@ function namer(graph) {
 }
 function itemLine(a, nm) {
   const when = a.kind !== 'work' ? 'orphaned page' : a.state === 'stalled' ? 'STALLED from day 0' : a.delayDays ? `delayed ${a.delayDays} days` : 'weakened, no delay';
-  const risk = a.atRisk ? `; misses its due date ${a.slipDate} (day ${a.slipsOnDay}${a.lateByDays != null ? `, ${a.lateByDays} days late` : ''})` : '';
+  const risk = a.atRisk ? `; ${dueRiskText(a)}` : '';
   const title = a.kind === 'work' ? `${a.name} "${a.title}"` : `page "${a.title}"`;
   return `- ${title}: ${when}${risk}. Why: ${a.reasons[0].text}. Chain: ${nm.chain(a.reasons[0])}.`;
 }
