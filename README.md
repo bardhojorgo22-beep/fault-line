@@ -4,7 +4,7 @@ Find out which person your team can least afford to lose, before they're out. Fa
 
 Built on [Atlassian Forge](https://developer.atlassian.com/platform/forge/) for Codegeist 2026 (category: Apps for Software Teams).
 
-> **Honesty note:** The cascade model is a **heuristic**, not a measurement: it shows the consequences of the assumptions listed under "Engine model" below. All demo data (the fictional software company "Tarnwick Labs", name set in `app/src/engine/org.js`) is **synthetic** and labelled that way everywhere it appears.
+> **Honesty note:** The cascade model is a **heuristic**, not a measurement: it shows the consequences of the assumptions listed in [docs/ENGINE.md](docs/ENGINE.md#engine-model). All demo data (the fictional software company "Tarnwick Labs", name set in `app/src/engine/org.js`) is **synthetic** and labelled that way everywhere it appears.
 
 ## What it does
 
@@ -30,9 +30,9 @@ These steps were checked through the real install link on 2026-12-13, last on pr
 3. **See it work with no data at all:** the **demo company** needs no data on your site. Read the Briefing sentence, then press the top row of "Who your team can least afford to lose" (or the preset "Priya Raman is out tomorrow"), drag the time scrubber, and click an affected item to read its reason chain. Everything here is synthetic.
 4. **(Optional) Demo data as real Jira objects:** you can skip this; step 3 already shows everything. If you want the demo company as real work items on your site: create an empty project first (any template), then **Demo data…** → choose that project (the list shows only projects you can create work items in) → **Continue** → the confirmation names the project and says how many work items will be created (150) → **Create**. It takes about two minutes. Then **Scan and show this site**. The items are dated from the day you load them and mix with anything else on your site, so the numbers under **This site** differ from the demo company's. Remove it again with **Demo data… → Remove demo data** ("Deleted N demo work item(s) from KEY"): it deletes only the items it created that still carry the label `fault-line-synthetic`.
    - On a newly created site, Jira can refuse bulk writes for a while ("Tenant is restricted"; we saw it once, on 2026-12-13, and the same site accepted the full 150 later that day). Fault Line then stops, says **Stopped** with Jira's message, and keeps a record of what it created, so **Remove demo data** cleans up exactly those items. Try again later.
-5. **(Optional) Your own data:** **This site → Scan this site**. The scan covers the 1000 most recently updated work items (it shows "N of M" while it runs, about 2.5 minutes for 1000) and resumes if you close the page. Everyone sees only the items they can open.
+5. **(Optional) Your own data:** **This site → Scan this site**. The scan covers the 1000 most recently updated work items (it shows "N of M" while it runs; about 2.5 minutes for 1000 items, measured on our development site (the largest real scan took 144.9 s)) and resumes if you close the page. Everyone sees only the items they can open.
 6. **(Optional) Rovo:** if Rovo is on for your site, press **Ask the agent** at the top of the page (or open Rovo chat → agents → **Fault Line**) and try a conversation starter. Asked for fragile spots, it gives the Briefing's sentence and ranked list with the same numbers as the page.
-7. **(Optional) MCP:** a site admin enables the tools in admin.atlassian.com → Apps → Sites → *your site* → Connected apps → Fault Line (off by default). Then connect an MCP client to `https://mcp.atlassian.com/forge/4b1b98e7-d930-432a-a6c5-5b600b7ce319` and approve the consent screen. Tool names may carry an environment suffix.
+7. **(Optional) MCP:** a site admin enables the tools in admin.atlassian.com → Apps → Sites → *your site* → Connected apps → Fault Line (off by default). Then connect an MCP client to `https://mcp.atlassian.com/forge/4b1b98e7-d930-432a-a6c5-5b600b7ce319` and approve the consent screen. Tool names may carry an environment suffix. Verified on development; the production build has the same code, but this step was not run against production.
 8. **(Optional) Publish findings to the Teamwork Graph:** an admin creates a connection for the Fault Line connector in admin.atlassian.com → Connected apps → Connections. Then ask the agent (or MCP) to publish a scenario's findings for **This site**; Rovo asks you to review before anything is written. The demo company has nothing to publish: it has no real work items to link to, so the action refuses it. **Verified on production** on our own site with its real data: on 2.2.0 (2026-12-13), after an admin connected the connector, the agent published 25 findings and the connector's object count in admin.atlassian.com went from 0 to 25; on 2.3.0 (2026-12-13) the agent again reported "published 25 findings" (the object count was not re-checked after that run). Earlier, on development (2026-12-12), also 25.
 9. **Capabilities:** the **?** button at the top right → About shows which optional pieces (Rovo, MCP, Teamwork Graph connector) are available on your site. The core never depends on them.
 
@@ -84,66 +84,9 @@ npm run simulate -- --rank                 # simulate everyone, rank by impact
 npm run simulate -- --remove priya --json --config '{"rampUpDays":10}'
 ```
 
-## Engine model (formulas)
+## Engine model
 
-Every assumption lives in one object: `DEFAULT_CONFIG` in `app/src/engine/config.js`. Overrides are validated, so unknown keys are rejected.
-
-**Graph.** People, work items (Jira issues) and docs (Confluence pages). Edges:
-- person→work: `assignee`, `reporter`, `commenter`
-- person→doc: `author`, `editor`
-- work→work: `blocks`, `depends_on`, `relates`
-- work→doc: `linked`
-
-**Contribution score** of a person on an item = Σ `contributionWeights[type]` × edge weight. Default weights:
-- assignee 5
-- author 4
-- reporter 1
-- commenter 1 (per comment)
-- editor 1 (per version)
-
-**Knowledge concentration** of an item = the top contributor's score ÷ the total score. The **sole-contributor flag** is set when the item has exactly one contributor.
-
-**Backup candidates** for an item are people who weren't removed and who contributed to the item's neighbours, ranked by their summed score on those neighbours. Each candidate records the edges that make them a candidate. Neighbours are:
-- for work: dependency neighbours in both directions, `relates` items, and linked docs;
-- for a doc: sibling docs linked from the same work item.
-
-**Criticality.**
-- Open work = priority weight + urgency + 0.5 × min(10, transitive open dependents).
-  - Priority weight runs from Highest = 5 down to Lowest = 1.
-  - Urgency is +2 if the item is due within 14 days (or overdue), +1 if due within 30.
-- Done work = 0.
-- Doc = 0.5 × the highest criticality among the open work that links to it.
-
-**Cascade (remove a person, a team or a vendor).**
-1. An item whose contributors were **all** removed:
-   - Work **stalls on day 0** if it has no backup candidate. With a candidate, it is delayed by `rampUpDays` (5).
-   - A doc becomes **orphaned**. Open work linking to it loses `docLossDays` (5), or `docRampUpDays` (2) if the doc has a backup candidate.
-2. An item with **some** contributors removed is *weakened*. Its delay = round(`knowledgeLossDays` × lost share). The default `knowledgeLossDays` is 0, so the remaining contributors absorb the loss.
-3. Delay flows **downstream** along `blocks` / `depends_on`:
-   - downstream delay = max(own delay, upstream delay − `dependencySlackDays`);
-   - work downstream of a stalled item is also stalled;
-   - finished work never slips.
-4. An item is **at risk** when all of these hold:
-   - it has a due date and a delay;
-   - remaining days + delay > days to the due date;
-   - it was not already late before the scenario.
-
-   It records the date it misses (`slipDate`, `slipsOnDay`) and by how many days.
-5. Every affected item stores `reasons[]`. Each reason has:
-   - a `path` that starts at the item and ends at a removed person;
-   - the exact `edges` that link each step;
-   - a one-sentence explanation.
-
-**Scenario impact (0–100)** = 100 × Σ(criticality × min(1, delay ÷ 30)) ÷ Σ criticality, over open work. A stall counts as 1.
-
-**Resilience score (0–100)** = 100 × (1 − Σ(criticality × fragility) ÷ Σ criticality), over open work and docs. An item's fragility is:
-- 1 if it has no contributors, or one contributor and no backup;
-- 0.5 if it has one contributor and a backup;
-- otherwise 0.5 × (concentration − 0.5) ÷ 0.5 when concentration is above 0.5, and 0 when it isn't.
-
-**Healing (heuristic).** An approved handover is modelled as the backup gaining `handoverWeight` (3) of contribution on the item; the before/after scores re-run the same cascade.
-
-**Live data.** `app/src/engine/adapter.js` builds the same graph from Jira REST v3 and Confluence REST v2 responses: issues, issue links, comments, remote links to pages, and page authors, versions and comments. It is a pure transform, tested with fixtures.
+The cascade model, its formulas and every default assumption are in [docs/ENGINE.md](docs/ENGINE.md#engine-model).
 
 ## License
 
