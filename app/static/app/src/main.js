@@ -11,6 +11,7 @@ import { renderHeal } from './heal.js';
 import { onActivate, wirePopover } from './a11y.js';
 import { tokens } from './tokens.js';
 import { buildLayout, reshape, fitCamera, drawMap, missed } from './mapview.js';
+import { playPlan, counterAt, playLabel } from './play.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -85,6 +86,7 @@ function renderBriefing() {
   // Resilience lives in the side panel only.
   el.innerHTML = `<div class="bstory">
       <p class="story">${esc(b.story)}</p>
+      ${playLabel(b) ? `<button class="primary playfail" id="playFail" type="button">▶ ${esc(playLabel(b))}</button>` : ''}
       <p class="why"><span>${esc(b.why)}</span> <button class="q" id="whyQ" type="button" aria-label="How Fault Line finds these dependencies" aria-controls="whyPop" aria-expanded="false">?</button></p>
       <p class="whypop" id="whyPop" role="note" hidden>${esc(b.whyDetail)}</p>
     </div>
@@ -94,6 +96,7 @@ function renderBriefing() {
     </div>`;
   el.hidden = false;
   wirePopover($('whyQ'), $('whyPop'));
+  if ($('playFail')) $('playFail').onclick = () => playFailure();
   el.querySelectorAll('[data-b]').forEach(li => onActivate(li, () => { const r = b.rows[+li.dataset.b]; runScenario({ type: r.type, id: r.id }); }));
 }
 const peopleOf = id => S.graph.people.find(p => p.id === id);
@@ -130,7 +133,8 @@ function analyse() {
 function renderHero() {
   const el = $('hero');
   // With the Briefing on screen its story is the headline; the map's own headline only shows in a scenario.
-  const text = S.result ? scenarioHeadline(S.result) : (S.brief?.top ? null : S.heroOverview);
+  // While "Play the failure" runs, the headline waits for the end of the sequence.
+  const text = S.play ? null : S.result ? scenarioHeadline(S.result) : (S.brief?.top ? null : S.heroOverview);
   el.textContent = text || '';
   el.hidden = !text;
 }
@@ -148,7 +152,7 @@ function resize() {
 function reserved() {
   const c = canvas.getBoundingClientRect();
   const box = el => { if (!el || el.hidden) return null; const r = el.getBoundingClientRect(); return r.width && r.height ? [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top] : null; };
-  const top = [box($('hero')), box($('legend'))].filter(Boolean);
+  const top = [box($('hero')), box($('legend')), box($('counter'))].filter(Boolean);
   const scrub = box($('scrub'));
   return { avoid: [...top, ...(scrub ? [scrub] : [])], top: top.length ? Math.max(...top.map(b => b[3])) : 0, bottom: scrub ? H - scrub[1] : 0 };
 }
@@ -173,6 +177,7 @@ function buildMap() {
 function rowFor(id) { return S.result ? S.rows.get(id) : null; }
 
 function loop(now) {
+  if (S.play) tickPlay(now);
   const rv = W ? reserved() : null;
   if (S.sim && S.sim.alpha() > S.sim.alphaMin()) { S.sim.tick(); if (!S.userMoved) fit(rv); }
   if (S.graph && W) {
@@ -243,12 +248,21 @@ function tipHtml(n) {
 }
 
 // ---------------------------------------------------------------- scenario
-export function runScenario(remove) {
+export function runScenario(remove, opts = {}) {
   const t0 = performance.now();
   S.result = simulate(S.graph, { remove, config: S.cfg });
   S.simMs = Math.round(performance.now() - t0);
   S.rows = new Map(S.result.affected.map(r => [r.id, r]));
   S.revealAt = performance.now();
+  S.play = null; S.revealStepMs = undefined; S.fadeFrom = undefined; $('counter').hidden = true;
+  if (opts.play) { // one timeline (play.js) drives the cascade, the counter and the day
+    S.playRemove = remove; S.playPlan = playPlan(S.result, S.cfg.horizonDays);
+    if (!RM.matches) {
+      const t = performance.now();
+      S.play = { start: t };
+      S.fadeFrom = t; S.fadeMs = S.playPlan.fadeMs; S.revealAt = t + S.playPlan.fadeMs; S.revealStepMs = S.playPlan.stepMs;
+    }
+  }
   S.selected = null;
   setDay(0);
   $('scrub').hidden = false;
@@ -258,11 +272,41 @@ export function runScenario(remove) {
   renderScenario();
   renderHero();
   renderBriefing();
+  if (opts.play) {
+    if (S.play) { renderCounter(counterAt(S.result, S.playPlan, 0)); return; }
+    return endPlay(); // reduced motion: the end state at once
+  }
   if (RM.matches) setDay(S.maxDay); // reduced motion: show the end state; the scrubber still works by hand
   else play(true);
 }
+
+// "Play the failure": the Briefing's top person (the same person as its story sentence), as one ~7 s sequence:
+// the person fades out, the cascade spreads along the real reason chains, the counter counts, the headline ends it.
+export function playFailure() {
+  const top = S.brief?.top;
+  if (top) runScenario({ type: 'person', id: top.id }, { play: true });
+}
+function tickPlay(now) {
+  const c = counterAt(S.result, S.playPlan, now - S.play.start);
+  if (c.day !== S.day) setDay(c.day);
+  renderCounter(c);
+  if (c.done) endPlay();
+}
+// End of the sequence, or Escape: jump to the end state (all revealed, last day, final counter = engine summary).
+function endPlay() {
+  S.play = null; S.fadeFrom = undefined; S.revealAt = -1e9;
+  setDay(S.maxDay);
+  renderCounter(counterAt(S.result, S.playPlan, S.playPlan.totalMs));
+  renderHero();
+}
+function renderCounter(c) {
+  $('counter').hidden = false;
+  $('escHint').hidden = !S.play;
+  for (const [id, v] of [['cS', c.stalled], ['cD', c.delayed], ['cM', c.missed]]) if ($(id).textContent !== String(v)) $(id).textContent = String(v);
+}
 function clearScenario(render = true) {
   S.result = null; S.rows = new Map(); S.selected = null; stopPlay();
+  S.play = null; S.fadeFrom = undefined; S.revealStepMs = undefined; $('counter').hidden = true;
   $('scrub').hidden = true;
   if (render && S.graph) { renderOverview(); renderHero(); renderBriefing(); }
 }
@@ -450,7 +494,8 @@ function wireUi() {
   $('aboutBtn').onclick = () => openAbout();
   $('play').onclick = () => (S.playing ? stopPlay() : play(S.day >= S.maxDay));
   $('day').oninput = e => { stopPlay(); setDay(+e.target.value); };
-  addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hidden) $('modal').hidden = true; else if (S.result) clearScenario(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hidden) $('modal').hidden = true; else if (S.play) endPlay(); else if (S.result) clearScenario(); } });
+  $('replay').onclick = () => { if (S.playRemove) runScenario(S.playRemove, { play: true }); };
 }
 
 export function modal(html) { $('modalCard').innerHTML = html; $('modal').hidden = false; return $('modalCard'); }

@@ -5,6 +5,7 @@ import './style.css';
 import { generateDemoCompany, indexGraph, resolveConfig, computeCriticality, personExposure, simulate } from '../../../src/engine/index.js';
 import { tokens } from './tokens.js';
 import { buildLayout, fitCamera, drawMap } from './mapview.js';
+import { playPlan, counterAt } from './play.js';
 
 const q = new URLSearchParams(location.search);
 const copies = Math.max(1, +(q.get('copies') || 1));
@@ -46,10 +47,11 @@ const st = { nodes: L.nodes, links: L.links, byId: L.byId, result: null, rows: n
 const view = { W, H, DPR, rm: false, avoid: [[10, 8, W - 10, 30]], font: T.font };
 
 const phases = { overview: { iv: [], draw: [] }, cascade: { iv: [], draw: [] } };
-let phase = 'overview', last = 0, simulateMs = 0;
+let phase = 'overview', last = 0, simulateMs = 0, plan = null, playStart = 0, finalCounter = null;
 const start = performance.now();
 function frame(now) {
   if (L.sim.alpha() > L.sim.alphaMin()) { L.sim.tick(); st.cam = fitCamera(L.nodes, W, H, { top: 30 }); }
+  if (phase === 'cascade') { const c = counterAt(st.result, plan, now - playStart); st.day = c.day; document.title = `${c.stalled}/${c.delayed}/${c.missed}`; finalCounter = c; }
   const d0 = performance.now();
   drawMap(ctx, st, view, now, T);
   const dm = performance.now() - d0;
@@ -60,7 +62,10 @@ function frame(now) {
     t0 = performance.now();
     st.result = simulate(graph, { remove: { type: 'person', id: top.personId }, config: cfg });
     simulateMs = Math.round(performance.now() - t0);
-    st.rows = new Map(st.result.affected.map(r => [r.id, r])); st.revealAt = performance.now(); st.day = 999;
+    st.rows = new Map(st.result.affected.map(r => [r.id, r]));
+    // the same timeline as "Play the failure" on the page (play.js)
+    plan = playPlan(st.result, cfg.horizonDays); playStart = performance.now();
+    st.fadeFrom = playStart; st.fadeMs = plan.fadeMs; st.revealAt = playStart + plan.fadeMs; st.revealStepMs = plan.stepMs; st.day = 0;
     phase = 'cascade'; last = 0;
   }
   if (phase === 'cascade' && el > 13000) return finish();
@@ -69,7 +74,7 @@ function frame(now) {
 const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return +(s[Math.min(s.length - 1, Math.floor(p * s.length))] || 0).toFixed(1); };
 const stats = ({ iv, draw }) => ({ frames: iv.length, avgFps: +(1000 / (iv.reduce((a, b) => a + b, 0) / iv.length)).toFixed(1), p95FrameMs: pct(iv, 0.95), worstFrameMs: +Math.max(...iv).toFixed(1), drawMsP50: pct(draw, 0.5), drawMsP95: pct(draw, 0.95), drawMsMax: +Math.max(...draw).toFixed(1) });
 function finish() {
-  const out = { copies, nodes, links, panel: `${W}x${H}@${DPR}`, analysisMs, layoutMs: L.layoutMs, simulateMs, affected: st.result.affected.length,
+  const out = { copies, nodes, links, panel: `${W}x${H}@${DPR}`, analysisMs, layoutMs: L.layoutMs, simulateMs, affected: st.result.affected.length, playMs: plan.totalMs, finalCounter, summary: { stalled: st.result.summary.stalled, delayed: st.result.summary.delayed, atRisk: st.result.summary.atRisk },
     overview: stats(phases.overview), cascade: stats(phases.cascade), ua: navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0] };
   window.__perf = out;
   document.getElementById('out').textContent = JSON.stringify(out, null, 1);

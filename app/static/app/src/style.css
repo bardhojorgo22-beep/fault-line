@@ -194,3 +194,11 @@ a { color: var(--accent); }
 button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, .list li[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .list li[tabindex]:focus-visible { background: var(--hover); }
 #briefing .brank li[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* "Play the failure": the button under the Briefing story, and the live counter on the map (numbers from the engine). */
+#briefing .playfail { margin: var(--sp-1) 0 2px; font-size: var(--fs-md); padding: 6px var(--sp-3); }
+#counter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); pointer-events: none; color: var(--text); }
+#counter .cnt { display: inline-flex; align-items: baseline; gap: 6px; font-size: var(--fs-md); text-shadow: 0 1px 3px var(--shadow-ink); }
+#counter .cnt b { font-size: var(--fs-2xl); font-weight: var(--fw-bold); color: var(--white); font-variant-numeric: tabular-nums; min-width: 1.4em; text-align: right; }
+#counter .cnt .dot { align-self: center; }
+#counter button { pointer-events: auto; }

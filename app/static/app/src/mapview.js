@@ -11,7 +11,7 @@ const TAU = 6.2832;
 
 export const easeOutCubic = t => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 export function depthOf(row) { return Math.max(1, (row.reasons?.[0]?.path?.length || 2) - 1); }
-export function revealDelay(row) { return (depthOf(row) - 1) * REVEAL_STEP_MS; }
+export function revealDelay(row, stepMs = REVEAL_STEP_MS) { return (depthOf(row) - 1) * stepMs; }
 export function missed(row, day) { return !!row.atRisk && row.slipsOnDay != null && row.slipsOnDay <= day; }
 
 // Team anchors sit on an ellipse shaped like the panel, so the map fills a wide panel instead of a circle in its middle.
@@ -127,7 +127,9 @@ export function drawMap(ctx, st, view, now, T) {
   const removed = new Set(st.result?.meta.scenario.removedPeople.map(p => p.id) || []);
   const pulse = rm ? 0.6 : 0.5 + 0.5 * Math.sin(now / 300);
   const rowOf = id => (scen ? st.rows.get(id) : null);
-  const since = row => now - st.revealAt - revealDelay(row);
+  const since = row => now - st.revealAt - revealDelay(row, st.revealStepMs ?? REVEAL_STEP_MS);
+  // "Play the failure": the unavailable person fades out over fadeMs before the cascade starts (1 = fully out).
+  const fade = rm || st.fadeFrom == null ? 1 : Math.min(1, Math.max(0, (now - st.fadeFrom) / (st.fadeMs || 1)));
   const shown = row => row && (rm || since(row) >= 0);
   const grow = row => (rm ? 1 : 0.35 + 0.65 * easeOutCubic(since(row) / REVEAL_EASE_MS));
 
@@ -160,7 +162,7 @@ export function drawMap(ctx, st, view, now, T) {
       const row = rowOf(n.id);
       const r = n.r * k;
       let c = null, a = 0, rr = 0;
-      if (removed.has(n.id)) { c = T.stall; a = 0.35 + 0.3 * pulse; rr = r * (3.2 + 1.2 * pulse); }
+      if (removed.has(n.id)) { c = T.stall; a = (0.35 + 0.3 * pulse) * fade; rr = r * (3.2 + 1.2 * pulse); }
       else if (shown(row) && row.state === 'stalled') { c = T.stall; a = 0.5; rr = r * 3.4 * grow(row); }
       else if (shown(row) && row.state === 'delayed') { c = T.delay; a = 0.3; rr = r * 2.8 * grow(row); }
       if (!c) continue;
@@ -187,6 +189,7 @@ export function drawMap(ctx, st, view, now, T) {
     if (n.kind === 'doc') { const d = r * 1.1; ctx.moveTo(nx, ny - d); ctx.lineTo(nx + d, ny); ctx.lineTo(nx, ny + d); ctx.lineTo(nx - d, ny); ctx.closePath(); }
     else ctx.arc(nx, ny, r, 0, TAU);
     ctx.fill();
+    if (removed.has(n.id) && fade < 1) { ctx.fillStyle = alpha(n.color, 1 - fade); ctx.beginPath(); ctx.arc(nx, ny, r, 0, TAU); ctx.fill(); } // still fading out
     if (n.kind === 'person' && !scen) { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; }
     // Shape, not only colour: stalled = ring (dark centre), weakened = hollow, misses due date = outer ring, removed = x.
     if (show && row.state === 'stalled') { ctx.fillStyle = T.bg; ctx.beginPath(); ctx.arc(nx, ny, r * 0.45, 0, TAU); ctx.fill(); }
@@ -199,8 +202,8 @@ export function drawMap(ctx, st, view, now, T) {
     if (show && missed(row, st.day)) { ctx.strokeStyle = alpha(T.missed, 0.95); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(nx, ny, r + 2.8 * Math.max(1, k * 0.8), 0, TAU); ctx.stroke(); }
     if (!scen && st.top3.has(n.id)) { ctx.strokeStyle = alpha(T.stall, 0.35 + 0.5 * pulse); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(nx, ny, r + (3 + 4 * pulse) * Math.max(1, k * 0.8), 0, TAU); ctx.stroke(); }
     if (removed.has(n.id)) {
-      ctx.strokeStyle = alpha(T.stall, 0.5 + 0.4 * pulse); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(nx, ny, r + (4 + 3 * pulse) * Math.max(1, k * 0.8), 0, TAU); ctx.stroke();
-      ctx.strokeStyle = T.stall; ctx.lineWidth = 2.2; const d = r * 0.8;
+      ctx.strokeStyle = alpha(T.stall, (0.5 + 0.4 * pulse) * fade); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(nx, ny, r + (4 + 3 * pulse) * Math.max(1, k * 0.8), 0, TAU); ctx.stroke();
+      ctx.strokeStyle = fade < 1 ? alpha(T.stall, fade) : T.stall; ctx.lineWidth = 2.2; const d = r * 0.8;
       ctx.beginPath(); ctx.moveTo(nx - d, ny - d); ctx.lineTo(nx + d, ny + d); ctx.moveTo(nx + d, ny - d); ctx.lineTo(nx - d, ny + d); ctx.stroke();
     }
     if (st.selected === n.id || st.hover === n) { ctx.strokeStyle = T.white; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(nx, ny, r + 2.5, 0, TAU); ctx.stroke(); }
