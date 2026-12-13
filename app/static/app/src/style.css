@@ -130,3 +130,7 @@ a { color: var(--accent); }
 .list li.nohover { cursor: default; }
 .list li.nohover:hover { background: none; }
 .list li label.n { cursor: pointer; }
+
+/* Keyboard focus: a visible ring on everything that can take focus (list rows are role="button", see a11y.js). */
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, .list li[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.list li[tabindex]:focus-visible { background: #1b2735; }
