@@ -1,3 +1,4 @@
+import { SITE_MIXED_NOTE } from './engine/org.js';
 // Data service: which graph to analyse, and how to fetch a live one.
 //  - "demo": the SYNTHETIC demo software company (ORG_NAME), generated in memory from a fixed seed (no storage, no reads).
 //  - "site": a read-only snapshot of this site's Jira + Confluence, built by scanSite() and kept in KVS.
@@ -85,7 +86,7 @@ export async function loadGraph(requested, caller) {
       notes.push('Confluence pages are left out of this answer: Fault Line could not confirm which pages you may see.');
     }
   }
-  if (snap.graph.meta?.syntheticItems) notes.push('This site contains SYNTHETIC demo issues created with "Load demo data"; the people named in them are fictional.');
+  if (snap.graph.meta?.syntheticItems) notes.push(SITE_MIXED_NOTE);
   const hiddenWork = snap.graph.workItems.length - work.size;
   if (hiddenWork > 0 || docs.size < snap.graph.docs.length) notes.push('Only work items and pages you can open are included; risk that runs through items you cannot see is not shown.');
   return { dataset, graph: visibleSubgraph(snap.graph, { work, docs }), scannedAt: snap.scannedAt, acl: snap.acl, notes };

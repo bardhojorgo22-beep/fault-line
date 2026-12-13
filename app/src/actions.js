@@ -7,9 +7,14 @@ import { ORG_NAME, ORG_ALIASES } from './engine/index.js';
 import { publishFindings } from './graphwrite.js';
 import { dueRiskText } from './engine/duewording.js';
 
+// Every answer opens with the dataset it used and one line on how to switch (Rovo may pick a dataset itself).
+export const DATASET_LINE = {
+  demo: `Dataset: the demo company (${ORG_NAME}, SYNTHETIC). For this site's own data instead, ask again and say "this site".`,
+  site: 'Dataset: this site (real data, read-only snapshot). For the demo company instead, ask again and say "demo company".',
+};
 const NOTICE = {
   demo: `SYNTHETIC demo data (the fictional software company "${ORG_NAME}"; every person and item is invented). The model is a HEURISTIC, not a measurement.`,
-  site: 'Data from this site, read-only snapshot. The model is a HEURISTIC, not a measurement: it shows the consequences of its stated assumptions.',
+  site: 'Real data from this site, read-only snapshot. The model is a HEURISTIC, not a measurement: it shows the consequences of its stated assumptions.',
 };
 const MAX_ITEMS = 10;
 
@@ -191,7 +196,7 @@ function slim(a) {
 }
 function reply(dataset, text, data, notes = []) {
   const extra = notes.length ? `\n\nNote: ${notes.join(' ')}` : '';
-  return { dataset, notice: NOTICE[dataset], text: `${NOTICE[dataset]}\n\n${text}${extra}`, data, notes };
+  return { dataset, notice: NOTICE[dataset], text: `${DATASET_LINE[dataset]}\n${NOTICE[dataset]}\n\n${text}${extra}`, data, notes };
 }
 async function run(fn) {
   try { return await fn(); } catch (e) {

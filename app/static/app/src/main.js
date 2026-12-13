@@ -4,7 +4,7 @@
 import './style.css';
 import { invoke, rovo } from '@forge/bridge';
 import { forceSimulation, forceLink, forceManyBody, forceX, forceY, forceCollide } from 'd3-force';
-import { simulate, indexGraph, resolveConfig, computeCriticality, resilience, personExposure, itemKnowledge, backupCandidates, ORG_NAME, scenarioHeadline, SCORE_HELP, briefing, PLAIN } from '../../../src/engine/index.js';
+import { simulate, indexGraph, resolveConfig, computeCriticality, resilience, personExposure, itemKnowledge, backupCandidates, ORG_NAME, SITE_MIXED_NOTE, scenarioHeadline, SCORE_HELP, briefing, PLAIN } from '../../../src/engine/index.js';
 import { scanProgressText, afterScanView } from '../../../src/engine/scanprogress.js';
 import { openSeed } from './seed.js';
 import { openAbout } from './about.js';
@@ -397,7 +397,7 @@ function renderNotice() {
   } else {
     el.className = 'site';
     const ago = S.scannedAt ? `${Math.max(0, Math.round((Date.now() - Date.parse(S.scannedAt)) / 60000))} min ago` : 'unknown';
-    el.innerHTML = `This site: snapshot scanned ${ago}. Only items you can open are shown. · <b>HEURISTIC</b> model, not a measurement.${S.graph.meta?.syntheticItems ? ' · Includes <b>SYNTHETIC</b> demo issues (fictional people).' : ''}`;
+    el.innerHTML = `This site: <b>real data</b>, snapshot scanned ${ago}. Only items you can open are shown. · <b>HEURISTIC</b> model, not a measurement.${S.graph.meta?.syntheticItems ? ` · ${esc(SITE_MIXED_NOTE)}` : ''}`;
   }
 }
 
