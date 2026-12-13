@@ -1,4 +1,9 @@
-# STATUS (updated 2026-12-13 18:45 Tirana)
+# STATUS (updated 2026-12-13 19:10 Tirana)
+
+## UPDATE 2026-12-13 19:10: Part B stage 4 + review fixes on development 6.21.0, waiting for the release decision
+- Before/after split from the scenario panel (767 connections today, 70 lost for Priya Raman, 14 stalled / 25 delayed). Side-panel numbers hidden during Play. Agent: five actions only, handovers on the page only.
+- First load: loading screen 76–324 ms after the frame opens; map 0.89–1.58 s warm (was 1.72–3.20 s blank), 2.16 s after idle (was 3.37 s). Bootstrap 6 storage reads -> 1; no write on page load.
+- 121/121 tests, forge lint "No issues found.", 12 scopes. Nothing merged or deployed to production.
 
 ## UPDATE 2026-12-13 18:45: Part B stage 3 (Play the failure) on development 6.19.0, waiting for review
 - Button under the Briefing story plays Priya Raman leaving: fade, cascade along the reason chains, live counter, headline at 7 s; Replay, Escape. Counter ends on the engine output (tested for all 25 demo people; live 14/25/15).

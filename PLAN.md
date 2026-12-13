@@ -253,3 +253,8 @@ Evidence: `docs/evidence/agent-judge-test.md` (production 2.3.0, 12 hand-typed q
 
 ## 2026-12-13 18:40: Part B stage 3 ("Play the failure") on development 6.19.0, waiting for Jarvis's review before stage 4
 - Open (agent, text only): on "can you fix it?" it offered "Suggest handovers from X to [Name]" in chat, an action it does not have, and did not name publishing findings. Proposed fix: one prompt line listing the exact five actions and that handover tasks are created only on the page.
+
+## 2026-12-13 19:05: Part B stages 1–4 on development 6.21.0 (feat/visual c4df1a0), waiting for Jarvis's release decision
+- Not merged, not in production. Production is 2.4.0; main has the part A leftovers (not deployed).
+- Proposal (not done): draw the demo company before the bootstrap answer arrives (map ~0.3 s after the frame opens instead of 0.9–1.6 s), at the cost of a short demo flash for people who chose "This site".
+- Seen, not fixed: at 777 px the before/after right caption wraps and the right map sits ~18 px lower.
