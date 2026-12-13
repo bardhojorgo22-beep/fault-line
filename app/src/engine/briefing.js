@@ -68,12 +68,13 @@ export function briefing(graph, { config } = {}) {
   const top = people[0] || null;
   const worstGroup = groups[0] || null;
   const picked = [...people.slice(0, 5), ...(worstGroup ? [worstGroup] : [])];
-  const max = Math.max(1, ...picked.map(x => affectedOf(x.s)));
+  // The bar follows the ranking (impact: how much critical work stalls or slips, weighted by criticality).
+  const max = Math.max(1e-9, ...picked.map(x => x.s.impactScore));
   const rows = picked.map(x => ({
     type: x.type, id: x.id, label: x.label, s: x.s,
     affected: affectedOf(x.s),
     line: rowLine(x.type, x.s),
-    bar: Math.round((20 * affectedOf(x.s)) / max) * 5, // 0..100 in steps of 5 (the CSS has .w0 … .w100)
+    bar: Math.round((20 * x.s.impactScore) / max) * 5, // 0..100 in steps of 5 (the CSS has .w0 … .w100)
   }));
   return {
     people, groups, top, worstGroup, rows,

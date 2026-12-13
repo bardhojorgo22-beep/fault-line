@@ -41,6 +41,7 @@ test('rows: top 5 people by impact plus the worst team or vendor, each number eq
     const expect = [s.stalled || null, s.delayed || null, s.orphanedDocs || null].filter(v => v != null);
     assert.deepEqual(nums(r.line), expect, `${r.label}: "${r.line}"`);
     assert.ok(r.bar >= 0 && r.bar <= 100 && r.bar % 5 === 0);
+    assert.equal(r.bar, Math.round((20 * s.impactScore) / Math.max(...b.rows.map(x => x.s.impactScore))) * 5, 'the bar follows the ranking');
   }
   // The worst group really is the worst of all teams and vendors.
   const all = [...graph.teams.map(t => ({ type: 'team', id: t.id })), ...(graph.vendors || []).map(v => ({ type: 'vendor', id: v.id }))]

@@ -25,3 +25,9 @@ test('while the demo company is open, scan progress keeps the SYNTHETIC label in
   assert.match(scanFn, /if \(S\.dataset === 'demo'\) \{ S\.bgNote = /);
   assert.match(main, /S\.bgNote\s*\n?\s*\? `<b>SYNTHETIC<\/b> demo data/);
 });
+
+test('"Scan and show this site" (after demo data) switches to This site once the scan finishes, without a second load', () => {
+  const seed = readFileSync(new URL('../../static/app/src/seed.js', import.meta.url), 'utf8');
+  assert.match(seed, /Scan and show this site/);
+  assert.match(seed, /if \(\(await scan\(\)\) && S\.dataset !== 'site'\) await load\('site'\);/);
+});

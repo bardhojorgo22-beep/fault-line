@@ -1,7 +1,7 @@
 // "Demo data…": explicit, confirmed creation (and removal) of the SYNTHETIC demo company as real work items.
 // Nothing is created until the user presses the confirm button showing the exact counts.
 import { invoke } from '@forge/bridge';
-import { modal, closeModal, esc, scan } from './main.js';
+import { modal, closeModal, esc, scan, load, S } from './main.js';
 
 const bar = (label, p) => `<div class="small">${esc(label)}: ${p.done} / ${p.total}</div><div class="bar"><i class="w${Math.round((p.total ? p.done / p.total : 1) * 20) * 5}"></i></div>`;
 
@@ -94,7 +94,8 @@ async function progress(job) {
     if (job.status !== 'done' && job.status !== 'removed') return closeModal();
     card.querySelector('#ok').disabled = true;
     closeModal();
-    await scan();
+    // The button says "show this site": the person asked for the switch, so it happens (a scan alone stays put).
+    if ((await scan()) && S.dataset !== 'site') await load('site');
   };
 }
 

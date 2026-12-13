@@ -75,11 +75,12 @@ function renderBriefing() {
   if (!S.graph || S.result || !b) { el.hidden = true; return; }
   const rows = b.rows.map((r, i) => {
     const former = r.type === 'person' && isFormer(peopleOf(r.id));
-    const label = r.type === 'person' ? r.label : `${capFirst(r.label)} (all of them)`;
+    const label = r.type === 'person' ? r.label : `${capFirst(r.label)} (whole ${r.type})`;
     return `<li data-b="${i}" tabindex="0" role="button" class="${r.type === 'person' ? '' : 'group'}" aria-label="${esc(`${label}: ${r.affected} ${PLAIN.affected}; ${r.line}. Press to see it on the map.`)}">
-      <div class="top"><span class="n">${esc(label)}${former ? ' <span class="small">(left the site)</span>' : ''}</span><span class="small">${r.affected} ${PLAIN.affected}</span></div>
+      <span class="n">${esc(label)}${former ? ' <span class="small">(left the site)</span>' : ''}</span>
       <div class="bar" aria-hidden="true"><i class="w${r.bar}"></i></div>
-      <div class="small">${esc(r.line)}</div></li>`;
+      <span class="small aff">${r.affected} ${PLAIN.affected}</span>
+      <span class="small line">${esc(r.line)}</span></li>`;
   }).join('');
   el.innerHTML = `<div>
       <h2>Briefing</h2>
@@ -89,7 +90,7 @@ function renderBriefing() {
     </div>
     <div>
       <h2>Who your team can least afford to lose</h2>
-      ${rows ? `<ul class="list brank">${rows}</ul><p class="small">Ranked by how much critical work stalls or slips. Press a row to play it on the map below.</p>` : '<p class="small">Nobody\'s absence stalls or delays any work item.</p>'}
+      ${rows ? `<ul class="list brank">${rows}</ul><p class="small">Ranked by how much critical work stalls or slips (the bar). Press a row to play it on the map below.</p>` : '<p class="small">Nobody\'s absence stalls or delays any work item.</p>'}
     </div>`;
   el.hidden = false;
   el.querySelectorAll('[data-b]').forEach(li => onActivate(li, () => { const r = b.rows[+li.dataset.b]; runScenario({ type: r.type, id: r.id }); }));
