@@ -1,5 +1,17 @@
 # STATUS (updated 2026-12-12 21:50 Tirana)
 
+## UPDATE 2026-12-13 02:26 (Jarvis work order 2026-12-13: items 1–5 done)
+- **1 FACTS.md:** `docs/FACTS.md`, one page of checked facts with evidence paths. Two items are marked UNVERIFIED: publish-findings writing on production, and reduced motion live.
+- **2 Design audit:**
+  - Tokens: partly true. Light/dark: **false** (dark only). Keyboard: partly true. Contrast: true (lowest 5.04:1).
+  - Fixed: people and work-item rows can now be reached by keyboard, with a test. Seen live on development 6.5.0. **Not in production 2.1.0.**
+- **3 Production agent:** 2.1.0 installed on our dev site (Jira, 12 scopes). All 5 actions ran from Rovo, and the numbers match the page. Console invocation metrics confirm the production environment. Publish on demo = Rovo confirm step, then the designed refusal.
+- **4 Video stills:** 10 in `docs/evidence/video/`. The README there lists one scene I didn't capture (handover tasks in Jira) and why.
+- **Bug found, not fixed:** when a scan finishes, the page jumps from the demo company to "This site" and shows real names. Fix proposed in PLAN; it needs a production minor version, so Jarvis decides.
+- **5 Healing notes:** in PLAN. Recommendation: at most the Confluence handover page, merged by Dec 17; not the panels or the weekly scan.
+- Usage Dec 1–13: KVS reads 0.0619 of 0.1 GB; charges $0.
+- main = origin/main after this push. Nothing blocked.
+
 ## UPDATE 2026-12-13 00:35 (production 2.1.0)
 - Production **2.1.0** is built from tag **v1.0.1** (`36324bc`), a minor version with the same 12 scopes. Fresh clone: 65/65 tests, build ok, lint "No issues found.". Eligibility: eligible. No-outbound check passed (same result as 2.0.0).
 - Fixed: the headline no longer overlaps the legend at about 1000 px (screenshot); the removal result gives a count and drops seed notes (unit test); the button says "Scan" before the first scan (seen live).

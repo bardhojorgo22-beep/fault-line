@@ -182,3 +182,20 @@ Rules after the freeze: no code changes, except the hotfix exception above (inst
 
 ### 2026-12-13: candidate fix for Jarvis (not started; production behaviour)
 - **Scan end jumps to "This site".** When a scan finishes while the demo company is open, `main.js` calls `load('site')` and the page shows real names unasked. That's a risk during a recorded demo. Fix: reload "This site" only if it's the open dataset; otherwise say "Scan finished" with a button. About 5 lines plus a test. It ships to judges only with a minor production deploy and the full re-check.
+
+### 2026-12-13: healing stretch, what's left (notes only, no code; Jarvis decides)
+**State:** `origin/stretch/healing` (75031e2) is fully merged into main. Main and production 2.1.0 already have:
+- backup suggestions;
+- the modelled before/after score (67 → 71 for Priya in the demo);
+- approved Jira handover tasks, created unassigned and labelled, with exact removal;
+- tests (`healing.test.js`).
+
+Three parts of PLAN item 8 are not built:
+
+| Part | Effort (estimate) | Scopes / manifest | What could break the fresh-run test or the judge path |
+|---|---|---|---|
+| a) Confluence handover page (a "what X knows" page per person, linked from the handover tasks) | 3–4 h incl. tests and exact removal | No new scope (`write:page:confluence` is in the 12) | Must hide itself on Jira-only sites (our judge path). A page left behind after uninstall (same as demo data: must be removed first). Removal reuses the demo-data page-to-trash code. New write code needs mocked tests like `healing.test.js` |
+| b) Jira issue panel and Confluence page panel ("Fault Line: 1 holder, backups …" on the item) | 4–6 h | New modules (`jira:issuePanel`, a Confluence byline or panel module), no new scope. **UNVERIFIED** whether new modules force a major version or new consent; check with `forge deploy` to development first | Each panel load reads the saved scan, which costs KVS reads on every issue view. With the summary-first cache it's about 1–70 KB a view (the 70 KB is a cold, full read), which is the biggest risk to the storage allowance. Panels on a Jira-only site must not error. Lint and eligibility must be re-run |
+| c) Weekly scheduled scan | 4–6 h | `scheduledTrigger` module plus chaining (async events), because one function call can't finish a 1000-item scan; no new scope expected (**UNVERIFIED**) | Runs on every judge site every week without anyone asking: KVS writes and reads with no user present, against our free allowance (0.0619 of 0.1 GB of reads used by Dec 13). Hard to test inside the fresh-run test. It changes the privacy story ("scans only when someone presses Scan") |
+
+**Recommendation:** at most (a), and only if it's merged by Thu Dec 17 with a fresh-run test and re-checked on the Jira-only site; then it goes to production as a minor version with the full re-check. Don't do (b) or (c) before the freeze: their storage cost runs during judging, and (b) may need a major version. Healing is optional: the core and the current healing loop already pass.
