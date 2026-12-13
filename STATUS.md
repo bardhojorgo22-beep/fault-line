@@ -1,4 +1,9 @@
-# STATUS (updated 2026-12-13 04:15 Tirana)
+# STATUS (updated 2026-12-13 05:00 Tirana)
+
+## UPDATE 2026-12-13 05:00: docs-only pass (no code, no deploy)
+- README: the Briefing first; judge step 4 (demo company needs no data; Demo data optional; "Tenant is restricted"); step 8 with the dated production publish facts; stale claims fixed ("glows", "never notifies", button names).
+- RELEASE part C: every row mapped to a README step; row 16 added for publish. FACTS.md: one current page with an UNVERIFIED list.
+- Left for Jarvis: PLAN "README stranger read" (MCP on production unverified, README length, video link, notifications).
 
 ## UPDATE 2026-12-13 04:15: production 2.3.0 shipped (Jarvis approval)
 - **Production 2.3.0** from tag `v1.1.0` (`3e39492`, merge of `feat/briefing`). Minor version with the same 12 scopes. Fresh clone: 88/88 tests, build ok, `forge lint` "No issues found.", eligible, no-outbound check unchanged.

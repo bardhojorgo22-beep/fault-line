@@ -1,6 +1,6 @@
 # Release: judges' build, production deploy, install-link test
 
-Status: **prepared, not run.** Steps marked 👤 need Joani (a second Atlassian account or site, admin consent, or anything Claude must not do: creating accounts, passwords, accepting terms). Every result goes into DEVLOG with real output, and README's "For judges (DRAFT)" loses its DRAFT label only after part C passes.
+Status (2026-12-13): **parts A–C done.** Production runs 2.3.0 (tag `v1.1.0`); the install link is in README's judge section, and part C passed on a Jira-only site as site admin only (results below). Part D is what remains before submitting. Steps marked 👤 need Joani (a second Atlassian account or site, admin consent, or anything Claude must not do: creating accounts, passwords, accepting terms). Every result goes into DEVLOG with real output.
 
 Freeze schedule: PLAN.md → "Code freeze plan".
 
@@ -37,7 +37,7 @@ Code changes, each a small commit, then the usual fresh-clone test:
    - **Personal data declaration** (required): "Does your app store personal data?" with the hint "Select Yes if you … store personal data associated with user references (e.g. AccountID) … or if you cache data for longer than 24 hours". Fault Line's saved scan keeps account IDs (who may see each item, who started a scan) until the next scan, so the honest answer is **Yes**.
    - Which Atlassian apps: Jira (required), Confluence (optional connection).
    - 👤 These are public statements and contact details for the app owner, so Joani/Jarvis fill them in and save.
-4. Put the link in the submission draft only (not in the repo, not in DEVLOG), so it cannot be indexed before submission.
+4. ~~Put the link in the submission draft only.~~ **Changed 2026-12-13 by Jarvis:** the link is in README's judge section (and nowhere else in the repo); the repo is public, so the link is public too.
 
 ## C. Install-link test on a clean second site 👤
 
@@ -45,23 +45,26 @@ Prerequisite (Joani): a second Atlassian account that is site admin on a **separ
 
 Check each step and record real output or screenshots (demo data only, no real names):
 
-| # | Step | Pass if |
-|---|---|---|
-| 1 | Open the install link as the site admin → **Get app** → choose the site (the list shows only sites you administer) → leave **Confluence** unticked on a Jira-only site → **Install** | "Installation successful" and the toast "Success, this app was installed!" (about 40 s). The page lists permissions as plain-language groups ("View Jira issue data", "View user profiles", "Create and manage issues", …), not scope names. `forge install list` shows the production install on that site |
-| 2 | Jira sidebar → Apps → Your apps → Fault Line | The page loads inside the frame, opens on the demo company, no console errors from the app |
-| 3 | Empty state (press **This site**) | The box "This site has not been scanned yet" with **Scan this site** and **View the demo company**; no demo map drawn behind it; the notice says "This site: no snapshot yet." |
-| 4 | Demo company | Map, presets, scrubber, explain panel work; the notice says SYNTHETIC and HEURISTIC |
-| 5 | Create an empty project, then Demo data… | The picker starts at "Choose a project…"; Continue is disabled until a project is picked; the confirmation names key and name and says 150 work items |
-| 6 | Create (about 2 minutes) | "Demo data created. 150 work items in <KEY>. Scanning this site next, so the map shows them." with a **Scan and show this site** button; read-back (JQL `labels = fault-line-synthetic`): 150, 0 assigned, all in the chosen project |
-| 7 | Scan this site | "Scanning (…): N of M"; finishes; the map shows the demo items |
-| 8 | Close the page mid-scan, reopen | "Scanning (resumed; you started it at …)"; it finishes |
-| 9 | Heal → Suggest handovers → create, then About → Handover tasks… → Remove | Tasks are created unassigned and labelled, then deleted exactly |
-| 10 | Demo data… → Remove demo data | "Demo data removed" and, from 2.1.0, "Deleted N demo work item(s) from <KEY>" (unit-tested; not yet seen live). Check with JQL `labels = fault-line-synthetic`: 0 left. Untouched items in the project stay |
-| 11 | About → Capabilities | Rovo / MCP / Teamwork Graph / connector each say Available, Not enabled or Unknown (no crash where they are missing) |
-| 12 | Rovo (if on) | The agent answers a conversation starter and repeats the SYNTHETIC/HEURISTIC notice |
-| 13 | MCP (admin toggle, then an MCP client) | A tool call returns a result for the demo dataset |
-| 14 | Second, non-admin user (if available) | Sees only items they can open (the 40468de rule), and cannot seed into a project where they lack Create |
-| 15 | Uninstall (Jira → Apps → Manage apps → Fault Line → Uninstall, as a judge would; contributors can use `forge uninstall -i <installation id>`) | Uninstall completes; the labelled demo items stay in Jira (they are normal work items), so remove them first (step 10) |
+Each row says which README judge step it checks ("—" = a test-only row with no README step). Row numbers stay as they were, because DEVLOG refers to them.
+
+| # | README step | Step | Pass if |
+|---|---|---|---|
+| 1 | 1 | Open the install link as the site admin → **Get app** → choose the site (the list shows only sites you administer) → leave **Confluence** unticked on a Jira-only site → **Install** | "Installation successful" and the toast "Success, this app was installed!" (about 40 s). The page lists permissions as plain-language groups ("View Jira issue data", "View user profiles", "Create and manage issues", …), not scope names. `forge install list` shows the production install on that site |
+| 2 | 2 | Jira sidebar → **Apps** → **Your apps** → **Fault Line** | The page loads inside the frame, opens on the demo company with the Briefing at the top, no console errors from the app |
+| 3 | 5 | Empty state: press **This site** before any scan | The box "This site has not been scanned yet" with **Scan this site** and **View the demo company**; no demo map drawn behind it; the top button says **Scan** (not Rescan) |
+| 4 | 3 | Demo company: read the Briefing sentence, press the top row of "Who your team can least afford to lose" (or the preset "Priya Raman is out tomorrow"), drag the scrubber, click an affected item | The Briefing shows a sentence and ranked rows; the row plays its scenario on the map; scrubber and explain panel work; the notice says SYNTHETIC and HEURISTIC |
+| 5 | 4 | Create an empty project, then **Demo data…** | The picker starts at "Choose a project…"; **Continue** is disabled until a project is picked; the confirmation names key and name and says 150 work items |
+| 6 | 4 | **Create** (about 2 minutes) | "Demo data created. 150 work items in <KEY>. Scanning this site next, so the map shows them." with a **Scan and show this site** button; read-back (JQL `labels = fault-line-synthetic`): 150, 0 assigned, all in the chosen project. If Jira refuses with "Tenant is restricted", the dialog says **Stopped** with that message, and row 10 removes what was created |
+| 7 | 4, 5 | **Scan and show this site** (or **This site → Scan this site**) | "Scanning (…): N of M"; finishes; the page switches to This site and the map shows the demo items |
+| 8 | 5 | Close the page mid-scan, reopen | "Scanning (resumed; you started it at …)"; it finishes |
+| 9 | — (README "What it does": Heal) | In a person scenario: Heal → **Suggest handovers** → create, then About → Handover tasks… → Remove | Tasks are created unassigned and labelled, then deleted exactly |
+| 10 | 4 | **Demo data… → Remove demo data** | "Deleted N demo work item(s) from <KEY>" (seen live on 2.3.0: 150 from KAN). Check with JQL `labels = fault-line-synthetic`: 0 left. Untouched items in the project stay |
+| 11 | 9 | **?** at the top right → About → Capabilities | Rovo / MCP / Teamwork Graph / connector each say available, not_enabled or unknown (no crash where they are missing) |
+| 12 | 6 | Rovo (if on): **Ask the agent**, then a conversation starter | The agent answers, repeats the SYNTHETIC/HEURISTIC notice, and for fragile spots gives the Briefing's sentence and rows with the page's numbers |
+| 13 | 7 | MCP (admin toggle, then an MCP client) | A tool call returns a result for the demo dataset |
+| 14 | — | Second, non-admin user (if available) | Sees only items they can open (the 40468de rule), and cannot seed into a project where they lack Create |
+| 15 | — | Uninstall (Jira → Apps → Manage apps → Fault Line → Uninstall, as a judge would; contributors can use `forge uninstall -i <installation id>`) | Uninstall completes; the labelled demo items stay in Jira (they are normal work items), so remove them first (row 10) |
+| 16 | 8 | Publish findings (connector connected by an admin; This site, after a scan): ask the agent to publish | Rovo asks for review first; the agent reports the number published; the connector's object count in admin.atlassian.com goes up. On the demo company it refuses |
 
 **Pre-check run 2026-12-12 (production 2.0.0 installed by CLI as site admin only, not through the link; DEVLOG):** steps 2–11 passed; 12 n/a (Rovo off on that site), 13 and 14 not run, 15 done by CLI. Small findings: the result after "Remove demo data" shows no count and repeats a seed-time note ("Link direction checked …"); the top button says "Rescan" before the first scan. Step 1 (the link) still waits on part B step 3.
 
@@ -73,13 +76,17 @@ Check each step and record real output or screenshots (demo data only, no real n
 - **15 not done:** the install is left in place for Jarvis.
 - **Finding:** in a window about 1000 px wide, the two-line headline overlaps the legend. Fixed in 2.1.0.
 
+**Added 2026-12-13 (docs only):** the "README step" column and row 16 (README step 8 had no row). Row 16 was not run on the Jira-only site (no connector there); it passed on our dev site on production 2.2.0 (0 → 25 connector objects) and 2.3.0 ("published 25 findings"; count not re-checked). DEVLOG 2026-12-13 03:35 and 04:15.
+
 **Retest 2026-12-13 after production 2.1.0 (tag v1.0.1, a minor version with no scope change):** uninstalled, then installed again through the same link on the same Jira-only site, as site admin only. Step 1 passed ("Installation successful"). Step 3 now shows a **Scan** button before the first scan.
+
+**Retest 2026-12-13 after production 2.2.0 and 2.3.0:** each time uninstalled and installed again through the same link, site admin only, Confluence unticked: "Installation successful". On 2.3.0 also rows 2, 4–7 and 10 (150 demo items created and removed; the long team name "Team Platform (synthetic) (whole team)" wraps instead of being cut off). Row 8 not seen (the scan was too fast), 12–14 not run on that site (Rovo off, no MCP toggle, no second user). The 2.3.0 install is left in place. DEVLOG 2026-12-13 04:15.
 
 If any step fails: log it, fix it on a branch, redeploy to production (no scope change), and re-run **all** steps from 1 on the clean site.
 
 ## D. Before submitting
 - Re-run the fresh clone of `origin/main` (install, tests, build, lint) and log it.
-- Re-verify on the final build what README claims but was last proven on an older one: publishing findings to the Teamwork Graph (last proven 2026-12-12 on development, before 6.0), and the MCP tools (one demo call on 6.2.0, 2026-12-12).
+- Re-verify on the final build what README claims but was last proven on an older one: the MCP tools (last call on development, 2026-12-12; never on production). Publishing findings is proven on production 2.2.0 and 2.3.0 (row 16).
 - Re-check Forge usage (developer console → Usage and charges) and log the numbers.
-- README: remove "DRAFT" from the judge section only if part C passed, and adjust any step that differed.
+- ~~README: remove "DRAFT"~~ done 2026-12-13. Re-read README's judge steps against this table after any change.
 - Ultron checks every claim in the submission text and video against DEVLOG (Jarvis writes them).
