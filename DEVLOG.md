@@ -3025,3 +3025,29 @@ Afterwards I rescanned that site so its stored snapshot holds only its own 20 it
 **Mistake:** one helper command started with Windows `python3`, which hung. I stopped that background task of mine and made the edits with the Edit tool instead; no repo file was affected.
 
 **Screenshots** (demo or fictional names only; the site name, email and avatar are cropped out): `2026-12-13-prod-2.5.0-link-*.png` (11 files), `2026-12-13-prod-2.5.0-agent-offtopic-777.png`, `2026-12-13-prod-2.5.0-before-after-777-fixed.png`.
+
+## 2026-12-13 20:30 (Tirana): docs only, the "view objects in the Team Work Graph" line on the install screen
+
+**Question (Jarvis):** the consent screen lists "Allows the user to view objects in the Team Work Graph" (`read:object:jira`), but the README says Fault Line doesn't read the Teamwork Graph. Is that a contradiction?
+
+**Checked in our code:**
+- `app/manifest.yml` 211–214 requests `write:object:jira`, `read:object:jira` and `delete:object:jira` under the comment "Teamwork Graph connector writes".
+- `app/src/graphwrite.js` is the only file that imports `@forge/teamwork-graph`. It uses:
+  - `graph.setObjects` (line 80, publish);
+  - `graph.deleteObjectsByExternalId` (line 104, remove);
+  - `graph.getObjectByExternalId` and `graph.getObjectIndexStatusByExternalId` (lines 113–114), only inside `findingStatus`, which looks up one of our own `atlassian:document` findings by its external id.
+- `grep -rn findingStatus app` matches only its definition: no resolver, action or UI calls it. The running app therefore never reads graph objects.
+
+**Checked in the SDK** (`@forge/teamwork-graph` 5.4.2, `out/graph.js` and `utils/endpoints.js`):
+- Every call goes to `/graph/connector/<context>/…` with the header `Atl-Connection-Id` set to our connection id. Objects go to `/entities` and `/entities/bulk`; lookups go to `/entities/query` and `/entities/index-status`.
+
+**Not confirmed:**
+- The Forge docs for the connector scopes. Both `…/manifest-reference/modules/graph-connector/` and `…/platform/forge/teamwork-graph/` returned 404, and neither the Forge scopes page nor the Jira scopes page lists `*:object:jira`.
+- So I can't say which SDK call needs `read:object:jira`, or whether the scope could reach objects written by other connectors.
+- I didn't test removing the scope (no scope changes).
+
+**Docs changed** (no app code, manifest or deploy):
+- README "What it does" (Teamwork Graph bullet): it now says the three permissions come with the connector, and that the code only creates and deletes its own finding documents and never fetches objects from the graph.
+- README "What it reads": one sentence pointing to that explanation.
+- FACTS: a new row with the file and line references, and the unverified part.
+- The README scope list and the install link are unchanged.
