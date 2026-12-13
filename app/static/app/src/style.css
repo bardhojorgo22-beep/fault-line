@@ -211,6 +211,6 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 #modal .card.wide { width: min(1100px, 96vw); }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
 .split figure { margin: 0; min-width: 0; }
-.split figcaption { margin-bottom: var(--sp-1); font-size: var(--fs-md); color: var(--text); }
+.split figcaption { margin-bottom: var(--sp-1); font-size: var(--fs-md); color: var(--text); min-height: 2.8em; }
 .split canvas { display: block; width: 100%; height: min(46vh, 340px); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-md); }
 @media (max-width: 720px) { .split { grid-template-columns: 1fr; } .split canvas { height: 30vh; } }
