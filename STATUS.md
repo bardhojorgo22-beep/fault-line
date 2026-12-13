@@ -1,4 +1,11 @@
-# STATUS (updated 2026-12-13 02:55 Tirana)
+# STATUS (updated 2026-12-13 03:40 Tirana)
+
+## UPDATE 2026-12-13 03:40 (Jarvis combined order: A, B; C waits)
+- **A Done:** publish-findings on **production** 2.2.0 with site data works. The agent reported 25 findings, production metrics show `publish-findings` with 0 errors, and the production connector went from 0 to 25 objects. FACTS updated.
+- **B Done, on `feat/briefing` only** (development 6.11.0, not merged, not in production): the Briefing (story, ranked rows, why line, plain labels). The agent shares the same module, and the live dev agent's answer matches the page word for word. 84/84 tests on a fresh clone, lint "No issues found.". Storage reads unchanged in the harness.
+- **Found:** production 2.2.0 regression. "Scan and show this site" (after demo data) no longer switches to This site. Fixed on the branch.
+- **Second site:** demo data loaded fine this time (no 403); then removed, 150 deleted, and the dev install was uninstalled.
+- **C Not started:** waits for Jarvis's review.
 
 ## UPDATE 2026-12-13 02:55 (Jarvis "answers and next order", items 1–5)
 - **Blocked (item 5):** the production Teamwork Graph connector. Connecting it accepts the connector data terms, which is Joani's step (BLOCKED ON JOANI 8 in PLAN). Nothing connected; publish on production stays UNVERIFIED.

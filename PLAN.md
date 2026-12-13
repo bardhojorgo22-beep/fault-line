@@ -200,8 +200,12 @@ Three parts of PLAN item 8 are not built:
 
 **Recommendation:** at most (a), and only if it's merged by Thu Dec 17 with a fresh-run test and re-checked on the Jira-only site; then it goes to production as a minor version with the full re-check. Don't do (b) or (c) before the freeze: their storage cost runs during judging, and (b) may need a major version. Healing is optional: the core and the current healing loop already pass.
 
-## BLOCKED ON JOANI 8 (2026-12-13 02:52): Teamwork Graph connector for **production**
+## ~~BLOCKED ON JOANI 8~~ DONE 2026-12-13: Joani connected it; publish on production proven (0 → 25 objects, DEVLOG 03:35). Original: Teamwork Graph connector for **production**
 Needed only to prove publish-findings on production (FACTS marks it UNVERIFIED). In admin.atlassian.com, org **one-atlas-tryu** → Connectors → **Add connector** → search "Fault Line" → pick the **production** entry (not "[development]") → name it → **Connect**. Connect accepts the connector data terms shown on that screen, so it's Joani's consent, not Ultron's. Then tell Ultron, who runs publish-findings with dataset "site" on production and logs what it published.
 
 ## Note 2026-12-13 02:52: second site (dunhillgri22) refuses some writes
 Seeding demo data there stopped with Jira 403 "Tenant is restricted: migration" after 30 items (all removed again by the app; KAN is back to KAN-1..3). Cause unknown; the site shows a "Standard trial" banner. Not blocking: the install-link test there passes. Worth a look by Joani before judging only if judges' trial sites could show the same.
+
+## 2026-12-13: release 2.3.0 (waits for Jarvis's review of feat/briefing; not started)
+- Contents: the Briefing (`feat/briefing`, development 6.11.0), the delete-retry fix (main, 6.7.0), and the "Scan and show this site" fix (on the branch). **That last one is a regression in production 2.2.0**: after demo data, the button scans but stays on the demo company.
+- Steps when Jarvis says go: merge `feat/briefing` into main, tag, fresh clone (tests, build, lint), deploy production as a minor version (same 12 scopes), eligibility, no-outbound check, install-link retest on the Jira-only site as site admin only.
