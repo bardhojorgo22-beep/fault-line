@@ -37,7 +37,7 @@ export function renderHeal(el, personId) {
 function confirmCreate(plan, asg) {
   const byId = new Map(plan.items.map(i => [i.id, i]));
   const card = modal(`<h2>Create ${asg.length} handover task(s)?</h2>
-    <p class="small">Fault Line will create these work items in the same project as each item, labelled <b>fault-line-healing</b> and linked "relates to" the item. Nobody is assigned or notified; the backup is named in the text. You can remove exactly these tasks later.</p>
+    <p class="small">Fault Line will create these work items in the same project as each item, labelled <b>fault-line-healing</b> and linked "relates to" the item. Nobody is assigned; the backup is named in the text. You can remove exactly these tasks later.</p>
     <ul class="list">${asg.map(a => { const i = byId.get(a.itemId); return `<li class="nohover"><span class="n">Handover: ${esc(i.key || '')} from ${esc(plan.name)} to ${esc(i.backup.name)}</span></li>`; }).join('')}</ul>
     <div class="row mt"><button id="ok">Create ${asg.length} task(s)</button><button id="cancel">Cancel</button></div><div id="out" class="small mt"></div>`);
   card.querySelector('#cancel').onclick = closeModal;

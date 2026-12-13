@@ -17,6 +17,8 @@ const NOTICE = {
   site: 'Real data from this site, read-only snapshot. The model is a HEURISTIC, not a measurement: it shows the consequences of its stated assumptions.',
 };
 const MAX_ITEMS = 10;
+// What Fault Line can write, in the answers where someone will ask "can you fix it?" next.
+export const ACT_LINE = 'To act on this: on the Fault Line page, Heal, then Suggest handovers, creates unassigned handover tasks after you confirm. On this site\'s own data I can also publish these findings to the Teamwork Graph, after you confirm. Fault Line never reassigns work or edits work items.';
 
 // ---------- lookup helpers ----------
 const norm = s => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -96,6 +98,7 @@ export async function simulateOutageAction(payload, context) {
       `Assumptions: backup ramp-up ${r.meta.config.rampUpDays} days, orphaned page costs ${r.meta.config.docLossDays} days, dependency slack ${r.meta.config.dependencySlackDays} days.`,
       shown.length ? `Most severe ${shown.length} of ${r.affected.length} affected:` : 'Nothing stalls or slips in this scenario: everything this person touched is shared with others.',
       ...shown.map(a => itemLine(a, nm)),
+      ACT_LINE,
     ].join('\n');
     return reply(ds, text, { summary: s, scenario: r.meta.scenario, affected: toJSON(shown).map(slim) }, notes);
   });
@@ -130,7 +133,7 @@ export async function whoCanCoverAction(payload, context) {
     }
     const rows = ids.map(id => ({ id, name: nm.name(id), candidates: backupCandidates(idx, id, excluded).map(c => ({ personId: c.personId, name: nm.name(c.personId), score: c.score, via: c.via.slice(0, 2).map(v => nm.name(v.itemId)) })) }));
     const text = [heading, ...rows.map(r => `- ${r.name}: ${r.candidates.length ? r.candidates.map(c => `${c.name} (score ${c.score}, knows ${c.via.join(', ')})`).join('; ') : 'NOBODY nearby: this would stall.'}`),
-      'Backup candidates are people who worked on neighbouring items (dependencies, related items, linked pages). Score = their contribution there.'].join('\n');
+      'Backup candidates are people who worked on neighbouring items (dependencies, related items, linked pages). Score = their contribution there.', ACT_LINE].join('\n');
     return reply(ds, text, { items: rows }, notes);
   });
 }
