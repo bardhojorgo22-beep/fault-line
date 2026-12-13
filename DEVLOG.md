@@ -2736,3 +2736,37 @@ No "Runs on Atlassian" claim (Joani confirms later).
 **12 judge questions rerun on production 2.4.0** (page on the demo company, new chat): all 12 used the demo company and opened with the Dataset line; numbers match the page; "which releases are in danger?" → "Fault Line has no release or version data …"; poem and weather declined; an extra question, "for this site: is this real data?" → "Yes, this is real data from this site." Still imperfect: answer 5 says "the items she holds alone" (a fictional person, but a guessed pronoun); answer 4 put the no-release line before the Dataset line; answer 10 doesn't say what it can write. Full transcript: `docs/evidence/agent-judge-test.md`.
 
 **My mistake (no effect on the repo):** a stray `cat >` with no input in one of my commands waited on stdin and hung; I stopped that task of mine and rewrote the files.
+
+## 2026-12-13T17:40:00+01:00: PART B stage 1 (foundation), branch feat/visual, development 6.17.0. Not merged, not in production
+**What changed (commit 5a812b3, UI only, no behaviour change):**
+- All colours, type sizes, spacing, radii and the easing curve are tokens in `:root` of `style.css`: **85 tokens** (61 colours, 24 type/space/radius/motion), **214** `var(--…)` uses, **0 colour literals** outside `:root`. The original 12 colours (+ `--ok`) keep their names and values; the rest are the shades that were hard-coded before, now named (surfaces, notices, pill pairs, map colours, 8 team colours).
+- The canvas map reads the same tokens through a new `static/app/src/tokens.js` (`readTokens`, `alpha()`); `main.js` has no colour literal left. One visible change from this: the cascade ripple now uses the stalled red (`--stall`) instead of a slightly lighter red that had no token.
+- Logo: the CSS-gradient square is now an inline SVG mark (two plates split by a zigzag crack, accent blue / stalled red), `aria-hidden`, no file, no request.
+- Type hierarchy: brand name 15px bold, tagline 12px behind a divider, names in the ranked list semibold, all numbers tabular. Cards (empty box, modal, scrubber, tooltip) get a soft shadow. Header height stays 48px, so nothing below moves.
+- System font stack only: no web font, no `@import`, no `url(`.
+- New test `app/src/test/visual.test.js` (5 tests): no colour literal outside `:root` (CSS, the six UI JS files, index.html); every `var(--x)` used is defined, and so is every token the canvas reads; `alpha()`; the logo is inline SVG with no outside requests and no inline `style=`; 26 text colour pairs meet WCAG AA (≥ 4.5:1), computed from the tokens.
+
+**Fresh clone and deploy:**
+```
+=== 2026-12-13T17:26:51+01:00 fresh clone feat/visual 5a812b3094c351c3717234bc5f9be326e9e75fd7
+npm ci exit 0
+ℹ tests 99
+ℹ pass 99
+ℹ fail 0
+build/assets/index-EMtjVT73.css   13.33 kB │ gzip:  3.68 kB
+build/assets/index-Cbsd9nhl.js    30.04 kB │ gzip: 10.88 kB
+build/assets/index-C-hNie9x.js   145.97 kB │ gzip: 49.08 kB
+✓ built in 558ms
+forge lint exit 0
+No issues found.
+scope count: 12
+✔ Deployed
+ℹ The version of your app [6.17.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+```
+**Storage reads:** unchanged. The diff touches only `static/app` and a test; no resolver or storage code. The KV read harness test (`kvsreads.test.js`) still passes in the same run.
+
+**Widths (measured, real, the app's iframe width on our dev site):** the browser window is maximized at 1536 and `resize_window` has no effect (inner width stayed 1536), and dragging the Jira sidebar edge did not change its width. Real app widths I could get: **1536** (sidebar collapsed), **1216** (sidebar open), **777** (sidebar and Rovo panel open). **1097 was not reachable.** Before/after at all three: `docs/evidence/2026-12-13-visual-s1-{before,after}-{1536,1216,777}.png`, header close-up `2026-12-13-visual-s1-after-logo-header.png`. Demo company only.
+
+**Seen, not fixed (stage 2):** at 777 px the legend wraps to two lines and runs into the name label "Pablo Ruiz" (same before and after). Frame times: not measured in stage 1 (drawing code unchanged apart from colour lookups); measured from stage 2 on.
+
+**My mistakes (none reached the repo):** a stray `python -` in a command waited on stdin and hung; I stopped my own task and redid it.
