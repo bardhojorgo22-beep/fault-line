@@ -62,7 +62,9 @@ export function simulate(graph, { remove, config } = {}) {
     const lostShare = gone.reduce((s, c) => s + c.score, 0) / total;
     const holder = gone[0]; // strongest removed contributor
     const hEdge = strongestEdge(idx, holder);
-    const roles = [...new Set(holder.edges.map(e => e.type))].join(', ');
+    // A graph may rename its edge types in reason text (a repository says "committer", not "assignee").
+    const vocab = graph.meta.vocab || {};
+    const roles = [...new Set(holder.edges.map(e => vocab[e.type] ?? e.type))].join(', ');
     const base = { path: [id, holder.personId], edges: [hEdge.id] };
     if (gone.length === cs.length) {
       const backups = backupCandidates(idx, id, removed);
