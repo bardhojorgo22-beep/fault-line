@@ -3125,3 +3125,9 @@ Later on 2026-12-22: the default person now switches to one who has gone quiet w
 under 30% as much (a live express scan had opened on someone holding 2 files). Before/after image in docs/evidence
 (the old screenshot is from 13 December, the new one from the hosted site today). Submission draft in
 docs/SUBMISSION.md.
+
+Last check of 2026-12-22, on the hosted site after adding security headers (`vercel deploy --prod --yes`), in Chrome:
+the Content-Security-Policy header was served and no violation events fired while switching person, pressing the
+download button, opening the demo company and live-scanning pallets/markupsafe ("35 files stall and 3 slow down");
+all three fonts loaded. No downloaded file appeared in the Downloads folder, so saving the handover plan to disk is
+untested. Also untested: Firefox, Safari, a real phone, keyboard-only use, screen readers, and `forge lint`.
