@@ -22,7 +22,7 @@ departure across the real files and their imports, and drafts a folder-by-folder
 **New this week**
 - Live scans of public repositories, five saved examples, and the original demo company, all in the browser
 - A map before and after a departure, with the failure travelling along import links
-- A handover plan you can download: who is flagged and why, a suggested successor, what to write down first
+- A handover plan you can download: who is flagged and why, what to write down first, and a successor where someone is close enough
 - Truck factor and one-author share year by year
 - Works on a phone
 
@@ -47,7 +47,7 @@ Keep the names switch off. Don't say "first" or "only one of its kind".
 | 0:30 | `docs/evidence/before-after.jpg` | "Before this week, this was a Jira app you had to install." |
 | 0:42 | Paste `expressjs/express`, press Map it | "Paste a public repository. This scan is live." |
 | 0:55 | The story sentence | "The only author of 79 of these 193 files stopped committing in 2014." |
-| 1:05 | Handover plan, open a folder, download | "Who to hand it to, what to write down first, and why." |
+| 1:05 | Handover plan, open a folder, download | "What to write down first, and who is closest to taking over. Often nobody is, and it says so." |
 | 1:25 | "After the handover" switch | "The same departure, once the plan is done." |
 | 1:35 | "How it got this way" | "And how concentrated it has been, year by year." |
 | 1:45 | A phone, then the demo company | "Works on a phone, and with no GitHub at all." |

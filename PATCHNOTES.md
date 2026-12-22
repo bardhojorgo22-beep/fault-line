@@ -17,8 +17,8 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
 - Every person's scenario has its own link.
 
 **Do something about it**
-- A handover plan per folder: who is flagged and why, a suggested successor, the files to write down first and a
-  checklist. Downloadable.
+- A handover plan per folder: who is flagged and why, a suggested successor where someone is close enough, the
+  files to write down first and a checklist. Downloadable.
 - What the first three folders alone would achieve, and the map again "after the handover".
 
 **Try it without anything**
