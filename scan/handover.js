@@ -41,8 +41,9 @@ export function handoverPlan(scan, { personId = null, maxFolders = 8, label = i 
   const items = folders.slice(0, maxFolders).map(x => describe(x, { scan, authors, touched, importers, neighbours, label }));
   return {
     heuristic: true, personId, totalFolders: folders.length, soleFiles: folders.reduce((s, f) => s + f.soleFiles.length, 0), folders: items,
-    // What the plan assumes happens: each listed successor becomes a second author of the listed files.
-    assignments: items.filter(f => f.successor).flatMap(f => f.fileIds.map(i => ({ file: i, from: f.flagged.index, to: f.successor.index }))),
+    // What the plan assumes happens: every listed file gets a second author, the suggested successor, or (to: null)
+    // a new owner the team has to choose.
+    assignments: items.flatMap(f => f.fileIds.map(i => ({ file: i, from: f.flagged.index, to: f.successor ? f.successor.index : null }))),
   };
 }
 

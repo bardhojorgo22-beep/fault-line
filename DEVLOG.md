@@ -3082,3 +3082,5 @@ $ node scan/scripts/verify-against-git.mjs pallets/flask expressjs/express djang
 $ node scan/scripts/validate-truck-factor.mjs
   -> flask 1/1, netty 2/2, requests 2/3, chef 3/4, ipython 3/5, tornado 1/1 (ours/developers')
 ```
+
+`api/health.js` (the temporary probe for git on the host) is removed; its output is quoted above.
