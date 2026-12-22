@@ -6,7 +6,7 @@ of knowledge, and it says nothing about anyone's worth.
 ## 1. What is read
 
 - The **full history** of the default branch over git's own HTTP protocol (`scan/gitclient.js`): commits and folder
-  listings, no file contents (`filter blob:none`). Never a shallow clone. No token.
+  listings, no file contents (`filter blob:none`). Never a shallow clone. Public repositories need no token; a private one is read with the signed-in visitor's own.
 - To find imports only: source files at the newest commit, at most 2,500 files, about 8 MB, within a 35-second budget.
   If that runs out, the scan finishes with the imports it has.
 - `.mailmap`, `package.json` and `go.mod` files.

@@ -144,9 +144,10 @@ const utf8 = buf => buf.toString('utf8');
  *  onProgress({ stage, message }) reports what is really happening.
  *  imports: also read source file contents (only those files) to find which files import which.
  *  at: scan as of this commit id instead of the newest (used to reproduce published measurements).
+ *  auth: a signed-in visitor's token, for a private repository. It is only passed to the git client.
  */
-export async function analyzeRepo(ref, { at = null, names = false, imports = true, maxFiles = 6000, onProgress = () => {}, fetchImpl, signal, maxBytes = 60e6, maxSources = 2500, sourceBytes = 8e6 } = {}) {
-  const net = { fetchImpl, signal };
+export async function analyzeRepo(ref, { at = null, names = false, imports = true, maxFiles = 6000, onProgress = () => {}, fetchImpl, signal, maxBytes = 60e6, maxSources = 2500, sourceBytes = 8e6, auth = null } = {}) {
+  const net = { fetchImpl, signal, auth };
   const started = Date.now();
   onProgress({ stage: 'refs', message: 'Asking GitHub for the default branch' });
   const { head, branch } = at ? { head: at, branch: null } : await lsRefs(ref, net);

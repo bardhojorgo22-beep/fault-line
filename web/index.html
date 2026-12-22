@@ -15,19 +15,23 @@
       <svg viewBox="0 0 14 30" width="12" height="26" aria-hidden="true"><path d="M9 0 4 11l6 4-7 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="bevel" /></svg>
       <span class="slip">Line</span>
     </a>
-    <a class="source" href="https://github.com/bardhojorgo22-beep/fault-line" target="_blank" rel="noreferrer">Source on GitHub</a>
+    <nav class="top-links" aria-label="Account and source">
+      <span id="account" class="account"></span>
+      <a class="source" href="https://github.com/bardhojorgo22-beep/fault-line" target="_blank" rel="noreferrer">Source<span class="wide"> on GitHub</span></a>
+    </nav>
   </header>
 
   <section class="ask">
     <h1>What breaks if one person leaves?</h1>
     <p class="pitch">Fault Line reads a repository’s history, shows which files only one person has really written, plays their departure, and drafts the handover.</p>
     <form id="scan-form" class="scan" novalidate>
-      <label for="scan-input" class="sr">Public GitHub repository</label>
+      <label for="scan-input" class="sr">GitHub repository</label>
       <input id="scan-input" name="repo" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/repository or a GitHub link" />
       <button type="submit" class="primary">Map it</button>
     </form>
     <p id="scan-error" class="form-error" role="alert"></p>
     <nav id="chips" class="chips" aria-label="Saved examples"></nav>
+    <p id="account-hint" class="account-hint"></p>
   </section>
 
   <main id="stage" class="stage" tabindex="-1">
@@ -36,6 +40,7 @@
 
   <footer class="foot">
     <p>Fault Line is an estimate from history, not a judgement of anyone. Contributors are numbered, not named, unless you ask for names on a live scan. Email addresses are used only to tell authors apart while a repository is read, and are never stored or shown.</p>
+    <p>Public repositories need no sign-in. If you sign in to scan a private one, its history and source code are read into the server’s memory for that scan and not stored. Your sign-in is kept only in an encrypted cookie in your browser, for at most 8 hours, and signing out revokes it.</p>
     <p>Authorship model: Avelino, Passos, Hora and Valente. Fonts: Bricolage Grotesque, Public Sans and JetBrains Mono (SIL Open Font License). Also available as a Jira app: see the repository.</p>
   </footer>
 

@@ -1,4 +1,5 @@
-// Minimal git smart-HTTP client (protocol v2) for PUBLIC GitHub repositories. No token, no git binary.
+// Minimal git smart-HTTP client (protocol v2) for GitHub repositories. No git binary. Public repositories need no
+// token; `auth` is a signed-in visitor's token, sent only to https://github.com in a header.
 //  - lsRefs:      find HEAD (and the branch it points at)
 //  - fetchPack:   one request that returns commits + trees only (filter blob:none) for the newest `depth` commits,
 //                 or, for fetchBlobs, exactly the file contents asked for by object id.
@@ -20,26 +21,33 @@ const bodyOf = (command, args) => concat([
   ...args.map(a => pkt(`${a}\n`)), FLUSH,
 ]);
 
-async function post({ owner, repo }, body, { fetchImpl = fetch, signal, maxBytes = Infinity, timeoutMs = 45000 } = {}) {
+const MISSING = 'Repository not found, or it is private.';
+const NO_ACCESS = 'Fault Line has not been given access to this repository, or it does not exist.';
+
+async function post({ owner, repo }, body, { fetchImpl = fetch, signal, maxBytes = Infinity, timeoutMs = 45000, auth = null } = {}) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(new ScanError('timeout', 'GitHub took too long to answer')), timeoutMs);
   const onAbort = () => ctl.abort(signal.reason);
   if (signal?.aborted) onAbort(); else signal?.addEventListener('abort', onAbort, { once: true });
   let res;
+  const missing = () => (auth ? new ScanError('no_access', NO_ACCESS) : new ScanError('not_found', MISSING));
+  const headers = { 'Content-Type': 'application/x-git-upload-pack-request', Accept: 'application/x-git-upload-pack-result', 'Git-Protocol': 'version=2', 'User-Agent': AGENT };
+  if (auth) headers.Authorization = `Basic ${Buffer.from(`x-access-token:${auth}`).toString('base64')}`;
   try {
     const request = url => fetchImpl(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-git-upload-pack-request', Accept: 'application/x-git-upload-pack-result', 'Git-Protocol': 'version=2', 'User-Agent': AGENT },
+      headers,
       body, signal: ctl.signal, redirect: 'manual',
     });
     res = await request(`${HOST}/${owner}/${repo}.git/git-upload-pack`);
     // A renamed or moved repository answers with a redirect. Follow it once, and only within github.com.
     if ([301, 302, 307, 308].includes(res.status)) {
       const to = res.headers.get('location') || '';
-      if (!to.startsWith(`${HOST}/`)) throw new ScanError('not_found', 'Repository not found, or it is private. Only public GitHub repositories can be scanned.');
+      if (!to.startsWith(`${HOST}/`)) throw missing();
       res = await request(to);
     }
-    if (res.status === 401 || res.status === 403 || res.status === 404) throw new ScanError('not_found', 'Repository not found, or it is private. Only public GitHub repositories can be scanned.');
+    if (res.status === 401 && auth) throw new ScanError('signin', 'Your GitHub sign-in has expired. Sign in again.');
+    if (res.status === 401 || res.status === 403 || res.status === 404) throw missing();
     if (res.status === 429) throw new ScanError('rate_limited', 'GitHub is rate-limiting this server right now. Try an example repository, or try again in a minute.');
     if (!res.ok) throw new ScanError('github', `GitHub answered ${res.status}`);
     const reader = res.body.getReader();

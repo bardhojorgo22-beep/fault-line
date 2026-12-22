@@ -17,10 +17,11 @@ Deadline: **Sunday 27 December, 13:00 Tirana** (19:00 ICT). Submit early; it can
 
 Before this week Fault Line was a Jira app you had to install. Now it is a website. Paste any public GitHub repository
 and it reads the whole commit history, shows which files only one person has really written, plays that person's
-departure across the real files and their imports, and drafts a folder-by-folder handover plan. No account.
+departure across the real files and their imports, and drafts a folder-by-folder handover plan. No account for public repositories.
 
 **New this week**
 - Live scans of public repositories, five saved examples, and the original demo company, all in the browser
+- Private repositories too: sign in with GitHub and choose which ones it may read; nothing is stored
 - A map before and after a departure, with the failure travelling along import links
 - A handover plan you can download: who is flagged and why, what to write down first, and a successor where someone is close enough
 - Truck factor and one-author share year by year
@@ -37,7 +38,7 @@ Sans, JetBrains Mono (SIL Open Font License).
 
 ## Video shot list (about two minutes)
 
-Keep the names switch off. Don't say "first" or "only one of its kind".
+Never show a private repository. Keep the names switch off. Don't say "first" or "only one of its kind".
 
 | Time | On screen | Say |
 |---|---|---|

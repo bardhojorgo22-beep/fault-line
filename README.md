@@ -3,13 +3,16 @@
 **What breaks if one person leaves?** Fault Line shows which work only one person holds, plays their departure, and
 drafts the handover.
 
-**Website (no account needed): <https://fault-line-alpha.vercel.app>**
+**Website: <https://fault-line-alpha.vercel.app>** (public repositories need no account)
 
 ![Before the week: the Jira app. After: the website mapping pallets/flask, today and without one contributor](docs/evidence/before-after.jpg)
 
 - **Paste any public GitHub repository.** It reads the full commit history, works out who has really written each file
   (degree of authorship), and draws the files as a map. Pick a person and watch which files stall and which slow down
   as that spreads along real imports. Contributors are numbered, not named, unless you ask for names.
+- **Private repositories:** sign in with GitHub, choose which ones it may read, and scan them. Their history and
+  source code are read into the server's memory for the scan and not stored
+  ([how it is built](docs/PRIVATE-REPOS.md)).
 - **Get a handover plan:** folder by folder, who is flagged and why, a suggested successor, the files to write down
   first and a checklist, as a download.
 - **Five saved examples** (flask, requests, tornado, express, click) work even if GitHub is unavailable, and the

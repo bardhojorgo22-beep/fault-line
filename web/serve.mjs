@@ -5,14 +5,21 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import scan from '../api/scan.js';
+import privateScan from '../api/private-scan.js';
+import me from '../api/me.js';
+import repos from '../api/repos.js';
+import login from '../api/auth/login.js';
+import callback from '../api/auth/callback.js';
+import logout from '../api/auth/logout.js';
 
 const dist = fileURLToPath(new URL('./dist/', import.meta.url));
 const port = Number(process.env.PORT) || 4317;
+const API = { '/api/scan': scan, '/api/private-scan': privateScan, '/api/me': me, '/api/repos': repos, '/api/auth/login': login, '/api/auth/callback': callback, '/api/auth/logout': logout };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 
 http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
-  if (path === '/api/scan') return scan(req, res);
+  if (Object.hasOwn(API, path)) return API[path](req, res);
   // normalize() on an absolute URL path cannot climb above "/", so the join stays inside dist.
   const file = join(dist, normalize(path === '/' ? '/index.html' : path));
   try {
