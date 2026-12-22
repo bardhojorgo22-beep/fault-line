@@ -20,6 +20,14 @@ export function parseCommit(buf) {
   return out;
 }
 
+/** A tree entry's mode the way git itself reads it: old tools wrote "040000" folders and "100664" files. */
+export function canonicalMode(mode) {
+  const m = parseInt(mode, 8);
+  const type = m & 0o170000;
+  if (type === 0o100000) return m & 0o100 ? '100755' : '100644';
+  return type === 0o040000 ? '40000' : type === 0o120000 ? '120000' : '160000';
+}
+
 /** Entries of a tree object: [{ name, sha, dir, file }]. Submodules (160000) and symlinks (120000) are not files. */
 export function parseTree(buf) {
   const out = [];
@@ -28,10 +36,10 @@ export function parseTree(buf) {
     const sp = buf.indexOf(0x20, i);
     const nul = buf.indexOf(0, sp);
     if (sp < 0 || nul < 0 || nul + 21 > buf.length) throw new Error('bad tree object');
-    const mode = buf.toString('latin1', i, sp);
+    const mode = canonicalMode(buf.toString('latin1', i, sp));
     const name = buf.toString('utf8', sp + 1, nul);
     const sha = buf.toString('hex', nul + 1, nul + 21);
-    out.push({ name, sha, mode, dir: mode === '40000', file: mode === '100644' || mode === '100755' || mode === '100664' });
+    out.push({ name, sha, mode, dir: mode === '40000', file: mode === '100644' || mode === '100755' });
     i = nul + 21;
   }
   return out;

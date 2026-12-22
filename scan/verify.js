@@ -1,5 +1,5 @@
 // What real git says each commit changed, in the same shape the history walk uses. Used by the tests and by
-// scripts/verify-against-git.mjs. git is run with an argument array, never through a shell.
+// scan/scripts/verify-against-git.mjs. git is run with an argument array, never through a shell.
 import { execFileSync } from 'node:child_process';
 
 const REGULAR = mode => mode === '100644' || mode === '100755' || mode === '100664';

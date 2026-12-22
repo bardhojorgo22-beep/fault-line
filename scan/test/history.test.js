@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { parsePack } from '../pack.js';
-import { walkHistory, parseCommit, makeTreeReader, diffTrees } from '../history.js';
+import { walkHistory, parseCommit, parseTree, makeTreeReader, diffTrees } from '../history.js';
 import { analyzeHistory } from '../analyze.js';
 import { classifyPath } from '../classify.js';
 import { makeIdentifier } from '../identity.js';
@@ -72,4 +72,10 @@ test('the result has no email addresses, and names only when asked for', { skip 
   const named = analyzeHistory({ objects, head, repo, names: true });
   assert.deepEqual(named.people.map(p => p.name).sort(), [PEOPLE.ada[0], PEOPLE.bo[0], PEOPLE.cy[0]]);
   assert.doesNotMatch(JSON.stringify(named), /@example\./);
+});
+
+test('old tree modes are read the way git reads them (zero-padded folders, group-writable files)', () => {
+  const entry = (mode, name, n) => Buffer.concat([Buffer.from(`${mode} ${name}\0`), Buffer.alloc(20, n)]);
+  const tree = parseTree(Buffer.concat([entry('040000', 'docs', 1), entry('100664', 'a.py', 2), entry('100775', 'b.sh', 3), entry('160000', 'sub', 4)]));
+  assert.deepEqual(tree.map(e => [e.name, e.mode, e.dir, e.file]), [['docs', '40000', true, false], ['a.py', '100644', false, true], ['b.sh', '100755', false, true], ['sub', '160000', false, false]]);
 });
