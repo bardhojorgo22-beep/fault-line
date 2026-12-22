@@ -1,0 +1,187 @@
+// The map: every file is a tile, grouped by folder. Drawn on a canvas (thousands of tiles), squarified so tiles stay
+// close to square. A second state can be played over the first: tiles change in the order the failure spreads.
+
+/** Squarified treemap (Bruls, Huizing, van Wijk). items: [{ weight, ... }] -> [{ item, x, y, w, h }] */
+export function squarify(items, x, y, w, h) {
+  const out = [];
+  const total = items.reduce((s, i) => s + i.weight, 0);
+  if (!total || w <= 0 || h <= 0) return out;
+  const scale = (w * h) / total;
+  const list = [...items].sort((a, b) => b.weight - a.weight).map(item => ({ item, area: item.weight * scale }));
+  const worst = (sum, max, min, side) => Math.max((side * side * max) / (sum * sum), (sum * sum) / (side * side * min));
+  let i = 0;
+  while (i < list.length) {
+    const side = Math.min(w, h);
+    let sum = list[i].area; let j = i + 1;
+    let ratio = worst(sum, list[i].area, list[i].area, side);
+    while (j < list.length) {
+      const next = sum + list[j].area;
+      const r = worst(next, list[i].area, list[j].area, side);
+      if (r > ratio) break;
+      sum = next; ratio = r; j++;
+    }
+    const thick = sum / side;
+    let offset = 0;
+    for (let k = i; k < j; k++) {
+      const len = list[k].area / thick;
+      out.push(w >= h ? { item: list[k].item, x, y: y + offset, w: thick, h: len } : { item: list[k].item, x: x + offset, y, w: len, h: thick });
+      offset += len;
+    }
+    if (w >= h) { x += thick; w -= thick; } else { y += thick; h -= thick; }
+    i = j;
+  }
+  return out;
+}
+
+const HEAD = 15; // folder label strip
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const x = hex(a); const y = hex(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',')})`; };
+const ease = t => 1 - (1 - t) ** 3;
+
+export class MapView {
+  /**
+   * colors: { sole, gone, shared, none, done, stalled, slowed, sheet, ink, ink2 }
+   * onHover(tile|null, clientX, clientY), onPick(tile)
+   */
+  constructor(canvas, { colors, onHover, onPick }) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.colors = colors;
+    this.tiles = [];
+    this.folders = [];
+    this.groups = [];
+    this.base = () => colors.none;
+    this.over = null; // Map id -> { state, delay }
+    this.frame = 0;
+    this.t = Infinity;
+    this.marked = null;
+    this.resize = new ResizeObserver(() => this.layout());
+    this.resize.observe(canvas.parentElement);
+    canvas.addEventListener('pointermove', e => { const t = this.hit(e); this.mark(t?.id ?? null); onHover?.(t, e.clientX, e.clientY); });
+    canvas.addEventListener('pointerleave', () => { this.mark(null); onHover?.(null); });
+    canvas.addEventListener('click', e => { const t = this.hit(e); if (t) onPick?.(t); });
+  }
+
+  destroy() { this.resize.disconnect(); cancelAnimationFrame(this.frame); }
+
+  setGroups(groups, colorOf) {
+    this.groups = groups;
+    this.base = colorOf;
+    this.layout();
+  }
+
+  layout() {
+    const box = this.canvas.parentElement.getBoundingClientRect();
+    const w = Math.floor(box.width); const h = Math.floor(box.height);
+    if (!w || !h) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = w * dpr; this.canvas.height = h * dpr;
+    this.canvas.style.width = `${w}px`; this.canvas.style.height = `${h}px`;
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.w = w; this.h = h;
+    this.tiles = []; this.folders = [];
+    const sized = this.groups.map(g => ({ ...g, weight: g.items.reduce((s, i) => s + i.weight, 0) }));
+    for (const f of squarify(sized, 0, 0, w, h)) {
+      const label = f.h > 34 && f.w > 46;
+      const inner = { x: f.x + 1.5, y: f.y + 1.5 + (label ? HEAD : 0), w: f.w - 3, h: f.h - 3 - (label ? HEAD : 0) };
+      this.folders.push({ ...f, name: f.item.name, label });
+      for (const t of squarify(f.item.items, inner.x, inner.y, inner.w, inner.h)) this.tiles.push({ ...t.item, x: t.x, y: t.y, w: t.w, h: t.h });
+    }
+    this.draw();
+  }
+
+  hit(e) {
+    const r = this.canvas.getBoundingClientRect();
+    const x = e.clientX - r.left; const y = e.clientY - r.top;
+    return this.tiles.find(t => x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h) || null;
+  }
+
+  mark(id) { if (id !== this.marked) { this.marked = id; if (!this.frame) this.draw(); } }
+
+  /**
+   * Show a failure over the base colours. steps: Map id -> { state: 'stalled'|'delayed'|'weakened', hop, rank }.
+   * Files change in hop order: the person's own files first, then what imports them.
+   */
+  play(steps, { animate = true, hopMs = 650, spreadMs = 520 } = {}) {
+    cancelAnimationFrame(this.frame); this.frame = 0;
+    const byHop = new Map();
+    for (const [id, s] of steps) { if (!byHop.has(s.hop)) byHop.set(s.hop, []); byHop.get(s.hop).push({ id, ...s }); }
+    this.over = new Map();
+    let end = 0;
+    for (const [hop, list] of byHop) {
+      list.sort((a, b) => b.rank - a.rank || (a.id < b.id ? -1 : 1));
+      list.forEach((s, n) => {
+        const delay = 150 + hop * hopMs + (list.length > 1 ? (n / (list.length - 1)) * spreadMs : 0);
+        this.over.set(s.id, { state: s.state, delay });
+        end = Math.max(end, delay + 320);
+      });
+    }
+    if (!animate) { this.t = Infinity; this.draw(); return Promise.resolve(); }
+    this.t = 0;
+    const start = performance.now();
+    return new Promise(resolve => {
+      const step = now => {
+        this.t = now - start;
+        this.draw();
+        if (this.t < end) this.frame = requestAnimationFrame(step);
+        else { this.frame = 0; this.t = Infinity; this.draw(); resolve(); }
+      };
+      this.frame = requestAnimationFrame(step);
+    });
+  }
+
+  clear() { cancelAnimationFrame(this.frame); this.frame = 0; this.over = null; this.draw(); }
+
+  draw() {
+    const { ctx, colors } = this;
+    if (!this.w) return;
+    ctx.clearRect(0, 0, this.w, this.h);
+    ctx.textBaseline = 'middle';
+    for (const f of this.folders) {
+      if (!f.label) continue;
+      ctx.fillStyle = colors.ink2;
+      ctx.font = '600 10.5px "Public Sans Variable", system-ui, sans-serif';
+      this.text(f.name, f.x + 3, f.y + 9, f.w - 6);
+    }
+    for (const t of this.tiles) {
+      const gap = t.w > 4 && t.h > 4 ? 1 : 0.25;
+      const x = t.x + gap / 2; const y = t.y + gap / 2; const w = Math.max(0.5, t.w - gap); const h = Math.max(0.5, t.h - gap);
+      let color = this.base(t.id);
+      let dark = false;
+      if (this.over) {
+        // Everything not hit steps back, so the damage is what reads.
+        const faded = mix(color, colors.sheet, 0.55);
+        const o = this.over.get(t.id);
+        const k = o ? Math.max(0, Math.min(1, (this.t - o.delay) / 320)) : 0;
+        if (o && o.state !== 'weakened' && k > 0) {
+          const target = o.state === 'stalled' ? colors.stalled : colors.slowed;
+          // Start from a mix with the sheet, so the change reads as a flash.
+          color = mix(k < 0.35 ? colors.sheet : colors.slowed, target, ease(k));
+          dark = o.state === 'stalled' && k > 0.6;
+        } else {
+          const fade = Math.min(1, this.t / 250);
+          color = fade >= 1 ? faded : mix(color, faded, fade);
+        }
+      }
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+      if (w > 58 && h > 18) {
+        ctx.fillStyle = dark ? '#ffffff' : colors.ink;
+        ctx.font = '500 10.5px "JetBrains Mono Variable", ui-monospace, monospace';
+        this.text(t.label, x + 4, y + 10, w - 8);
+      }
+      if (this.marked === t.id) {
+        ctx.strokeStyle = colors.ink; ctx.lineWidth = 2;
+        ctx.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1);
+      }
+    }
+  }
+
+  text(s, x, y, max) {
+    const { ctx } = this;
+    if (ctx.measureText(s).width <= max) { ctx.fillText(s, x, y); return; }
+    let lo = 0; let hi = s.length;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (ctx.measureText(`${s.slice(0, mid)}…`).width <= max) lo = mid; else hi = mid - 1; }
+    if (lo > 1) ctx.fillText(`${s.slice(0, lo)}…`, x, y);
+  }
+}

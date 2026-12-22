@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fault Line: what breaks if one person leaves?</title>
+  <meta name="description" content="Paste a public GitHub repository and see which files only one person has really written, what happens if they leave, and a handover plan." />
+  <meta name="theme-color" content="#eef1f0" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/" aria-label="Fault Line, home">
+      <span>Fault</span>
+      <svg viewBox="0 0 14 30" width="12" height="26" aria-hidden="true"><path d="M9 0 4 11l6 4-7 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="bevel" /></svg>
+      <span class="slip">Line</span>
+    </a>
+    <a class="source" href="https://github.com/bardhojorgo22-beep/fault-line" target="_blank" rel="noreferrer">Source on GitHub</a>
+  </header>
+
+  <section class="ask">
+    <h1>What breaks if one person leaves?</h1>
+    <p class="pitch">Fault Line reads a repository’s history, shows which files only one person has really written, plays their departure, and drafts the handover.</p>
+    <form id="scan-form" class="scan" novalidate>
+      <label for="scan-input" class="sr">Public GitHub repository</label>
+      <input id="scan-input" name="repo" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/repository or a GitHub link" />
+      <button type="submit" class="primary">Map it</button>
+    </form>
+    <p id="scan-error" class="form-error" role="alert"></p>
+    <nav id="chips" class="chips" aria-label="Saved examples"></nav>
+  </section>
+
+  <main id="stage" class="stage" tabindex="-1">
+    <div class="notice"><p>Opening the first example…</p></div>
+  </main>
+
+  <footer class="foot">
+    <p>Fault Line is an estimate from history, not a judgement of anyone. Contributors are numbered, not named, unless you ask for names on a live scan. Email addresses are used only to tell authors apart while a repository is read, and are never stored or shown.</p>
+    <p>Authorship model: Avelino, Passos, Hora and Valente. Fonts: Bricolage Grotesque, Public Sans and JetBrains Mono (SIL Open Font License). Also available as a Jira app: see the repository.</p>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
