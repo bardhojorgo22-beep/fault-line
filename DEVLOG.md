@@ -3108,3 +3108,8 @@ lines long. **Known:** for django the browser pauses about 0.3 s for each other 
 
 **A bug the new tests found:** one email address under two multi-word names counted as two people. Fixed; the six
 validation truck factors did not change (docs/VALIDATION.md).
+
+Tests added for imports, .mailmap, the model mapping, the handover plan, the redirect handling and the endpoint
+(GitHub faked): `scan$ npm test` 28 pass; `app$ npm test` 121 pass. Two of the new expectations were wrong at first
+(import order; a file imported by an active person's file counts that person as a backup), and the tests were corrected
+to the documented rules.

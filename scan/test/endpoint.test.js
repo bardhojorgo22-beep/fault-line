@@ -1,0 +1,54 @@
+// The public endpoint and the GitHub client, with GitHub faked: nothing here uses the network.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import handler from '../../api/scan.js';
+import { lsRefs } from '../gitclient.js';
+import { pkt, FLUSH, concat } from '../pkt.js';
+import { parseMailmap } from '../identity.js';
+
+function call(url, method = 'GET') {
+  const res = { statusCode: 200, headers: {}, body: '', setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, write(s) { this.body += s; }, end(s = '') { this.body += s; }, on() {} };
+  return handler({ url, method }, res).then(() => res);
+}
+
+async function withFetch(fake, run) {
+  const real = globalThis.fetch;
+  globalThis.fetch = fake;
+  try { return await run(); } finally { globalThis.fetch = real; }
+}
+
+test('bad input is refused before anything is fetched', async () => {
+  await withFetch(() => assert.fail('must not fetch'), async () => {
+    assert.equal((await call('/api/scan?repo=nonsense')).statusCode, 400);
+    assert.equal((await call('/api/scan?repo=https://gitlab.com/a/b')).statusCode, 400);
+    assert.equal((await call('/api/scan')).statusCode, 400);
+    assert.equal((await call('/api/scan?repo=a/b', 'POST')).statusCode, 405);
+  });
+});
+
+test('a missing repository is streamed as an error, never cached', async () => {
+  const res = await withFetch(async () => new Response('', { status: 404 }), () => call('/api/scan?repo=a/b'));
+  const lines = res.body.trim().split('\n').map(l => JSON.parse(l));
+  assert.equal(lines[0].type, 'progress');
+  assert.deepEqual([lines.at(-1).type, lines.at(-1).code], ['error', 'not_found']);
+  assert.equal(res.headers['cache-control'], 'no-store');
+});
+
+test('one redirect inside github.com is followed; a redirect elsewhere is not', async () => {
+  const sha = 'a'.repeat(40);
+  const refs = () => new Response(concat([pkt(`${sha} HEAD symref-target:refs/heads/main\n`), FLUSH]));
+  const asked = [];
+  const renamed = async url => { asked.push(url); return asked.length === 1 ? new Response(null, { status: 301, headers: { location: 'https://github.com/new/name.git/git-upload-pack' } }) : refs(); };
+  assert.deepEqual(await lsRefs({ owner: 'old', repo: 'name' }, { fetchImpl: renamed }), { head: sha, branch: 'main' });
+  assert.equal(asked.length, 2);
+
+  const elsewhere = async () => new Response(null, { status: 302, headers: { location: 'https://evil.test/x' } });
+  await assert.rejects(lsRefs({ owner: 'a', repo: 'b' }, { fetchImpl: elsewhere }), { code: 'not_found' });
+});
+
+test('.mailmap forms', () => {
+  const map = parseMailmap('Proper Name <new@x.test> <old@x.test> # comment\nOnly Name <n@x.test>\n<kept@x.test> <gone@x.test>\n');
+  assert.deepEqual(map('whoever', 'OLD@x.test'), { name: 'Proper Name', email: 'new@x.test' });
+  assert.deepEqual(map('nn', 'n@x.test'), { name: 'Only Name', email: 'n@x.test' });
+  assert.deepEqual(map('Same', 'gone@x.test'), { name: 'Same', email: 'kept@x.test' });
+});
