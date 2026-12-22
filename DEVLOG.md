@@ -3158,3 +3158,8 @@ repositories, no fallback to the token on a rate limit.
 Tried in Chrome against the real handlers with GitHub faked and an invented repository, under the live security
 headers: repository list, private scan, no-access message, sign-out, 390 px width; the repository name appeared in no
 request address and no policy violation fired. **Not yet tried against real GitHub** (the app is not registered).
+
+Deployed to production before the app is registered (`vercel deploy --prod --yes`), checked with curl and Chrome:
+`/api/me` `{"available":false}`, `/api/auth/login` 404, signed-out `/api/private-scan` 401, cross-origin 403,
+`/api/repos` 401, `/api/_lib/session` 404; a public scan of pallets/markupsafe returned 41 files; no sign-in link on
+the page, no policy violations after load, all fonts loaded.
