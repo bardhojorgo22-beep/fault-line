@@ -30,14 +30,22 @@ const bodyOf = (command, args) => concat([
 async function post({ owner, repo }, body, { fetchImpl = fetch, signal, maxBytes = Infinity, timeoutMs = 45000 } = {}) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(new ScanError('timeout', 'GitHub took too long to answer')), timeoutMs);
-  if (signal) signal.addEventListener('abort', () => ctl.abort(signal.reason), { once: true });
+  const onAbort = () => ctl.abort(signal.reason);
+  if (signal?.aborted) onAbort(); else signal?.addEventListener('abort', onAbort, { once: true });
   let res;
   try {
-    res = await fetchImpl(`${HOST}/${owner}/${repo}.git/git-upload-pack`, {
+    const request = url => fetchImpl(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-git-upload-pack-request', Accept: 'application/x-git-upload-pack-result', 'Git-Protocol': 'version=2', 'User-Agent': AGENT },
-      body, signal: ctl.signal,
+      body, signal: ctl.signal, redirect: 'manual',
     });
+    res = await request(`${HOST}/${owner}/${repo}.git/git-upload-pack`);
+    // A renamed or moved repository answers with a redirect. Follow it once, and only within github.com.
+    if ([301, 302, 307, 308].includes(res.status)) {
+      const to = res.headers.get('location') || '';
+      if (!to.startsWith(`${HOST}/`)) throw new ScanError('not_found', 'Repository not found, or it is private. Only public GitHub repositories can be scanned.');
+      res = await request(to);
+    }
     if (res.status === 401 || res.status === 403 || res.status === 404) throw new ScanError('not_found', 'Repository not found, or it is private. Only public GitHub repositories can be scanned.');
     if (res.status === 429) throw new ScanError('rate_limited', 'GitHub is rate-limiting this server right now. Try an example repository, or try again in a minute.');
     if (!res.ok) throw new ScanError('github', `GitHub answered ${res.status}`);
@@ -56,7 +64,7 @@ async function post({ owner, repo }, body, { fetchImpl = fetch, signal, maxBytes
     if (e instanceof ScanError) throw e;
     if (ctl.signal.aborted && ctl.signal.reason instanceof ScanError) throw ctl.signal.reason;
     throw new ScanError('network', `Could not reach GitHub (${e?.cause?.code || e?.message || 'network error'})`);
-  } finally { clearTimeout(timer); }
+  } finally { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); }
 }
 
 /** HEAD commit id and branch name. */

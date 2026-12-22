@@ -137,6 +137,9 @@ export function walkHistory({ objects, head, identify, keepPath, pairMax = 30, r
   const people = new Map();
   const stats = { commits: order.length, merges: 0, bots: 0, counted: 0 };
 
+  // Learn every identity before counting, so that who-is-who does not depend on commit order.
+  if (identify.register) for (const sha of order) { const c = commits.get(sha); identify.register(c.name, c.email); }
+
   for (const sha of order) {
     const c = commits.get(sha);
     if (c.parents.length > 1) { stats.merges++; continue; }

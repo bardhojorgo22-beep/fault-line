@@ -3,7 +3,7 @@
 // (the website's "show names" switch), and never in the saved example files.
 import { lsRefs, fetchHistory, fetchBlobs, ScanError } from './gitclient.js';
 import { walkHistory, listFiles, makeTreeReader, parseCommit } from './history.js';
-import { classifyPath, isGeneratedContent } from './classify.js';
+import { classifyPath, isGeneratedContent, looksLikeEmail } from './classify.js';
 import { parseMailmap, makeIdentifier } from './identity.js';
 import { fileAuthorship } from './doa.js';
 import { resolveDeps, IMPORT_LANGS } from './imports.js';
@@ -23,7 +23,7 @@ export function summarise(walk, identifier, { head, repo, branch = null, names =
   if (!headCommit) throw new ScanError('github', 'HEAD commit missing from the history GitHub sent');
   const headFiles = listFiles(walk.readTree, headCommit.tree);
   const classes = new Map();
-  for (const f of headFiles) { const c = classifyPath(f.path); if (c && !exclude.has(f.path)) classes.set(f.path, c); }
+  for (const f of headFiles) { const c = classifyPath(f.path); if (c && !exclude.has(f.path) && !looksLikeEmail(f.path)) classes.set(f.path, c); }
 
   const asOf = walk.last || Math.floor(Date.now() / 1000);
   const rows = [];
@@ -58,7 +58,8 @@ export function summarise(walk, identifier, { head, repo, branch = null, names =
       id: `c${n + 1}`, label: `Contributor ${n + 1}`, commits: commitsOf(old), authored: authoredBy.get(old) || 0, touched: touchedBy.get(old) || 0,
       first: s ? isoDay(s.first) : null, last: s ? isoDay(s.last) : null, inactive: s ? (asOf - s.last) / DAY > INACTIVE_DAYS : false,
     };
-    if (names) o.name = identifier.nameOf(old);
+    const name = names ? identifier.nameOf(old) : null;
+    if (name) o.name = name;
     return o;
   });
 
@@ -177,7 +178,13 @@ export async function analyzeRepo(ref, { at = null, names = false, imports = tru
     for (let i = 0; i < candidates.length && used < sourceBytes && Date.now() - started < 35000; i += 400) {
       const batch = candidates.slice(i, i + 400);
       onProgress({ stage: 'imports', message: `Reading imports in source files (${Math.min(i + 400, candidates.length)} of ${candidates.length})` });
-      const { blobs, truncated } = await fetchBlobs(ref, [...new Set(batch.map(p => shaOf.get(p)))], { maxBytes: sourceBytes - used, ...net });
+      // Imports are an extra: if GitHub is slow or the time is up, finish without the rest instead of failing.
+      let got;
+      try { got = await fetchBlobs(ref, [...new Set(batch.map(p => shaOf.get(p)))], { maxBytes: sourceBytes - used, ...net }); } catch (e) {
+        if (!['timeout', 'network', 'rate_limited'].includes(e.code)) throw e;
+        sourcesTruncated = true; break;
+      }
+      const { blobs, truncated } = got;
       for (const p of batch) {
         const b = blobs.get(shaOf.get(p));
         if (!b || b.length > 400000) continue;

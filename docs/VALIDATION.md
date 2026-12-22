@@ -40,6 +40,11 @@ before this was run, and have not been changed to fit it):
 | ipython/ipython | 2015-08-01, 2015-09-01 | 3 | 5 | **miss (-2)** |
 | tornadoweb/tornado | 2016-09-01, 2016-10-01 | 1 | 1 | match |
 
+**Rerun after a bug fix (2026-12-22).** A new test showed that one email address only merged two commits when the git
+name was a single word, contrary to the rule described below, so some people were counted twice. After fixing it
+(`identityKeys` in `scan/classify.js`), the same command gave the **same six truck factors at every cutoff**; only the
+contributor counts fell (for example flask 309 to 299, netty 190 to 178 at 2015-09-01).
+
 3 of 6 match exactly; every miss is on the low side. Treat our truck factor as a rough indicator that can understate
 how many people a project depends on.
 

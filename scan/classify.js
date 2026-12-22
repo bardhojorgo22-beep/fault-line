@@ -61,15 +61,21 @@ export function isBot(name, email) {
 }
 
 /**
- * A stable identity key for one author, used only in memory to merge the same person's commits.
- * GitHub no-reply addresses collapse to the account name; an exact two-word-or-longer name merges different addresses.
+ * The keys under which one author can be recognised, used only in memory. Two commits that share any key are by the
+ * same person: the same address (GitHub no-reply addresses count as the account name), or the same full name of two
+ * or more words and at least 7 characters. Placeholder addresses identify nobody.
  */
-export function identityKey(name, email) {
+export function identityKeys(name, email) {
   const e = String(email || '').trim().toLowerCase();
   const n = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const keys = [];
   const nr = e.match(/^(?:\d+\+)?([^@]+)@users\.noreply\.github\.com$/);
-  if (nr) return `gh:${nr[1]}`;
-  if (n.includes(' ')) return `n:${n}`;
-  if (e && !/^(unknown|none|root|admin)@/.test(e)) return `e:${e}`;
-  return `n:${n || 'unknown'}`;
+  if (nr) keys.push(`gh:${nr[1]}`);
+  else if (e.includes('@') && !/^(unknown|none|root|admin|user|you|noreply|no-reply)@/.test(e)) keys.push(`e:${e}`);
+  if (n.includes(' ') && n.length >= 7) keys.push(`n:${n}`);
+  if (!keys.length) keys.push(`n:${n || 'unknown'}`);
+  return keys;
 }
+
+/** Something that reads like an email address. A result never carries one, not even inside a name or a path. */
+export const looksLikeEmail = s => /[^\s/@<>]+@(?!\d+x\.)[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/.test(String(s));

@@ -1,6 +1,6 @@
 // Who is who. Author emails are only ever used here, in memory, to tell people apart. Nothing in this module (or its
 // callers) writes an email into a result, a log line or a file.
-import { isBot, identityKey } from './classify.js';
+import { isBot, identityKeys, looksLikeEmail } from './classify.js';
 
 /**
  * Parse a .mailmap (the repository's own alias list). Returns a function (name, email) -> { name, email }.
@@ -38,35 +38,51 @@ export function parseMailmap(source = '') {
  *  2. the same email address (any capitalisation), or the same GitHub no-reply account;
  *  3. the same full name of two or more words (at least 7 characters).
  * Bots are not people (returns -1).
+ *
+ * Call identify.register(name, email) for every commit first, then identify(): a later commit can show that two
+ * earlier identities were one person, and registering first makes the answer independent of commit order.
  */
 export function makeIdentifier(mailmap = parseMailmap('')) {
-  const byKey = new Map();
-  const byName = new Map();
-  const people = []; // { names: Map<display name, commits>, keys: Set }
-  let merged = 0;
-  const identify = (rawName, rawEmail) => {
+  const parent = new Map(); // union-find over identity keys
+  const index = new Map(); // root key -> person index
+  const names = []; // person index -> Map<display name, commits>
+  const primaries = new Set();
+  const find = k => {
+    let root = k;
+    while (parent.get(root) !== root) root = parent.get(root);
+    while (parent.get(k) !== root) { const next = parent.get(k); parent.set(k, root); k = next; }
+    return root;
+  };
+  const union = (a, b) => {
+    let ra = find(a); let rb = find(b);
+    if (ra === rb) return;
+    if (index.has(rb) && !index.has(ra)) [ra, rb] = [rb, ra];
+    parent.set(rb, ra);
+  };
+  const resolve = (rawName, rawEmail) => {
     const { name, email } = mailmap(rawName, rawEmail);
-    if (isBot(name, email) || isBot(rawName, rawEmail)) return -1;
-    const key = identityKey(name, email);
-    let i = byKey.get(key);
-    const full = name.toLowerCase().replace(/\s+/g, ' ').trim();
-    const safeName = full.includes(' ') && full.length >= 7;
-    if (i === undefined) {
-      if (safeName && byName.has(full)) { i = byName.get(full); merged++; }
-      else { i = people.length; people.push({ names: new Map(), keys: new Set() }); }
-      byKey.set(key, i);
-    }
-    if (safeName && !byName.has(full)) byName.set(full, i);
-    const p = people[i];
-    p.keys.add(key);
-    p.names.set(name, (p.names.get(name) || 0) + 1);
+    if (isBot(name, email) || isBot(rawName, rawEmail)) return null;
+    const keys = identityKeys(name, email);
+    for (const k of keys) if (!parent.has(k)) parent.set(k, k);
+    for (const k of keys.slice(1)) union(keys[0], k);
+    primaries.add(keys[0]);
+    return { name, root: find(keys[0]) };
+  };
+  const identify = (rawName, rawEmail) => {
+    const who = resolve(rawName, rawEmail);
+    if (!who) return -1;
+    let i = index.get(who.root);
+    if (i === undefined) { i = names.length; names.push(new Map()); index.set(who.root, i); }
+    names[i].set(who.name, (names[i].get(who.name) || 0) + 1);
     return i;
   };
+  identify.register = (name, email) => { resolve(name, email); };
   return {
     identify,
-    /** The display name most used by person i (only returned to a caller who asked to show names). */
-    nameOf: i => [...(people[i]?.names || [])].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] || null,
-    mergedAliases: () => merged,
-    count: () => people.length,
+    /** The display name person i used most (only returned to a caller who asked to show names). */
+    // Some people set their git name to their address; such a name is never returned.
+    nameOf: i => [...(names[i] || [])].filter(([n]) => !n.includes('@') && !looksLikeEmail(n)).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] || null,
+    mergedAliases: () => Math.max(0, primaries.size - names.length),
+    count: () => names.length,
   };
 }
