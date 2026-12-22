@@ -3084,3 +3084,27 @@ $ node scan/scripts/validate-truck-factor.mjs
 ```
 
 `api/health.js` (the temporary probe for git on the host) is removed; its output is quoted above.
+
+### Website built and deployed (2026-12-22)
+
+```
+$ cd scan && npm test                      # tests 18, pass 18
+$ node scan/scripts/build-examples.mjs     # flask 225 files, requests 120, tornado 348, express 193, click 171
+$ npm --prefix web run build               # 24 modules; script 70 kB (27 kB gzipped)
+$ vercel deploy --prod --yes               # from the allowlisted copy
+$ curl -s -o /dev/null -w "%{http_code}" https://fault-line-alpha.vercel.app/                 -> 200 (no login)
+$ curl -s "https://fault-line-alpha.vercel.app/api/scan?repo=pallets/markupsafe"              -> result: 41 files, names: false
+$ curl -s "https://fault-line-alpha.vercel.app/api/scan?repo=https://gitlab.com/a/b"          -> 400 bad_input
+# whole request, hosted site:  expressjs/express 1.9 s, vitejs/vite 6.0 s, facebook/react 17.6 s, django/django 24.8 s
+```
+
+Checked by eye in Chrome: flask example, demo company, a live scan, the names switch (no address-like text on the page),
+a repository that does not exist, a 390 px wide frame (no sideways scroll). Not yet checked: Firefox, Safari, a real
+phone, keyboard-only use, screen readers.
+
+**Found while looking at it, then fixed:** maps started below the fold; the "after handover" view covered only 8 of 30
+folders for flask (stalled 113 to 73) so it looked like the plan did little; the demo company's headline was three
+lines long. **Known:** for django the browser pauses about 0.3 s for each other person it ranks in the background.
+
+**A bug the new tests found:** one email address under two multi-word names counted as two people. Fixed; the six
+validation truck factors did not change (docs/VALIDATION.md).

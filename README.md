@@ -1,6 +1,29 @@
 # Fault Line
 
-Find out which person your team can least afford to lose, before they're out. Fault Line reads who actually works on what in Jira and Confluence (assignees, reporters, commenters, page authors and editors, and the links between them), finds work and knowledge that only one person holds, and simulates "what if this person, team or vendor is suddenly unavailable?" through the work graph. Every affected item comes with a chain of reasons you can follow.
+**What breaks if one person leaves?** Fault Line shows which work only one person holds, plays their departure, and
+drafts the handover.
+
+**Website (no account needed): <https://fault-line-alpha.vercel.app>**
+
+- **Paste any public GitHub repository.** It reads the full commit history, works out who has really written each file
+  (degree of authorship), and draws the files as a map. Pick a person and watch which files stall and which slow down
+  as that spreads along real imports. Contributors are numbered, not named, unless you ask for names.
+- **Get a handover plan:** folder by folder, who is flagged and why, a suggested successor, the files to write down
+  first and a checklist, as a download.
+- **Five saved examples** (flask, requests, tornado, express, click) work even if GitHub is unavailable, and the
+  fictional company from the original app runs entirely in your browser.
+
+> **Honesty note:** this is a **heuristic** built from commit history, not a measurement of what anyone knows. How it
+> works and what it cannot see: [docs/REPO-MODEL.md](docs/REPO-MODEL.md). How it was checked, including where it is
+> wrong: [docs/VALIDATION.md](docs/VALIDATION.md).
+
+The website was added in the "Unfinished Business" week (21-27 December 2026) on top of the existing Jira app; see
+[PATCHNOTES.md](PATCHNOTES.md). Run it locally with Node 24:
+`npm --prefix web ci && npm --prefix web run build && npm --prefix web run serve`.
+
+# The Jira app (Atlassian Forge)
+
+Find out which person your team can least afford to lose, before they're out. In Jira, Fault Line reads who actually works on what in Jira and Confluence (assignees, reporters, commenters, page authors and editors, and the links between them), finds work and knowledge that only one person holds, and simulates "what if this person, team or vendor is suddenly unavailable?" through the work graph. Every affected item comes with a chain of reasons you can follow.
 
 Built on [Atlassian Forge](https://developer.atlassian.com/platform/forge/) for Codegeist 2026 (category: Apps for Software Teams).
 
