@@ -45,8 +45,8 @@ Keep the names switch off. Don't say "first" or "only one of its kind".
 | 0:06 | The site with flask; let the failure play | "This is Flask. Black files stall, red ones slow down." |
 | 0:20 | Point at `app.py` in the right-hand map | "This one slows because it imports a file that stalled." |
 | 0:30 | `docs/evidence/before-after.jpg` | "Before this week, this was a Jira app you had to install." |
-| 0:42 | Paste `expressjs/express`, press Map it | "Any public repository. This scan is live." |
-| 0:55 | The story sentence | "The person who wrote most of this stopped committing in 2014." |
+| 0:42 | Paste `expressjs/express`, press Map it | "Paste a public repository. This scan is live." |
+| 0:55 | The story sentence | "The only author of 79 of these 193 files stopped committing in 2014." |
 | 1:05 | Handover plan, open a folder, download | "Who to hand it to, what to write down first, and why." |
 | 1:25 | "After the handover" switch | "The same departure, once the plan is done." |
 | 1:35 | "How it got this way" | "And how concentrated it has been, year by year." |
