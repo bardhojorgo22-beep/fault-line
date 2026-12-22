@@ -3120,3 +3120,8 @@ First version replayed commits by timestamp: flask's last year showed truck fact
 drew forty empty years because one commit is dated 1970. Fixed by using each year's real file tree and replaying in
 graph order; then the last year matched today's numbers exactly for flask, requests, express and django. The 1970 date
 was also a live bug ("commits from null"), fixed on main with a test.
+
+Later on 2026-12-22: the default person now switches to one who has gone quiet when the busiest active person holds
+under 30% as much (a live express scan had opened on someone holding 2 files). Before/after image in docs/evidence
+(the old screenshot is from 13 December, the new one from the hosted site today). Submission draft in
+docs/SUBMISSION.md.

@@ -1,0 +1,62 @@
+# Checkpoint: Unfinished Business submission (draft)
+
+Deadline: **Sunday 27 December, 13:00 Tirana** (19:00 ICT). Submit early; it can be edited until then.
+
+| Field | Value |
+|---|---|
+| Try it | <https://fault-line-alpha.vercel.app> |
+| Repository | <https://github.com/bardhojorgo22-beep/fault-line> |
+| Starting-point commit | `50f221a` (13 December) |
+| Patch notes | [PATCHNOTES.md](../PATCHNOTES.md) |
+| Demo video | *to record (shot list below)* |
+| Lineage report | *run `npx uselineage` in the project on your own computer and paste the link* |
+
+## Description (paste and edit)
+
+**What breaks if one person leaves?**
+
+Before this week Fault Line was a Jira app you had to install. Now it is a website. Paste any public GitHub repository
+and it reads the whole commit history, shows which files only one person has really written, plays that person's
+departure across the real files and their imports, and drafts a folder-by-folder handover plan. No account.
+
+**New this week**
+- Live scans of public repositories, five saved examples, and the original demo company, all in the browser
+- A map before and after a departure, with the failure travelling along import links
+- A handover plan you can download: who is flagged and why, a suggested successor, what to write down first
+- Truck factor and one-author share year by year
+- Works on a phone
+
+**How it was checked** The history reader matched real `git log` with 0 mismatches on five repositories (up to 35,210
+commits). The truck factor matches developer-reported values on 3 of 6 repositories and is too low on the other 3.
+Details: docs/VALIDATION.md.
+
+**What it cannot see** It is an estimate from commits: no reviews, pairing or conversations. A moved file looks new.
+
+Built with AI coding tools. Authorship model: Avelino, Passos, Hora and Valente. Fonts: Bricolage Grotesque, Public
+Sans, JetBrains Mono (SIL Open Font License).
+
+## Video shot list (about two minutes)
+
+Keep the names switch off. Don't say "first" or "only one of its kind".
+
+| Time | On screen | Say |
+|---|---|---|
+| 0:00 | The headline | "What breaks if one person leaves your project?" |
+| 0:06 | The site with flask; let the failure play | "This is Flask. Black files stall, red ones slow down." |
+| 0:20 | Point at `app.py` in the right-hand map | "This one slows because it imports a file that stalled." |
+| 0:30 | `docs/evidence/before-after.jpg` | "Before this week, this was a Jira app you had to install." |
+| 0:42 | Paste `expressjs/express`, press Map it | "Any public repository. This scan is live." |
+| 0:55 | The story sentence | "The person who wrote most of this stopped committing in 2014." |
+| 1:05 | Handover plan, open a folder, download | "Who to hand it to, what to write down first, and why." |
+| 1:25 | "After the handover" switch | "The same departure, once the plan is done." |
+| 1:35 | "How it got this way" | "And how concentrated it has been, year by year." |
+| 1:45 | A phone, then the demo company | "Works on a phone, and with no GitHub at all." |
+| 1:55 | docs/VALIDATION.md table | "It is a heuristic. On six projects it matched three and was low on three." |
+
+## Before submitting
+
+- [ ] Video recorded and link added
+- [ ] `npx uselineage` run and link added
+- [ ] Starting-point commit `50f221a` entered
+- [ ] Open the live site once in a private window and on a phone
+- [ ] Rules check: entrants are 13 to 18 with a parent or guardian's permission

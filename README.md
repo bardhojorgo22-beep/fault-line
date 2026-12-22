@@ -5,6 +5,8 @@ drafts the handover.
 
 **Website (no account needed): <https://fault-line-alpha.vercel.app>**
 
+![Before the week: the Jira app. After: the website mapping pallets/flask, today and without one contributor](docs/evidence/before-after.jpg)
+
 - **Paste any public GitHub repository.** It reads the full commit history, works out who has really written each file
   (degree of authorship), and draws the files as a map. Pick a person and watch which files stall and which slow down
   as that spreads along real imports. Contributors are numbered, not named, unless you ask for names.
