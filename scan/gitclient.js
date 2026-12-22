@@ -100,12 +100,12 @@ export function splitFetch(buf) {
   return { shallow, pack: Buffer.concat(pack) };
 }
 
-/** Commits and trees (no file contents) for the newest `depth` commits reachable from `want`. */
-export async function fetchHistory(ref, want, { depth = 400, maxBytes = 28e6, ...opts } = {}) {
-  const buf = await post(ref, bodyOf('fetch', ['no-progress', 'ofs-delta', 'filter blob:none', `deepen ${depth}`, `want ${want}`, 'done']), { maxBytes, ...opts });
-  const { shallow, pack } = splitFetch(buf);
+/** Every commit and tree reachable from `want`, without file contents (a blobless, full-history fetch: never shallow). */
+export async function fetchHistory(ref, want, { maxBytes = 80e6, ...opts } = {}) {
+  const buf = await post(ref, bodyOf('fetch', ['no-progress', 'ofs-delta', 'filter blob:none', `want ${want}`, 'done']), { maxBytes, ...opts });
+  const { pack } = splitFetch(buf);
   const parsed = parsePack(pack, { keep: t => t === 'commit' || t === 'tree' });
-  return { objects: parsed.objects, shallow, packBytes: pack.length, objectCount: parsed.count };
+  return { objects: parsed.objects, packBytes: pack.length, objectCount: parsed.count };
 }
 
 /** File contents for specific blob ids (hex). Returns Map<sha, Buffer>; stops cleanly at `maxBytes` with what it has. */

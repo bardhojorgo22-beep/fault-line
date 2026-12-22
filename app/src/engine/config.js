@@ -19,10 +19,12 @@ export const DEFAULT_CONFIG = Object.freeze({
   docRampUpDays: 2, // linked work waits while a backup learns an orphaned doc
   docLossDays: 5, // linked work waits when an orphaned doc has no backup
   dependencySlackDays: 0, // downstream items absorb this much upstream delay before slipping
+  stallSpreadDays: 0, // 0 = what depends on a stalled item stalls too; N = it is only delayed N days
   defaultRemainingDays: 3, // used by adapters when an item has no estimate
 
   // Backup candidates.
   maxBackupCandidates: 3,
+  familiarityWeight: 15, // per change, for someone who worked on the item itself without holding it
   // Healing (stretch): a handover is modelled as the backup gaining this contribution weight on the item (HEURISTIC).
   handoverWeight: 3,
 

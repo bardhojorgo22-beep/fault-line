@@ -127,12 +127,14 @@ export function simulate(graph, { remove, config } = {}) {
     const upReason = reasons.get(up)[0];
     for (const { id: down, edge } of idx.downstreamOf(up)) {
       if (!isOpen(down)) continue;
-      const cand = upDelay === STALLED ? STALLED : Math.max(0, upDelay - cfg.dependencySlackDays);
+      // A stall normally blocks what depends on it. With stallSpreadDays > 0 it only slows it down by that many days
+      // (used for repositories: code that imports an unmaintained file is slowed, not stopped).
+      const cand = upDelay === STALLED ? (cfg.stallSpreadDays > 0 ? cfg.stallSpreadDays : STALLED) : Math.max(0, upDelay - cfg.dependencySlackDays);
       if (cand <= 0 || cand <= (delay.get(down) ?? 0)) continue;
       delay.set(down, cand);
       const r = {
         kind: 'blocked-by', days: cand, path: [down, ...upReason.path], edges: [edge.id, ...upReason.edges],
-        text: `${edge.type === 'blocks' ? 'blocked by' : 'depends on'} ${name(up)}, which ${cand === STALLED ? 'is stalled' : `slips ${cand} days`}`,
+        text: `${edge.type === 'blocks' ? 'blocked by' : 'depends on'} ${name(up)}, which ${upDelay === STALLED ? 'is stalled' : `slips ${upDelay} days`}`,
       };
       const list = (reasons.get(down) || []).filter(x => !(x.kind === 'blocked-by' && x.path[1] === up));
       list.unshift(r);

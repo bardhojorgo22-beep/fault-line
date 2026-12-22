@@ -21,6 +21,9 @@ export const EDGE_TYPES = Object.freeze({
   // work -> work: dependencies. blocks: `from` must finish before `to`. depends_on: `from` needs `to`.
   blocks: { from: 'work', to: 'work', category: 'dependency' },
   depends_on: { from: 'work', to: 'work', category: 'dependency' },
+  // person -> work: has worked on it without holding it. Never counts as a contributor (so it cannot hide that one
+  // person holds the item); it only makes that person a backup candidate. Used for repositories.
+  touched: { from: 'person', to: 'work', category: 'familiarity' },
   // work -> work: related (no timing effect; used to find backups)
   relates: { from: 'work', to: 'work', category: 'related' },
   // work -> doc: the work relies on the knowledge in the doc
@@ -98,6 +101,7 @@ export function indexGraph(graph, cfg) {
   const related = new Map(); // work -> [{ id, edge }]
   const docsOfWork = new Map(); // work -> [{ id, edge }]
   const workOfDoc = new Map(); // doc -> [{ id, edge }]
+  const familiar = new Map(); // work -> [{ id: personId, edge }]
   const push = (m, k, val) => { if (!m.has(k)) m.set(k, []); m.get(k).push(val); };
 
   for (const e of edges) {
@@ -113,6 +117,8 @@ export function indexGraph(graph, cfg) {
       const [up, down] = e.type === 'blocks' ? [e.from, e.to] : [e.to, e.from];
       push(downstream, up, { id: down, edge: e });
       push(upstream, down, { id: up, edge: e });
+    } else if (t.category === 'familiarity') {
+      push(familiar, e.to, { id: e.from, edge: e });
     } else if (t.category === 'related') {
       push(related, e.from, { id: e.to, edge: e });
       push(related, e.to, { id: e.from, edge: e });
@@ -131,7 +137,7 @@ export function indexGraph(graph, cfg) {
     contributors.set(id, list);
   }
   const sortAdj = m => { for (const l of m.values()) l.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : a.edge.id < b.edge.id ? -1 : 1)); };
-  [downstream, upstream, related, docsOfWork, workOfDoc].forEach(sortAdj);
+  [downstream, upstream, related, docsOfWork, workOfDoc, familiar].forEach(sortAdj);
   const empty = Object.freeze([]);
   return Object.freeze({
     graph, cfg, people, work, docs, edgeById,
@@ -143,6 +149,7 @@ export function indexGraph(graph, cfg) {
     relatedOf: id => related.get(id) || empty,
     docsOfWork: id => docsOfWork.get(id) || empty,
     workOfDoc: id => workOfDoc.get(id) || empty,
+    familiarOf: id => familiar.get(id) || empty,
     kindOf: id => (people.has(id) ? 'person' : work.has(id) ? 'work' : docs.has(id) ? 'doc' : null),
     nameOf: id => people.get(id)?.name ?? work.get(id)?.key ?? docs.get(id)?.title ?? id,
   });

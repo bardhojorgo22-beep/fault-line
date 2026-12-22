@@ -2,5 +2,6 @@
   "name": "@fault-line/scan",
   "private": true,
   "type": "module",
+  "scripts": { "test": "node --test --test-reporter=spec test/*.test.js" },
   "description": "Fault Line repo scanner: reads a public GitHub repository's history over the git protocol (no token, no file contents) and turns it into a contributor/file graph. Plain Node, no dependencies."
 }

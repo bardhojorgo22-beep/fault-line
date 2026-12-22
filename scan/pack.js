@@ -65,6 +65,7 @@ export function parsePack(input, { allowPartial = false, keep = () => true } = {
   let pos = 12;
   let partial = false;
   let seen = 0;
+  let deltas = 0;
 
   const store = (offset, type, data) => {
     const sha = sha1(type, data);
@@ -89,12 +90,15 @@ export function parsePack(input, { allowPartial = false, keep = () => true } = {
         baseOffset = start - off;
       } else if (typeNum === 7) { baseSha = buf.toString('hex', pos, pos + 20); pos += 20; }
       if (pos >= buf.length) throw new Error('eof');
-      const r = inflateSync(buf.subarray(pos), { info: true });
-      const data = r.buffer;
+      // chunkSize = the object's size: with the default 16 KB every small object would keep a whole chunk alive.
+      const r = inflateSync(buf.subarray(pos), { info: true, chunkSize: Math.max(64, size + 16) });
+      // Copy out of the chunk so memory is the objects' own size, not zlib's buffers.
+      const data = Buffer.from(r.buffer);
       if (data.length !== size) throw new Error(`object size mismatch at ${start}: ${data.length} != ${size}`);
       pos += r.engine.bytesWritten;
       if (TYPES[typeNum]) store(start, TYPES[typeNum], data);
       else if (typeNum === 6 || typeNum === 7) {
+        deltas++;
         const base = typeNum === 6 ? byOffset.get(baseOffset) : bySha.get(baseSha);
         if (base) store(start, base.type, applyDelta(base.data, data));
         else pending.push({ start, baseOffset, baseSha, delta: data });
@@ -124,5 +128,5 @@ export function parsePack(input, { allowPartial = false, keep = () => true } = {
     const want = createHash('sha1').update(buf.subarray(0, pos)).digest('hex');
     if (want !== buf.toString('hex', pos, pos + 20)) throw new Error('pack checksum mismatch');
   }
-  return { objects, count: seen, total, partial };
+  return { objects, count: seen, total, partial, deltas };
 }

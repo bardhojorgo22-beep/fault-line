@@ -1,159 +1,195 @@
-// Repository scan: GitHub history -> a compact, anonymised result the browser turns into an engine graph.
-// Privacy: author emails are read from commit objects only to tell people apart. They are never copied into the
-// result, never logged and never stored. People are "Contributor N" (numbered by commit count). Real display names are
-// included only when the caller passes names:true (the website's "show names" switch), and never in the saved examples.
-import { lsRefs, fetchHistory, ScanError } from './gitclient.js';
-import { walkHistory, listFiles } from './history.js';
-import { classifyPath, isBot, identityKey } from './classify.js';
+// Repository scan: a public GitHub repo's full history -> a compact, anonymised result the browser turns into an
+// engine graph. The result holds no emails; contributor names are included only when the caller passes names:true
+// (the website's "show names" switch), and never in the saved example files.
+import { lsRefs, fetchHistory, fetchBlobs, ScanError } from './gitclient.js';
+import { walkHistory, listFiles, makeTreeReader, parseCommit } from './history.js';
+import { classifyPath, isGeneratedContent } from './classify.js';
+import { parseMailmap, makeIdentifier } from './identity.js';
+import { fileAuthorship } from './doa.js';
+import { resolveDeps, IMPORT_LANGS } from './imports.js';
 
-export const SCAN_VERSION = 1;
-export const HALF_LIFE_DAYS = 365; // a change counts half as much for every year that has passed (HEURISTIC)
+export const SCAN_VERSION = 2;
+export const INACTIVE_DAYS = 365; // no commit for a year (counted back from the newest commit) = "inactive"
 const DAY = 86400;
 const isoDay = ts => new Date(ts * 1000).toISOString().slice(0, 10);
 const r3 = x => Math.round(x * 1000) / 1000;
 
-/** Pure: objects from a history fetch -> scan result. */
-export function analyzeHistory({ objects, head, shallow = new Set(), repo, branch = null, depth = null, names = false, maxFiles = 5000, bulkLimit = 250, now = Date.now() / 1000 }) {
-  const commitObj = objects.get(head);
-  if (!commitObj || commitObj.type !== 'commit') throw new ScanError('github', 'HEAD commit missing from the history GitHub sent');
-
-  // --- identities (emails stay in this closure; only indexes leave it)
-  const keyToIdx = new Map();
-  const nameToKey = new Map();
-  const people = []; // { name counts, commits, first, last }
-  const identify = (name, email) => {
-    if (isBot(name, email)) return -1;
-    let key = identityKey(name, email);
-    const nm = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
-    if (nm.includes(' ')) { if (!nameToKey.has(nm)) nameToKey.set(nm, key); key = nameToKey.get(nm); }
-    let i = keyToIdx.get(key);
-    if (i === undefined) { i = people.length; keyToIdx.set(key, i); people.push({ names: new Map(), commits: 0, first: Infinity, last: 0 }); }
-    return i;
-  };
-
-  const keepPath = p => classifyPath(p) !== null;
-  const w = walkHistory({ objects, head, shallow, identify, keepPath, bulkLimit });
-  const headTree = w.commits.get(head).tree;
-  const headFiles = listFiles(w.readTree, headTree, '', []);
-  const headPaths = new Set(headFiles.map(f => f.path));
+/**
+ * Pure: walked history -> scan result.
+ *  exclude: paths to leave out (files whose contents say they are generated).
+ */
+export function summarise(walk, identifier, { head, repo, branch = null, names = false, exclude = new Set(), maxFiles = 6000, contents = null, extras = null } = {}) {
+  const headCommit = walk.commits.get(head);
+  if (!headCommit) throw new ScanError('github', 'HEAD commit missing from the history GitHub sent');
+  const headFiles = listFiles(walk.readTree, headCommit.tree);
   const classes = new Map();
-  for (const f of headFiles) { const c = classifyPath(f.path); if (c) classes.set(f.path, c); }
+  for (const f of headFiles) { const c = classifyPath(f.path); if (c && !exclude.has(f.path)) classes.set(f.path, c); }
 
-  const asOfTs = Math.min(now, w.last || now);
-  const rows = []; // [path, touches, total weight, lastTs, holds]
-  for (const [path, f] of w.files) {
-    if (!headPaths.has(path) || !classes.has(path)) continue;
-    const per = new Map();
-    let last = 0;
-    for (const [p, ts] of f.events) {
-      const age = Math.max(0, (asOfTs - ts) / DAY);
-      per.set(p, (per.get(p) || 0) + 0.5 ** (age / HALF_LIFE_DAYS));
-      if (ts > last) last = ts;
-    }
-    let total = 0;
-    for (const v of per.values()) total += v;
-    rows.push({ path, touches: f.events.length, total, last, per });
+  const asOf = walk.last || Math.floor(Date.now() / 1000);
+  const rows = [];
+  let noHistory = 0;
+  for (const [path] of classes) {
+    const f = walk.files.get(path);
+    if (!f || f.gone || !f.total) { noHistory++; continue; }
+    rows.push({ path, f });
   }
-  // Authors' names are only needed for the optional "show names" switch; counted once, from the walk's commits.
-  if (names) {
-    for (const c of w.commits.values()) {
-      const i = identify(c.name, c.email);
-      if (i < 0) continue;
-      people[i].names.set(c.name, (people[i].names.get(c.name) || 0) + 1);
-    }
-  }
-  // Commits per person (attributed ones only: non-merge, non-bulk, with a parent in the window).
-  const commitCounts = people.map(() => 0);
-  for (const c of w.commits.values()) {
-    if (c.parents.length !== 1 || !w.commits.has(c.parents[0])) continue;
-    const i = identify(c.name, c.email);
-    if (i < 0) continue;
-    commitCounts[i]++;
-    if (c.ts < people[i].first) people[i].first = c.ts;
-    if (c.ts > people[i].last) people[i].last = c.ts;
-  }
-
-  // --- keep the busiest files if there are too many
-  rows.sort((a, b) => b.total - a.total || (a.path < b.path ? -1 : 1));
+  // Too many files: keep the ones changed most (recent changes count three times).
+  const weight = r => r.f.recent * 3 + r.f.total;
+  rows.sort((a, b) => weight(b) - weight(a) || (a.path < b.path ? -1 : 1));
   const dropped = Math.max(0, rows.length - maxFiles);
   const kept = rows.slice(0, maxFiles).sort((a, b) => (a.path < b.path ? -1 : 1));
   const fileIdx = new Map(kept.map((r, i) => [r.path, i]));
 
-  // --- people only appear if they hold something; ranked by commits, then by how many files they touched
-  const touchedFiles = people.map(() => 0);
-  for (const r of kept) for (const p of r.per.keys()) touchedFiles[p]++;
-  const order = people.map((_, i) => i).filter(i => touchedFiles[i] > 0).sort((a, b) => commitCounts[b] - commitCounts[a] || touchedFiles[b] - touchedFiles[a] || a - b);
+  // Authorship per file.
+  const perFile = kept.map(r => fileAuthorship(r.f.changes, r.f.creator));
+  const touchedBy = new Map(); // person -> files they changed
+  const authoredBy = new Map(); // person -> files they author
+  for (const rowsOf of perFile) for (const x of rowsOf) {
+    touchedBy.set(x.person, (touchedBy.get(x.person) || 0) + 1);
+    if (x.author) authoredBy.set(x.person, (authoredBy.get(x.person) || 0) + 1);
+  }
+  // People appear if they changed a file that is shown, numbered by files authored, then commits.
+  const commitsOf = p => walk.people.get(p)?.commits || 0;
+  const order = [...touchedBy.keys()].sort((a, b) => (authoredBy.get(b) || 0) - (authoredBy.get(a) || 0) || commitsOf(b) - commitsOf(a) || a - b);
   const newIdx = new Map(order.map((old, n) => [old, n]));
-  const outPeople = order.map((old, n) => {
-    const p = people[old];
-    const o = { id: `c${n + 1}`, label: `Contributor ${n + 1}`, commits: commitCounts[old], files: touchedFiles[old], first: p.first === Infinity ? null : isoDay(p.first), last: p.last ? isoDay(p.last) : null };
-    if (names && p.names.size) o.name = [...p.names.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  const people = order.map((old, n) => {
+    const s = walk.people.get(old);
+    const o = {
+      id: `c${n + 1}`, label: `Contributor ${n + 1}`, commits: commitsOf(old), authored: authoredBy.get(old) || 0, touched: touchedBy.get(old) || 0,
+      first: s ? isoDay(s.first) : null, last: s ? isoDay(s.last) : null, inactive: s ? (asOf - s.last) / DAY > INACTIVE_DAYS : false,
+    };
+    if (names) o.name = identifier.nameOf(old);
     return o;
   });
 
-  const holds = [];
-  const outFiles = kept.map((r, i) => {
-    const list = [...r.per.entries()].map(([p, v]) => [newIdx.get(p), v / r.total]).filter(([p, s]) => p !== undefined && s >= 0.04)
-      .sort((a, b) => b[1] - a[1]).slice(0, 4);
-    // Weights are shares of the file's recency-weighted activity, so they add up to about 1 and survive rounding.
-    for (const [p, s] of list) holds.push([i, p, r3(s)]);
+  const authors = []; // [file, person, doa, changes]
+  const others = []; // [file, person, changes]  (up to 3 per file: they know it without being authors)
+  const files = kept.map((r, i) => {
+    let o = 0;
+    for (const x of perFile[i]) {
+      if (x.author) authors.push([i, newIdx.get(x.person), r3(x.doa), x.dl]);
+      else if (o < 3) { others.push([i, newIdx.get(x.person), x.dl]); o++; }
+    }
     const c = classes.get(r.path);
-    return { p: r.path, k: c.kind, ...(c.lang ? { l: c.lang } : {}), t: r.touches, d: Math.max(0, Math.round((asOfTs - r.last) / DAY)), w: r3(r.total) };
+    return {
+      p: r.path, k: c.kind, ...(c.lang ? { l: c.lang } : {}), t: r.f.total, r: r.f.recent,
+      d: Math.max(0, Math.round((asOf - r.f.last) / DAY)), c: r.f.creator >= 0 && newIdx.has(r.f.creator) ? newIdx.get(r.f.creator) : -1,
+    };
   });
 
-  // --- files that change together (co-change coupling): used to find who could cover a file, never to claim a dependency
-  const touches = outFiles.map(f => f.t);
+  // Files that change together (co-change): used to suggest who could take a file over, never to claim a dependency.
   const co = [];
-  const perFile = new Map();
-  for (const [k, n] of w.pairs) {
+  for (const [k, n] of walk.pairs) {
     if (n < 3) continue;
-    const [a0, b0] = k.split('\0');
-    const a = fileIdx.get(w.resolve(a0)); const b = fileIdx.get(w.resolve(b0));
-    if (a === undefined || b === undefined || a === b) continue;
-    const j = n / (touches[a] + touches[b] - n);
-    if (j < 0.2) continue;
-    co.push([Math.min(a, b), Math.max(a, b), n, r3(j)]);
+    const [pa, pb] = k.split('\0');
+    const a = fileIdx.get(pa); const b = fileIdx.get(pb);
+    if (a === undefined || b === undefined) continue;
+    const j = n / (files[a].t + files[b].t - n);
+    if (j >= 0.2) co.push([a, b, n, j]);
   }
-  co.sort((x, y) => y[3] - x[3] || y[2] - x[2]);
-  const cnt = new Map();
+  co.sort((x, y) => y[3] - x[3] || y[2] - x[2] || x[0] - y[0] || x[1] - y[1]);
+  const degree = new Map();
   const coKept = [];
-  for (const e of co) {
-    if ((cnt.get(e[0]) || 0) >= 6 || (cnt.get(e[1]) || 0) >= 6) continue;
-    cnt.set(e[0], (cnt.get(e[0]) || 0) + 1); cnt.set(e[1], (cnt.get(e[1]) || 0) + 1);
-    coKept.push([e[0], e[1], e[2]]);
+  for (const [a, b, n] of co) {
+    if ((degree.get(a) || 0) >= 6 || (degree.get(b) || 0) >= 6) continue;
+    degree.set(a, (degree.get(a) || 0) + 1); degree.set(b, (degree.get(b) || 0) + 1);
+    coKept.push([a, b, n]);
   }
 
-  const untouched = [...classes.keys()].filter(p => !w.files.has(p)).length;
+  let deps = []; let depsInfo = null;
+  if (contents) {
+    const res = resolveDeps(files, contents, extras || new Map());
+    deps = res.deps; depsInfo = res.info;
+  }
+
   return {
     v: SCAN_VERSION,
     repo: { owner: repo?.owner ?? null, name: repo?.repo ?? null, branch, head: head.slice(0, 7) },
     window: {
-      commits: w.stats.commits, attributed: w.stats.attributed, since: w.first ? isoDay(w.first) : null, until: w.last ? isoDay(w.last) : null,
-      asOf: isoDay(asOfTs), depth, truncated: shallow.size > 0 || w.stats.boundary > 0,
-      merges: w.stats.merges, bulk: w.stats.bulk, bots: w.stats.bots, renames: w.stats.renames, bulkLimit,
+      commits: walk.stats.commits, counted: walk.stats.counted, merges: walk.stats.merges, bots: walk.stats.bots,
+      since: walk.first ? isoDay(walk.first) : null, until: walk.last ? isoDay(walk.last) : null, asOf: isoDay(asOf),
     },
-    stats: { filesAtHead: headFiles.length, filesConsidered: classes.size, filesWithHistory: rows.length, filesShown: kept.length, filesDropped: dropped, filesUntouched: untouched, people: outPeople.length },
-    people: outPeople, files: outFiles, holds, co: coKept, deps: [],
-    depsInfo: null,
-    halfLifeDays: HALF_LIFE_DAYS,
+    stats: {
+      filesAtHead: headFiles.length, filesShown: files.length, filesDropped: dropped, filesNoHistory: noHistory,
+      filesIgnored: headFiles.length - classes.size, filesGenerated: exclude.size, people: people.length, aliasesMerged: identifier.mergedAliases(),
+    },
+    people, files, authors, others, co: coKept, deps, depsInfo,
   };
 }
 
-/** Network: scan one public repository. onProgress({ stage, ... }) reports real steps. */
-export async function analyzeRepo(ref, { depth = 400, names = false, maxFiles = 5000, onProgress = () => {}, fetchImpl, signal, now } = {}) {
+/** Pure convenience: history objects -> result (used by tests and the examples builder). */
+export function analyzeHistory({ objects, head, repo, branch, names = false, mailmap = '', exclude, maxFiles, contents, extras }) {
+  const identifier = makeIdentifier(parseMailmap(mailmap));
+  const walk = walkHistory({ objects, head, identify: identifier.identify, keepPath: p => classifyPath(p) !== null });
+  return summarise(walk, identifier, { head, repo, branch, names, exclude, maxFiles, contents, extras });
+}
+
+const utf8 = buf => buf.toString('utf8');
+
+/**
+ * Network: scan one public repository.
+ *  onProgress({ stage, message }) reports what is really happening.
+ *  imports: also read source file contents (only those files) to find which files import which.
+ */
+export async function analyzeRepo(ref, { names = false, imports = true, maxFiles = 6000, onProgress = () => {}, fetchImpl, signal, maxBytes = 60e6, maxSources = 2500, sourceBytes = 8e6 } = {}) {
   const net = { fetchImpl, signal };
+  const started = Date.now();
   onProgress({ stage: 'refs', message: 'Asking GitHub for the default branch' });
   const { head, branch } = await lsRefs(ref, net);
-  let h = null;
-  let used = depth;
-  const attempts = [...new Set([depth, Math.max(60, Math.round(depth / 3)), 40])];
-  for (const d of attempts) {
-    used = d;
-    onProgress({ stage: 'download', message: `Downloading the newest ${d} commits (no file contents)`, depth: d });
-    try { h = await fetchHistory(ref, head, { depth: d, ...net }); break; } catch (e) { if (e.code !== 'too_large' || d === attempts[attempts.length - 1]) throw e; }
+  onProgress({ stage: 'download', message: 'Downloading the full history (commits and folder listings, no file contents)' });
+  let h;
+  try { h = await fetchHistory(ref, head, { maxBytes, ...net }); } catch (e) {
+    if (e.code === 'too_large') throw new ScanError('too_large', `This repository's history is larger than the live scan allows (${Math.round(maxBytes / 1e6)} MB). Try one of the examples, or a smaller repository.`);
+    throw e;
   }
-  onProgress({ stage: 'analyse', message: `Reading ${h.objectCount.toLocaleString('en')} git objects`, bytes: h.packBytes });
-  const result = analyzeHistory({ objects: h.objects, head, shallow: h.shallow, repo: ref, branch, depth: used, names, maxFiles, now });
-  result.fetch = { packBytes: h.packBytes, objects: h.objectCount, requestedDepth: depth, usedDepth: used };
+  onProgress({ stage: 'analyse', message: `Reading ${h.objectCount.toLocaleString('en')} git objects (${(h.packBytes / 1e6).toFixed(1)} MB)` });
+
+  // HEAD's files, so that .mailmap, package.json and go.mod can be fetched.
+  const headCommit = h.objects.get(head);
+  if (!headCommit) throw new ScanError('github', 'HEAD commit missing from the history GitHub sent');
+  const headFiles = listFiles(makeTreeReader(h.objects), parseCommit(headCommit.data).tree);
+  const shaOf = new Map(headFiles.map(f => [f.path, f.sha]));
+  const extraPaths = headFiles.map(f => f.path).filter(p => p === '.mailmap' || (/(^|\/)(package\.json|go\.mod)$/.test(p) && classifyPath(p))).slice(0, 80);
+  const extras = new Map();
+  let mailmap = '';
+  if (extraPaths.length) {
+    const { blobs } = await fetchBlobs(ref, [...new Set(extraPaths.map(p => shaOf.get(p)))], { maxBytes: 2e6, ...net });
+    for (const p of extraPaths) { const b = blobs.get(shaOf.get(p)); if (b) extras.set(p, utf8(b)); }
+    mailmap = extras.get('.mailmap') || '';
+  }
+
+  const identifier = makeIdentifier(parseMailmap(mailmap));
+  onProgress({ stage: 'history', message: 'Replaying every commit' });
+  const walk = walkHistory({ objects: h.objects, head, identify: identifier.identify, keepPath: p => classifyPath(p) !== null });
+  if (!walk.stats.counted) throw new ScanError('empty', 'No commits by people were found (only bots or merges).');
+
+  // Source contents, to read imports and spot generated files. Busiest files first, within a byte budget.
+  let contents = null;
+  let exclude = new Set();
+  let sourcesTruncated = false;
+  if (imports) {
+    const candidates = [...shaOf.keys()].filter(p => { const c = classifyPath(p); return c && (c.kind === 'code' || c.kind === 'test') && c.lang && IMPORT_LANGS.has(c.lang) && walk.files.get(p)?.total; })
+      .sort((a, b) => { const x = walk.files.get(a); const y = walk.files.get(b); return (y.recent * 3 + y.total) - (x.recent * 3 + x.total) || (a < b ? -1 : 1); })
+      .slice(0, maxSources);
+    contents = new Map();
+    let used = 0;
+    for (let i = 0; i < candidates.length && used < sourceBytes && Date.now() - started < 35000; i += 400) {
+      const batch = candidates.slice(i, i + 400);
+      onProgress({ stage: 'imports', message: `Reading imports in source files (${Math.min(i + 400, candidates.length)} of ${candidates.length})` });
+      const { blobs, truncated } = await fetchBlobs(ref, [...new Set(batch.map(p => shaOf.get(p)))], { maxBytes: sourceBytes - used, ...net });
+      for (const p of batch) {
+        const b = blobs.get(shaOf.get(p));
+        if (!b || b.length > 400000) continue;
+        const s = utf8(b);
+        used += Math.ceil(b.length / 4); // roughly the compressed size
+        if (isGeneratedContent(s)) exclude.add(p); else contents.set(p, s);
+      }
+      if (truncated) { sourcesTruncated = true; break; }
+    }
+    if (contents.size + exclude.size < candidates.length) sourcesTruncated = true;
+  }
+  onProgress({ stage: 'graph', message: 'Working out who holds what' });
+  const result = summarise(walk, identifier, { head, repo: ref, branch, names, exclude, maxFiles, contents, extras });
+  result.fetch = { packBytes: h.packBytes, objects: h.objectCount, ms: Date.now() - started, sourcesRead: contents?.size ?? 0, sourcesTruncated };
   return result;
 }

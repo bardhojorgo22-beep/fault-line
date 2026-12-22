@@ -1,9 +1,8 @@
-// Turn commit and tree objects into "who changed which file, when" events.
-// A commit is attributed to its author. Merge commits are skipped (the commits they merge are in the window and are
-// counted themselves). A commit whose parent is outside the window (the oldest commit of a depth-limited history) has
-// nothing to diff against and is skipped, never credited with the whole tree. Commits touching more than `bulkLimit`
-// files (mass reformat, vendoring, renames of whole folders) are not attributed, because they say nothing about who
-// knows a file. Exact renames (same file contents under a new path) carry the old file's history with them.
+// Turn commit and tree objects into per-file change counts, the way
+// `git log --no-renames --name-status` would report them (checked against real git in scripts/verify-against-git.mjs):
+//  - merge commits show no changes of their own;
+//  - a root commit adds everything in it;
+//  - a rename is a delete plus an add (the new path is a new file, created by whoever moved it).
 
 export function parseCommit(buf) {
   const s = buf.toString('utf8');
@@ -14,7 +13,7 @@ export function parseCommit(buf) {
     if (line.startsWith('tree ')) out.tree = line.slice(5);
     else if (line.startsWith('parent ')) out.parents.push(line.slice(7));
     else if (line.startsWith('author ')) {
-      const m = line.slice(7).match(/^(.*?) <([^>]*)> (\d+) ([+-]\d{4})$/);
+      const m = line.slice(7).match(/^(.*?) ?<([^>]*)> (\d+) ([+-]\d{4})$/);
       if (m) { out.name = m[1]; out.email = m[2]; out.ts = +m[3]; }
     }
   }
@@ -32,7 +31,7 @@ export function parseTree(buf) {
     const mode = buf.toString('latin1', i, sp);
     const name = buf.toString('utf8', sp + 1, nul);
     const sha = buf.toString('hex', nul + 1, nul + 21);
-    out.push({ name, sha, dir: mode === '40000', file: mode === '100644' || mode === '100755' });
+    out.push({ name, sha, mode, dir: mode === '40000', file: mode === '100644' || mode === '100755' || mode === '100664' });
     i = nul + 21;
   }
   return out;
@@ -41,16 +40,17 @@ export function parseTree(buf) {
 export function makeTreeReader(objects) {
   const cache = new Map();
   return sha => {
-    if (cache.has(sha)) return cache.get(sha);
+    let entries = cache.get(sha);
+    if (entries !== undefined) return entries;
     const o = objects.get(sha);
-    const entries = o && o.type === 'tree' ? parseTree(o.data) : null;
+    entries = o && o.type === 'tree' ? parseTree(o.data) : null;
     cache.set(sha, entries);
     return entries;
   };
 }
 
-/** All files under a tree: pushes { path, sha } (used for HEAD's file list and for added/removed folders). */
-export function listFiles(readTree, treeSha, prefix, out) {
+/** All files under a tree: pushes { path, sha }. */
+export function listFiles(readTree, treeSha, prefix = '', out = []) {
   const entries = readTree(treeSha);
   if (!entries) return out;
   for (const e of entries) {
@@ -60,120 +60,117 @@ export function listFiles(readTree, treeSha, prefix, out) {
   return out;
 }
 
-/** Changed files between two trees (either may be null): [{ path, status: 'A'|'M'|'D', sha }]. */
+/** Changed regular files between two trees (either may be null): [{ path, status: 'A'|'M'|'D', sha }]. */
 export function diffTrees(readTree, a, b, prefix = '', out = []) {
   if (a === b) return out;
   const ea = a ? readTree(a) : [];
   const eb = b ? readTree(b) : [];
-  if (a && !ea) return out; // a tree we were not sent (should not happen): skip rather than invent changes
-  if (b && !eb) return out;
+  if (!ea || !eb) throw new Error('a tree is missing from the history GitHub sent');
   const ma = new Map(ea.map(e => [e.name, e]));
   const mb = new Map(eb.map(e => [e.name, e]));
   for (const [name, x] of ma) {
     const y = mb.get(name);
-    if (y && x.sha === y.sha && x.dir === y.dir && x.file === y.file) continue;
     if (x.dir) {
-      diffTrees(readTree, x.sha, y && y.dir ? y.sha : null, `${prefix}${name}/`, out);
+      if (!(y && y.dir)) diffTrees(readTree, x.sha, null, `${prefix}${name}/`, out);
     } else if (x.file && !(y && y.file)) out.push({ path: `${prefix}${name}`, status: 'D', sha: x.sha });
   }
   for (const [name, y] of mb) {
     const x = ma.get(name);
-    if (x && x.sha === y.sha && x.dir === y.dir && x.file === y.file) continue;
-    if (y.dir) {
-      if (!(x && x.dir)) diffTrees(readTree, null, y.sha, `${prefix}${name}/`, out);
-    } else if (y.file) out.push({ path: `${prefix}${name}`, status: x && x.file ? 'M' : 'A', sha: y.sha });
+    if (y.dir) diffTrees(readTree, x && x.dir ? x.sha : null, y.sha, `${prefix}${name}/`, out);
+    else if (y.file) {
+      if (x && x.file) {
+        // Same contents and mode: unchanged. (A mode-only change is a change, as git log reports it.)
+        if (x.sha !== y.sha || x.mode !== y.mode) out.push({ path: `${prefix}${name}`, status: 'M', sha: y.sha });
+      } else out.push({ path: `${prefix}${name}`, status: 'A', sha: y.sha });
+    }
   }
   return out;
 }
 
-/** Parents before children (oldest first), following only commits that are in the pack. */
+/** Parents before children (oldest first). */
 export function orderCommits(commits, head) {
   const order = [];
-  const state = new Map();
+  const state = new Map(); // 1 = on the stack, 2 = emitted
   const stack = [[head, 0]];
+  state.set(head, 1);
   while (stack.length) {
-    const [sha, i] = stack[stack.length - 1];
-    const c = commits.get(sha);
-    if (!c) { stack.pop(); continue; }
-    if (i === 0 && state.get(sha)) { stack.pop(); continue; }
-    state.set(sha, 1);
-    if (i < c.parents.length) {
-      stack[stack.length - 1][1] = i + 1;
-      if (!state.get(c.parents[i])) stack.push([c.parents[i], 0]);
-    } else { stack.pop(); if (state.get(sha) !== 2) { state.set(sha, 2); order.push(sha); } }
+    const top = stack[stack.length - 1];
+    const c = commits.get(top[0]);
+    if (c && top[1] < c.parents.length) {
+      const p = c.parents[top[1]++];
+      if (!state.has(p)) { state.set(p, 1); stack.push([p, 0]); }
+      continue;
+    }
+    stack.pop();
+    if (c && state.get(top[0]) !== 2) { state.set(top[0], 2); order.push(top[0]); }
   }
   return order;
 }
 
+const fresh = () => ({ creator: -1, changes: new Map(), total: 0, recent: 0, last: 0, gone: false });
+
 /**
- * Walk the window and collect per-file contribution events.
- * identify(name, email) -> person index (or -1 for ignored authors such as bots), called with real author data and
- * expected to keep it inside the caller; this function stores only person indexes and times.
- * keepPath(path) -> bool.
- * Returns { files: Map<path, { events: [personIdx, ts][], touches }>, order, stats, pairs: Map<"a\0b", n> }.
+ * Walk the whole history.
+ *  identify(name, email) -> person index, or -1 for bots (whose changes are not counted).
+ *  keepPath(path) -> bool.
+ * Returns { files: Map<path, {creator, changes: Map<person, n>, total, recent, last}>, pairs: Map<"a\0b", n>,
+ *           stats, commits, readTree, first, last, people: Map<person, {commits, first, last}> }.
  */
-export function walkHistory({ objects, head, shallow = new Set(), identify, keepPath, bulkLimit = 250, pairMax = 30 }) {
+export function walkHistory({ objects, head, identify, keepPath, pairMax = 30, recentDays = 365 }) {
   const commits = new Map();
   for (const [sha, o] of objects) if (o.type === 'commit') commits.set(sha, parseCommit(o.data));
   const readTree = makeTreeReader(objects);
   const order = orderCommits(commits, head);
-  const files = new Map(); // current path -> { events }
-  const alias = new Map(); // old path -> new path (renames)
-  const pairs = new Map();
-  const stats = { commits: order.length, attributed: 0, merges: 0, boundary: 0, bulk: 0, bots: 0, renames: 0, noChange: 0 };
-  const people = new Set();
   let first = Infinity; let last = 0;
+  for (const sha of order) { const { ts } = commits.get(sha); if (ts < first) first = ts; if (ts > last) last = ts; }
+  const recentFrom = last - recentDays * 86400;
+  const files = new Map();
+  const pairs = new Map();
+  const people = new Map();
+  const stats = { commits: order.length, merges: 0, bots: 0, counted: 0 };
 
   for (const sha of order) {
     const c = commits.get(sha);
-    first = Math.min(first, c.ts); last = Math.max(last, c.ts);
     if (c.parents.length > 1) { stats.merges++; continue; }
     const parent = c.parents[0];
-    if (c.parents.length === 1 && !commits.has(parent)) { stats.boundary++; continue; }
-    const changes = diffTrees(readTree, parent ? commits.get(parent).tree : null, c.tree);
-    if (!changes.length) { stats.noChange++; continue; }
-    // Exact renames: a removed and an added file with the same contents in the same commit.
-    const added = new Map();
-    const removed = new Map();
-    for (const ch of changes) {
-      if (ch.status === 'A') { if (!added.has(ch.sha)) added.set(ch.sha, []); added.get(ch.sha).push(ch); }
-      if (ch.status === 'D') { if (!removed.has(ch.sha)) removed.set(ch.sha, []); removed.get(ch.sha).push(ch); }
-    }
-    const movedTo = new Set();
-    for (const [blob, rem] of removed) {
-      const add = added.get(blob);
-      if (!add) continue;
-      for (let i = 0; i < Math.min(rem.length, add.length); i++) {
-        const from = rem[i].path; const to = add[i].path;
-        if (files.has(from)) { files.set(to, files.get(from)); files.delete(from); }
-        alias.set(from, to);
-        movedTo.add(to); rem[i].moved = true; stats.renames++;
-      }
-    }
-    const bulk = changes.length > bulkLimit;
-    for (const ch of changes) if (ch.status === 'D' && !ch.moved) { files.delete(ch.path); }
-    if (bulk) { stats.bulk++; continue; }
+    if (parent !== undefined && !commits.has(parent)) throw new Error('history is incomplete (a parent commit is missing)');
+    const changes = diffTrees(readTree, parent === undefined ? null : commits.get(parent).tree, c.tree);
     const who = identify(c.name, c.email);
-    if (who < 0) { stats.bots++; continue; }
-    people.add(who);
-    stats.attributed++;
+    if (who < 0) stats.bots++;
+    else {
+      stats.counted++;
+      let p = people.get(who);
+      if (!p) people.set(who, p = { commits: 0, first: c.ts, last: c.ts });
+      p.commits++;
+      if (c.ts < p.first) p.first = c.ts;
+      if (c.ts > p.last) p.last = c.ts;
+    }
     const touched = [];
     for (const ch of changes) {
-      if (ch.status === 'D' || movedTo.has(ch.path)) continue;
       if (!keepPath(ch.path)) continue;
       let f = files.get(ch.path);
-      if (!f) { f = { events: [] }; files.set(ch.path, f); }
-      f.events.push([who, c.ts]);
+      if (ch.status === 'D') { if (f) f.gone = true; continue; }
+      if (!f) files.set(ch.path, f = fresh());
+      // Added again after being deleted: a new file. (Two branches adding the same path keep the first creator.)
+      if (ch.status === 'A' && (f.gone || (f.total === 0 && f.creator < 0))) {
+        if (f.gone) files.set(ch.path, f = fresh());
+        f.creator = who;
+      }
+      f.gone = false;
+      if (who < 0) continue;
+      f.changes.set(who, (f.changes.get(who) || 0) + 1);
+      f.total++;
+      if (c.ts >= recentFrom) f.recent++;
+      if (c.ts > f.last) f.last = c.ts;
       touched.push(ch.path);
     }
     if (touched.length > 1 && touched.length <= pairMax) {
+      touched.sort();
       for (let i = 0; i < touched.length; i++) for (let j = i + 1; j < touched.length; j++) {
-        const [x, y] = touched[i] < touched[j] ? [touched[i], touched[j]] : [touched[j], touched[i]];
-        const k = `${x}\0${y}`;
+        const k = `${touched[i]}\0${touched[j]}`;
         pairs.set(k, (pairs.get(k) || 0) + 1);
       }
     }
   }
-  const resolve = p => { let n = 0; while (alias.has(p) && n++ < 20) p = alias.get(p); return p; };
-  return { files, order, stats, pairs, resolve, first: first === Infinity ? 0 : first, last, commits, readTree, people };
+  return { files, pairs, stats, commits, order, readTree, people, first: first === Infinity ? 0 : first, last };
 }

@@ -1,0 +1,75 @@
+// The pack parser and history walk, checked against what real git says about the same repository.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { parsePack } from '../pack.js';
+import { walkHistory, parseCommit, makeTreeReader, diffTrees } from '../history.js';
+import { analyzeHistory } from '../analyze.js';
+import { classifyPath } from '../classify.js';
+import { makeIdentifier } from '../identity.js';
+import { gitChanges } from '../verify.js';
+import { buildFixture, hasGit, PEOPLE } from './fixture.js';
+
+const skip = hasGit() ? false : 'git is not installed';
+
+test('pack parser returns exactly the commits and trees git packed, with git\'s own ids', { skip }, () => {
+  const { dir, head, pack } = buildFixture();
+  const { objects, count } = parsePack(pack);
+  const expected = execFileSync('git', ['rev-list', '--objects', '--filter=blob:none', head], { cwd: dir }).toString().trim().split('\n').map(l => l.slice(0, 40));
+  assert.equal(count, expected.length);
+  assert.deepEqual([...objects.keys()].sort(), expected.sort());
+});
+
+test('pack parser resolves deltas (the fixture pack has some)', { skip }, () => {
+  const { pack } = buildFixture();
+  const { deltas } = parsePack(pack);
+  assert.ok(deltas > 0, 'no delta objects in the fixture pack: this would prove nothing');
+});
+
+test('every commit\'s changes match git log --no-renames', { skip }, () => {
+  const { dir, head, pack } = buildFixture();
+  const { objects } = parsePack(pack);
+  const readTree = makeTreeReader(objects);
+  const commits = new Map([...objects].filter(([, o]) => o.type === 'commit').map(([sha, o]) => [sha, parseCommit(o.data)]));
+  const expected = gitChanges(dir, head);
+  assert.equal(commits.size, expected.size);
+  for (const [sha, c] of commits) {
+    if (c.parents.length > 1) { assert.deepEqual(expected.get(sha).changes, []); continue; }
+    const tree = c.parents.length ? commits.get(c.parents[0]).tree : null;
+    const ours = diffTrees(readTree, tree, c.tree).map(x => `${x.status} ${x.path}`).sort();
+    assert.deepEqual(ours, expected.get(sha).changes, `commit ${sha.slice(0, 7)}`);
+    assert.equal(c.email, expected.get(sha).email);
+    assert.equal(c.ts, expected.get(sha).ts);
+  }
+});
+
+test('walk: rename is delete+add, re-added files start again, bots do not count, merges add nothing', { skip }, () => {
+  const { head, pack } = buildFixture();
+  const { objects } = parsePack(pack);
+  const who = makeIdentifier();
+  const w = walkHistory({ objects, head, identify: who.identify, keepPath: p => classifyPath(p) !== null });
+  const nameOf = i => who.nameOf(i);
+  const file = p => { const f = w.files.get(p); return { creator: f.creator < 0 ? null : nameOf(f.creator), changes: Object.fromEntries([...f.changes].map(([i, n]) => [nameOf(i), n])) }; };
+  assert.deepEqual(file('src/a.js'), { creator: 'Ada Synthetic', changes: { 'Ada Synthetic': 2, 'Bo Synthetic': 1 } }); // two addresses, one person
+  assert.equal(file('src/c.js').creator, 'Ada Synthetic'); // moved by Ada: a new file, created by the mover
+  assert.equal(w.files.get('src/b.js').gone, true);
+  assert.deepEqual(file('docs/x.md'), { creator: 'Cy Synthetic', changes: { 'Cy Synthetic': 1 } });
+  assert.deepEqual(file('src/d.js'), { creator: 'Cy Synthetic', changes: { 'Cy Synthetic': 1 } });
+  assert.deepEqual(file('package.json'), { creator: null, changes: {} });
+  assert.equal(w.stats.merges, 1);
+  assert.equal(w.stats.bots, 1);
+});
+
+test('the result has no email addresses, and names only when asked for', { skip }, () => {
+  const { head, pack } = buildFixture();
+  const { objects } = parsePack(pack);
+  const repo = { owner: 'example', repo: 'fixture' };
+  const anon = analyzeHistory({ objects, head, repo });
+  const text = JSON.stringify(anon);
+  assert.doesNotMatch(text, /@example\.|users\.noreply|Synthetic|dependabot/);
+  assert.equal(anon.people.length, 3);
+  assert.equal(anon.people[0].label, 'Contributor 1');
+  const named = analyzeHistory({ objects, head, repo, names: true });
+  assert.deepEqual(named.people.map(p => p.name).sort(), [PEOPLE.ada[0], PEOPLE.bo[0], PEOPLE.cy[0]]);
+  assert.doesNotMatch(JSON.stringify(named), /@example\./);
+});
