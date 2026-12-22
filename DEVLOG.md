@@ -3163,3 +3163,10 @@ Deployed to production before the app is registered (`vercel deploy --prod --yes
 `/api/me` `{"available":false}`, `/api/auth/login` 404, signed-out `/api/private-scan` 401, cross-origin 403,
 `/api/repos` 401, `/api/_lib/session` 404; a public scan of pallets/markupsafe returned 41 files; no sign-in link on
 the page, no policy violations after load, all fonts loaded.
+
+App registered by the owner; four variables set in Vercel (names checked with `vercel env ls`, values never read).
+After redeploying: `/api/me` `available: true`; `/api/auth/login` 302 to GitHub with state and PKCE, cookie
+`Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`; a made-up code with the right state logged
+`sign-in failed: GitHubError 200 bad_verification_code`, so GitHub accepted the client ID and secret.
+Also found: this computer's clock is one hour behind GitHub's and Vercel's `Date` headers, so this week's commit
+times are an hour early. They are left as they are.

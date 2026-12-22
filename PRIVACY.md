@@ -65,7 +65,8 @@ Last updated: 2026-12-22
   include the address asked for, so for a public scan the repository's name.
 - **Private repositories** need a GitHub sign-in through a GitHub App with read-only access to the contents of the
   repositories you choose. The history and source code are read into the server's memory during a scan and not stored.
-  The repository's name is sent in the request body, not in the address.
+  A signed-in scan sends the repository's name in the request body, not in the address. Opening a private repository's
+  link while signed out does send the name in the address; nothing is returned.
 - **The sign-in** is kept only in an encrypted cookie in your browser, for at most 8 hours. Signing out revokes it.
 - **Results** go to your browser only and are not cached. Contributors are numbered unless you ask for names. Email
   addresses are used in memory to tell authors apart and are never stored or shown.
