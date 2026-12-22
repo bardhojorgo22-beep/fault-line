@@ -3131,3 +3131,8 @@ the Content-Security-Policy header was served and no violation events fired whil
 download button, opening the demo company and live-scanning pallets/markupsafe ("35 files stall and 3 slow down");
 all three fonts loaded. No downloaded file appeared in the Downloads folder, so saving the handover plan to disk is
 untested. Also untested: Firefox, Safari, a real phone, keyboard-only use, screen readers, and `forge lint`.
+
+Checking the downloaded plan showed flask's first folder suggesting a successor with 1 change. Ranking unchanged;
+the wording now says when the closest person barely knows the files (at most 2 changes there, author of nothing else in
+the folder). Counted over all planned folders: flask 10 of 15 named people, requests 1 of 11, tornado 6 of 23,
+express 5 of 9, click 9 of 23.

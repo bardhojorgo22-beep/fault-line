@@ -40,6 +40,8 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
 - A commit dated 1970 made a project's history start on "null".
 - Old repositories with zero-padded folder modes were read as if folders had been deleted and re-added.
 - People who had not committed for over a year were suggested as successors.
+- The handover plan named people who had barely touched the files as "suggested successor". It now calls them the
+  closest active person and says so.
 
 ## Known limits
 - An estimate from commits: it cannot see reviews, pairing or conversations, and a moved file looks new.

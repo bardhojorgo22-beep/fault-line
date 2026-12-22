@@ -75,6 +75,8 @@ function describe({ folder, list, flagged, soleFiles }, { scan, authors, touched
     .filter(c => c.v > 0).sort((a, b) => b.v - a.v || a.p - b.p);
   const describeCandidate = c => c && ({
     index: c.p, id: scan.people[c.p].id, label: label(c.p),
+    // Closest is not the same as ready: say so when they made at most two changes here and author nothing else in the folder.
+    thin: !c.s.authored && c.s.changes <= 2,
     why: [
       c.s.changed ? `already changed ${plural(c.s.changed, 'of these files', 'of these files')} (${plural(c.s.changes, 'change')})` : null,
       c.s.authored ? `is an author of ${plural(c.s.authored, 'other file')} in this folder` : null,
@@ -115,7 +117,9 @@ export function planToMarkdown(plan, { repo = 'repository', asOf = '' } = {}) {
   for (const f of plan.folders) {
     out.push(`## ${f.folder === '(root)' ? '(repository root)' : `${f.folder}/`}`, '');
     out.push(`**Flagged:** ${f.flagged.label}${f.flagged.inactive ? ' (inactive)' : ''}`, ...f.flagged.why.map(w => `- ${w}`), '');
-    out.push(`**Suggested successor:** ${f.successor ? `${f.successor.label} (${f.successor.why.join('; ')})` : f.noSuccessorReason}`);
+    const heading = f.successor?.thin ? 'Closest active person, but they barely know these files' : 'Suggested successor';
+    out.push(`**${heading}:** ${f.successor ? `${f.successor.label} (${f.successor.why.join('; ')})` : f.noSuccessorReason}`);
+    if (f.successor?.thin) out.push('Plan on pairing them closely, or choose someone else.');
     if (f.second) out.push(`**Also possible:** ${f.second.label}`);
     out.push('', '**Document first:**', ...f.filesFirst.map(x => `- \`${x.path}\` (${x.why})`), '', '**Checklist:**', ...f.checklist.map(c => `- [ ] ${c}`), '');
   }

@@ -76,6 +76,8 @@ Folders are ranked by the activity of the files one person holds alone. For each
   and whether they are inactive.
 - **Successor:** active people only, scored `3 x their changes to those files + 2 x other files they author in the folder
   + files they author that are linked by imports or co-changes`. If nobody scores, the plan says so.
+  If the top person made at most two changes to those files and authors nothing else in the folder, the plan calls
+  them the closest active person, not a successor, and says they barely know the files.
 - **Write down first:** the three files most imported, then most recently changed.
 - The "after the handover" map assumes every listed file gets a second author: the successor, or a new owner where
   nobody fits. It brings stalled files to zero by construction when every folder is included; the more useful number is

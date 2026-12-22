@@ -53,3 +53,14 @@ test('handover: active successor with reasons, an inactive one is never suggeste
   assert.ok(alone.folders[0].noSuccessorReason);
   assert.deepEqual(alone.assignments.map(a => a.to), [null, null, null, null]);
 });
+
+test('handover: a successor with a change or two is labelled as barely knowing the files', () => {
+  // c1 alone writes a.js and b.js; c2 touched a.js once.
+  const thinScan = { ...scan, files: [file('lib/a.js'), file('lib/b.js')], authors: [[0, 0, 5, 4], [1, 0, 5, 4]], others: [[0, 1, 1]], deps: [], co: [], people: [person(1), person(2)] };
+  const [folder] = handoverPlan(thinScan, { personId: 'c1' }).folders;
+  assert.equal(folder.successor.label, 'Contributor 2');
+  assert.equal(folder.successor.thin, true);
+  assert.match(planToMarkdown(handoverPlan(thinScan, { personId: 'c1' })), /Closest active person, but they barely know these files:\*\* Contributor 2/);
+  thinScan.others = [[0, 1, 3]];
+  assert.equal(handoverPlan(thinScan, { personId: 'c1' }).folders[0].successor.thin, false);
+});
