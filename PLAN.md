@@ -1,3 +1,20 @@
+# Unfinished Business week (21-27 December 2026)
+
+Deadline: Sunday 27 December, 13:00 Tirana (19:00 ICT). Only commits after 50f221a count.
+
+Goal: turn Fault Line from a Jira-only app into a public website anyone can use.
+
+1. Scan any public GitHub repo: who holds what alone, the failure played on the real files, a handover plan. (Model and
+   checks: done. Website: next.)
+2. The demo company in the browser, no Atlassian account.
+3. Precomputed examples (flask, requests, tornado, express, click), licences checked, contributors anonymised.
+4. Site flow: the problem in one line, the real app right away, before and after side by side; works on a phone.
+5. Deploy early and often; PATCHNOTES.md and DEVLOG.md as we go; Forge app and its tests stay working.
+
+Rules: never rewrite history (no rebase, amend, squash, force-push); push after every working step.
+
+---
+
 # Fault Line: plan
 
 Deadline: Tue Dec 22 2026, 12:00 Pacific (21:00 Tirana). Solo entry, Codegeist 2026.

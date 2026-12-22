@@ -3051,3 +3051,34 @@ Afterwards I rescanned that site so its stored snapshot holds only its own 20 it
 - README "What it reads": one sentence pointing to that explanation.
 - FACTS: a new row with the file and line references, and the unverified part.
 - The README scope list and the install link are unchanged.
+
+## 2026-12-22: Unfinished Business week, the public website (day 2 of the event)
+
+Goal for the week is in PLAN.md. Starting point `50f221a`. Work happens in this WSL clone; Vercel is deployed from a
+copy made by an allowlist (only `api/`, `scan/`, `web/`, `app/src/engine/`), so nothing else can be uploaded.
+
+**Measured before building (2026-12-22):**
+- GitHub's git endpoints send no CORS headers, so a browser can't fetch history itself; a server function has to.
+- A blobless fetch of the full history takes about 1 s for express and flask, 2.5 s for vite, 4 s for react and 5 s
+  for django from this machine (`scan/gitclient.js`).
+- The first version of the pack parser used 1.3 GB (react) and 2.1 GB (django) of memory, because every small object
+  kept a 16 KB zlib chunk alive. With `chunkSize` set to the object's size and a copy: 0.57 GB and 0.8 GB.
+- Vercel's function host has **no git**: `GET /api/health` returned `{"node":"v26.15.1","git":null,"gitError":"ENOENT"}`.
+  So the site uses its own reader, checked against real git (docs/VALIDATION.md).
+
+**Changed course on research from the user (2026-12-22):** full history instead of a shallow fetch; Avelino
+degree-of-authorship instead of my first recency-weighted shares; inactivity as a separate flag; per-folder handover plan.
+
+**Found by reading real output, then fixed:** react's compiler test fixtures (about 2,400 files in one folder) swamped
+its plan; people inactive for over a year were offered as successors; a "same folder" rule gave almost every file a
+backup (vite: 1 stalled file of 71 the person held alone).
+
+**Commands and results:**
+```
+app$  npm test                 # tests 121, pass 121
+scan$ npm test                 # tests 13, pass 13
+$ node scan/scripts/verify-against-git.mjs pallets/flask expressjs/express django/django facebook/react
+  -> 0 mismatches in all four (vite: 0 as well)
+$ node scan/scripts/validate-truck-factor.mjs
+  -> flask 1/1, netty 2/2, requests 2/3, chef 3/4, ipython 3/5, tornado 1/1 (ours/developers')
+```
