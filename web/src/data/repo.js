@@ -50,8 +50,15 @@ export function repoDataset(scan, { showNames = false, example = null } = {}) {
     next++;
     return next < rows.length;
   };
-  const sortRows = () => [...rows].sort((a, b) => a.inactive - b.inactive || ((b.stalled ?? -1) + (b.slowed ?? 0)) - ((a.stalled ?? -1) + (a.slowed ?? 0)) || b.sole - a.sole);
-  const defaultKey = () => (rows.find(r => !r.inactive) || rows[0])?.key ?? (scan.people[0] ? `person:${scan.people[0].id}` : null);
+  const sortRows = () => [...rows].sort((a, b) => ((b.stalled ?? 0) + (b.slowed ?? 0)) - ((a.stalled ?? 0) + (a.slowed ?? 0)) || b.sole - a.sole);
+  // Open on someone who can still hand over, unless they hold far less than someone who has already gone quiet.
+  const defaultKey = () => {
+    const most = list => list.reduce((m, r) => (!m || r.sole > m.sole ? r : m), null);
+    const active = most(rows.filter(r => !r.inactive));
+    const gone = most(rows.filter(r => r.inactive));
+    const pick = active && (!gone || active.sole >= 0.3 * gone.sole) ? active : gone;
+    return pick?.key ?? (scan.people[0] ? `person:${scan.people[0].id}` : null);
+  };
 
   const overview = id => {
     const a = authors[+id.slice(1)];
