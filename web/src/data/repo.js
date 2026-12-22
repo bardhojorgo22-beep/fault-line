@@ -87,7 +87,7 @@ export function repoDataset(scan, { showNames = false, example = null } = {}) {
     const out = new Map();
     for (const a of affected) {
       if (a.state === 'weakened') continue;
-      out.set(a.id, { state: a.state === 'stalled' ? 'stalled' : 'delayed', hop: Math.max(0, (a.reasons[0]?.path.length ?? 2) - 2), rank: a.criticality });
+      out.set(a.id, { from: (a.reasons[0]?.path.length ?? 2) > 2 ? a.reasons[0].path[1] : null, state: a.state === 'stalled' ? 'stalled' : 'delayed', hop: Math.max(0, (a.reasons[0]?.path.length ?? 2) - 2), rank: a.criticality });
     }
     return out;
   };

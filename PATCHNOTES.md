@@ -10,6 +10,8 @@ Starting point: `50f221a` (2026-12-13). Fault Line was a Jira-only Atlassian For
   - The Tarnwick Labs demo company from the Jira app, running entirely in the browser.
   - Names are off by default; on a live scan you can switch them on.
   - Works on a phone.
+  - The failure travels visibly along import links; point at a slowed file to see the path back to the stalled one.
+  - Every person's scenario has its own link to share.
 - A scanner for public GitHub repositories (`scan/`): reads the full history over the git protocol (commits and folder
   listings, plus source files to find imports). No GitHub token, no git binary.
 - Degree-of-authorship ownership (Avelino et al.) and truck factor, with hand-worked tests.

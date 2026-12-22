@@ -74,9 +74,10 @@ function progress(repo) {
 
 /* ---------- the dashboard ---------- */
 
-function show(ds, { onNames = null, namesOn = false } = {}) {
+function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {}) {
   cleanup();
-  const state = { key: ds.defaultKey(), mode: 'gone', plan: null, seen: false };
+  const wanted = who && [`person:${who}`, who].find(k => ds.allPeople.some(p => p.key === k) || ds.people.some(p => p.key === k));
+  const state = { key: wanted || ds.defaultKey(), mode: 'gone', plan: null, seen: false };
   const maps = [];
   const timers = [];
   let observer = null;
@@ -143,17 +144,18 @@ function show(ds, { onNames = null, namesOn = false } = {}) {
       ds.example ? h('p', null, 'Source project licensed ', h('a', { href: ds.example.licenseUrl, rel: 'noreferrer', target: '_blank' }, ds.example.license), '. Only file paths and statistics are stored here, no code.') : null));
 
   /* maps */
-  const hover = (tile, x, y) => {
+  const hover = (tile, x, y, hit = false) => {
     if (!tile) { tip.hidden = true; return; }
     const d = ds.detail(tile.id, state.key);
-    replace(tip, h('strong', null, d.path), h('span', null, `${d.rows[0][0]}: ${d.rows[0][1].slice(0, 2).join('; ')}`));
+    const effect = hit && state.mode === 'gone' && (d.state === 'stalled' || d.state === 'delayed') ? h('span', { class: 'tip-effect' }, `${d.state === 'stalled' ? ds.words.stalled : ds.words.delayed}. ${d.why}`) : null;
+    replace(tip, h('strong', null, d.path), h('span', null, `${d.rows[0][0]}: ${d.rows[0][1].slice(0, 2).join('; ')}`), effect);
     tip.hidden = false;
     const r = tip.getBoundingClientRect();
     tip.style.left = `${Math.max(8, Math.min(x + 14, window.innerWidth - r.width - 8))}px`;
     tip.style.top = `${y + 18 + r.height > window.innerHeight ? y - r.height - 12 : y + 18}px`;
   };
   const before = new MapView(beforeCanvas, { colors: COLORS, onHover: hover, onPick: t => inspect(t.id) });
-  const after = new MapView(afterCanvas, { colors: COLORS, onHover: hover, onPick: t => inspect(t.id) });
+  const after = new MapView(afterCanvas, { colors: COLORS, onHover: (t, x, y) => hover(t, x, y, true), onPick: t => inspect(t.id) });
   maps.push(before, after);
   before.setGroups(ds.groups, colorOf);
   after.setGroups(ds.groups, colorOf);
@@ -305,6 +307,8 @@ function show(ds, { onNames = null, namesOn = false } = {}) {
 
   function select(key) {
     state.key = key;
+    // Keep the address shareable without adding history entries.
+    history.replaceState(null, '', `${base}/${encodeURIComponent(key.startsWith('person:') ? key.slice(7) : key)}`);
     state.mode = 'gone';
     inspector.hidden = true;
     modeGone.setAttribute('aria-pressed', 'true');
@@ -333,31 +337,31 @@ function show(ds, { onNames = null, namesOn = false } = {}) {
 
 /* ---------- routes ---------- */
 
-async function openExample(slug) {
+async function openExample(slug, who) {
   const mine = ++turn;
   setCurrent(`#/example/${slug}`);
   try {
     const scan = await loadExample(slug);
     if (mine !== turn) return;
     const meta = examples.find(e => e.slug === slug) || null;
-    show(repoDataset(scan, { example: meta }));
+    show(repoDataset(scan, { example: meta }), { base: `#/example/${slug}`, who });
   } catch (e) {
     if (mine === turn) notice('That example could not be loaded', e.message, h('a', { class: 'chip', href: '#/demo' }, 'Open the demo company'));
   }
 }
 
-function openDemo() {
+function openDemo(who) {
   turn++;
   setCurrent('#/demo');
-  show(demoDataset());
+  show(demoDataset(), { base: '#/demo', who });
 }
 
-async function openRepo(repo, names = false) {
+async function openRepo(repo, names = false, who = null) {
   const mine = ++turn;
   setCurrent('');
   scanAbort?.abort();
   const key = `${repo.toLowerCase()}|${names}`;
-  const draw = scan => show(repoDataset(scan, { showNames: names }), { namesOn: names, onNames: on => openRepo(repo, on) });
+  const draw = scan => show(repoDataset(scan, { showNames: names }), { namesOn: names, onNames: on => openRepo(repo, on), base: `#/repo/${repo}`, who });
   if (scans.has(key)) { draw(scans.get(key)); return; }
   const onProgress = progress(repo);
   scanAbort = new AbortController();
@@ -379,12 +383,14 @@ function route() {
   if (scanAbort && parts[0] !== 'repo') scanAbort.abort();
   // Switching from far down the page: come back to the top of the new map.
   if (stage.getBoundingClientRect().top < 0) stage.scrollIntoView();
-  if (parts[0] === 'demo') return openDemo();
+  const who = i => { try { return parts[i] ? decodeURIComponent(parts[i]) : null; } catch { return null; } };
+  if (parts[0] === 'demo') return openDemo(who(1));
   if (parts[0] === 'repo') {
     const ref = parseRepo(`${parts[1]}/${parts[2]}`);
-    if (ref && parts.length === 3) return openRepo(`${ref.owner}/${ref.repo}`);
+    if (ref && parts.length <= 4) return openRepo(`${ref.owner}/${ref.repo}`, false, who(3));
   }
-  return openExample(parts[0] === 'example' && EXAMPLE_ORDER.includes(parts[1]) ? parts[1] : 'flask');
+  const known = parts[0] === 'example' && EXAMPLE_ORDER.includes(parts[1]);
+  return openExample(known ? parts[1] : 'flask', known ? who(2) : null);
 }
 
 form.addEventListener('submit', e => {

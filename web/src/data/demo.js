@@ -64,7 +64,7 @@ export function demoDataset() {
     const out = new Map();
     for (const a of scenario(key).affected) {
       const state = a.state === 'orphaned-doc' ? 'stalled' : a.state;
-      out.set(a.id, { state, hop: state === 'weakened' ? 0 : Math.max(0, (a.reasons[0]?.path.length ?? 2) - 2), rank: a.criticality });
+      out.set(a.id, { from: (a.reasons[0]?.path.length ?? 2) > 2 ? a.reasons[0].path[1] : null, state, hop: state === 'weakened' ? 0 : Math.max(0, (a.reasons[0]?.path.length ?? 2) - 2), rank: a.criticality });
     }
     return out;
   };
@@ -74,7 +74,7 @@ export function demoDataset() {
     const out = new Map();
     for (const a of simulate(healedGraph, { remove: removeOf(key) }).affected) {
       if (a.state === 'weakened') continue;
-      out.set(a.id, { state: a.state === 'delayed' ? 'delayed' : 'stalled', hop: Math.max(0, (a.reasons[0]?.path.length ?? 2) - 2), rank: a.criticality });
+      out.set(a.id, { from: (a.reasons[0]?.path.length ?? 2) > 2 ? a.reasons[0].path[1] : null, state: a.state === 'delayed' ? 'delayed' : 'stalled', hop: Math.max(0, (a.reasons[0]?.path.length ?? 2) - 2), rank: a.criticality });
     }
     return out;
   };

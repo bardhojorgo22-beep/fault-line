@@ -34,6 +34,9 @@ export function squarify(items, x, y, w, h) {
 }
 
 const HEAD = 15; // folder label strip
+const MAX_LINKS = 70; // travelling links drawn at once; more would hide the map
+const LINK_MS = 380;
+const clamp = x => Math.max(0, Math.min(1, x));
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const mix = (a, b, t) => { const x = hex(a); const y = hex(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',')})`; };
 const ease = t => 1 - (1 - t) ** 3;
@@ -87,6 +90,7 @@ export class MapView {
       this.folders.push({ ...f, name: f.item.name, label });
       for (const t of squarify(f.item.items, inner.x, inner.y, inner.w, inner.h)) this.tiles.push({ ...t.item, x: t.x, y: t.y, w: t.w, h: t.h });
     }
+    this.byId = new Map(this.tiles.map(t => [t.id, t]));
     this.draw();
   }
 
@@ -112,10 +116,12 @@ export class MapView {
       list.sort((a, b) => b.rank - a.rank || (a.id < b.id ? -1 : 1));
       list.forEach((s, n) => {
         const delay = 150 + hop * hopMs + (list.length > 1 ? (n / (list.length - 1)) * spreadMs : 0);
-        this.over.set(s.id, { state: s.state, delay });
-        end = Math.max(end, delay + 320);
+        this.over.set(s.id, { state: s.state, delay, from: s.from, rank: s.rank });
+        end = Math.max(end, delay + 800);
       });
     }
+    // The links that carry the failure from one file to the next, heaviest first.
+    this.links = [...this.over].filter(([, o]) => o.from && o.state !== 'weakened').sort((a, b) => b[1].rank - a[1].rank).slice(0, MAX_LINKS);
     if (!animate) { this.t = Infinity; this.draw(); return Promise.resolve(); }
     this.t = 0;
     const start = performance.now();
@@ -130,11 +136,30 @@ export class MapView {
     });
   }
 
-  clear() { cancelAnimationFrame(this.frame); this.frame = 0; this.over = null; this.draw(); }
+  clear() { cancelAnimationFrame(this.frame); this.frame = 0; this.over = null; this.links = []; this.draw(); }
+
+  /** A line from one tile's centre towards another's, drawn up to `part` of the way. */
+  link(from, to, part, alpha) {
+    const a = this.byId.get(from); const b = this.byId.get(to);
+    if (!a || !b || alpha <= 0 || part <= 0) return;
+    const { ctx } = this;
+    const x0 = a.x + a.w / 2; const y0 = a.y + a.h / 2;
+    const x1 = x0 + (b.x + b.w / 2 - x0) * part; const y1 = y0 + (b.y + b.h / 2 - y0) * part;
+    ctx.globalAlpha = alpha;
+    ctx.lineCap = 'round';
+    for (const [style, width] of [[this.colors.ink, 4], ['#ffffff', 1.6]]) {
+      ctx.strokeStyle = style; ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(x1, y1, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
 
   draw() {
     const { ctx, colors } = this;
     if (!this.w) return;
+    ctx.textAlign = 'left';
     ctx.clearRect(0, 0, this.w, this.h);
     ctx.textBaseline = 'middle';
     for (const f of this.folders) {
@@ -174,6 +199,16 @@ export class MapView {
         ctx.strokeStyle = colors.ink; ctx.lineWidth = 2;
         ctx.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1);
       }
+    }
+    if (!this.over) return;
+    if (Number.isFinite(this.t)) {
+      for (const [id, o] of this.links) this.link(o.from, id, clamp((this.t - (o.delay - LINK_MS)) / LINK_MS), clamp(1 - (this.t - o.delay - 200) / 450));
+    }
+    // Pointing at a hit file keeps its path to the source on screen.
+    let at = this.marked;
+    for (let step = 0; step < 6 && this.over.get(at)?.from; step++) {
+      this.link(this.over.get(at).from, at, 1, 1);
+      at = this.over.get(at).from;
     }
   }
 
