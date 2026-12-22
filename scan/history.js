@@ -130,7 +130,9 @@ export function walkHistory({ objects, head, identify, keepPath, pairMax = 30, r
   const readTree = makeTreeReader(objects);
   const order = orderCommits(commits, head);
   let first = Infinity; let last = 0;
-  for (const sha of order) { const { ts } = commits.get(sha); if (ts < first) first = ts; if (ts > last) last = ts; }
+  // Some histories hold a commit dated 1970: a broken clock, not the project's start.
+  const EARLIEST = Date.UTC(1980, 0, 1) / 1000;
+  for (const sha of order) { const { ts } = commits.get(sha); if (ts >= EARLIEST && ts < first) first = ts; if (ts > last) last = ts; }
   const recentFrom = last - recentDays * 86400;
   const files = new Map();
   const pairs = new Map();

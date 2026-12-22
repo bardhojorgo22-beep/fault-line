@@ -79,3 +79,11 @@ test('old tree modes are read the way git reads them (zero-padded folders, group
   const tree = parseTree(Buffer.concat([entry('040000', 'docs', 1), entry('100664', 'a.py', 2), entry('100775', 'b.sh', 3), entry('160000', 'sub', 4)]));
   assert.deepEqual(tree.map(e => [e.name, e.mode, e.dir, e.file]), [['docs', '40000', true, false], ['a.py', '100644', false, true], ['b.sh', '100755', false, true], ['sub', '160000', false, false]]);
 });
+
+test('a commit dated 1970 does not become the start of the history', () => {
+  const tree = 'a'.repeat(40);
+  const commit = (ts, parent) => ({ type: 'commit', data: Buffer.from(`tree ${tree}\n${parent ? `parent ${parent}\n` : ''}author Some One <s@one.test> ${ts} +0000\ncommitter Some One <s@one.test> ${ts} +0000\n\nx\n`) });
+  const objects = new Map([[tree, { type: 'tree', data: Buffer.alloc(0) }], ['b'.repeat(40), commit(0)], ['c'.repeat(40), commit(1600000000, 'b'.repeat(40))]]);
+  const w = walkHistory({ objects, head: 'c'.repeat(40), identify: () => 0, keepPath: () => true });
+  assert.equal(w.first, 1600000000);
+});

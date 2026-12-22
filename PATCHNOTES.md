@@ -29,6 +29,7 @@ Starting point: `50f221a` (2026-12-13). Fault Line was a Jira-only Atlassian For
   stop. Both are off for Jira, which behaves as before.
 
 ## Fixed
+- A commit dated 1970 made requests show its history as starting on "null".
 - One person using one email address under two names was counted as two people.
 - A git name that is itself an email address could have been shown when names were switched on.
 - Old repositories with zero-padded folder modes were read as if folders had been deleted and re-added.
