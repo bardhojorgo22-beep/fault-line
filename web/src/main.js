@@ -7,6 +7,7 @@ import { loadExampleIndex, loadExample, scanRepo } from './api.js';
 import { repoDataset } from './data/repo.js';
 import { demoDataset } from './data/demo.js';
 import { MapView } from './treemap.js';
+import { yearsSection } from './years.js';
 import { parseRepo } from '../../scan/repo-url.js';
 
 const SOURCE = 'https://github.com/bardhojorgo22-beep/fault-line';
@@ -46,6 +47,16 @@ function drawChips() {
     h('a', { class: 'chip chip-demo', href: '#/demo' }, 'A demo company'));
 }
 
+/** The one floating tooltip. showTip(null) hides it. */
+function showTip(content, x, y) {
+  if (!content) { tip.hidden = true; return; }
+  replace(tip, content);
+  tip.hidden = false;
+  const r = tip.getBoundingClientRect();
+  tip.style.left = `${Math.max(8, Math.min(x + 14, window.innerWidth - r.width - 8))}px`;
+  tip.style.top = `${y + 18 + r.height > window.innerHeight ? y - r.height - 12 : y + 18}px`;
+}
+
 /* ---------- loading, errors ---------- */
 
 function notice(title, message, ...actions) {
@@ -81,7 +92,8 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
   const maps = [];
   const timers = [];
   let observer = null;
-  cleanup = () => { maps.forEach(m => m.destroy()); timers.forEach(clearTimeout); observer?.disconnect(); tip.hidden = true; inspector.hidden = true; cleanup = () => {}; };
+  const trend = yearsSection(ds.years, showTip);
+  cleanup = () => { maps.forEach(m => m.destroy()); trend?.destroy(); timers.forEach(clearTimeout); observer?.disconnect(); tip.hidden = true; inspector.hidden = true; cleanup = () => {}; };
 
   const colorOf = id => COLORS[ds.overview(id)];
   const people = h('div', { class: 'people', role: 'group', 'aria-label': 'Who leaves?' });
@@ -130,6 +142,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
     story,
     view,
     numbers,
+    trend?.el,
     planBox,
     affected,
     h('section', { class: 'method' },
@@ -145,14 +158,10 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
 
   /* maps */
   const hover = (tile, x, y, hit = false) => {
-    if (!tile) { tip.hidden = true; return; }
+    if (!tile) return showTip(null);
     const d = ds.detail(tile.id, state.key);
     const effect = hit && state.mode === 'gone' && (d.state === 'stalled' || d.state === 'delayed') ? h('span', { class: 'tip-effect' }, `${d.state === 'stalled' ? ds.words.stalled : ds.words.delayed}. ${d.why}`) : null;
-    replace(tip, h('strong', null, d.path), h('span', null, `${d.rows[0][0]}: ${d.rows[0][1].slice(0, 2).join('; ')}`), effect);
-    tip.hidden = false;
-    const r = tip.getBoundingClientRect();
-    tip.style.left = `${Math.max(8, Math.min(x + 14, window.innerWidth - r.width - 8))}px`;
-    tip.style.top = `${y + 18 + r.height > window.innerHeight ? y - r.height - 12 : y + 18}px`;
+    showTip([h('strong', null, d.path), h('span', null, `${d.rows[0][0]}: ${d.rows[0][1].slice(0, 2).join('; ')}`), effect], x, y);
   };
   const before = new MapView(beforeCanvas, { colors: COLORS, onHover: hover, onPick: t => inspect(t.id) });
   const after = new MapView(afterCanvas, { colors: COLORS, onHover: (t, x, y) => hover(t, x, y, true), onPick: t => inspect(t.id) });

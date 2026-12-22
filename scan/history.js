@@ -138,6 +138,7 @@ export function walkHistory({ objects, head, identify, keepPath, pairMax = 30, r
   const pairs = new Map();
   const people = new Map();
   const stats = { commits: order.length, merges: 0, bots: 0, counted: 0 };
+  const log = []; // per non-merge commit: when, who, which kept files; for the year-by-year view
 
   // Learn every identity before counting, so that who-is-who does not depend on commit order.
   if (identify.register) for (const sha of order) { const c = commits.get(sha); identify.register(c.name, c.email); }
@@ -159,8 +160,11 @@ export function walkHistory({ objects, head, identify, keepPath, pairMax = 30, r
       if (c.ts > p.last) p.last = c.ts;
     }
     const touched = [];
+    const entry = { ts: c.ts, who, changes: [] };
+    log.push(entry);
     for (const ch of changes) {
       if (!keepPath(ch.path)) continue;
+      entry.changes.push([ch.path, ch.status]);
       let f = files.get(ch.path);
       if (ch.status === 'D') { if (f) f.gone = true; continue; }
       if (!f) files.set(ch.path, f = fresh());
@@ -185,5 +189,5 @@ export function walkHistory({ objects, head, identify, keepPath, pairMax = 30, r
       }
     }
   }
-  return { files, pairs, stats, commits, order, readTree, people, first: first === Infinity ? 0 : first, last };
+  return { files, pairs, stats, log, commits, order, readTree, people, first: first === Infinity ? 0 : first, last };
 }

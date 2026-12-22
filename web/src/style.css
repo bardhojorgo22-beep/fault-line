@@ -110,6 +110,22 @@ button.link { border: 0; padding: 0; background: none; text-align: left; color: 
 .numbers .to { color: var(--slowed); }
 .numbers .help { font-size: 0.8rem; color: var(--ink-2); line-height: 1.4; }
 
+.years { margin-top: 34px; }
+.years h3 { font-size: 1.45rem; }
+.years-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 12px; }
+.years figure { min-width: 0; }
+.years figcaption { font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
+.chart svg { display: block; touch-action: pan-y; }
+.chart text { fill: var(--ink-2); font: 11px var(--body); font-variant-numeric: tabular-nums; }
+.chart text.endpoint { fill: var(--ink); font-weight: 700; font-size: 12px; }
+.chart .grid { stroke: #dbe2e0; stroke-width: 1; }
+.chart .axis { stroke: #aab7b5; stroke-width: 1; }
+.chart .cross { stroke: var(--ink); stroke-width: 1; }
+.years details { margin-top: 8px; }
+.years summary { cursor: pointer; font-size: 0.9rem; }
+.years table { border-collapse: collapse; margin-top: 8px; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.years th, .years td { text-align: right; padding: 3px 18px 3px 0; border-bottom: 1px solid var(--line); }
+
 .plan { margin-top: 34px; }
 .plan-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .plan-head h3, .method h3 { font-size: 1.45rem; }
@@ -179,6 +195,7 @@ ul.checks { list-style: none; padding-left: 0; }
   .numbers > div:nth-child(3) { border-left: 0; padding-left: 0; }
   .numbers > div:nth-child(n + 3) { border-top: 1px solid var(--line); }
   .folder-body { grid-template-columns: 1fr; gap: 6px; padding-left: 4px; }
+  .years-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
   .who { display: block; }

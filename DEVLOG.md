@@ -3113,3 +3113,10 @@ Tests added for imports, .mailmap, the model mapping, the handover plan, the red
 (GitHub faked): `scan$ npm test` 28 pass; `app$ npm test` 121 pass. Two of the new expectations were wrong at first
 (import order; a file imported by an active person's file counts that person as a backup), and the tests were corrected
 to the documented rules.
+
+### Stretch: the year-by-year view (branch `stretch/timeline`, merged 2026-12-22)
+
+First version replayed commits by timestamp: flask's last year showed truck factor 2 against today's 1, and requests
+drew forty empty years because one commit is dated 1970. Fixed by using each year's real file tree and replaying in
+graph order; then the last year matched today's numbers exactly for flask, requests, express and django. The 1970 date
+was also a live bug ("commits from null"), fixed on main with a test.

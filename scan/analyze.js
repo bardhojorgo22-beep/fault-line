@@ -7,6 +7,7 @@ import { classifyPath, isGeneratedContent, looksLikeEmail } from './classify.js'
 import { parseMailmap, makeIdentifier } from './identity.js';
 import { fileAuthorship } from './doa.js';
 import { resolveDeps, IMPORT_LANGS } from './imports.js';
+import { timeline } from './timeline.js';
 
 export const SCAN_VERSION = 2;
 export const INACTIVE_DAYS = 365; // no commit for a year (counted back from the newest commit) = "inactive"
@@ -97,6 +98,16 @@ export function summarise(walk, identifier, { head, repo, branch = null, names =
     coKept.push([a, b, n]);
   }
 
+  // The main line (first parents) says exactly which files existed at the end of each year.
+  const line = [];
+  for (let c = headCommit; c; c = walk.commits.get(c.parents[0])) line.push(c);
+  const existing = (year, isLast) => {
+    if (isLast) return kept.map(r => r.path); // the same files as today's numbers
+    const end = Date.UTC(year + 1, 0, 1) / 1000;
+    const at = line.find(c => c.ts < end);
+    return at ? listFiles(walk.readTree, at.tree).map(f => f.path).filter(p => classifyPath(p) && !exclude.has(p) && !looksLikeEmail(p)) : null;
+  };
+
   let deps = []; let depsInfo = null;
   if (contents) {
     const res = resolveDeps(files, contents, extras || new Map());
@@ -115,6 +126,7 @@ export function summarise(walk, identifier, { head, repo, branch = null, names =
       filesIgnored: headFiles.length - classes.size, filesGenerated: exclude.size, people: people.length, aliasesMerged: identifier.mergedAliases(),
     },
     people, files, authors, others, co: coKept, deps, depsInfo,
+    years: timeline(walk.log, { existing }),
   };
 }
 

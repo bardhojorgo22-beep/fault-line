@@ -61,6 +61,13 @@ An inactive person is never offered as a backup or successor.
 - A file with no author (knowledge is spread) is shared among those who changed it, so no single person holds it.
 - There are no due dates, so nothing is ever "late". The formulas are in [ENGINE.md](ENGINE.md#engine-model).
 
+## The year-by-year view (`scan/timeline.js`)
+
+For each year, the commits made by the end of it are replayed with the same authorship rules, counting the files that
+existed on the main line then. The last year equals today's numbers (checked on flask, requests, express, django).
+Earlier years use today's identity merging, ignore rules and generated-file list, so they are what today's rules say
+about that history, not what anyone measured at the time.
+
 ## 6. The handover plan (`scan/handover.js`)
 
 Folders are ranked by the activity of the files one person holds alone. For each:
