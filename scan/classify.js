@@ -5,7 +5,11 @@ const IGNORED_DIRS = new Set([
   'node_modules', 'vendor', 'vendors', 'third_party', 'third-party', 'thirdparty', 'external', 'extern', 'deps', 'bower_components',
   'dist', 'build', 'out', 'coverage', '.next', '.nuxt', '.yarn', '.pnpm-store', '__pycache__', 'site-packages', 'Pods', '.git',
   'target', '.gradle', '.idea', '.vscode', 'venv', '.venv', 'Carthage', 'obj', 'bin',
+  // recorded test data, not something a person maintains by hand
+  'fixtures', '__fixtures__', 'testdata', '__snapshots__', 'golden',
 ]);
+// Release notes change with every version and say nothing about who knows the code.
+const CHANGELOG = /^(change(log|s)|history|news|release[-_ ]?notes)(\.[a-z]+)?$/i;
 const BINARY_EXT = new Set([
   'png', 'jpg', 'jpeg', 'gif', 'ico', 'webp', 'bmp', 'tiff', 'svg', 'avif', 'psd', 'ai',
   'woff', 'woff2', 'ttf', 'otf', 'eot', 'pdf', 'zip', 'gz', 'tgz', 'bz2', 'xz', '7z', 'rar', 'jar', 'war',
@@ -31,12 +35,12 @@ export function classifyPath(path) {
   const parts = path.split('/');
   const name = parts[parts.length - 1];
   for (let i = 0; i < parts.length - 1; i++) if (IGNORED_DIRS.has(parts[i])) return null;
-  if (LOCKFILES.has(name)) return null;
+  if (LOCKFILES.has(name) || CHANGELOG.test(name) || /\.expect\.[a-z]+$/i.test(name)) return null;
   const e = ext(name);
   if (BINARY_EXT.has(e)) return null;
   if (/\.min\.(js|css)$/i.test(name) || /\.(bundle|generated)\.[a-z]+$/i.test(name) || /\.pb\.go$/.test(name) || /_pb2?\.py$/.test(name)) return null;
   const dirs = parts.slice(0, -1).map(s => s.toLowerCase());
-  const isTest = dirs.some(d => d === 'test' || d === 'tests' || d === '__tests__' || d === 'spec' || d === 'specs' || d === 'e2e' || d === '__mocks__' || d === 'fixtures' || d === 'testdata')
+  const isTest = dirs.some(d => d === 'test' || d === 'tests' || d === '__tests__' || d === 'spec' || d === 'specs' || d === 'e2e' || d === '__mocks__')
     || /(\.|_|-)(test|spec)\.[a-z]+$/i.test(name) || /^test_.*\.py$/.test(name) || /Tests?\.(java|kt|cs|swift)$/.test(name);
   if (isTest) return { kind: 'test', lang: CODE_EXT[e] || null };
   if (DOC_EXT.has(e) || dirs.includes('docs') || dirs.includes('doc')) return { kind: 'docs', lang: null };

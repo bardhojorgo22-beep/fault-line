@@ -6,7 +6,7 @@
 //   work item         = a file with history
 //   "assignee" edge   = the person is an AUTHOR of the file (degree of authorship, see doa.js); weight = DOA
 //   "touched" edge    = has changed the file without being an author: a backup candidate, never a holder
-//   "relates" edge    = files that keep changing in the same commits, or a file and the most shared files in its folder
+//   "relates" edge    = files that keep changing in the same commits
 //   "depends_on" edge = file A imports file B
 //   priority          = how active the file is compared with the rest, code counting more than tests, docs and config
 //   due dates         = none (a repository has no deadlines), so nothing is ever "missing a due date"
@@ -16,7 +16,7 @@ export const REPO_VOCAB = Object.freeze({ assignee: 'author', touched: 'earlier 
 /** Engine settings for repositories: an import of an unmaintained file is slowed (6 days, 2 less per step), not stopped. */
 export const REPO_CONFIG = Object.freeze({ stallSpreadDays: 6, dependencySlackDays: 2 });
 
-export const KIND_WEIGHT = Object.freeze({ code: 1, test: 0.5, config: 0.6, docs: 0.4, other: 0.5 });
+export const KIND_WEIGHT = Object.freeze({ code: 1, test: 0.4, config: 0.3, docs: 0.2, other: 0.3 });
 const PRIORITY_BANDS = [['Highest', 0.10], ['High', 0.25], ['Medium', 0.55], ['Low', 0.80], ['Lowest', 1]];
 
 export const folderOf = path => { const i = path.lastIndexOf('/'); return i < 0 ? '(root)' : path.slice(0, i); };
@@ -40,7 +40,8 @@ export function priorities(scan) {
 }
 
 export function toEngineGraph(scan, { showNames = false } = {}) {
-  const people = scan.people.map(p => ({ id: p.id, name: showNames && p.name ? p.name : p.label, teamId: null, vendorId: null }));
+  // An inactive person cannot take anything over, so the engine never offers them as a backup.
+  const people = scan.people.map(p => ({ id: p.id, name: showNames && p.name ? p.name : p.label, teamId: null, vendorId: null, inactive: !!p.inactive }));
   const pid = i => scan.people[i].id;
   const prio = priorities(scan);
   const workItems = scan.files.map((f, i) => ({
@@ -62,14 +63,6 @@ export function toEngineGraph(scan, { showNames = false } = {}) {
   const related = new Set();
   const relate = (a, b) => { const k = a < b ? `${a}:${b}` : `${b}:${a}`; if (a !== b && !related.has(k)) { related.add(k); add('relates', `f${a}`, `f${b}`); } };
   for (const [a, b] of scan.co || []) relate(a, b);
-  // Each folder's most shared files stand in for "people who work in this folder".
-  const folders = new Map();
-  scan.files.forEach((f, i) => { const d = folderOf(f.p); if (!folders.has(d)) folders.set(d, []); folders.get(d).push(i); });
-  for (const list of folders.values()) {
-    if (list.length < 2) continue;
-    const hubs = [...list].sort((a, b) => (authors[b].length + touched[b].length) - (authors[a].length + touched[a].length) || a - b).slice(0, 3);
-    for (const i of list) for (const h of hubs) relate(i, h);
-  }
   for (const [from, to] of scan.deps || []) add('depends_on', `f${from}`, `f${to}`);
   return {
     meta: { version: 1, source: 'repo', label: scan.repo.owner ? `${scan.repo.owner}/${scan.repo.name}` : 'repository', asOf: scan.window.asOf, vocab: REPO_VOCAB },

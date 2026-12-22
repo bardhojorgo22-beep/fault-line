@@ -42,9 +42,10 @@ function neighbours(idx, id) {
  */
 export function backupCandidates(idx, id, excluded) {
   const acc = new Map();
+  const away = personId => excluded.has(personId) || idx.people.get(personId)?.inactive === true;
   // People who have worked on the item itself (without holding it) come with the strongest claim.
   for (const f of idx.familiarOf(id)) {
-    if (excluded.has(f.id)) continue;
+    if (away(f.id)) continue;
     if (!acc.has(f.id)) acc.set(f.id, { personId: f.id, score: 0, via: [] });
     const a = acc.get(f.id);
     a.score += idx.cfg.familiarityWeight * (f.edge.weight ?? 1);
@@ -52,7 +53,7 @@ export function backupCandidates(idx, id, excluded) {
   }
   for (const n of neighbours(idx, id)) {
     for (const c of idx.contributorsOf(n.id)) {
-      if (excluded.has(c.personId)) continue;
+      if (away(c.personId)) continue;
       if (!acc.has(c.personId)) acc.set(c.personId, { personId: c.personId, score: 0, via: [] });
       const a = acc.get(c.personId);
       a.score += c.score;
