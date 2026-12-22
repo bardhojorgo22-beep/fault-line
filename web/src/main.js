@@ -3,7 +3,7 @@ import '@fontsource-variable/public-sans';
 import '@fontsource-variable/jetbrains-mono';
 import './style.css';
 import { h, replace, num, plural, reducedMotion } from './dom.js';
-import { loadExampleIndex, loadExample, scanRepo } from './api.js';
+import { loadExampleIndex, loadExample, scanRepo, me, myRepos, signOut } from './api.js';
 import { repoDataset } from './data/repo.js';
 import { demoDataset } from './data/demo.js';
 import { MapView } from './treemap.js';
@@ -31,7 +31,9 @@ let examples = [];
 let cleanup = () => {};
 let turn = 0; // bumps on every navigation, so late answers are dropped
 let scanAbort = null;
-const scans = new Map(); // "owner/name|names" -> scan result, for this visit only
+const scans = new Map(); // "owner/name|names" -> scan result, in this tab's memory only
+let account = { available: false }; // signing in: { available, signedIn, login, installUrl }
+const accountReady = me().then(answer => { account = answer; drawAccount(); });
 
 function setCurrent(hash) {
   for (const a of chips.querySelectorAll('a')) {
@@ -45,6 +47,80 @@ function drawChips() {
     h('span', { class: 'chips-label' }, 'Or open a saved example'),
     items.map(e => h('a', { class: 'chip', href: `#/example/${e.slug}` }, e.repo)),
     h('a', { class: 'chip chip-demo', href: '#/demo' }, 'A demo company'));
+}
+
+/* ---------- signing in ---------- */
+
+const signInLink = (text = 'Sign in with GitHub', cls = null) => h('a', { class: cls, href: '/api/auth/login' }, text);
+
+function drawAccount() {
+  const header = document.getElementById('account');
+  const hint = document.getElementById('account-hint');
+  if (!account.available) { replace(header); replace(hint); return; }
+  if (!account.signedIn) {
+    replace(header, signInLink());
+    replace(hint, 'Private repository? ', signInLink(), ' and choose which ones Fault Line may read.');
+    return;
+  }
+  replace(header, h('a', { href: '#/yours' }, 'Your repositories'), h('button', { type: 'button', class: 'quiet', onclick: signOutNow }, 'Sign out', h('span', { class: 'wide' }, ` ${account.login}`)));
+  replace(hint, 'Signed in. ', h('a', { href: '#/yours' }, 'Pick one of your repositories'), ', or type any name.');
+}
+
+async function signOutNow() {
+  try { await signOut(); } catch (e) { notice('Could not sign out', e.message, h('button', { type: 'button', class: 'primary', onclick: signOutNow }, 'Try again')); return; }
+  location.replace('/'); // a fresh page: nothing from a private scan stays in memory
+}
+
+function expired() {
+  account = { ...account, signedIn: false };
+  scans.clear();
+  drawAccount();
+  notice('Your sign-in has ended', 'Sign in again to carry on.', signInLink('Sign in with GitHub', 'chip'), h('a', { class: 'chip', href: '#/example/flask' }, 'Open an example instead'));
+}
+
+async function openYours() {
+  const mine = ++turn;
+  setCurrent('');
+  scanAbort?.abort();
+  notice('Your repositories', 'Asking GitHub for the repositories Fault Line may read.');
+  await accountReady;
+  if (mine !== turn) return;
+  if (!account.signedIn) {
+    notice('Sign in to see your repositories', account.available ? 'Then choose which ones Fault Line may read.' : 'Signing in is not set up on this copy of the site.',
+      account.available ? signInLink('Sign in with GitHub', 'chip') : null, h('a', { class: 'chip', href: '#/example/flask' }, 'Open an example instead'));
+    return;
+  }
+  try {
+    const { repos, truncated } = await myRepos();
+    if (mine === turn) drawYours(repos, truncated);
+  } catch (e) {
+    if (mine !== turn) return;
+    if (e.code === 'signin') expired(); else notice('Could not list your repositories', e.message, h('button', { type: 'button', class: 'primary', onclick: openYours }, 'Try again'));
+  }
+}
+
+function drawYours(repos, truncated) {
+  cleanup(); cleanup = () => {};
+  document.title = 'Your repositories · Fault Line';
+  const choose = (text, cls) => h('a', { class: cls, href: account.installUrl }, text);
+  const list = h('ul', { class: 'repos' });
+  const fill = needle => replace(list, repos.filter(r => r.name.toLowerCase().includes(needle)).map(r =>
+    h('li', null, h('a', { href: `#/repo/${r.name}` }, h('span', { class: 'mono' }, r.name), h('span', { class: 'tag' }, r.private ? 'private' : 'public')))));
+  fill('');
+  replace(stage, h('div', { class: 'yours' },
+    h('h2', null, 'Your repositories'),
+    repos.length
+      ? [
+        h('p', null, 'These are the ones you have let Fault Line read. A scan reads a repository’s history and source code into the server’s memory and does not store them.'),
+        repos.length > 8 ? h('input', { type: 'search', 'aria-label': 'Filter your repositories', placeholder: 'Filter', oninput: e => fill(e.target.value.trim().toLowerCase()) }) : null,
+        list,
+        truncated ? h('p', { class: 'muted' }, 'Only the first 500 are listed. Type a name above to scan any other.') : null,
+        h('p', null, choose('Choose repositories on GitHub')),
+      ]
+      : [
+        h('p', null, 'Fault Line can’t read any of your repositories yet. Choose which ones it may read; it gets read access to their contents and nothing else.'),
+        h('div', { class: 'notice-actions' }, choose('Choose repositories on GitHub', 'chip')),
+      ]));
 }
 
 /** The one floating tooltip. showTip(null) hides it. */
@@ -131,7 +207,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
       afterLegend));
 
   const namesToggle = onNames ? h('label', { class: 'names' },
-    h('input', { type: 'checkbox', checked: namesOn, onchange: e => onNames(e.target.checked) }), 'Show names from public commits') : null;
+    h('input', { type: 'checkbox', checked: namesOn, onchange: e => onNames(e.target.checked) }), ds.private ? 'Show names from commits' : 'Show names from public commits') : null;
 
   replace(stage,
     h('div', { class: 'title-row' },
@@ -375,14 +451,22 @@ async function openRepo(repo, names = false, who = null) {
   if (scans.has(key)) { draw(scans.get(key)); return; }
   const onProgress = progress(repo);
   scanAbort = new AbortController();
+  const { signal } = scanAbort;
   try {
-    const scan = await scanRepo(repo, { names, onProgress: p => mine === turn && onProgress(p), signal: scanAbort.signal });
+    await accountReady; // a signed-in scan sends the name differently, so know which this is before sending it
+    if (mine !== turn) return;
+    const scan = await scanRepo(repo, { names, signedIn: !!account.signedIn, onProgress: p => mine === turn && onProgress(p), signal });
     if (mine !== turn) return;
     scans.set(key, scan);
     draw(scan);
   } catch (e) {
     if (mine !== turn || e.name === 'AbortError') return;
-    notice(`Could not map ${repo}`, e.message,
+    if (e.code === 'signin') return expired();
+    const offer = e.code === 'not_found' && account.available && !account.signedIn;
+    const more = offer ? ' Sign in with GitHub to scan your private repositories.' : e.code === 'not_found' && !account.available ? ' Only public repositories can be scanned here.' : '';
+    notice(`Could not map ${repo}`, e.message + more,
+      offer ? signInLink('Sign in with GitHub', 'chip') : null,
+      e.code === 'no_access' ? h('a', { class: 'chip', href: account.installUrl }, 'Choose repositories on GitHub') : null,
       h('button', { type: 'button', class: 'primary', onclick: () => openRepo(repo, names) }, 'Try again'),
       h('a', { class: 'chip', href: '#/example/flask' }, 'Open an example instead'));
   }
@@ -395,6 +479,13 @@ function route() {
   if (stage.getBoundingClientRect().top < 0) stage.scrollIntoView();
   const who = i => { try { return parts[i] ? decodeURIComponent(parts[i]) : null; } catch { return null; } };
   if (parts[0] === 'demo') return openDemo(who(1));
+  if (parts[0] === 'yours') return openYours();
+  if (parts[0] === 'signin') {
+    turn++;
+    return notice(parts[1] === 'cancelled' ? 'Sign-in cancelled' : 'Sign-in did not work',
+      parts[1] === 'cancelled' ? 'Nothing was shared with Fault Line.' : 'Nothing was shared with Fault Line. Please try once more.',
+      signInLink('Sign in with GitHub', 'chip'), h('a', { class: 'chip', href: '#/example/flask' }, 'Open an example instead'));
+  }
   if (parts[0] === 'repo') {
     const ref = parseRepo(`${parts[1]}/${parts[2]}`);
     if (ref && parts.length <= 4) return openRepo(`${ref.owner}/${ref.repo}`, false, who(3));
@@ -406,7 +497,7 @@ function route() {
 form.addEventListener('submit', e => {
   e.preventDefault();
   const ref = parseRepo(input.value);
-  formError.textContent = ref ? '' : 'Enter a public GitHub repository, like pallets/flask or https://github.com/pallets/flask.';
+  formError.textContent = ref ? '' : 'Enter a GitHub repository, like pallets/flask or https://github.com/pallets/flask.';
   input.setAttribute('aria-invalid', String(!ref));
   if (!ref) { input.focus(); return; }
   const next = `#/repo/${ref.owner}/${ref.repo}`;

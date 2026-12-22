@@ -3143,3 +3143,18 @@ Vite had inlined one small subset (JetBrains Mono, U+0460-052F) as `data:font/wo
 Set `build.assetsInlineLimit: 0` in web/vite.config.js; the policy is unchanged. `npm --prefix web run build`: data: URLs
 in the built CSS 1 -> 0, woff2 files 11 -> 12. Correction to the check above: "no violation events fired" was true only
 for events after the page had loaded, because the listener was attached then, so it could not see this.
+
+### Private repositories (branch `feature/private-repos`, 2026-12-22)
+
+GitHub App, Contents read-only; user access token in a sealed cookie; no token for public repositories. Docs:
+docs/PRIVATE-REPOS.md. `cd scan && npm test`: 47 pass; `cd app && npm test`: 121 pass.
+
+The tests were checked by breaking protections one at a time. Removing the callback's state check failed **no** test at
+first: the callback catches everything, including the test's "GitHub must not be asked" assertion, and returns the same
+failure page. The tests now count calls instead. After that, each of these made at least one test fail: state check,
+same-origin checks, HttpOnly, cookie expiry, signed-in requirement, sending the token, no token for public
+repositories, no fallback to the token on a rate limit.
+
+Tried in Chrome against the real handlers with GitHub faked and an invented repository, under the live security
+headers: repository list, private scan, no-access message, sign-out, 390 px width; the repository name appeared in no
+request address and no policy violation fired. **Not yet tried against real GitHub** (the app is not registered).

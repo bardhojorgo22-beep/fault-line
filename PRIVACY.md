@@ -1,5 +1,8 @@
 # Fault Line privacy policy
 
+This page covers the Jira and Confluence app first. **The website is covered in its own section at the end**, and the
+statements about the app (for example that it uses no cookies) are about the app only.
+
 Last updated: 2026-12-12
 
 Fault Line is a Forge app for Jira and Confluence. It runs on Atlassian's Forge platform. This page explains what it reads, what it stores, and how to remove it.
@@ -52,3 +55,19 @@ Uninstalling does not delete demo items or handover tasks, because they are ordi
 ## Contact
 
 Questions or deletion requests: open an issue at https://github.com/bardhojorgo22-beep/fault-line/issues.
+
+## The website (fault-line-alpha.vercel.app)
+
+Last updated: 2026-12-22
+
+- **Public repositories** need no sign-in and set no cookie. The server reads the repository's history, and source files
+  to find imports, into memory for the scan. Nothing is stored. The host (Vercel) keeps ordinary request logs, which
+  include the address asked for, so for a public scan the repository's name.
+- **Private repositories** need a GitHub sign-in through a GitHub App with read-only access to the contents of the
+  repositories you choose. The history and source code are read into the server's memory during a scan and not stored.
+  The repository's name is sent in the request body, not in the address.
+- **The sign-in** is kept only in an encrypted cookie in your browser, for at most 8 hours. Signing out revokes it.
+- **Results** go to your browser only and are not cached. Contributors are numbered unless you ask for names. Email
+  addresses are used in memory to tell authors apart and are never stored or shown.
+- No analytics and no tracking. Saved examples are public projects, with no names and no code.
+- To withdraw access: GitHub, Settings, Applications.

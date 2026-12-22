@@ -179,7 +179,9 @@ export function repoDataset(scan, { showNames = false, example = null } = {}) {
 
   return {
     pathOf, hopsAfterPlan, years: scan.years || [], kind: 'repo', key: `${scan.repo.owner}/${scan.repo.name}`, title: `${scan.repo.owner}/${scan.repo.name}`,
-    subtitle: example ? `Saved example · scanned ${example.scanned} · commit ${scan.repo.head}` : `Live scan · commit ${scan.repo.head}`,
+    private: !!scan.private,
+    subtitle: example ? `Saved example · scanned ${example.scanned} · commit ${scan.repo.head}`
+      : scan.private ? `Private repository · read into server memory for this scan, not stored · commit ${scan.repo.head}` : `Live scan · commit ${scan.repo.head}`,
     example, synthetic: false, notes, groups,
     people: rows.length ? rows : [], allPeople: scan.people.map((p, i) => ({ key: `person:${p.id}`, label: label(i), inactive: p.inactive })),
     rankStep, sortRows, defaultKey, scenario, story, stats, overview, hops, detail, plan, impact,
