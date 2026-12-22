@@ -143,6 +143,25 @@ test('callback: a token that never expires is revoked and refused', async () => 
   } finally { console.error = log; }
 });
 
+test('callback: a wrong client secret is told apart from a bad code', async () => {
+  const state = `${OAUTH}=${seal(OAUTH, { s: 's', v: 'v', x: later() }, SECRET)}`;
+  const log = console.error; const logged = []; console.error = (...args) => logged.push(args.join(' '));
+  try {
+    for (const [answer, to] of [
+      [() => Response.json({ error: 'incorrect_client_credentials' }), '/#/signin/setup'],
+      [() => new Response('', { status: 404 }), '/#/signin/setup'],
+      [() => Response.json({ error: 'bad_verification_code' }), '/#/signin/failed'],
+      [() => Response.json({ error: 'not a code: ghu_x' }), '/#/signin/failed'],
+    ]) {
+      const res = await withFetch(async () => answer(), () => call(callback, { url: '/api/auth/callback?code=c&state=s', headers: { cookie: state } }));
+      assert.equal(res.headers.location, to);
+      assert.ok(!cookiesOf(res).some(c => c.startsWith(`${SESSION}=`)));
+    }
+  } finally { console.error = log; }
+  assert.match(logged[0], /incorrect_client_credentials/);
+  assert.ok(logged.every(line => !line.includes('ghu_')));
+});
+
 test('session cookie: me() trusts only an intact, current one, and never returns the token', async () => {
   const value = signedIn().slice(SESSION.length + 1);
   for (const cookie of ['', `${SESSION}=nonsense`, `${SESSION}=${tamper(value)}`, signedIn({ x: 1 }), signedIn({ t: 'bad token\n' })]) {

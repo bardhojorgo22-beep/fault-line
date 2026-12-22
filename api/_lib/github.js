@@ -17,7 +17,11 @@ export async function exchangeCode({ clientId, clientSecret }, code, verifier) {
     body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, code, code_verifier: verifier }),
   });
   const body = res.ok ? await res.json() : null;
-  if (!body || !/^[A-Za-z0-9_]+$/.test(body.access_token || '')) throw new GitHubError(res.status);
+  if (!body || !/^[A-Za-z0-9_]+$/.test(body.access_token || '')) {
+    // GitHub answers a bad request with a fixed error code; a 404 means it does not know the client ID.
+    const reason = res.status === 404 ? 'incorrect_client_credentials' : /^[a-z_]{1,60}$/.test(body?.error || '') ? body.error : '';
+    throw Object.assign(new GitHubError(res.status), { reason });
+  }
   return { token: body.access_token, expiresIn: Number(body.expires_in) || 0 };
 }
 

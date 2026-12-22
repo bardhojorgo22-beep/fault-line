@@ -27,7 +27,9 @@ export default async function handler(req, res) {
     const sealed = seal(SESSION, { t: token, l: await userLogin(token), x: Math.floor(Date.now() / 1000) + maxAge }, cfg.secret);
     return redirect(res, '/#/yours', [setCookie(SESSION, sealed, maxAge), done]);
   } catch (e) {
-    console.error('sign-in failed:', e?.name, e?.status ?? '');
-    return redirect(res, '/#/signin/failed', done);
+    console.error('sign-in failed:', e?.name, e?.status ?? '', e?.reason ?? '');
+    // A wrong client ID, secret or callback address is the server's fault, not the visitor's: say so.
+    const setup = ['incorrect_client_credentials', 'redirect_uri_mismatch'].includes(e?.reason);
+    return redirect(res, setup ? '/#/signin/setup' : '/#/signin/failed', done);
   }
 }

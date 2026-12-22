@@ -482,8 +482,10 @@ function route() {
   if (parts[0] === 'yours') return openYours();
   if (parts[0] === 'signin') {
     turn++;
-    return notice(parts[1] === 'cancelled' ? 'Sign-in cancelled' : 'Sign-in did not work',
-      parts[1] === 'cancelled' ? 'Nothing was shared with Fault Line.' : 'Nothing was shared with Fault Line. Please try once more.',
+    const [title, message] = parts[1] === 'cancelled' ? ['Sign-in cancelled', 'Nothing was shared with Fault Line.']
+      : parts[1] === 'setup' ? ['Sign-in is not set up correctly', 'GitHub refused this site’s app settings. Nothing was shared with Fault Line.']
+        : ['Sign-in did not work', 'Nothing was shared with Fault Line. Please try once more.'];
+    return notice(title, message,
       signInLink('Sign in with GitHub', 'chip'), h('a', { class: 'chip', href: '#/example/flask' }, 'Open an example instead'));
   }
   if (parts[0] === 'repo') {
