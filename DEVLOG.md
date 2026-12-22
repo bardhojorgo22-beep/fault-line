@@ -3136,3 +3136,10 @@ Checking the downloaded plan showed flask's first folder suggesting a successor 
 the wording now says when the closest person barely knows the files (at most 2 changes there, author of nothing else in
 the folder). Counted over all planned folders: flask 10 of 15 named people, requests 1 of 11, tornado 6 of 23,
 express 5 of 9, click 9 of 23.
+
+### Font blocked by the Content-Security-Policy (reported from the live console)
+
+Vite had inlined one small subset (JetBrains Mono, U+0460-052F) as `data:font/woff2`; `default-src 'self'` blocks that.
+Set `build.assetsInlineLimit: 0` in web/vite.config.js; the policy is unchanged. `npm --prefix web run build`: data: URLs
+in the built CSS 1 -> 0, woff2 files 11 -> 12. Correction to the check above: "no violation events fired" was true only
+for events after the page had loaded, because the listener was attached then, so it could not see this.

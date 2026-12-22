@@ -35,6 +35,7 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
   (its 121 tests pass).
 
 ## Fixed (bugs found in this week's new code while testing it)
+- The site's security policy blocked one font subset (monospace Cyrillic), because the build had inlined it.
 - One person using one email address under two names was counted as two people.
 - A git name that is itself an email address could have been shown when names were switched on.
 - A commit dated 1970 made a project's history start on "null".
