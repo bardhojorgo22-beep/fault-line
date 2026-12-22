@@ -171,7 +171,7 @@ export function repoDataset(scan, { showNames = false, example = null } = {}) {
   const pathOf = id => scan.files[+id.slice(1)].p;
 
   return {
-    pathOf, hopsAfterPlan, kind: 'repo', key: `${scan.repo.owner}/${scan.repo.name}`, title: `${scan.repo.owner}/${scan.repo.name}`,
+    pathOf, hopsAfterPlan, years: scan.years || [], kind: 'repo', key: `${scan.repo.owner}/${scan.repo.name}`, title: `${scan.repo.owner}/${scan.repo.name}`,
     subtitle: example ? `Saved example · scanned ${example.scanned} · commit ${scan.repo.head}` : `Live scan · commit ${scan.repo.head}`,
     example, synthetic: false, notes, groups,
     people: rows.length ? rows : [], allPeople: scan.people.map((p, i) => ({ key: `person:${p.id}`, label: label(i), inactive: p.inactive })),
