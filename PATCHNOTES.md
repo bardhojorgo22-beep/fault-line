@@ -92,6 +92,7 @@ leave, and download a plan for handing it over.
 - The downloaded plan now opens with what is at stake, the commit and the folders to start with.
 - The page now says when files changed only by bots or AI tools are not shown, and when a very large repository's
   imports were read only in part.
+- Import links in the other languages, checked on real repositories. In cli/cli a CodeQL test stub declaring the project's own Go module took its imports (454 of 656 Go links wrong); Kotlin's `kotlin.jvm.JvmName` went to a `jvm.kt` (27 links in square/okio); JavaScript imports written inside strings counted (29 in vuejs/core). All three are fixed. Also fixed: `require('../../')` never reached a project's root `index.js` (the saved express example goes from 58 links to 154), and in a large monorepo the workspace packages past the first 80 were not linked (TanStack/query: 2,716 links to 4,337).
 - "1 files slow down".
 - On a phone, the input's placeholder was cut off and folder names in the handover plan broke in two. The placeholder
   was still cut off at 320 px; there it is now shorter.

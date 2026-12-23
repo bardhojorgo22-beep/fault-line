@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { jsSpecifiers, pySpecifiers, goSpecifiers, rustSpecifiers, javaSpecifiers, cSpecifiers, rubySpecifiers } from '../imports.js';
+import { jsSpecifiers, pySpecifiers, goSpecifiers, rustSpecifiers, javaSpecifiers, cSpecifiers, rubySpecifiers, resolveDeps } from '../imports.js';
 import { parseMailmap } from '../identity.js';
 import { looksLikeEmail } from '../classify.js';
 import { parsePack, applyDelta, PackTooLarge } from '../pack.js';
@@ -12,7 +12,9 @@ import { makeScrubber } from '../../api/_lib/agent/scrub.js';
 import { makeGuard } from '../../api/_lib/agent/guard.js';
 
 const fill = (unit, bytes = 200_000) => unit.repeat(Math.ceil(bytes / unit.length));
-const HOSTILE = ['\n', ' ', '\n ', '}\n', '/* ', '/*', 'import ', 'import {\n', 'import(\n', 'from .', 'from ' + '.'.repeat(400), 'export * ', '"'.repeat(3) + "x", 'require(', 'thanks ', 'a', 'a.', '@a.', 'x <', 'mod ', '#include ', 'use crate::'];
+const HOSTILE = ['\n', ' ', '\n ', '}\n', '/* ', '/*', 'import ', 'import {\n', 'import(\n', 'from .', 'from ' + '.'.repeat(400), 'export * ', '"'.repeat(3) + "x", 'require(', 'thanks ', 'a', 'a.', '@a.', 'x <', 'mod ', '#include ', 'use crate::',
+  // for the reader of JavaScript strings, comments and regular expressions: openers that are never closed
+  '`', '${', '`${', "\\'", '\\"', "'\\", '/[', '=/', '=/[\n', '//', 'a /', '     /', '{', '}', '""" \n', '<script', '<script>'];
 
 test('every pattern that reads repository text stays quick on text made to make it backtrack', () => {
   const scrub = makeScrubber([]);
@@ -26,6 +28,20 @@ test('every pattern that reads repository text stays quick on text made to make 
       }
     }
   }
+});
+
+test('thousands of go.mod or package.json files of one name do not stall the imports', () => {
+  const files = [{ p: 'x/a.go', l: 'Go' }, { p: 'x/a.js', l: 'JavaScript' }, { p: 'x/a.vue', l: 'Vue' }];
+  const contents = new Map([
+    ['x/a.go', `package a\nimport (\n${'"m/p"\n'.repeat(1600)})\n`],
+    ['x/a.js', Array.from({ length: 5000 }, (_, i) => `import 'lib/${i}'\n`).join('')],
+    ['x/a.vue', '<script'.repeat(30_000)],
+  ]);
+  const extras = new Map();
+  for (let i = 0; i < 400; i++) { extras.set(`d${i}/go.mod`, 'module m\n'); extras.set(`d${i}/package.json`, '{"name":"lib"}'); }
+  const t0 = Date.now();
+  assert.deepEqual(resolveDeps(files, contents, extras).deps, []);
+  assert.ok(Date.now() - t0 < 1500, `took ${Date.now() - t0} ms`);
 });
 
 test('imports are still read', () => {

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveDeps } from '../imports.js';
 
-const LANG = { js: 'JavaScript', ts: 'TypeScript', py: 'Python', go: 'Go', rs: 'Rust', java: 'Java', c: 'C', h: 'C', rb: 'Ruby' };
+const LANG = { js: 'JavaScript', ts: 'TypeScript', vue: 'Vue', py: 'Python', go: 'Go', rs: 'Rust', java: 'Java', kt: 'Kotlin', c: 'C', h: 'C', rb: 'Ruby' };
 function links(sources, extras = {}) {
   const files = Object.keys(sources).map(p => ({ p, l: LANG[p.split('.').pop()], w: 1 }));
   const { deps } = resolveDeps(files, new Map(Object.entries(sources)), new Map(Object.entries(extras)));
@@ -33,7 +33,7 @@ test('Python: relative and absolute imports; an ambiguous module name links to n
 test('Go, Rust, Java, C and Ruby resolve inside the repository only', () => {
   assert.deepEqual(links({ 'cmd/main.go': 'package main\nimport (\n "fmt"\n "example.test/m/store"\n)\n', 'store/store.go': 'package store' }, { 'go.mod': 'module example.test/m\n' }), ['cmd/main.go -> store/store.go']);
   assert.deepEqual(links({ 'src/lib.rs': 'mod parse;\nuse std::fmt;\n', 'src/parse.rs': '' }), ['src/lib.rs -> src/parse.rs']);
-  assert.deepEqual(links({ 'j/x/App.java': 'import java.util.List;\nimport x.Store;\n', 'j/x/Store.java': '' }), ['j/x/App.java -> j/x/Store.java']);
+  assert.deepEqual(links({ 'j/x/App.java': 'import java.util.List;\nimport x.Store;\n', 'j/x/Store.java': 'package x;\n' }), ['j/x/App.java -> j/x/Store.java']);
   assert.deepEqual(links({ 'c/main.c': '#include <stdio.h>\n#include "list.h"\n', 'c/list.h': '' }), ['c/main.c -> c/list.h']);
   assert.deepEqual(links({ 'lib/a.rb': "require 'json'\nrequire_relative 'b'\n", 'lib/b.rb': '' }), ['lib/a.rb -> lib/b.rb']);
 });
@@ -126,4 +126,139 @@ test('Ruby: "net/http" is the standard library, not a net/http.rb inside a folde
     'guides/build.rb': 'require "site/page"\n',
     'guides/site/page.rb': '',
   }), ['gem/lib/sentry/transport.rb -> gem/lib/sentry/envelope.rb', 'guides/build.rb -> guides/site/page.rb']);
+});
+
+// The cases below are cut down from real repositories where these links were wrong: cli/cli (Go), square/okio
+// (Kotlin), vuejs/core, vitejs/vite and axios/axios (JavaScript).
+test('Go: a test\'s stand-in module with the real module\'s path does not take its imports', () => {
+  const stub = '.github/codeql/tests/unsafe';
+  assert.deepEqual(links({
+    [`${stub}/pkg/iostreams/iostreams.go`]: 'package iostreams',
+    [`${stub}/use.go`]: 'package unsafe\nimport "example.test/cli/v2/pkg/iostreams"\n',
+    'api/client.go': 'package api\nimport "example.test/cli/v2/pkg/iostreams"\n',
+    'pkg/iostreams/color.go': 'package iostreams',
+  }, {
+    // the stub's go.mod is listed first, as its folder sorts first
+    [`${stub}/go.mod`]: 'module example.test/cli/v2\n',
+    'go.mod': 'module example.test/cli/v2\n',
+  }), [`${stub}/use.go -> ${stub}/pkg/iostreams/iostreams.go`, 'api/client.go -> pkg/iostreams/color.go']);
+});
+
+test('Go: two modules of one path, neither of them the importer\'s nor under a test folder, are not guessed between', () => {
+  assert.deepEqual(links({ 'c/main.go': 'package main\nimport "example.test/m/s"\n', 'a/s/s.go': 'package s', 'b/s/s.go': 'package s' },
+    { 'a/go.mod': 'module example.test/m\n', 'b/go.mod': 'module example.test/m\n' }), []);
+});
+
+test('Go: the four files linked are the busiest of the package, never one the build ignores', () => {
+  // As the scan gives them: commits (t) and recent ones (r), no weight.
+  const file = (p, t, r = 0) => ({ p, l: 'Go', t, r });
+  const files = [file('main.go', 1), file('p/a.go', 1), file('p/b.go', 2), file('p/c.go', 3), file('p/d.go', 4), file('p/e.go', 1, 9), file('p/gen.go', 50), file('p/_old.go', 50)];
+  const contents = new Map(files.map(f => [f.p, 'package p\n']));
+  contents.set('main.go', 'package main\nimport "example.test/m/p"\n');
+  contents.set('p/gen.go', '// Copyright\n\n//go:build ignore\n\npackage main\n');
+  const { deps } = resolveDeps(files, contents, new Map([['go.mod', 'module example.test/m\n']]));
+  assert.deepEqual(deps.map(([, to]) => files[to].p).sort(), ['p/b.go', 'p/c.go', 'p/d.go', 'p/e.go']);
+});
+
+test('Go: an import inside a string further down (a code generator\'s) is not one', () => {
+  assert.deepEqual(links({ 'gen/gen.go': 'package main\nimport "fmt"\nconst tpl = `\nimport "example.test/m/store"\n`\n', 'store/store.go': 'package store' },
+    { 'go.mod': 'module example.test/m\n' }), []);
+});
+
+test('Java and Kotlin: a source folder called like a package is not that package', () => {
+  assert.deepEqual(links({
+    'okio/Buffer.kt': 'package okio\nimport kotlin.jvm.JvmName\nimport okio.Util.twice\nimport util.Helper\n',
+    'build-support/src/main/kotlin/jvm.kt': 'fun setUp() {}\n', // was "imported by 27 files"
+    'okio/Util.kt': '// package other\npackage okio\nobject Util\n',
+    'x/util/Helper.java': 'package x.util;\nclass Helper {}\n', // its package is x.util, not util
+  }), ['okio/Buffer.kt -> okio/Util.kt']);
+});
+
+test('Java: an import written in a text block is not one', () => {
+  assert.deepEqual(links({ 'a/T.java': 'package a;\nclass T {\n  String s = \"\"\"\nimport a.Made;\n\"\"\";\n}\n', 'a/Made.java': 'package a;\nclass Made {}\n' }), []);
+});
+
+test('JavaScript: an import written inside a string or template literal is text', () => {
+  assert.deepEqual(links({
+    'test/out.spec.ts': [
+      "import { real } from './real'",
+      'expect(code).toMatchInlineSnapshot(`',
+      '  "const { a } = require("lib")',
+      "  import { b } from './b'",
+      '  `)',
+      "expect(code).toContain('require(\"lib\")')",
+      'const page = `<script type="module">\n  import x from \'./b\'\n</script>`',
+      'const more = `${await import("./inside")} and ${`nested ${"import(\'./b\')"}`}`',
+      "await import('./late')",
+    ].join('\n'),
+    'test/real.ts': '', 'test/b.ts': '', 'test/inside.ts': '', 'test/late.ts': '',
+    'lib/index.js': '',
+  }, { 'lib/package.json': '{"name":"lib"}' }), ['test/out.spec.ts -> test/real.ts', 'test/out.spec.ts -> test/inside.ts', 'test/out.spec.ts -> test/late.ts']);
+});
+
+test('JavaScript: quotes and backticks in comments, regular expressions and JSX do not hide what follows', () => {
+  const src = [
+    "const glob = '**/*.ts' // it's not a comment opener",
+    'const re = /[`\'"/]/g; const url = "http://x//y"',
+    'const half = total / 2 / count',
+    "const el = <p>Don't <b>{x}</b> {`a/b`}</p>",
+    "/* a ` in a comment */",
+    'function f(s) { return /`/.test(s) }',
+    "const a = require('./a')",
+  ].join('\n');
+  assert.deepEqual(links({ 'main.js': src, 'a.js': '' }), ['main.js -> a.js']);
+});
+
+test('JavaScript: ".", ".." and a trailing slash mean a folder, not the file beside it', () => {
+  assert.deepEqual(links({
+    'src/node.ts': '',
+    'src/node/index.ts': '',
+    'src/node/a.ts': "import x from '.'\n",
+    'src/node/sub/b.ts': "import x from '..'\nimport y from '../'\n",
+    'src/node/sub.ts': '',
+    'src/node/sub/c.ts': "import x from './'\n",
+  }), ['src/node/a.ts -> src/node/index.ts', 'src/node/sub/b.ts -> src/node/index.ts']);
+});
+
+test('JavaScript: packages that share a name are linked only when one of them can be meant', () => {
+  const src = { 'examples/a.js': "require('lib')\n", 'index.js': '', 'docs/theme.js': '' };
+  // the docs site is named like the project and has nothing to import
+  assert.deepEqual(links(src, { 'package.json': '{"name":"lib"}', 'docs/package.json': '{"name":"lib"}' }), ['examples/a.js -> index.js']);
+  assert.deepEqual(links({ ...src, 'docs/index.js': '' }, { 'package.json': '{"name":"lib"}', 'docs/package.json': '{"name":"lib"}' }), []);
+});
+
+test('JavaScript: a stand-in package under a test folder is only for that folder', () => {
+  assert.deepEqual(links({
+    'src/app.js': "import r from 'react'\n",
+    'test/stubs/react/index.js': '',
+    'test/x.js': "import r from 'react'\n",
+  }, { 'test/stubs/react/package.json': '{"name":"react"}' }), ['test/x.js -> test/stubs/react/index.js']);
+  // a published package for testing is not inside a test folder
+  assert.deepEqual(links({ 'src/app.js': "import t from 'lib-testing'\n", 'packages/testing/index.js': '' }, { 'packages/testing/package.json': '{"name":"lib-testing"}' }),
+    ['src/app.js -> packages/testing/index.js']);
+});
+
+test('Vue: imports come from the script blocks, whatever the markup around them holds', () => {
+  assert.deepEqual(links({
+    'App.vue': "<template><p>a ` backtick, /* and a 'quote</p></template>\n<script setup lang=\"ts\">\nimport a from './a'\n</script>\n",
+    'a.ts': '',
+  }), ['App.vue -> a.ts']);
+});
+
+test('Rust: outside a src folder, "crate::" starts where main.rs or lib.rs is', () => {
+  assert.deepEqual(links({
+    'core/main.rs': 'mod flags;\nmod config;\n',
+    'core/config.rs': '',
+    'core/flags/mod.rs': 'mod parse;\nmod config;\n',
+    'core/flags/config.rs': '',
+    'core/flags/parse.rs': 'use crate::config::Low;\n',
+    'loose/a.rs': 'use crate::b;\n',
+    'loose/b.rs': '',
+  }), [
+    'core/main.rs -> core/config.rs',
+    'core/main.rs -> core/flags/mod.rs',
+    'core/flags/mod.rs -> core/flags/config.rs',
+    'core/flags/mod.rs -> core/flags/parse.rs',
+    'core/flags/parse.rs -> core/config.rs',
+  ]);
 });
