@@ -163,7 +163,10 @@ export const resetPacing = () => { recent.clear(); spent.clear(); };
  * evidence: from makeEvidence. person: index of the contributor who might leave. emit(step) reports progress.
  * Returns the finished run (brief, checks, usage, steps, trace id).
  */
-export async function runAgent({ evidence, person, key, repo, models = DEFAULT_MODELS, emit = () => {}, signal, conversationId, fetchImpl, now = Date.now, sleep, limits = LIMITS }) {
+export async function runAgent({ evidence, person, key, repo, models = DEFAULT_MODELS, emit = () => {}, signal, conversationId, fetchImpl, now = Date.now, sleep, limits = LIMITS, follow = null }) {
+  // A follow-up is one more turn of the same conversation: its answer is filed as a small brief and checked the same way.
+  const wanted = follow ? ['how_it_works'] : ['at_risk', 'how_it_works'];
+  const atLeast = follow ? 1 : MIN_CLAIMS;
   const pauseFor = sleep || (ms => new Promise((resolve, reject) => {
     const t = setTimeout(resolve, ms);
     signal?.addEventListener('abort', () => { clearTimeout(t); reject(signal.reason); }, { once: true });
@@ -376,7 +379,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     step({ kind: 'check', label: `Checked ${total} claims`, detail: rejected ? `${accepted} hold up, ${rejected} do not` : 'every citation holds up', ms: now() - t0, status: rejected ? 'error' : 'ok' });
     const support = await secondRead(checked);
     checks.push({ attempt: checks.length + 1, ...checked.counts, support, reasons: checked.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`)) });
-    const thin = ['at_risk', 'how_it_works'].filter(s => checked.brief[s].length < MIN_CLAIMS);
+    const thin = wanted.filter(s => checked.brief[s].length < atLeast);
     const again = canRetry && (checked.rejected.length > 0 || thin.length > 0 || !total);
     if (again) { span.setStatus({ code: 2, message: 'invalid_argument' }); span.setAttribute('error.type', 'claim_rejected'); }
     span.setAttribute('gen_ai.tool.call.result', clip({ accepted, rejected, not_shown_by_quote: support?.notShown ?? null, returned_to_model: again }));
@@ -395,7 +398,11 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       `list_sole_files already returned: ${JSON.stringify(facts.result)}`,
       `successor_candidates already returned: ${JSON.stringify(heirs.result)}`,
       `caveats already returned: ${JSON.stringify(why.result)}`,
-      'Investigate, then file the brief with submit_brief.',
+      ...(follow ? [
+        `The brief has already been filed. Its claims: ${JSON.stringify(follow.claims)}`,
+        `The reader now asks: "${follow.question}"`,
+        'Investigate as far as that needs, then answer with submit_brief: 1 to 4 claims that answer the question in how_it_works, each cited; leave at_risk and questions empty; successor contributor "none" with an empty reason. Do not repeat what the brief already says.',
+      ] : ['Investigate, then file the brief with submit_brief.']),
     ].join('\n'))];
 
     let final = null;
@@ -467,11 +474,13 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       'fault_line.lines_read': read.lines, 'fault_line.citations_with_a_reason': read.why, 'fault_line.files_read': read.files, 'fault_line.citations_below_line_60': read.belowLine60,
       claims_total: tally.kept + tally.thrownOut, claims_with_evidence: tally.kept, claims_unsupported: tally.thrownOut,
       ...(checks.at(-1).support ? { claims_shown: tally.shown, claims_partly_shown: tally.partly } : {}),
+      ...(follow ? { 'fault_line.follow_up': follow.id } : {}),
     });
     return {
       v: 1, agentVersion: VERSION, repo, head: evidence.head, person: who.label, inactive: who.inactive, lastCommit: who.last, soleFiles: soleCount, files: evidence.fileCount,
       startedAt: new Date(started).toISOString(), ms: now() - started, models: [...used], ...stats, usage, checks,
       brief: final.brief, rejected: final.rejected.map(({ citations, ...rest }) => rest), tally, read, steps, traceId, conversationId,
+      ...(follow ? { follow: follow.id, question: follow.question } : {}),
     };
   };
 
