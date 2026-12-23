@@ -374,7 +374,8 @@ test('the second reader: a claim its quote does not show is sent back with the c
   assert.ok(bodies.at(-1).generation_config.tool_choice, 'so the retry goes straight to filing');
   assert.equal(run.brief.how_it_works.length, 0);
   assert.equal(run.brief.at_risk[0].support, 'partly');
-  assert.equal(run.brief.questions[0].support, 'shown');
+  assert.equal(run.brief.questions[0].support, undefined, 'questions are not claims and are not judged');
+  assert.doesNotMatch(judged[0].input[0].content[0].text, /Question:/);
   assert.deepEqual(run.checks.map(c => [c.rejected, c.support.notShown]), [[0, 1], [0, 1]]);
   await Sentry.flush(1000);
   assert.ok(spans().some(s => s.name === 'invoke_agent support-judge' && attr(s, 'claims_not_shown') === 1));

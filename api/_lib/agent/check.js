@@ -2,6 +2,8 @@
 // repository AND was shown to the agent, and a quote must appear word for word. It checks that the evidence is real,
 // not that the conclusion follows from it.
 
+import { LINE_CHARS } from './evidence.js';
+
 export const SECTIONS = ['at_risk', 'how_it_works', 'questions'];
 const MIN_QUOTE = 8;
 const QUOTE_LINES = 12; // a quote may run over this many consecutive lines
@@ -44,7 +46,7 @@ async function checkCitation(c, evidence, seen) {
     if (fromJson.length < MIN_QUOTE) return { ok: false, reason: `the quote from ${path} is missing or too short to check` };
     const lines = (await evidence.text(path)).split('\n');
     // The quote may span a few lines; find where it starts among the lines that were actually shown.
-    const span = (from, to) => compact(lines.slice(from - 1, to).map(l => l.slice(0, 200)).join(' '));
+    const span = (from, to) => compact(lines.slice(from - 1, to).map(l => l.slice(0, LINE_CHARS)).join(' '));
     for (const n of [...shown].sort((a, b) => a - b)) {
       for (let k = n; k < n + QUOTE_LINES && shown.has(k); k++) {
         const found = [plain, fromJson].find(q => q && span(n, k).includes(compact(q)));

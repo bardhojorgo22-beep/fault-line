@@ -7,7 +7,7 @@ const RAW = 'https://raw.githubusercontent.com';
 const MAX_FILE = 400_000;
 const MAX_LINES = 140; // per read
 const MAX_CHARS = 5000; // per read
-const LINE_CHARS = 200;
+export const LINE_CHARS = 400; // prose puts a paragraph on one line
 const MIN_LINES = 80; // a narrower request still gets this much: a few lines are rarely enough to explain anything
 // What is worth looking at in a long file: definitions, and comments that explain or warn.
 const DEFINITION = /^\s*(export\s+)?(default\s+)?((public|private|protected|static|abstract|async|final|pub)\s+)*(function\b|class\b|def\b|fn\b|func\b|interface\b|struct\b|enum\b|impl\b|trait\b|type\s+\w+\s+(struct|interface)\b)|^\s*(export\s+)?(const|let|var)\s+\w+\s*=\s*(async\s*)?(\([^)]*\)|\w+)\s*=>|^\s*(module\.)?[\w$]+(\.[\w$]+)+\s*=\s*(async\s+)?function\b/;

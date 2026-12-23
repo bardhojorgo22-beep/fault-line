@@ -261,7 +261,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
 
   /** The second reader: does each claim's quote show it? It only takes claims away; if it cannot be asked, nothing changes. */
   const secondRead = checked => {
-    const items = itemsOf(checked.brief);
+    // Claims only. A question asserts nothing, and the git check has already tied it to a real line or commit.
+    const items = itemsOf(checked.brief).filter(x => x.section !== 'questions');
     if (!items.length) return null;
     const judge = JUDGES.find(m => m !== model && !(spent.get(m) > now())) || model;
     const who = { ...agentAttributes, 'gen_ai.agent.name': JUDGE_AGENT };
