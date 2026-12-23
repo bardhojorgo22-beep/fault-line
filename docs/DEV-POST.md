@@ -57,6 +57,7 @@ Manual instrumentation with `@sentry/node` and `@sentry/browser` 11:
 - a span for every wait caused by the free tier's rate limit, so slow runs explain themselves
 - `verify citations`, with `claims_total`, `claims_with_evidence`, `claims_unsupported` and what backed each claim
 - the second reader as its own agent (`invoke_agent support-judge`), with `claims_shown`, `claims_not_shown`
+- a failed run is also sent as a Sentry error, tagged with the failure code, repository and model
 - `gen_ai.conversation.id` on every AI span for Conversations, and the agent's version as the **release**, so one
   query compares versions
 
@@ -95,6 +96,9 @@ finally { await Sentry.flush(4000); res.end(); }
 ```
 
 ## What the Traces Showed
+
+Short of time? Read 1 (every citation was real, and many showed nothing), 6 (the trace itself was lying to me) and 10
+(two lines of code, eight model calls).
 
 A fixed set of three repositories (click, express, cobra at fixed commits), one run each per version, totals:
 

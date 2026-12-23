@@ -479,6 +479,13 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     }
     if (!final && firstFiling) final = { ...firstFiling, brief: withoutRepeats(firstFiling.brief) };
     if (!final) throw new AgentError('no_brief', 'The agent ran out of turns before filing a brief.');
+    // With nobody named there is no citation to hold the model's sentence to, so the sentence is written from the data.
+    if (final.brief.successor && !final.brief.successor.contributor) {
+      const n = heirs.result.candidates.length;
+      final.brief.successor = { ...final.brief.successor, reason: n
+        ? `The agent named no one, although ${n} active ${n === 1 ? 'person has' : 'people have'} changed some of the files only ${who.label} wrote.`
+        : `No active contributor has changed any of the files only ${who.label} wrote.` };
+    }
     // How much of the code the agent actually saw, and how much of the brief rests on more than the top of a file.
     const fileCites = SECTIONS.flatMap(s => final.brief[s]).flatMap(x => x.citations).filter(c => c.type === 'file');
     const reasoned = SECTIONS.flatMap(s => final.brief[s]).flatMap(x => x.citations).filter(saysWhy).length;

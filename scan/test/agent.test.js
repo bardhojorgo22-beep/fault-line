@@ -439,6 +439,8 @@ test('two briefs in one turn: the accepted one stands', { skip: !hasGit() && 'gi
   const run = events.find(e => e.type === 'result').run;
   assert.equal(run.checks.length, 1, 'the second filing is not even checked');
   assert.ok(run.brief.how_it_works.length && !JSON.stringify(run.brief).includes('Replaced.'));
+  // Nobody was named, so what the reader is told about that comes from the data, not from the model.
+  assert.match(run.brief.successor.reason, /^(The agent named no one|No active contributor has changed)/);
 });
 
 test('a run served from memory comes with a follow-up token that still works', { skip: !hasGit() && 'git is not available' }, async () => {
