@@ -44,7 +44,7 @@
 .ag-stats dd { font: 700 1.55rem/1.15 var(--display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .ag-stats dt { font-size: 0.78rem; color: var(--ink-2); }
 .ag-narrow.ag-see { display: none; }
-.ag-see { display: block; margin-top: 2px; padding: 0; background: none; border: 0; font: inherit; color: var(--link); text-decoration: underline; cursor: pointer; }
+.ag-see { display: block; margin-top: 2px; padding: 0; background: none; border: 0; font: inherit; color: var(--link); text-decoration: underline; text-align: left; cursor: pointer; }
 .ag-trace { margin-top: 6px; font-size: 0.74rem; }
 .ag-spans { margin-top: 8px; font-size: 0.84rem; }
 .ag-spans > summary { cursor: pointer; color: var(--link); font-weight: 600; }
@@ -169,8 +169,10 @@
 .ag-cites { display: flex; flex-wrap: wrap; gap: 0 12px; }
 .ag-cites a { font-family: var(--mono); font-size: 0.72rem; overflow-wrap: anywhere; }
 .ag-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 22px; }
-@media (max-width: 560px) { .ag-rest > summary, .ag-cites a, .ag-path { padding-block: 6px; display: inline-block; } .ag-export button { min-height: 40px; } }
+/* The path stays inline: as a block of its own, the rank number would sit beside its last line. */
+@media (max-width: 560px) { .ag-rest > summary, .ag-cites a, .ag-path { padding-block: 6px; } .ag-export button { min-height: 40px; } }
 @media print {
   .ag-day, .ag-rank li { break-inside: avoid; }
+  .ag-takeover h3, .ag-takeover h4 { break-after: avoid; }
   .ag-export, .ag-takeover .ag-rest:not(:has(.ag-rank)) > summary { display: none; }
 }
