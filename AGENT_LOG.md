@@ -139,6 +139,65 @@ Spacing and a trailing comma just inside brackets no longer count; the text stil
 
 v10's own refusals were right: a comment the model had reworded, and a quote too short to check.
 
+## 12. Every citation was real. About half did not show their claim
+
+Reading the five saved briefs as a visitor would: flask's claim about `max_content_length` had one citation, the line
+`@property`. Real, read, and no evidence of anything. The check passed it, and `claims_unsupported` was 0.
+
+Measured by having a second model read each claim beside its quotes (saved v9 briefs, 35 claims and questions):
+`gemini-3.1-flash-lite` called 12 shown, 8 partly, 15 not; `gemini-3.6-flash` called 16 shown, 14 partly, 5 not. They
+disagree on where "partly" ends, not on the pattern: signatures and decorators offered as proof of behaviour.
+`gemini-3.6-flash` is from here on the outside grader and is never used by the agent to judge.
+
+## 13. v11: asking for better quotes did nothing measurable
+
+A rule in the prompt, with an example. On the test set the outside grader found 10 shown, 11 partly, 4 not of 25.
+(Different briefs from the 35 above, so only a rough comparison.) Telling was not enough.
+
+## 14. v12: the second reader goes into the loop
+
+`invoke_agent support-judge` inside the run, its own `gen_ai.chat` span and `claims_shown` / `claims_not_shown`. A
+claim its quotes do not show is sent back with the reason, once, then left out. Test set: 0 not shown (10 shown, 7
+partly of 17), and two costs the traces showed at once: fewer claims survived (click's brief was left with four), and
+input tokens rose by about half. It judged questions as if their quotes had to answer them.
+
+## 15. v13 and v14: a repair hint that exposed an old bug
+
+v13 hands the model the code under a weak quote. The test written for it failed: the code handed back was from the
+wrong place. **The check had been reporting the first line of its search window, not the line the quote is on**, so
+citation links in every version up to v13 pointed as much as 11 lines early, on the saved briefs too (click showed two
+different quotes "at line 260", which was only where that read began). v14 fixes it, with a test.
+
+## 16. v15: a line cut without saying so
+
+Two refused quotes from `active_help.md` ran past the 200 characters of a 412-character line that the agent had been
+shown. The refusal was right; the cut was the problem. Lines are now shown to 400 characters, and the second reader no
+longer judges questions, which assert nothing.
+
+## 17. v16: the second filing replaced the first
+
+v15 on click (trace `10b35e2fa9014c15a176457fd676e507`): first filing, 8 of 9 claims accepted and one refused. On the
+retry the model turned every citation into the same commit, and that filing replaced the first: 8 of 9 gone. This had
+been possible since v1. Now what passed is kept, only replacements are asked for, and a second filing can only add.
+
+## 18. v17 and v18: thin briefs
+
+With claims being refused honestly, flask's brief came down to "what is at risk: nothing". Three separate causes in the
+steps: the second reader refused quoted statements that do show part of a claim; a retry only repaired refusals, so a
+thin filing stayed thin; and the writer cited `app.py` without ever opening it, while the retry could not read. Also
+the successor was often lost because the authorship citation left out the name the answer itself gave.
+
+## 19. v20: lines the model had not seen counted as seen
+
+A live run on the deployed site (trace `814a626ac8a64236aa3a8e09200cf366`): one turn asked for `read_file`,
+`read_file` and `submit_brief` together. The reads finished before the check ran, so a brief written without those
+lines could cite them and pass. The brief is now checked first, against what had been read when it was written.
+
+## Also seen
+
+One run lost 6 spans to a network error between this laptop and Sentry. Nothing in the run said so; only the SDK's
+drop report did, which the server now logs.
+
 ## Before and after
 
 One run per repository per row. Differences of a few claims between rows are within run-to-run noise; v5 run twice
@@ -146,19 +205,25 @@ One run per repository per row. Differences of a few claims between rows are wit
 
 Totals over the three repositories (one run each per row):
 
-| Version | Input tokens | Output tokens | Agent time, s (waiting) | Model / tool calls | Unsupported, first try | Left out after retry | Successor named | Lines read | File citations below line 60 | Citations giving a reason |
-|---|---|---|---|---|---|---|---|---|---|---|
-| v1 | 77,521 | 5,385 | 54.5 (19.4) | 16 / 30 | 11 of 27 | 5 of 24 | 0 of 3 | not measured | not measured | not measured |
-| v2 | 101,066 | 8,900 | 62.4 (29.7) | 19 / 35 | 4 of 28 | 0 of 27 | 2 of 3 | not measured | not measured | not measured |
-| v3 | 63,036 | 5,686 | 30.7 (0.0) | 13 / 33 | 10 of 28 | 9 of 28 | 3 of 3 | not measured | not measured | not measured |
-| v4 | 75,255 | 6,261 | 36.0 (0.0) | 14 / 37 | 8 of 32 | 10 of 32 | 3 of 3 | not measured | not measured | not measured |
-| v5 | 57,403 | 4,252 | 43.1 (0.0) | 13 / 27 | 0 of 30 | 0 of 30 | 3 of 3 | not measured | not measured | not measured |
-| v5-depth | 72,967 | 5,569 | 36.5 (1.5) | 14 / 38 | 0 of 28 | 0 of 28 | 3 of 3 | 381 | 0 of 29 | not measured |
-| v6 | 77,401 | 5,119 | 25.3 (0.0) | 14 / 30 | 5 of 29 | 2 of 28 | 3 of 3 | 554 | 17 of 21 | not measured |
-| v7 | 45,307 | 4,402 | 22.0 (1.5) | 10 / 25 | 1 of 27 | 0 of 27 | 3 of 3 | 498 | 11 of 17 | not measured |
-| v8 | 73,139 | 2,888 | 46.4 (0.0) | 13 / 22 | 0 of 23 | 0 of 23 | 3 of 3 | 576 | 18 of 23 | 9 |
-| v9 | 53,367 | 4,794 | 36.2 (1.5) | 9 / 22 | 4 of 27 | 1 of 27 | 3 of 3 | 598 | 26 of 31 | 13 |
-| v10 | 86,752 | 3,840 | 34.0 (0.0) | 14 / 22 | 3 of 22 | 1 of 21 | 3 of 3 | 548 | 15 of 19 | 11 |
+| Version | Input tokens | Output tokens | Agent time, s (waiting) | Model / tool calls | Unsupported, first try | Left out after retry | Successor named | Claims in the briefs | Lines read | File citations below line 60 | Citations giving a reason |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| v1 | 77,521 | 5,385 | 54.5 (19.4) | 16 / 30 | 11 of 27 | 5 of 24 | 0 of 3 | 19 | not measured | not measured | not measured |
+| v2 | 101,066 | 8,900 | 62.4 (29.7) | 19 / 35 | 4 of 28 | 0 of 27 | 2 of 3 | 27 | not measured | not measured | not measured |
+| v3 | 63,036 | 5,686 | 30.7 (0.0) | 13 / 33 | 10 of 28 | 9 of 28 | 3 of 3 | 19 | not measured | not measured | not measured |
+| v4 | 75,255 | 6,261 | 36.0 (0.0) | 14 / 37 | 8 of 32 | 10 of 32 | 3 of 3 | 22 | not measured | not measured | not measured |
+| v5 | 57,403 | 4,252 | 43.1 (0.0) | 13 / 27 | 0 of 30 | 0 of 30 | 3 of 3 | 30 | not measured | not measured | not measured |
+| v5-depth | 72,967 | 5,569 | 36.5 (1.5) | 14 / 38 | 0 of 28 | 0 of 28 | 3 of 3 | 28 | 381 | 0 of 29 | not measured |
+| v6 | 77,401 | 5,119 | 25.3 (0.0) | 14 / 30 | 5 of 29 | 2 of 28 | 3 of 3 | 26 | 554 | 17 of 21 | not measured |
+| v7 | 45,307 | 4,402 | 22.0 (1.5) | 10 / 25 | 1 of 27 | 0 of 27 | 3 of 3 | 27 | 498 | 11 of 17 | not measured |
+| v8 | 73,139 | 2,888 | 46.4 (0.0) | 13 / 22 | 0 of 23 | 0 of 23 | 3 of 3 | 23 | 576 | 18 of 23 | 9 |
+| v9 | 53,367 | 4,794 | 36.2 (1.5) | 9 / 22 | 4 of 27 | 1 of 27 | 3 of 3 | 26 | 598 | 26 of 31 | 13 |
+| v10 | 86,752 | 3,840 | 34.0 (0.0) | 14 / 22 | 3 of 22 | 1 of 21 | 3 of 3 | 20 | 548 | 15 of 19 | 11 |
+| v10-graded | 47,698 | 3,152 | 48.2 (3.0) | 8 / 21 | 2 of 29 | 0 of 29 | 3 of 3 | 29 | 635 | 23 of 28 | 13 |
+| v11 | 75,198 | 5,287 | 38.4 (1.5) | 11 / 24 | 4 of 29 | 2 of 29 | 2 of 3 | 27 | 777 | 20 of 28 | 15 |
+| v12 | 114,391 | 8,927 | 42.7 (0.0) | 19 / 31 | 1 of 28 | 0 of 27 | 3 of 3 | 20 | 971 | 11 of 20 | 8 |
+| v14 | 97,677 | 9,434 | 58.1 (3.0) | 18 / 24 | 1 of 28 | 0 of 31 | 3 of 3 | 26 | 945 | 18 of 23 | 16 |
+| v15 | 59,211 | 6,942 | 36.0 (1.5) | 14 / 19 | 2 of 23 | 9 of 30 | 2 of 3 | 18 | 588 | 16 of 21 | 9 |
+| v16 | 44,314 | 4,527 | 33.4 (1.5) | 11 / 21 | 1 of 27 | 0 of 27 | 3 of 3 | 27 | 771 | 34 of 34 | 21 |
 
 Trace IDs (click, express, cobra):
 
@@ -173,3 +238,19 @@ Trace IDs (click, express, cobra):
 - v8: `a91edd035e1b479f9c02e097d8d41041`, `ae751453f335484583c06cdc32a3f76e`, `afe446af8df040599a2c7a4610cccf1b`
 - v9: `627385a3d4ab40e990a1f67ef7284b54`, `1a1171b4cf5d4ebfbbaadbe9342138f8`, `90e946d7bc5c4996a4e86ed9185f6951`
 - v10: `c3c6979458154f6eb478459db37c8ed9`, `8b20ce57564b4789b97e9f083c34074d`, `6c21ce262a1a4f53a63ac8d2dc6db29a`
+- v10-graded: `952690193f8646938656bdb5e05f67dd`, `1f0273fefe6a4830861b9272718b7b83`, `0ba270dc082d4a9a9af5f1bde78c3fc8`
+- v11: `4e8853971b0047d2b2608969433c3646`, `5882715812344d90a19375fde09b772b`, `21ead9031fe04cf488dbe4f9b543883d`
+- v12: `1a460ebf75984f87b9d68b1c20a176a3` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `d752c350542942178b6dfac529c11b4d` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `87b2773258394cf3a0afad071751d6b0` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
+- v14: `78c2886bcd834a3bb22724972aca4324` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `bd101b275f964e4da99e128e16dac3dd` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `2ad8ca365f9c4d3f958e7755c6a34c56` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
+- v15: `10b35e2fa9014c15a176457fd676e507` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `4eecb34f5ab946a89a744da40b9655d7` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `79f5a6329a6247a2a2e031801d7d400e` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
+- v16: `17165748ba2b4e93bebf888ff7e1df31` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `75aeec42ed544e9da5b2cefb53e03bea` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `1840f952d6734ad39b6826c7338e5d0d` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
+
+Claims (not questions) read by the outside grader, `gemini-3.6-flash`:
+
+| Set | Briefs graded | Claims | Shown by their quotes | Partly | Not shown |
+|---|---|---|---|---|---|
+| grade-v13-saved | 3 of 5 | 20 | 13 | 6 | 1 |
+| grade-v9-saved | 5 of 5 | 24 | 10 | 12 | 2 |
+| v10-graded | 1 of 3 | 5 | 2 | 3 | 0 |
+| v11 | 3 of 3 | 17 | 6 | 9 | 2 |
+| v12 | 3 of 3 | 14 | 9 | 5 | 0 |
