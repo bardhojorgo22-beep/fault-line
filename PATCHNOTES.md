@@ -47,6 +47,8 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
 
 **Also**
 - The tests run on GitHub on every push.
+- Above each saved or live run's spans, a few counted lines: writing time, what each check rejected, failed calls and
+  waits.
 
 ## Changed
 - The engine can name its link types in explanations, can treat "depends on a stalled item" as a delay instead of a
