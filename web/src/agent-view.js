@@ -322,7 +322,7 @@ function download(run) {
 
 const attribute = value => h('dd', null, typeof value === 'string' ? value : JSON.stringify(value));
 
-/** The spans of a saved run as Sentry received them, loaded when opened. A visitor cannot see our Sentry project. */
+/** The spans of a saved run as the agent sent them to Sentry, loaded when opened. A visitor cannot see our Sentry project. */
 const SPAN_KIND = { 'gen_ai.chat': 'model', 'gen_ai.decide': 'model', 'gen_ai.execute_tool': 'tool', 'gen_ai.invoke_agent': 'agent', 'fault_line.verify': 'check', 'fault_line.wait': 'wait' };
 const spanKind = s => (s.ok ? SPAN_KIND[s.op] || 'other' : 'bad');
 // The attributes worth reading without opening the span, under the names Sentry files them by.
@@ -362,7 +362,7 @@ export function reading(spans) {
 
 function spanTree({ url, count }) {
   const body = h('div', null, h('p', { class: 'muted' }, 'Loading…'));
-  const el = h('details', { class: 'ag-spans' }, h('summary', null, `See the ${count} spans Sentry received for this run`), body);
+  const el = h('details', { class: 'ag-spans' }, h('summary', null, `See the ${count} spans sent to Sentry for this run`), body);
   let asked = false;
   el.addEventListener('toggle', async () => {
     if (!el.open || asked) return;
@@ -382,7 +382,7 @@ function spanTree({ url, count }) {
       };
       replace(body,
         h('ul', { class: 'ag-reading', 'aria-label': 'What this trace shows' }, reading(spans).map(line => h('li', null, line))),
-        h('p', { class: 'muted' }, `In the order they started, on one clock of ${seconds(total)}. Open a span to read its attributes; long values are cut here.`),
+        h('p', { class: 'muted' }, `In the order they started, on one clock of ${seconds(total)}. Open a span to read its attributes; long values are cut here. These are the values as sent: Sentry’s scrubbing can blank or drop some of them when it stores them.`),
         h('ol', null, spans.map(s => {
           const head = [h('code', null, s.op), h('span', null, s.name), h('span', { class: 'ag-ms' }, seconds(s.ms)), s.ok ? null : h('span', { class: 'ag-failed' }, 'error'), glance(s) ? h('span', { class: 'ag-glance' }, glance(s)) : null, track(s)];
           const entries = Object.entries(s.attributes);
