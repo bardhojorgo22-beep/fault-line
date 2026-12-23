@@ -168,10 +168,12 @@ export function codeUnder(lines, shown, from, to, path, stop = Infinity) {
   return end > to ? { from, quote: upTo(end) } : null;
 }
 
+// A quote without the comment mark it begins with, which a completed sentence has lost in the middle.
+const unmarked = q => (q.replace(MARKER, '').length >= MIN_QUOTE ? q.replace(MARKER, '') : q);
 // Printing b after a would print the same thing again: the same commit or record, or words a quote from there already holds.
 const holds = (a, b) => a.type === b.type && (a.type === 'commit' ? a.sha === b.sha
   : a.type === 'authorship' ? a.path === b.path && a.contributor === b.contributor
-    : a.path === b.path && a.line <= b.line && b.line - a.line <= QUOTE_LINES + UNDER.lines && a.quote.includes(b.quote));
+    : a.path === b.path && a.line <= b.line && b.line - a.line <= QUOTE_LINES + UNDER.lines && a.quote.includes(unmarked(b.quote)));
 
 export const onceEach = citations => citations.filter((c, i) => !citations.some((o, j) => i !== j && holds(o, c) && (!holds(c, o) || j < i)));
 
@@ -226,10 +228,10 @@ const unknownPeople = (text, evidence) => (String(text).match(/Contributor \d+/g
  * A claim stands only if it has at least one citation and every one of its citations holds.
  */
 export async function checkBrief(raw, evidence, seen, { leaving }) {
-  const brief = { summary: cut(mainAuthor(raw?.summary ?? ''), 700), at_risk: [], how_it_works: [], questions: [], successor: null };
+  const prose = text => mainAuthor(evidence.scrub(text)); // a sentence of the model's, as it may be shown
+  const brief = { summary: cut(prose(raw?.summary ?? ''), 700), at_risk: [], how_it_works: [], questions: [], successor: null };
   const rejected = [];
   const counts = { claims: 0, citations: 0, citationsFailed: 0, renamedFields: 0, escapedQuotes: 0, inferredNames: 0 };
-  const prose = text => mainAuthor(evidence.scrub(text)); // a sentence of the model's, as it may be shown
 
   const judge = async (section, text, cites, extra = [], field = 'claim') => {
     counts.claims++;

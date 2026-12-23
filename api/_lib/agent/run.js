@@ -3,7 +3,7 @@
 import { Sentry } from './sentry.js';
 import { refusalReporter, countClaims, countQuotaRefusal, resetSignals } from './signals.js';
 import { interact, usageOf, ModelError, RPM, DEFAULT_MODELS } from './gemini.js';
-import { checkBrief, SECTIONS } from './check.js';
+import { checkBrief, printedOnce, SECTIONS } from './check.js';
 import { judgeSupport, itemsOf, decisionInput, decisionOutput, JUDGE_SYSTEM, JUDGES } from './support.js';
 import { VERSION } from './version.js';
 
@@ -161,7 +161,7 @@ export function mergeFilings(first, second) {
     if (kept.some(t => textsAlike(t, x.text)) || rejected.some(y => y.text === x.text) || (x.section === 'successor' && brief.successor?.contributor)) continue;
     rejected.push(x);
   }
-  return { brief: withoutRepeats(brief), rejected, counts: second.counts };
+  return { brief: printedOnce(withoutRepeats(brief)), rejected, counts: second.counts };
 }
 
 /** The same line offered twice, as a risk and again as a description, is one finding. */

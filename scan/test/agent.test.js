@@ -219,6 +219,8 @@ test('no quote is printed twice in one claim', async () => {
   assert.deepEqual(onceEach([at(3, 'return 1'), at(3, 'return 1'), at(3, 'def x(): return 1')]), [at(3, 'def x(): return 1')]);
   // A quote that another, from just above, already holds is left out; the same words much further down are another place.
   assert.deepEqual(onceEach([at(9, 'x = load()'), at(7, 'if ready: x = load()'), at(80, 'x = load()')]).map(c => c.line), [7, 80]);
+  // The second line of a comment, when the sentence completed from the first already holds it.
+  assert.equal(onceEach([at(4, '# Kept in one place, because order matters here.'.slice(2)), at(5, '// because order matters here.')]).length, 1);
   // Two different sentences of one long line of prose are two quotes, and both stay.
   assert.equal(onceEach([at(3, 'It prints hints.'), at(3, 'It runs on completion.')]).length, 2);
   const commit = { type: 'commit', sha: 'abc1234', subject: 's' };
@@ -262,6 +264,7 @@ test('"solely authored" is reworded, and sentences about code are left alone', a
     ['Their sole-authored files', 'Their files'],
   ]) assert.equal(mainAuthor(said), shown);
   for (const code of ['The buffer is only written by the flush thread.', 'Only the author of a post may delete it.', 'The lock has a sole owner.']) assert.equal(mainAuthor(code), code);
+  assert.equal((await checkBrief({ summary: 'By Ada.' }, { ...fakeEvidence(), scrub: s => String(s).replace('Ada', 'Contributor 1') }, seenAll(), { leaving: 0 })).brief.summary, 'By Contributor 1.');
   const r = await checkBrief({ summary: 'Files solely authored by Contributor 1.', successor: { contributor: 'none', reason: 'Nobody changed the files solely authored by Contributor 1.' } }, fakeEvidence(), seenAll(), { leaving: 0 });
   assert.deepEqual([r.brief.summary, r.brief.successor.reason], ['Files where Contributor 1 is the main author.', 'Nobody changed the files where Contributor 1 is the main author.']);
 });
@@ -284,6 +287,9 @@ test('a second filing cannot lose what the first one proved', () => {
   assert.deepEqual(out.brief.how_it_works.map(c => c.claim), ['It retries three times', 'The cache expires after one hour exactly']);
   assert.equal(out.brief.successor.contributor, 'Contributor 2');
   assert.deepEqual(out.rejected.map(r => r.text), ['Windows paths are special', 'Everything is a commit']); // the repaired one is not thrown out
+  // Each filing was checked on its own: a quote the second repeats from the first is left out after the merge.
+  const later = { brief: { at_risk: [{ claim: 'Shutdown drains the queue first', citations: [...at(1), ...at(5)] }], how_it_works: [], questions: [] }, rejected: [], counts: {} };
+  assert.deepEqual(mergeFilings(first, later).brief.at_risk[1].citations.map(c => c.line), [5]);
 });
 
 test('the check: a successor must exist, not be the leaver, be active and have touched a cited file', async () => {
