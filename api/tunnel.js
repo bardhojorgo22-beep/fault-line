@@ -96,7 +96,8 @@ export default async function handler(req, res) {
   if (!envelope) return send(res, 200, {});
   try {
     const answer = await fetch(target, { method: 'POST', headers: { 'Content-Type': 'application/x-sentry-envelope' }, body: envelope, signal: AbortSignal.timeout(4000) });
-    console.log(`tunnel: forwarded -> ${answer.status}`);
+    // The trace id is logged so that the page's span can be matched with the server's trace.
+    console.log(`tunnel: forwarded trace ${/"trace_id":"([0-9a-f]{32})"/.exec(envelope)?.[1] ?? '?'} -> ${answer.status}`);
   } catch (e) { console.log(`tunnel: not forwarded (${e?.name})`); }
   return send(res, 200, {});
 }
