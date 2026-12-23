@@ -213,7 +213,7 @@ export async function analyzeRepo(ref, { at = null, names = false, imports = tru
   onProgress({ stage: 'graph', message: 'Working out who holds what' });
   const result = summarise(walk, identifier, {
     head, repo: ref, branch, names, exclude, maxFiles, contents, extras,
-    inspect: inspect && (seen => inspect({ ...seen, objects: h.objects, identifier, head })),
+    inspect: inspect && (seen => inspect({ ...seen, objects: h.objects, identifier, head, contents })),
   });
   result.fetch = { packBytes: h.packBytes, objects: h.objectCount, ms: Date.now() - started, sourcesRead: contents?.size ?? 0, sourcesTruncated };
   return result;

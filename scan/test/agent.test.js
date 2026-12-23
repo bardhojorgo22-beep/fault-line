@@ -432,6 +432,10 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   // The ranking for whoever takes over comes with the brief, counted from the history.
   assert.equal(run.holdings.total, run.soleFiles);
   assert.equal(run.holdings.files[0].rank, 1);
+  // So do the doubts.
+  assert.equal(run.doubts.read.soleFiles, run.soleFiles);
+  assert.equal(run.doubts.read.partial, true); // this fake GitHub serves no file contents to the scan, and it says so
+  assert.equal(run.doubts.items.length, Math.min(20, run.doubts.found));
   // What Sentry's conversation view reads: the turn is the last user message of a model call, the answer is text in an output.
   const chats = byName('chat gemini-3.5-flash-lite').sort((a, b) => a.start_timestamp - b.start_timestamp);
   const messagesOf = (s, key) => JSON.parse(attr(s, key));
