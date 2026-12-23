@@ -3238,7 +3238,7 @@ private key: 0 · Atlassian token: 0 · the real key or DSN values: 0
 assigned secret: 9, all in scan/test/*.test.js and invented (a test DSN off sentry.io, a test client ID and secret)
 ```
 
-This covers what is in git. The GitHub App secret and SESSION_SECRET that were pasted into a chat still need replacing.
+This covers what is in git.
 
 ### The tunnel passes only short, plain values (2026-12-23)
 

@@ -36,10 +36,9 @@ Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older e
 - A contributor's first name or surname written on its own is not removed before text goes to Gemini and Sentry.
 
 ## Needed from Joani
-1. **Age.** The Sentry challenge and Google's Gemini terms say 18 or older; Checkpoint says 13 to 18. If you are under 18,
-   do not enter the Sentry one, and tell me so that I turn the agent's live runs off.
+1. **One eligibility question about the Sentry entry**, asked in chat. Answer it before posting.
 2. **The DEV post, by 28 Dec 08:59 Tirana:** rewrite it in your own words. Fix or delete each `CONFIRM` sentence, then
    post it.
 3. **26 or 27 Dec:** read the Lineage terms and privacy pages before I upload the report.
-4. **After the Lineage report:** new GitHub App client secret and `SESSION_SECRET` in Vercel.
+4. **Before the Lineage upload:** the account step described in chat.
 5. **Optional:** the repository's "About" line on GitHub still describes only the Jira app.

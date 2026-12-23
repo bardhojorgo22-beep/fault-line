@@ -4,7 +4,7 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 
 ## Judge round 1 (23 December): tracing use / clarity of traces / originality, out of 10
 
-| Judge | Fault Line | wst2002rk | malbolged | kakeroth |
+| Judge | Fault Line | rival A | rival B | rival C |
 |---|---|---|---|---|
 | Sentry engineer | 7.5 / 5.5 / 8 | 8.5 / 9 / 7 | 9.5 / 8.5 / 8 | 8 / 8.5 / 9.5 |
 | Writing | 7 / 4 / 7.5 | 8.5 / 9 / 7 | 9.5 / 8.5 / 8 | 8 / 8.5 / 9.5 |
@@ -19,7 +19,7 @@ Clarity is the widest gap. Rival scores rest mostly on research summaries, not f
 
 ## Judge round 2 (23 December, evening): use of tracing / traces explained / originality
 
-| Judge | Fault Line | wst2002rk | malbolged | kakeroth |
+| Judge | Fault Line | rival A | rival B | rival C |
 |---|---|---|---|---|
 | Sentry engineer | 8.5 / 7.5 / 8 (round 1: 7.5 / 5.5 / 8) | 8.5 / 9 / 7.5 | 9.5 / 8.5 / 8 | 8 / 9 / 9.5 |
 | First-time visitor | 8 / 8 / 8.5 (7 / 7 / 8.5) | 8.5 / 9 / 7 | 9.5 / 8.5 / 7.5 | 8 / 8.5 / 9.5 |
@@ -42,7 +42,7 @@ tornado question, which is backwards; wrong or unclear sentences and unreadable 
 
 ## Judge round 3 (23 December, about 18:45): use of tracing / traces explained / originality
 
-| Judge | Fault Line | wst2002rk | malbolged | kakeroth |
+| Judge | Fault Line | rival A | rival B | rival C |
 |---|---|---|---|---|
 | Sentry engineer | 8 / 7 / 8.5 | 8.5 / 9 / 7 | 9.5 / 8.5 / 8 | 7.5 / 8.5 / 9 |
 | Writing | 8 / 7.5 / 8 | 8.5 / 9 / 6.5 | 9 / 8.5 / 8 | 7.5 / 9 / 9 |
@@ -145,7 +145,7 @@ accepted-but-never-stored story, and the one trace from click to brief.
 
 ## Needs Joani
 
-- Confirm the age rule (18+) before submitting; post the DEV draft in your own words; check the screenshots in Sentry.
+- Post the DEV draft in your own words; check the screenshots in Sentry.
 - After both contests: `npm audit` findings in `app/`.
 
 ## Done before round 1
