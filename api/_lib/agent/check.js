@@ -5,6 +5,8 @@
 export const SECTIONS = ['at_risk', 'how_it_works', 'questions'];
 const MIN_QUOTE = 8;
 const squash = s => String(s ?? '').replace(/\s+/g, ' ').trim();
+/** The first of these fields that holds a sentence. Models sometimes file a question as a "claim". */
+const sentence = (item, ...fields) => fields.find(f => typeof item?.[f] === 'string' && item[f].trim()) || null;
 const stripNumber = s => String(s ?? '').replace(/^\s*\d+\|\s?/, '');
 const cut = (s, n) => String(s ?? '').slice(0, n);
 
@@ -58,13 +60,13 @@ const unknownPeople = (text, evidence) => (String(text).match(/Contributor \d+/g
 export async function checkBrief(raw, evidence, seen, { leaving }) {
   const brief = { summary: cut(raw?.summary, 700), at_risk: [], how_it_works: [], questions: [], successor: null };
   const rejected = [];
-  const counts = { claims: 0, citations: 0, citationsFailed: 0 };
+  const counts = { claims: 0, citations: 0, citationsFailed: 0, renamedFields: 0 };
 
-  const judge = async (section, text, cites, extra = []) => {
+  const judge = async (section, text, cites, extra = [], field = 'claim') => {
     counts.claims++;
     const reasons = [...extra];
     const good = [];
-    if (!squash(text)) reasons.push('the claim is empty');
+    if (!squash(text)) reasons.push(`there is no text: put one sentence in the "${field}" field`);
     if (!Array.isArray(cites) || !cites.length) reasons.push('it cites nothing');
     for (const c of Array.isArray(cites) ? cites.slice(0, 6) : []) {
       counts.citations++;
@@ -79,8 +81,11 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
 
   for (const section of SECTIONS) {
     for (const item of (Array.isArray(raw?.[section]) ? raw[section] : []).slice(0, 8)) {
-      const text = section === 'questions' ? item?.question : item?.claim;
-      const cites = await judge(section, text, item?.citations);
+      const field = section === 'questions' ? 'question' : 'claim';
+      const from = sentence(item, field, section === 'questions' ? 'claim' : 'question', 'text');
+      if (from && from !== field) counts.renamedFields++;
+      const text = from ? item[from] : '';
+      const cites = await judge(section, text, item?.citations, [], field);
       if (!cites) continue;
       const clean = { citations: cites, [section === 'questions' ? 'question' : 'claim']: cut(evidence.scrub(text), 500) };
       if (section === 'questions' && item.why) clean.why = cut(evidence.scrub(item.why), 300);

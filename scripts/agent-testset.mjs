@@ -33,6 +33,7 @@ for (const { repo, at, person } of TEST_SET) {
     modelCalls: run.usage.calls, toolCalls: run.toolCalls, inputTokens: run.usage.input, outputTokens: run.usage.output,
     claimsFirst: run.checks[0].claims, unsupportedFirst: run.checks[0].rejected, claims: run.checks.at(-1).claims, unsupported: run.checks.at(-1).rejected,
     successor: run.brief.successor?.contributor ?? null,
+    reasons: run.checks.flatMap(c => c.reasons.map(r => `attempt ${c.attempt}: ${r}`)),
   } : { repo, commit: at.slice(0, 7), failed };
   rows.push(row);
   console.log(JSON.stringify(row));

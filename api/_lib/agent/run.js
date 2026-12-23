@@ -228,7 +228,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       verify.setAttributes({
         claims_total: c.counts.claims, claims_with_evidence: c.counts.accepted, claims_unsupported: c.counts.rejected,
         claims_detail: clip(claimsDetail(c), 8000),
-        'fault_line.verify.citations': c.counts.citations, 'fault_line.verify.citations_failed': c.counts.citationsFailed,
+        'fault_line.verify.renamed_fields': c.counts.renamedFields, 'fault_line.verify.citations': c.counts.citations, 'fault_line.verify.citations_failed': c.counts.citationsFailed,
         'fault_line.verify.reasons': clip(c.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`))),
       });
       if (c.counts.rejected) verify.setStatus({ code: 2, message: 'invalid_argument' });
