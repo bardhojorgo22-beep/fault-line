@@ -1,16 +1,18 @@
-# STATUS (updated 2026-12-23 09:20 Tirana)
+# STATUS (updated 2026-12-23 09:33 Tirana)
 
 ## Latest (read this first)
 
-- **In git, not yet deployed** (branch `feature/handover-agent`): fixes from four reviews of the live site. Crafted
-  repositories can no longer hang or fill the server; failed runs no longer use up the day; phone layout; the tunnel
-  cannot be used to forge traces; agent v38 (decision spans, the follow-up question kept in the trace, the second reader
-  asked again when slow); the DEV post corrected. 104 website tests pass.
-- **Running:** the test set on v38, then the five saved runs recorded again.
-- **Then:** add the v38 row to AGENT_LOG and the post, redraw the trace figure, update the screenshot list, deploy,
-  check the live site. Until then the live site is v36.
-- **Stop at 11:00.**
+**Deployed about 09:28 and checked live** (agent v38, `main` = `13bb2ae`): the fixes from four reviews, decision spans,
+five saved runs recorded again (86/86 quotes and 20/20 commit subjects match GitHub). Checked on the live site: the
+pages, scans of express (193 files), Flask and sentry-javascript, hostile inputs refused, one live run (7/7 claims,
+7.5 s) with a follow-up, and the browser's click span forwarded to Sentry. 104 website tests pass.
 
+**Not done:** nobody has looked at the traces inside Sentry. The second request to a slow reader has only run in a test.
+Safari and a real phone are untested.
+
+**Waiting on Joani:** the age rule (18+ for Sentry and Gemini); click Download once and sign out before recording; sign
+in to Sentry in the open Chrome tab and say so (or take the screenshots in `docs/SENTRY-SCREENSHOTS.md`); post the DEV
+article in your own words by 28 December, 08:59; say "video done" after recording.
 
 ## Earlier this morning: Sentry Agent Tracing Challenge (the handover agent)
 
