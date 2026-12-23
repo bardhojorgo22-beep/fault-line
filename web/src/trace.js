@@ -21,9 +21,11 @@ export async function traced(attributes, fn) {
   let Sentry;
   try { Sentry = await (sdk ||= load()); } catch { sdk = null; return fn({}); }
   try {
-    return await Sentry.startSpan({ op: 'ui.action.click', name: SPAN, forceTransaction: true, attributes }, () => {
+    // A trace of its own for every request: otherwise the SDK keeps one trace for as long as the page is open. The turns
+    // of a conversation are tied together by the conversation ID, on the server.
+    return await Sentry.startNewTrace(() => Sentry.startSpan({ op: 'ui.action.click', name: SPAN, forceTransaction: true, attributes }, () => {
       const trace = Sentry.getTraceData()['sentry-trace'];
       return fn(trace ? { 'sentry-trace': trace } : {});
-    });
+    }));
   } finally { Sentry.flush(3000).catch(() => {}); }
 }
