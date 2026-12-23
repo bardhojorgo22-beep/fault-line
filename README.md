@@ -1,5 +1,7 @@
 # Fault Line
 
+[![tests](https://github.com/bardhojorgo22-beep/fault-line/actions/workflows/tests.yml/badge.svg)](https://github.com/bardhojorgo22-beep/fault-line/actions/workflows/tests.yml)
+
 **What breaks if one person leaves?** Fault Line shows which work only one person holds, plays their departure, and
 drafts the handover.
 
