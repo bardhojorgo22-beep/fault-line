@@ -71,6 +71,12 @@ Two choices that mattered on a serverless host: flush before ending the response
 a small tunnel on my own domain, so the Content-Security-Policy stays `default-src 'self'` and the DSN stays on the
 server.
 
+<!-- Upload docs/evidence/trace-anatomy.png here. -->
+![Every span of one handover on one clock: the request, the scan, the agent, its tools and model calls, both checks, and the second agent](evidence/trace-anatomy.png)
+
+That picture is drawn from the spans the SDK sent for one saved run (`scripts/agent-trace-figure.mjs`); Sentry's own
+views of it are further down.
+
 The span the whole project is about, trimmed from `api/_lib/agent/run.js`:
 
 ```js

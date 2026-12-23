@@ -33,7 +33,8 @@ back once, then thrown out, and the page shows what was thrown out. A second att
 When only one model is available on the free tier it does the second reading itself, and the page says so.
 
 - **Follow-up questions** (two fixed ones, so no typed text reaches the model) are further turns of the same
-  conversation, checked the same way. A saved run shows its recorded answers and the spans Sentry received.
+  conversation, checked the same way. A saved run shows its recorded answers and the spans Sentry received
+  ([one run's spans, drawn](docs/evidence/trace-anatomy.png)).
 - **Every run is one Sentry trace:** the browser's request, the repository scan, each model call (tokens, latency,
   errors), each tool call (arguments, result, errors), each wait for the rate limit, and the check, with
   `claims_total`, `claims_with_evidence` and `claims_unsupported`, and the second reader as an agent of its own with
