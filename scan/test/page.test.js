@@ -56,6 +56,19 @@ test('a checklist line that starts with "the new owner" starts with a capital', 
   assert.ok(folder.checklist.some(c => c.startsWith('The new owner makes one real change')), folder.checklist.join('|'));
 });
 
+test('a share of the changes in a folder includes those made to files they are not an author of', () => {
+  // src/a.py: theirs, 10 changes. src/b.py: somebody else's, 20 changes, 5 of them theirs. 15 of 30 is half.
+  const two = (more = {}, last = {}) => scan({
+    files: [file('src/a.py', 'code', 10), { ...file('src/b.py', 'code', 20), ...last }],
+    authors: [[0, 0, 5, 10], [1, 1, 9, 15]], others: [[1, 0, 5]], ...more,
+  });
+  const share = s => handoverPlan(s, { personId: 'c1' }).folders[0].flagged.why.find(w => w.includes('% of the counted changes'));
+  assert.equal(share(two()), 'Made 50% of the counted changes in this folder');
+  // Of those who have left, a file lists only three, so for one who has left the share can only be a floor.
+  const gone = two({ people: [person(1, true), person(2)], others: [] }, { u: 1 });
+  assert.equal(share(gone), 'Made at least 33% of the counted changes in this folder');
+});
+
 test('the downloaded plan opens with what is at stake and where to start, and the notes say what was not read', () => {
   const ds = repoDataset(scan({ stats: { filesIgnored: 3, filesGenerated: 1, filesDropped: 0, filesNoHistory: 2 }, depsInfo: { edges: 0, read: 4 }, fetch: { sourcesTruncated: true } }));
   const md = ds.markdown(ds.plan(ds.defaultKey()));

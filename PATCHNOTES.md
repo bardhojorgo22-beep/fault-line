@@ -112,6 +112,9 @@ leave, and download a plan for handing it over.
   again" after a repository was refused as too large.
 - A source file named `history`, `news`, `changes` or `changelog` (`history.js`, `news.py`) was left out as if it were
   release notes. Programs by those names now count. The five saved examples have no such file.
+- "Made N% of the counted changes in this folder", on a handover card and in the downloaded plan, left out the
+  person's changes to files they are not an author of. On the saved examples 58 of 271 shares were too low (one read
+  15% and is 50%). For someone who has left it now says "at least" where the scan cannot know.
 
 In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_LOG.md)):
 - A claim could pass with a real quote that showed nothing; the second reader was added for this.

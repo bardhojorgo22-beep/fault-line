@@ -82,17 +82,20 @@ function outlook(stalls, slows) {
 
 function describe({ folder, list, flagged, soleFiles, stalls, slows }, { scan, authors, touched, importers, neighbours, label, effects }) {
   const person = scan.people[flagged];
-  let mine = 0; let all = 0;
+  let mine = 0; let all = 0; let floor = false;
   for (const i of list) {
     all += scan.files[i].t; // every counted change, also by people the scan counts but does not list
-    for (const a of authors[i]) if (a.p === flagged) mine += a.dl;
+    const theirs = authors[i].find(a => a.p === flagged) || touched[i].find(t => t.p === flagged);
+    if (theirs) mine += theirs.dl;
+    // Of those who have left, the scan lists only a few per file, and one of the others may be this person.
+    else if (person.inactive && scan.files[i].u) floor = true;
   }
   const created = soleFiles.filter(i => scan.files[i].c === flagged).length;
   const why = [
     `Only author of ${soleFiles.length} of ${plural(list.length, 'file')} here (degree-of-authorship)`,
     effects ? outlook(stalls, slows) : null,
     created ? `Created ${created} of them` : null,
-    all ? `Made ${Math.round((100 * mine) / all)}% of the counted changes in this folder` : null,
+    all ? `Made ${floor ? 'at least ' : ''}${Math.round((100 * mine) / all)}% of the counted changes in this folder` : null,
     person.inactive ? `Inactive: no commit since ${person.last}` : null,
   ].filter(Boolean);
 
