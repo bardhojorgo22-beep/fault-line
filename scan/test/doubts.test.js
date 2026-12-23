@@ -4,6 +4,11 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { commentLines, paragraphs, doubtIn, quoteFrom, messageParagraphs, makeQuoteScrubber, questionFor, findDoubts, KINDS, KEPT } from '../doubts.js';
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { analyzeRepo } from '../analyze.js';
+import { pkt, FLUSH, concat } from '../pkt.js';
+import { buildFixture, hasGit } from './fixture.js';
 import { makeScrubber } from '../../api/_lib/agent/scrub.js';
 import { markdown } from '../../web/src/agent-view.js';
 
@@ -31,7 +36,7 @@ test('a doubt that runs over lines is quoted whole, word for word, from the line
     '    # It also closes the socketpair.',
   ].join('\n');
   assert.deepEqual(quotes('a.py', source), [{
-    kind: 'unknown', weak: 0, line: 2,
+    kind: 'unknown', weak: 0, ask: 'lost', line: 2,
     quote: 'If we do not join it here, we may get a deadlock during shutdown. I don\'t really understand why. It happens every time in CI but I\'ve never been able to reproduce it.',
   }]);
 });
@@ -54,6 +59,11 @@ test('what counts, strongest kind first when two are in one note', () => {
     ['TODO(somebody): add a test', 'todo'], ['@todo support streams', 'todo'], ['todo: rename', 'todo'],
   ]) assert.equal(kind(text), want, text);
   assert.ok(KINDS.indexOf('unknown') < KINDS.indexOf('workaround') && KINDS.indexOf('unfinished') < KINDS.indexOf('todo'));
+});
+
+test('the question fits what was admitted', () => {
+  for (const [text, want] of [["I don't understand why it hangs", 'lost'], ['Not sure why this is needed.', 'cause'], ['Not sure this is right.', 'unsure'],
+    ['Fails for some reason.', 'cause'], ['This seems to work.', 'confirm'], ['A hack.', 'workaround'], ['TODO: more', 'todo']]) assert.equal(doubtIn(text).ask, want, text);
 });
 
 test('false positives stay out', () => {
@@ -133,9 +143,9 @@ test('only their files and their commits; admissions first, TODOs last, each onc
   assert.deepEqual([d.found, d.counts], [4, { unknown: 2, workaround: 1, unfinished: 0, todo: 1 }]);
   assert.deepEqual(d.read, { files: 2, soleFiles: 2, commits: 2, partial: false });
   assert.equal(d.items[1].quote, 'I am not sure this is safe with threads.');
-  assert.match(d.items[0].question, /^About line 1 of `test\/b\.py`: what happened there/);
+  assert.match(d.items[0].question, /^About line 1 of `test\/b\.py`: what made you unsure|^About line 1 of `test\/b\.py`: did you ever find the cause/);
   assert.match(d.items[1].question, /^About commit aaaaaaa: /);
-  assert.equal(questionFor({ type: 'comment', path: 'x', line: 2, kind: 'unknown', weak: 1 }), 'About line 2 of `x`: was this ever confirmed, and what breaks if it turns out to be wrong?');
+  assert.equal(questionFor({ type: 'comment', path: 'x', line: 2, kind: 'unknown', ask: 'confirm' }), 'About line 2 of `x`: was this ever confirmed, and what breaks if it turns out to be wrong?');
   assert.equal(findDoubts({ scan, walk, order: [7, 3], objects, contents, who: 0, kept: 1 }).items.length, 1);
   // A scan that read no sources says so.
   assert.equal(findDoubts({ scan, walk, order: [7, 3], objects, contents: null, who: 0 }).read.files, 0);
@@ -152,7 +162,7 @@ test('the downloaded file lists them with their links and questions, and keeps a
   assert.match(md, /Found by the program, not the model/);
   assert.match(md, /\*\*Not understood\*\*, \[test\/b\.py:1\]\(https:\/\/github\.com\/octo\/open\/blob\/a{40}\/test\/b\.py#L1\): `I don't know why this sleeps\.`/);
   assert.match(md, /\[commit aaaaaaa\]\(https:\/\/github\.com\/octo\/open\/commit\/aaaaaaa\)/);
-  assert.match(md, /Ask them: What happened there/);
+  assert.match(md, /Ask them: Did you ever find the cause/);
   assert.match(md, /One other person has changed this file too, so the comment may not be theirs\./);
   assert.match(md, /The history shows nobody else changing this file\./);
   assert.ok(!markdown(run).includes('Doubts they never closed'), 'a run saved without the search has no section');
@@ -177,4 +187,28 @@ test('every saved run carries its doubts, from the same files the brief counted'
       assert.ok(!/[\w.+-]+@[\w-]+\.\w+/.test(x.quote), name);
     }
   }
+});
+
+test('a scan hands over the source files it read, so that the search costs no request of its own', { skip: !hasGit() && 'git is not available' }, async () => {
+  const fx = buildFixture();
+  writeFileSync(`${fx.dir}/src/c.js`, 'export const b = 1; // FIXME: rounds the wrong way\n');
+  fx.git(['add', '-A']);
+  fx.git(['commit', '-q', '-m', 'I am not sure this rounds right']);
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir }).toString().trim();
+  const pack = fx.git(['pack-objects', '-q', '--stdout', '--revs', '--delta-base-offset'], 'ada', `${head}\n`); // with the file contents
+  let requests = 0;
+  const fetchImpl = async (url, init) => {
+    requests++;
+    if (Buffer.from(init.body).includes('command=ls-refs')) return new Response(concat([pkt(`${head} HEAD symref-target:refs/heads/main\n`), FLUSH]));
+    const parts = [pkt('packfile\n')];
+    for (let i = 0; i < pack.length; i += 60000) parts.push(pkt(Buffer.concat([Buffer.from([1]), pack.subarray(i, i + 60000)])));
+    return new Response(concat([...parts, FLUSH]));
+  };
+  let seen;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl, inspect: x => { seen = x; } });
+  const before = requests;
+  const d = findDoubts({ scan: result, ...seen, who: 0 }); // Contributor 1 is Ada
+  assert.equal(requests, before);
+  assert.ok(d.read.files > 30 && !d.read.partial, `${d.read.files} files read`);
+  assert.deepEqual(d.items.map(x => [x.kind, x.type, x.quote]), [['unknown', 'commit', 'I am not sure this rounds right'], ['unfinished', 'comment', 'FIXME: rounds the wrong way']]);
 });

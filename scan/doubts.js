@@ -101,38 +101,38 @@ const ADV = '(?:(?:really|entirely|completely|totally|quite|exactly|fully|100%|t
 const SURE = `not ${ADV}(?:sure|certain)\\b`;
 const rx = (source, flags = 'i') => new RegExp(source, `${flags}g`);
 
-// [kind, how weak (0 is a plain admission), pattern]
+// [kind, how weak (0 is a plain admission), pattern, which question to ask about it]
 const RULES = [
-  ['unknown', 0, rx("\\b(?:i|we) (?:[\\w']+ ){0,2}?(?:don't|do not|can't|cannot|couldn't|could not|didn't|did not) (?:[\\w']+ ){0,2}?understand\\b")],
-  ['unknown', 0, rx("\\b(?:don't|do not) (?:really|fully|quite|entirely|completely|actually) understand\\b|(?:^|[.!?;:(] ?)(?:don't|do not) understand (?:why|how|what)\\b")],
-  ['unknown', 0, rx('\\bnot (?:fully |well |entirely |quite )?understood (?:why|how)\\b|\\b(?:why|how) [^.!?]{0,60}\\bis not (?:fully |well |entirely |quite )?understood\\b')],
-  ['unknown', 0, rx(`\\b(?:i|we)(?:'m|'re| am| are)? (?:still )?${SURE}`)],
-  ['unknown', 0, rx(`(?:^|[.!?;:,(] ?| - |\\b(?:but|and|though|although) )(?:(?:am|still|also) )?${SURE}`)],
-  ['unknown', 0, rx("\\b(?:i|we)(?:'m|'re| am| are) unsure\\b|(?:^|[.!?;:,(] ?)unsure (?:why|if|whether|how|what|about)\\b")],
-  ['unknown', 0, rx("\\b(?:unclear|not clear|isn't clear) (?:to (?:me|us) )?(?:why|if|whether|how|what)\\b")],
-  ['unknown', 0, rx("\\b(?:i|we)(?: have| had|'ve| got)? (?:absolutely )?no (?:idea|clue)\\b|(?:^|[.!?;:,(] ?|\\bbut )no (?:idea|clue) (?:why|how|what|if|whether)\\b")],
-  ['unknown', 0, rx("\\bi (?:don't|do not) (?:really |actually )?know\\b|\\b(?:don't|do not) (?:really |actually )?know (?:why|how this|how it|what causes|what is causing|if this|whether this)\\b")],
-  ['unknown', 0, rx("\\b(?:can't|cannot|couldn't|could not|haven't|have not|never) (?:been able to )?(?:figured?|worked?) out (?:why|how|what)\\b")],
-  ['unknown', 0, rx('\\bnever (?:been able to|managed to) reproduce\\b')],
-  ['unknown', 1, rx('\\bfor some (?:unknown |strange |weird |odd )?reason\\b|\\bfor (?:an? )?(?:unknown|strange|weird|odd|mysterious) reasons?\\b')],
-  ['unknown', 1, rx('\\b(?:this|it|that) seems to (?:work|fix|help|do the trick|be (?:enough|needed|necessary|required))\\b|(?:^|[.!?;:,(] ?)seems to (?:work|fix|help)\\b')],
-  ['unknown', 1, rx('(?:^|[.!?;:(] ?)(?:is|are|do we|does|should we) [^.?!]{0,60}\\b(?:needed|necessary|required|correct)\\b[^.?!]{0,30}\\?')],
-  ['unknown', 1, rx("\\bi(?:'m| am) guessing\\b|\\bi guess\\b")],
+  ['unknown', 0, rx("\\b(?:i|we) (?:[\\w']+ ){0,2}?(?:don't|do not|can't|cannot|couldn't|could not|didn't|did not) (?:[\\w']+ ){0,2}?understand\\b"), 'lost'],
+  ['unknown', 0, rx("\\b(?:don't|do not) (?:really|fully|quite|entirely|completely|actually) understand\\b|(?:^|[.!?;:(] ?)(?:don't|do not) understand (?:why|how|what)\\b"), 'lost'],
+  ['unknown', 0, rx('\\bnot (?:fully |well |entirely |quite )?understood (?:why|how)\\b|\\b(?:why|how) [^.!?]{0,60}\\bis not (?:fully |well |entirely |quite )?understood\\b'), 'cause'],
+  ['unknown', 0, rx(`\\b(?:i|we)(?:'m|'re| am| are)? (?:still )?${SURE}`), 'unsure'],
+  ['unknown', 0, rx(`(?:^|[.!?;:,(] ?| - |\\b(?:but|and|though|although) )(?:(?:am|still|also) )?${SURE}`), 'unsure'],
+  ['unknown', 0, rx("\\b(?:i|we)(?:'m|'re| am| are) unsure\\b|(?:^|[.!?;:,(] ?)unsure (?:why|if|whether|how|what|about)\\b"), 'unsure'],
+  ['unknown', 0, rx("\\b(?:unclear|not clear|isn't clear) (?:to (?:me|us) )?(?:why|if|whether|how|what)\\b"), 'cause'],
+  ['unknown', 0, rx("\\b(?:i|we)(?: have| had|'ve| got)? (?:absolutely )?no (?:idea|clue)\\b|(?:^|[.!?;:,(] ?|\\bbut )no (?:idea|clue) (?:why|how|what|if|whether)\\b"), 'lost'],
+  ['unknown', 0, rx("\\bi (?:don't|do not) (?:really |actually )?know\\b|\\b(?:don't|do not) (?:really |actually )?know (?:why|how this|how it|what causes|what is causing|if this|whether this)\\b"), 'unsure'],
+  ['unknown', 0, rx("\\b(?:can't|cannot|couldn't|could not|haven't|have not|never) (?:been able to )?(?:figured?|worked?) out (?:why|how|what)\\b"), 'cause'],
+  ['unknown', 0, rx('\\bnever (?:been able to|managed to) reproduce\\b'), 'cause'],
+  ['unknown', 1, rx('\\bfor some (?:unknown |strange |weird |odd )?reason\\b|\\bfor (?:an? )?(?:unknown|strange|weird|odd|mysterious) reasons?\\b'), 'cause'],
+  ['unknown', 1, rx('\\b(?:this|it|that) seems to (?:work|fix|help|do the trick|be (?:enough|needed|necessary|required))\\b|(?:^|[.!?;:,(] ?)seems to (?:work|fix|help)\\b'), 'confirm'],
+  ['unknown', 1, rx('(?:^|[.!?;:(] ?)(?:is|are|do we|does|should we) [^.?!]{0,60}\\b(?:needed|necessary|required|correct)\\b[^.?!]{0,30}\\?'), 'confirm'],
+  ['unknown', 1, rx("\\bi(?:'m| am) guessing\\b|\\bi guess\\b"), 'confirm'],
 
-  ['workaround', 0, rx('\\bwork[- ]?arounds?\\b|\\bwork(?:s|ed|ing)? around\\b')],
-  ['workaround', 0, rx('(?<![\\w./\\\\-])(?:hack(?:s|y|ish|ery)?(?![\\w/\\\\]|-a-?thon|\\.\\w|-\\w+\\.\\w)|hack(?:ed|ing) (?:around|together|in)\\b)')],
-  ['workaround', 0, rx('\\bkl(?:u|oo)dg(?:e|es|ey|y)\\b|\\bkluge\\b|\\bband-?aid\\b')],
-  ['workaround', 1, rx('\\b(?:this|it) is (?:a bit |really |very |pretty |kind of |a little )?ugly\\b|\\bugly,? but\\b')],
+  ['workaround', 0, rx('\\bwork[- ]?arounds?\\b|\\bwork(?:s|ed|ing)? around\\b'), 'workaround'],
+  ['workaround', 0, rx('(?<![\\w./\\\\-])(?:hack(?:s|y|ish|ery)?(?![\\w/\\\\]|-a-?thon|\\.\\w|-\\w+\\.\\w)|hack(?:ed|ing) (?:around|together|in)\\b)'), 'workaround'],
+  ['workaround', 0, rx('\\bkl(?:u|oo)dg(?:e|es|ey|y)\\b|\\bkluge\\b|\\bband-?aid\\b'), 'workaround'],
+  ['workaround', 1, rx('\\b(?:this|it) is (?:a bit |really |very |pretty |kind of |a little )?ugly\\b|\\bugly,? but\\b'), 'workaround'],
 
-  ['unfinished', 0, rx('(?<![\\w./-])(?:FIXME|Fixme)(?![\\w/-]|\\.\\w)|\\bfixme ?[:(]', '')],
+  ['unfinished', 0, rx('(?<![\\w./-])(?:FIXME|Fixme)(?![\\w/-]|\\.\\w)|\\bfixme ?[:(]', ''), 'unfinished'],
   // XXX also stands for "some number" or "some name": only as a mark, at the start of a sentence or before a colon.
-  ['unfinished', 0, rx('(?:^|[.!?;(] )XXX(?![\\w/-]|\\.\\w)|(?<![\\w./-])XXX ?[:(]', '')],
-  ['unfinished', 0, rx('\\btemporary (?:fix|hack|solution|measure|workaround)\\b|\\btemporarily (?:disabled?|skip\\w*|commented out|hard-?coded|pin\\w*)\\b')],
-  ['unfinished', 0, rx("\\b(?:not|isn't|aren't) (?:yet )?(?:implemented|supported|handled) yet\\b|\\b(?:doesn't|does not) work yet\\b")],
-  ['unfinished', 1, rx('\\bfor now\\b|\\bknown (?:bug|issue|problem)\\b')],
+  ['unfinished', 0, rx('(?:^|[.!?;(] )XXX(?![\\w/-]|\\.\\w)|(?<![\\w./-])XXX ?[:(]', ''), 'unfinished'],
+  ['unfinished', 0, rx('\\btemporary (?:fix|hack|solution|measure|workaround)\\b|\\btemporarily (?:disabled?|skip\\w*|commented out|hard-?coded|pin\\w*)\\b'), 'unfinished'],
+  ['unfinished', 0, rx("\\b(?:not|isn't|aren't) (?:yet )?(?:implemented|supported|handled) yet\\b|\\b(?:doesn't|does not) work yet\\b"), 'unfinished'],
+  ['unfinished', 1, rx('\\bfor now\\b|\\bknown (?:bug|issue|problem)\\b'), 'unfinished'],
 
-  ['todo', 0, rx('(?<![\\w./-])(?:TODOs?|@todo)(?![\\w/-]|\\.\\w)', '')],
-  ['todo', 0, rx('(?:^|[.!?;(] )[Tt]odo ?[:(]', '')],
+  ['todo', 0, rx('(?<![\\w./-])(?:TODOs?|@todo)(?![\\w/-]|\\.\\w)', ''), 'todo'],
+  ['todo', 0, rx('(?:^|[.!?;(] )[Tt]odo ?[:(]', ''), 'todo'],
 ];
 
 // "If you are not sure, pass None" tells the reader what to do; nobody is admitting anything.
@@ -155,7 +155,7 @@ export function doubtIn(text, { commit = false, revert = false } = {}) {
   // Code in backticks and web addresses are names, not admissions. Lengths are kept, so that places still match.
   const clean = String(text).replace(/[’‘]/g, "'").replace(/`[^`]*`/g, blank).replace(/\bhttps?:\/\/\S+/gi, blank);
   let best = null;
-  for (const [kind, weak, pattern] of RULES) {
+  for (const [kind, weak, pattern, ask] of RULES) {
     if (revert && kind !== 'unknown') continue;
     const rank = KINDS.indexOf(kind) * 10 + weak;
     if (best && rank >= best.rank) continue;
@@ -171,11 +171,12 @@ export function doubtIn(text, { commit = false, revert = false } = {}) {
       if (kind === 'workaround' && (DENIED.test(before) || THEIRS.test(before))) continue;
       if (kind === 'todo' && NOT_A_TODO.test(after)) continue;
       if (commit && kind !== 'unknown' && (CLOSED.test(before) || CLOSED_AFTER.test(after))) continue;
-      best = { rank, kind, weak, at, end };
+      // “Not sure why it happens” is after a cause; “not sure this is right” is not.
+      best = { rank, kind, weak, at, end, ask: ask === 'unsure' && (/\bwhy$/i.test(m[0]) || /^ (?:exactly )?(?:why|how (?:this|that|it|these|they))\b/i.test(after)) ? 'cause' : ask };
       break;
     }
   }
-  return best && { kind: best.kind, weak: best.weak, at: best.at, end: best.end };
+  return best && { kind: best.kind, weak: best.weak, at: best.at, end: best.end, ask: best.ask };
 }
 
 /* The quote */
@@ -219,7 +220,7 @@ export function quoteFrom(lines, options) {
   const cutStart = Boolean(before) && !/[.!?:]["')\]]?$/.test(before) && !MARKER.test(text.slice(from));
   const cutEnd = Boolean(after) && !/[.!?]["')\]]?$/.test(text.slice(from, to));
   return {
-    kind: doubt.kind, weak: doubt.weak, line: lines[starts.findLastIndex(s => s <= from)].line,
+    kind: doubt.kind, weak: doubt.weak, ask: doubt.ask, line: lines[starts.findLastIndex(s => s <= from)].line,
     quote: `${cutStart ? '… ' : ''}${text.slice(from, to)}${cutEnd && to - from >= LIMIT - 40 ? ' …' : ''}`,
   };
 }
@@ -255,16 +256,19 @@ export function makeQuoteScrubber(scrub, everyone = [], keep = []) {
 /* The question to ask before they leave */
 
 const ASK = {
-  unknown: 'what happened there, what did you rule out, and what should nobody change until it is understood?',
-  unsure: 'was this ever confirmed, and what breaks if it turns out to be wrong?',
+  lost: 'what happens there, what have you ruled out, and what should nobody change until it is understood?',
+  cause: 'did you ever find the cause, and how would someone know it is happening again?',
+  unsure: 'what made you unsure, and what breaks if the choice turns out to be wrong?',
+  confirm: 'was this ever confirmed, and what breaks if it turns out to be wrong?',
   workaround: 'what exactly is this working around, and how would someone know it is safe to remove?',
   unfinished: 'what goes wrong here today, who would notice, and how did you mean to finish it?',
   todo: 'is this still wanted, and what stopped it being done?',
 };
 
+/** item.ask: which of the questions above; the kind's own when there is none. */
 export function questionFor(item) {
   const where = item.type === 'commit' ? `About commit ${item.sha}` : `About line ${item.line} of \`${item.path}\``;
-  return `${where}: ${ASK[item.kind === 'unknown' && item.weak ? 'unsure' : item.kind]}`;
+  return `${where}: ${ASK[item.ask] || ASK[item.kind] || ASK.lost}`;
 }
 
 /* The search */
@@ -364,9 +368,9 @@ export function findDoubts({ scan, walk, order, objects, contents, identifier, w
     seen.add(key);
     counts[x.kind]++;
     if (items.length >= kept) continue;
-    const { order: _, nth, weak, quote: raw, ...rest } = x;
+    const { order: _, nth, weak, ask, quote: raw, ...rest } = x;
     const item = { ...rest, ...(weak ? { weak } : {}), quote, ...(quote !== raw ? { edited: true } : {}) };
-    items.push({ ...item, question: questionFor(item) });
+    items.push({ ...item, question: questionFor({ ...item, ask }) });
   }
   return {
     found: seen.size, counts,
