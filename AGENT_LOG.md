@@ -452,6 +452,11 @@ A quoted comment in the saved `psf/requests` run read `https://Contributor 31/ps
 author goes by `github.com`, and every occurrence of an author's name is replaced. Code-hosting domains are now spared;
 the run was recorded again (`7634c117fa9a473e9d9c3356fa43fb2a`).
 
+## 36. A second review, of the day's changes (09:45)
+
+Two bugs, each reproduced by a test that failed first: a claim the second reader had taken out came back when the
+reader could not be asked about a later filing; and a file starting with a byte-order mark lost its first import.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a

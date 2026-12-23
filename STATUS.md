@@ -1,11 +1,11 @@
-# STATUS (updated 2026-12-23 09:36 Tirana)
+# STATUS (updated 2026-12-23 09:52 Tirana)
 
 ## Latest (read this first)
 
 **Agent v39** (a slow writing model is asked again after 12 s) on top of the 09:28 deploy of v38: the fixes from four
 reviews, decision spans, five saved runs recorded again with v38 (86/86 quotes and 20/20 commit subjects match
 GitHub). Test set on v39: 0 of 32 claims left out, 3 of 3 successors, 117,181 input tokens (the most of any version;
-see AGENT_LOG). 105 website tests pass.
+see AGENT_LOG). 108 website tests pass. A second review of the day’s changes found two bugs, both fixed (AGENT_LOG 36).
 Deployed about 09:38 and checked live: the main page, the express scan (193 files), one live run (11 of 12, 12.6 s).
 The requests run was recorded again after a link-damaging name replacement was fixed (95/95 quotes, 16/16 subjects).
 Ten more live runs at 09:40 all finished (`docs/agent-evals/live-10-v39.txt`); the second request fired once.
