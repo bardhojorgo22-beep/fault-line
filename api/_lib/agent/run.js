@@ -120,6 +120,33 @@ export function fitMessages(list, max) {
   }
 }
 
+const words = t => new Set(String(t).toLowerCase().match(/[a-z0-9_]{3,}/g) || []);
+const textsAlike = (a, b) => { const x = words(a); const y = words(b); const both = [...x].filter(w => y.has(w)).length; return both / (x.size + y.size - both || 1) >= 0.6; };
+const evidenceKey = c => c.citations.map(z => `${z.type}:${z.path || ''}:${z.line || z.sha || z.contributor || ''}`).sort().join('|');
+const textOfClaim = c => c.claim ?? c.question;
+
+/**
+ * A second filing only adds to the first: what already passed stays, whatever the model sends the second time.
+ * A claim that was refused and then filed again with better evidence is no longer listed as thrown out.
+ */
+export function mergeFilings(first, second) {
+  const brief = { summary: first.brief.summary || second.brief.summary, successor: first.brief.successor ?? second.brief.successor };
+  for (const s of SECTIONS) {
+    brief[s] = [...first.brief[s]];
+    for (const c of second.brief[s]) {
+      if (brief[s].length >= 8) break;
+      if (!brief[s].some(k => textsAlike(textOfClaim(k), textOfClaim(c)) || evidenceKey(k) === evidenceKey(c))) brief[s].push(c);
+    }
+  }
+  const kept = [...SECTIONS.flatMap(s => brief[s].map(textOfClaim)), ...(brief.successor?.contributor ? [brief.successor.reason] : [])];
+  const rejected = [];
+  for (const x of [...first.rejected, ...second.rejected]) {
+    if (kept.some(t => textsAlike(t, x.text)) || rejected.some(y => y.text === x.text) || (x.section === 'successor' && brief.successor?.contributor)) continue;
+    rejected.push(x);
+  }
+  return { brief, rejected, counts: second.counts };
+}
+
 const recent = new Map(); // model -> start times in the last minute, for this server instance
 const spent = new Map(); // model -> do not try again before this time (daily quota)
 export const resetPacing = () => { recent.clear(); spent.clear(); };
@@ -363,6 +390,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     ].join('\n'))];
 
     let final = null;
+    let firstFiling = null; // what passed the first time is kept, whatever comes back the second time
     let retries = 0;
     for (let turn = 1; turn <= limits.turns && !final; turn++) {
       stats.turns = turn;
@@ -379,6 +407,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
           const { checked, again } = await submit(call.arguments, canRetry);
           if (again) {
             retries++;
+            firstFiling = checked;
             // A weak quote is usually a definition: hand over the code under it, so that no extra turn is spent reading.
             const under = new Map();
             for (const c of checked.rejected.flatMap(r => r.citations || []).filter(c => c.type === 'file')) {
@@ -387,9 +416,9 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
               if (code) under.set(`${c.path}:${c.line}`, `Under ${c.path} line ${c.line}:\n${code}`);
             }
             out = { result: { accepted: false, rejected_claims: checked.rejected.map(r => ({ section: r.section, claim: r.text, reasons: r.reasons })),
-              instruction: `Fix or replace only what was rejected, then call submit_brief again with the whole brief.${under.size ? ' The code under your weak quotes follows: quote a line that does what you claim.' : ''}`,
+              instruction: `Call submit_brief again with ONLY corrected versions of the rejected claims, each in its own section; leave the other sections as empty lists. What was accepted is already kept.${under.size ? ' The code under your weak quotes follows: quote a line that does what you claim.' : ''}`,
               ...(under.size ? { content: [...under.values()].join('\n\n') } : {}) } };
-          } else { final = checked; out = { result: { accepted: true } }; }
+          } else { final = firstFiling ? mergeFilings(firstFiling, checked) : checked; out = { result: { accepted: true } }; }
         } else if (stats.toolCalls >= limits.toolCalls) out = { result: { error: 'No tool calls left. Call submit_brief.' }, isError: true };
         else { stats.toolCalls++; out = await runTool(call); }
         return { type: 'function_result', name: call.name, call_id: call.id, ...(out.isError ? { is_error: true } : {}), result: [{ type: 'text', text: forModel(out.result) }] };
@@ -400,19 +429,24 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     // How much of the code the agent actually saw, and how much of the brief rests on more than the top of a file.
     const fileCites = SECTIONS.flatMap(s => final.brief[s]).flatMap(x => x.citations).filter(c => c.type === 'file');
     const reasoned = SECTIONS.flatMap(s => final.brief[s]).flatMap(x => x.citations).filter(saysWhy).length;
+    const keptClaims = SECTIONS.flatMap(s => final.brief[s]);
+    const tally = {
+      kept: keptClaims.length + (final.brief.successor?.contributor ? 1 : 0), thrownOut: final.rejected.length,
+      shown: keptClaims.filter(c => c.support === 'shown').length, partly: keptClaims.filter(c => c.support === 'partly').length,
+    };
     const read = { why: reasoned, files: seen.files.size, lines: [...seen.files.values()].reduce((n, s) => n + s.size, 0), fileCitations: fileCites.length, belowLine60: fileCites.filter(c => c.line > 60).length };
 
     root.setAttributes({
       'fault_line.turns': stats.turns, 'fault_line.tool_calls': stats.toolCalls, 'fault_line.input_tokens': usage.input, 'fault_line.output_tokens': usage.output,
       'fault_line.wait_ms': Math.round(stats.waitMs),
       'fault_line.lines_read': read.lines, 'fault_line.citations_with_a_reason': read.why, 'fault_line.files_read': read.files, 'fault_line.citations_below_line_60': read.belowLine60,
-      claims_total: final.counts.claims, claims_with_evidence: final.counts.accepted, claims_unsupported: final.counts.rejected,
-      ...(checks.at(-1).support ? { claims_shown: checks.at(-1).support.shown, claims_partly_shown: checks.at(-1).support.partly, claims_not_shown: checks.at(-1).support.notShown } : {}),
+      claims_total: tally.kept + tally.thrownOut, claims_with_evidence: tally.kept, claims_unsupported: tally.thrownOut,
+      ...(checks.at(-1).support ? { claims_shown: tally.shown, claims_partly_shown: tally.partly } : {}),
     });
     return {
       v: 1, agentVersion: VERSION, repo, head: evidence.head, person: who.label, inactive: who.inactive, lastCommit: who.last, soleFiles: soleCount, files: evidence.fileCount,
       startedAt: new Date(started).toISOString(), ms: now() - started, models: [...used], ...stats, usage, checks,
-      brief: final.brief, rejected: final.rejected.map(({ citations, ...rest }) => rest), read, steps, traceId, conversationId,
+      brief: final.brief, rejected: final.rejected.map(({ citations, ...rest }) => rest), tally, read, steps, traceId, conversationId,
     };
   };
 

@@ -9,7 +9,7 @@ import { makeScrubber, PEOPLE_FILES } from '../../api/_lib/agent/scrub.js';
 import { checkBrief } from '../../api/_lib/agent/check.js';
 import { classify } from '../../api/_lib/agent/gemini.js';
 import { makeGuard, makeTicket, visitor, regionBlocked, zeroBits } from '../../api/_lib/agent/guard.js';
-import { runAgent, resetPacing, scrubDeep, forModel, fitMessages } from '../../api/_lib/agent/run.js';
+import { runAgent, resetPacing, scrubDeep, forModel, fitMessages, mergeFilings } from '../../api/_lib/agent/run.js';
 import { makeEvidence, linesUnder } from '../../api/_lib/agent/evidence.js';
 import { startSentry, flushSentry, Sentry } from '../../api/_lib/agent/sentry.js';
 import handler, { runFor, traced } from '../../api/agent.js';
@@ -124,6 +124,19 @@ test('the code under a definition: the docstring and blank lines are passed over
   assert.deepEqual(linesUnder(lines, 2), [[8, '    write(message)'], [9, '    flush()']]);
   assert.equal(linesUnder(lines, 2, 1).length, 1);
   assert.deepEqual(linesUnder(lines, 9), []);
+});
+
+test('a second filing cannot lose what the first one proved', () => {
+  const at = line => [{ type: 'file', path: 'a.py', line, quote: 'q' }];
+  const claim = (text, line) => ({ claim: text, citations: at(line) });
+  const first = { brief: { summary: 's', at_risk: [claim('The lock order matters for writes', 1)], how_it_works: [claim('It retries three times', 2)], questions: [], successor: { contributor: 'Contributor 2', reason: 'changed most files', citations: [] } },
+    rejected: [{ section: 'how_it_works', text: 'The cache expires after one hour', reasons: ['x'] }, { section: 'at_risk', text: 'Windows paths are special', reasons: ['x'] }], counts: {} };
+  const second = { brief: { summary: '', at_risk: [], how_it_works: [claim('The cache expires after one hour exactly', 7), claim('It retries three times', 9)], questions: [], successor: null }, rejected: [{ section: 'at_risk', text: 'Everything is a commit', reasons: ['y'] }], counts: {} };
+  const out = mergeFilings(first, second);
+  assert.equal(out.brief.at_risk.length, 1);
+  assert.deepEqual(out.brief.how_it_works.map(c => c.claim), ['It retries three times', 'The cache expires after one hour exactly']);
+  assert.equal(out.brief.successor.contributor, 'Contributor 2');
+  assert.deepEqual(out.rejected.map(r => r.text), ['Windows paths are special', 'Everything is a commit']); // the repaired one is not thrown out
 });
 
 test('the check: a successor must exist, not be the leaver, be active and have touched a cited file', async () => {
@@ -347,7 +360,8 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   assert.ok(gen.every(s => attr(s, 'gen_ai.conversation.id') === run.conversationId), 'every AI span is in the conversation');
   const checks = byName('verify citations').sort((a, b) => a.start_timestamp - b.start_timestamp);
   assert.deepEqual(checks.map(c => [attr(c, 'claims_total'), attr(c, 'claims_with_evidence'), attr(c, 'claims_unsupported')]), [[4, 3, 1], [3, 3, 0]]);
-  assert.equal(attr(byName('invoke_agent handover-agent')[0], 'claims_unsupported'), 0);
+  assert.equal(attr(byName('invoke_agent handover-agent')[0], 'claims_unsupported'), 1); // the invented claim, never repaired
+  assert.deepEqual([run.tally.kept, run.tally.thrownOut], [3, 1]);
   const submit = byName('execute_tool submit_brief')[0];
   assert.match(attr(submit, 'gen_ai.tool.call.arguments'), /"contributor":"none"/); // readable, not "[attribution line removed]"
   assert.equal(attr(byName('execute_tool read_file').find(s => attr(s, 'error.type')), 'error.type'), 'no_such_file');

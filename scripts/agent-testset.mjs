@@ -32,7 +32,7 @@ for (const { repo, at, person } of TEST_SET) {
   const row = run ? {
     repo, commit: at.slice(0, 7), traceId: run.traceId, models: run.models, totalMs: Date.now() - started, agentMs: run.ms, waitMs: Math.round(run.waitMs),
     modelCalls: run.usage.calls, toolCalls: run.toolCalls, inputTokens: run.usage.input, outputTokens: run.usage.output,
-    claimsFirst: run.checks[0].claims, unsupportedFirst: run.checks[0].rejected, claims: run.checks.at(-1).claims, unsupported: run.checks.at(-1).rejected,
+    claimsFirst: run.checks[0].claims, unsupportedFirst: run.checks[0].rejected, claims: run.tally.kept + run.tally.thrownOut, unsupported: run.tally.thrownOut, kept: run.tally.kept, shownByQuote: run.tally.shown, partlyShown: run.tally.partly, filings: run.checks.length,
     successor: run.brief.successor?.contributor ?? null,
     filesRead: run.read.files, linesRead: run.read.lines, fileCitations: run.read.fileCitations, belowLine60: run.read.belowLine60, whyCitations: run.read.why,
     atRisk: run.brief.at_risk.length,

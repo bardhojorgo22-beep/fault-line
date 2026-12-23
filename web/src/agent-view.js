@@ -133,9 +133,9 @@ export function briefView(run, note) {
     h('p', { class: 'subtitle' }, `The only author of ${plural(run.soleFiles, 'file')} out of ${num(run.files)}, at commit ${run.head.slice(0, 7)}. Last commit ${run.lastCommit}${run.inactive ? ', over a year before the newest one' : ''}.`),
     note ? h('p', { class: 'banner' }, note) : null,
     h('dl', { class: 'ag-stats' },
-      stat(`${backed} of ${total}`, 'claims backed by git'),
+      run.tally ? stat(`${run.tally.kept} of ${run.tally.kept + run.tally.thrownOut}`, support ? 'claims passed both checks' : 'claims backed by git') : stat(`${backed} of ${total}`, 'claims backed by git'),
       ...(support
-        ? [stat(`${support.shown} of ${support.shown + support.partly}`, 'kept claims fully shown by their quotes'), time, stat(tokens, `tokens, in ${run.usage.calls} model and ${run.toolCalls} tool calls`)]
+        ? [stat(`${run.tally?.shown ?? support.shown} of ${(run.tally?.shown ?? support.shown) + (run.tally?.partly ?? support.partly)}`, 'fully shown by their quotes'), time, stat(tokens, `tokens, in ${run.usage.calls} model and ${run.toolCalls} tool calls`)]
         : [time, stat(`${run.usage.calls} / ${run.toolCalls}`, 'model / tool calls'), stat(tokens, 'tokens')])),
     h('p', { class: 'mono muted ag-trace' }, `Sentry trace ${run.traceId}, ${run.models.join(', ')}`),
     run.brief.summary ? h('p', { class: 'ag-summary' }, run.brief.summary, h('span', { class: 'muted' }, ' (The agent’s own summary, not checked.)')) : null,
