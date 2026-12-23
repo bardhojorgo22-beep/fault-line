@@ -2,136 +2,109 @@
 
 Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 December 13:00). Code freeze 26 December 20:00.
 
-**Only if Joani reports that "Download the plan" saves no file** (frozen until the video; a fix for something broken is
-allowed): the main page's `download()` in `web/src/main.js` clicks a link that is not in the page and frees it after 1 s.
-The agent page's version adds the link to the page and waits 10 s; make them the same. First check Chrome's own settings
-and downloads list: the content and filename were right on the live site, and no cause has been reproduced.
+## Judge round 1 (23 December): tracing use / clarity of traces / originality, out of 10
 
-## After the free quota resets (09:00 Tirana, 23 December)
+| Judge | Fault Line | wst2002rk | malbolged | kakeroth |
+|---|---|---|---|---|
+| Sentry engineer | 7.5 / 5.5 / 8 | 8.5 / 9 / 7 | 9.5 / 8.5 / 8 | 8 / 8.5 / 9.5 |
+| Writing | 7 / 4 / 7.5 | 8.5 / 9 / 7 | 9.5 / 8.5 / 8 | 8 / 8.5 / 9.5 |
+| Originality | 7 / 5 / 7 | 8 / 9 / 6 | 10 / 8 / 7 | 7 / 9 / 9 |
+| First-time user | 7 / 7 / 8.5 | 8.5 / 9.5 / 7.5 | 9.5 / 9 / 8 | 8 / 9 / 9.5 |
+| Phone | 7 / 6 / 8 | 9 / 9 / 7 | 10 / 8 / 7 | 7 / 9 / 9 |
+| Security | 7.5 / 6 / 8 | 8.5 / 9 / 7 | 9.5 / 8.5 / 8 | 8 / 8.5 / 9 |
+| Accessibility | 7.5 / 6.5 / 8.5 | 8.5 / 9 / 7 | 9.5 / 8.5 / 7.5 | 7.5 / 9 / 9 |
+| **Mean** | **7.2 / 5.7 / 7.9** | **8.5 / 9.1 / 6.9** | **9.6 / 8.4 / 7.6** | **7.6 / 8.8 / 9.2** |
 
-In order, from the repository root, after `set -a; . ~/.config/fault-line/agent.env; set +a`:
+Clarity is the widest gap. Rival scores rest mostly on research summaries, not full reads.
 
-- `NO_GRADE=1 node scripts/agent-testset.mjs` (the current version on the fixed set; add its row to AGENT_LOG.md).
-- `node scripts/agent-save-run.mjs <owner/name>`, one at a time: pallets/click, pallets/flask, psf/requests,
-  tornadoweb/tornado, fastify/fastify. A failed run keeps the old file. Check each new one has both follow-ups and no raw
-  error text, and read the brief.
-- `node scripts/agent-verify-saved.mjs`, then `node scripts/agent-grade.mjs <version>-saved web/public/agent-runs/...`.
-- `node scripts/agent-trace-figure.mjs pallets-click figure.svg`, screenshot it to docs/evidence/trace-anatomy.png and
-  web/public/; update the trace IDs under "After" in docs/SENTRY-SCREENSHOTS.md and the counts in the post.
-- One live run from the browser on the deployed site, then look for "tunnel: forwarded trace" in the Vercel logs.
+## Ranked
 
-1. Re-record flask, requests, tornado and fastify with the main model; read every brief. Then regenerate
-   docs/evidence/trace-anatomy.png from the new click run and copy it to web/public/ (the agent page shows it).
-2. Run the fixed test set on the current version and grade the briefs with the outside grader; add to AGENT_LOG.md and
-   the DEV draft.
+"Checked": also seen by a second judge or by the merge pass (code, saved runs, live page, no model call).
+Letters are the work packages below. S, M, L: effort.
 
-## From reviewing the live site as a judge (23 December, 05:00)
+1. **[C, M] The post has no Sentry screenshot and would break if pasted.** `[SCREENSHOT n]` and `[LINK]` marks, relative
+   image paths, 18 full trace IDs, more than a dozen stories. Open on one failure, tell three under "What went wrong" and
+   "How I fixed it", embed cropped images, lead performance with the ten live runs, not the table it says to ignore. Checked.
+2. **[A, L] The page does not explain itself or show its trace in 10 seconds.** Sentry is one link; on a phone the steps
+   start 7 to 14 screens down; the replay holds the brief back (3.2 s against 1.1 s without it, layout shift 0.67 on an
+   emulated Pixel 7). Short pitch, step-by-step trace view on the first screen, no replay on first load. Checked.
+3. **[in progress: feat/sentry-signals] Conversation transcripts cannot be read in Sentry** (a wall of JSON, no answer).
+4. **[in progress: feat/sentry-signals] Sentry only stores.** Refused claims as grouped Issues, custom metrics (1 of 552
+   entries uses them), two "token" attributes dropped on arrival, a request header that can turn tracing off.
+5. **[D, M] No dashboard or monitor.** One "evidence quality" dashboard (shown and partly by release, model failures by
+   type, p50 and p95) and one monitor on `error.type:daily_quota` in production. Screenshot both; say if it ever fires.
+6. **[A, S] The same quote is printed two or three times** (click, tornado, the download). `claim()` and `part()` skip
+   `places()`. Dedupe in `check.js` too (B). Checked.
+7. **[B, M; A, S now] The demo contradicts the pitch.** flask, the second chip, has 0 of 5 claims fully shown; the five
+   runs 17 of 30; "fix dev" and "fix typing" serve as evidence; a bare `def` line counts as shown. Now: move flask back,
+   word it "5 in part, 0 in full". Then improve quoting and re-record all five. Checked.
+8. **[C and A, S] The best find is buried:** tornado's own comment "I don't really understand why" (`asyncio.py:71`),
+   which the agent turned into a question. Lead the post, cover and demo with it. Never say nobody else touched it. Checked.
+9. **[A, S] The refusal is off screen.** The default run says "Nothing was thrown out". Show one refused claim with the
+   second reader's reason near the figures, and the reason under each "partly" (it is in the `decide` span). Checked.
+10. **[in progress: feat/doubts] "Doubts they never closed"**, collected by the program.
+11. **[A and B, M] A visitor's own live run has no trace to open**, only an ID. Return the spans with the result. Checked.
+12. **[C, S] Cover and social card show a claim its quote does not** ("observed primarily in CI environments"). Checked.
+13. **[C and A, S] Statements a judge can fault.** Checked.
+    - "Spans Sentry received" are the spans sent (page, post, README).
+    - "46.1 s became 9.6 s" is mostly one 30 s silent call. "$2.15" where the screenshot reads $2.17.
+    - Prior work: say the first commit is 11 December and the agent starts on 23 December.
+    - AI note is thin; first-person lines need the author's confirmation.
+    - "A quarter of a run" is 21%. "25 to 30 of 30" are verdicts on 10 claims. "So it asks fewer times": 16 calls, then 17.
+    - 3.6 Flash "never used by the agent to judge": it is a writer fallback, so it can be.
+    - The wrong-line links were found by a test, not a trace. The screenshot guide calls a v38 trace the current one.
+14. **[B, M] The brief ignores the riskiest files:** 21 of 30 first-week "Read" files "say nothing". Rank before the run
+    and give the agent the top files. Checked.
+15. **[in progress: fix/security] The security judge's findings.** Details stay out of this public file until deployed.
+16. **[B, M] Weak questions and restated code** ("How does generator re-entry safety perform reliably..."). Let the second
+    reader drop questions that the quoted lines answer. Checked.
+17. **[A, S] Page and phone defects.** Checked.
+    - The second follow-up answer lands off screen. The trace picture (1650 px) is shown 286 to 377 px wide.
+    - Fast tools read "0 ms"; "at_risk:" leaks into a reason; "...and the second reader 0, which took..." reads as a bug.
+    - Changing `#slug` does nothing; print keeps "replay faster"; the placeholder is cut.
+    - Inputs are 15.2 px, so iOS may zoom (not tried on a device).
+18. **[in progress: fix/a11y] The accessibility judge's findings.**
+19. **[C, M] README has no architecture diagram**, and nothing at the top says which part is the Sentry entry. Also write
+    `docs/PLAIN-EXPLAINER.md`. Checked.
+20. **[A and B, S] "Only author" seems to contradict itself** (others changed 31 of the 42). Show the definition; stop the
+    model writing "solely authored". Checked.
+21. **[with sentry-signals, same files, S] Weak error events** (no source lines, no grouping rule, a visitor leaving counts
+    as an error); the root span keeps the first model after a switch; tool definitions lack parameters. Checked in code.
+22. **[B, M] Tokens and latency, measured with the evaluation:** one live run used 62,626 tokens on 44 files (one run); a
+    network failure waits 1.5 s before retrying; 3.6 Flash was slow (Sentry judge, not re-checked).
+23. **[eval, S] Protect the live quota:** the Sentry judge counted 13 daily-quota failures in production in 24 hours (not
+    re-checked). Cap batches.
 
-3. Some "at risk" claims describe history rather than risk ("Colorama is no longer used"). The instruction is now in
-   the prompt; check it in the re-recorded briefs and with the outside grader (items 1 and 2).
-4. Done: a tiny repository took 46 s and 8 model calls; now 9.6 s and 4 (AGENT_LOG 25).
-5. Claims about code often cite only a `def` line, which the second reader rightly marks "partly".
-6. The click saved run still shows the provider's raw quota message: fixed by re-recording.
-7. Done: an SSH address (`git@github.com:owner/repo.git`) is now accepted.
-8. Done in this review: thrown-out reasons written for the agent; "1 files"; no link preview; no cover for the post.
+Items 3, 5, 23 and the Sentry-side part of 4 rest on the Sentry judge's reading of Sentry; the merge pass did not open it.
 
-## Second judge's pass (05:20)
+## Work packages (separate files, so they can run in parallel)
 
-- Done: the first screen did not say it is traced with Sentry, or why people are numbers.
-- Done: on a phone the steps came after a very long brief, with no way down.
-- Done: the download changed backticks in quotes; a very large repository did not say it was partly analysed; span rows
-  hid the claim counts until opened.
-- Suggest to Joani: set the repository's "Website" field on GitHub to the /agent page (an account setting, not mine).
-- Not worth it: keeping scans in memory for follow-ups (the history objects are large, the gain a few seconds).
+- **A. /agent page** (`web/agent.html`, `web/src/agent*`, `week.js`, `agent-runs/index.json`): 2, 6, 7, 8, 9, 11, 13, 17,
+  20. Start after fix/a11y and feat/doubts are merged.
+- **B. Agent substance** (`api/_lib/agent/`, `api/agent.js`, saved runs): 6, 7, 11, 14, 16, 20, 22. Start after
+  sentry-signals, security and doubts are merged; tune on the development set only; re-record last.
+- **C. Writing** (`docs/`, `README.md`, cover and `agent-og.png`): 1, 8, 12, 13, 19. Can start now.
+- **D. Sentry interface** (no code): 5, and the screenshots for C. After sentry-signals is deployed.
+- **E. Rest:** long cache for `/assets/*` in `vercel.json` (now `max-age=0`); `STATUS.md` still says two branches wait,
+  but both are merged and the live main page links to /agent.
 
-## Third pass (05:30 to 05:47)
+Keep as they are: the handover framing, both checks with visible refusals, saved runs that need no quota, the
+accepted-but-never-stored story, and the one trace from click to brief.
 
-- Done: outline found almost nothing in Java, C# and C; tools run on 12 repositories with no crash (AGENT_LOG 26).
-- Done: two raw error codes in the steps; an unchecked sentence under "Who should take over"; a file downloaded whole
-  before its size was refused; run buttons that did nothing during a run; progress a screen reader could miss.
-- Done: the page claimed name removal without saying what it can miss. Now it says, and it is measured.
-- Checked, nothing to fix: text contrast (214 elements), console errors, attribute names against Sentry's current docs.
-- Idea, not taken: let the second reader rewrite a "partly" claim down to what its quotes show. It would raise the
-  share shown, but nothing would check the rewrite.
+## Still open from before
 
-## Fourth pass (06:00 to 06:20)
-
-- Done: README run command crashed on a fresh clone; citation links split inside a line number; the second reader did
-  not fall back to another model; a silent model was asked twice; a slow run looked hung (seconds shown now).
-- Done: DEV draft given its required opening line, a trace ID per finding, a drawn trace, and cut to about 1,750 words.
-
-- Done: tests run on GitHub on every push; the scan shows its phases in the trace; the two counts on the page say what
-  they count; the README's two links sit on their own lines.
-- Checked, nothing to fix: the main page's video elements, recorded follow-ups, a 390 px screen, what an EU visitor sees.
-
-- Done: looked into the low truck factor (docs/TRUCK-FACTOR-INVESTIGATION.md). After "video done", add one paragraph to
-  VALIDATION.md linking it (VALIDATION.md is frozen until then).
-
-## Fifth pass, as a judge (06:50)
-
-- Done: the page claimed a second model for claims the writer had read itself (AGENT_LOG 31).
-- The agent's unchecked summary called someone "the most frequent successor" before anyone is chosen: v35 tells the
-  writer to say nothing there about who takes over. Check it in the re-recorded briefs.
-- "What is at risk" can open with history ("Colorama is no longer used"): see item 3.
-- The saved click run shows the provider's raw quota message in its steps: goes with the re-record.
-- Not worth it: completing quotes of bare `def` lines (1 of 12 doubted claims in the saved runs quotes one).
-- Not worth it: the replay of a saved run takes at most 2.2 s before the brief shows.
-
-- Ready, unmerged: branch `fix/private-name-in-logs` (public scans send the name in the body; 92 tests; tried locally
-  with Map it). Merge and deploy after "video done", then re-check Map it on the live site. The same branch keeps keyboard focus on the
-  chosen person and fixes "1 files slow down" (93 tests), shortens the input's placeholder and keeps folder names whole on
-  a phone.
-
-## Sixth pass, as a judge (07:00 to 07:35)
-
-- Done: Firefox checked at both widths; counted lines above each run's spans; a brief prints as a document; the page's
-  list of lessons now has the two the post had and it lacked (the trace itself was wrong; the page overstated its check).
-- Done on the branch, for after the video: keyboard focus on the person row, "1 files", placeholder, folder names.
-- At 320 px the live main page is 2 px wider than the screen (the plan's owner column). The branch fixes it (checked
-  locally at 07:44). `/agent` and the demo fit. The branch has this morning's `main` merged in (as of 07:50) and passes 97 tests.
-- Idea for Joani: a "this claim is wrong" button sending Sentry user feedback tied to the trace. Not built: it lets any
-  visitor write into the Sentry project.
-
-## After the reviews (09:30)
-
-14. Ready, after the video: the main page is 2 px wider than a 320 px screen. The cause is the plan's "needs an
-    owner" labels (not the company chips); fixed on `fix/private-name-in-logs`.
-15. Ready, after the video: Markdown escaping in the plan download, and a link to /agent from the main page, on
-    `fix/main-page-after-video` (merges cleanly with the branch above). Check the header at 320 px after merging.
-16. Done (v39): a slow writing model is asked again after 12 s.
-17. The second request fired once in ten runs (the second reader). After some days of runs, look in Sentry for spans
-    with `fault_line.request.second`.
-18. A network failure comes back in 0.0 s (probably a connection the server had closed) and then waits 1.5 s before
-    trying again; it could try again at once.
-
-## Next
-
-9. Link to /agent from the main page: only after the Checkpoint video is recorded.
-11. Keyboard and screen reader pass with a real screen reader (only the markup has been checked).
+- Never tried: a real phone, Safari itself, a real screen reader.
+- Not checked: Sentry's scrubbing may blank `fault_line.repo` for a repository with "auth" or "token" in its name.
+- Look in Sentry for `fault_line.request.second` after some days; check re-recorded briefs for history told as risk.
+- "Download the plan" saving no file was never reproduced: fix only if it is reported.
+- After its freeze, one paragraph in `VALIDATION.md` linking `docs/TRUCK-FACTOR-INVESTIGATION.md`.
 
 ## Needs Joani
 
-- Optional, after both contests: `npm audit --omit=dev` in `app/` reports 12 findings (3 moderate, 9 high) in packages
-  the Jira app pulls in indirectly. They date from before this week and the Jira app is not being redeployed now. The
-  website and its API report none.
+- Confirm the age rule (18+) before submitting; post the DEV draft in your own words; check the screenshots in Sentry.
+- After both contests: `npm audit` findings in `app/`.
 
-12. Confirm traces, Conversations and dashboards in Sentry's interface and take the screenshots.
-13. Age rule (18+), then post the DEV draft in your own words.
+## Done before round 1
 
-## Done
-
-/agent page, saved runs, live deploy, stress tests, second reader, "what the traces showed", follow-up questions, spans
-on the page, completed quotes (measured), span waterfall, slow tool fixed, crash found by fuzzing fixed, one trace per request.
-
-## From the judge's-eye review on 23 December, 10:20 (open)
-
-19. Safari and a real phone are untested, on the main page and on /agent.
-20. The DEV post is about 2,500 words: cut it when rewriting it in Joani's own words.
-21. `fault_line.wait` spans carry the cause only in their name. As an attribute, Sentry could chart waiting by cause.
-22. The before/after table has one run of the set per version: too few to call any difference. Run the set again on
-    another day.
-23. After merging the held branches: check the header with the new link at 320 and 390 px, and every element of the
-    video script.
-24. Not checked: Sentry's scrubbing may also blank `fault_line.repo` or a conversation title for a repository whose name
-    contains 'auth' or 'token' (authlib, for one). Say so if seen; do not reword names to get past it.
-
+/agent page, saved runs, live deploy, second reader, follow-ups, spans on the page, risk ranking and first week, one trace
+from click to brief, slow-tool and silent-model fixes, wait reasons as span attributes, private names out of logs.
