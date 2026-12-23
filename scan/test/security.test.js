@@ -70,8 +70,16 @@ test('a very long dotted name, or thousands of files with one name, do not stall
     .concat({ p: 'only/here/__init__.py', l: 'Python', w: 1 }, { p: 'x.py', l: 'Python', w: 1 });
   const src = `${Array.from({ length: 20_000 }, (_, i) => `from q${i} import n\n`).join('')}import only.here\nimport p7.n\nimport n\n`;
   const { deps } = quick('same-named files', () => resolveDeps(files, new Map([['x.py', src]])));
-  // A file is linked only when exactly one path ends that way: "here" and "p7/n" do, "n" alone does not.
+  // A file is linked only when the import can mean one file: "only.here" and "p7.n" can, "n" alone does not.
   assert.deepEqual(deps.map(([, to]) => files[to].p).sort(), ['only/here/__init__.py', 'p7/n/__init__.py']);
+});
+
+test('many Python imports from many deep folders are looked up in a moment', () => {
+  const deep = 'd/'.repeat(30);
+  const files = Array.from({ length: 600 }, (_, i) => ({ p: `${deep}m${i}/a.py`, l: 'Python', w: 1 }));
+  const src = Array.from({ length: 300 }, (_, i) => `import m${i}.a\nfrom nowhere${i} import n\n`).join('');
+  const { deps } = quick('deep folders', () => resolveDeps(files, new Map(files.map(f => [f.p, src]))), 4000);
+  assert.ok(deps.length > 0);
 });
 
 const author = line => parseCommit(Buffer.from(`tree x\nauthor ${line}\n\nm`));
