@@ -60,6 +60,7 @@ for (const repo of process.argv.slice(2)) {
     } catch (e) { console.log(repo, id, 'follow-up failed:', e.code || e.name, e.message); }
     await flushSentry(8000);
   }
+  delete run.spans; // the whole trace goes in its own file below; each follow-up keeps its own
   writeFileSync(`${dir}${slug}.json`, `${JSON.stringify(run)}\n`);
   const tree = compactSpans(spans, run.traceId);
   writeFileSync(`${dir}${slug}.trace.json`, `${JSON.stringify(tree)}\n`);

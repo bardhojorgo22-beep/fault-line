@@ -1,162 +1,189 @@
-/* The agent page. Colour means what it means elsewhere on the site, plus one kind per step in the trace. */
-:root { --ok: #23805a; }
+/* The agent page. Colour means what it means elsewhere on the site: amber for what one person holds, red for what was
+   refused, green for what passed. The trace is the one instrument on the sheet: white paper, ruled against a clock. */
+:root { --ok: #23805a; --bad-ink: #a32d18; --tint-ok: #e6f1ea; --tint-bad: #fbeae5; }
 
 .ag-ask, .ag-stage, .ag-live, .ag-how { max-width: 1320px; margin-inline: auto; padding-inline: var(--gutter); }
-.ag-ask { padding-block: clamp(16px, 2vw, 26px) 14px; }
-.ag-ask .pitch { max-width: 72ch; }
-.ag-jump { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; font-size: 0.92rem; }
+
+/* What this is, in two sentences, and which run to look at */
+.ag-ask { padding-block: clamp(8px, 1.4vw, 18px) 10px; }
+.ag-ask-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px clamp(24px, 3.4vw, 48px); align-items: center; }
+.ag-ask h1 { font-size: clamp(1.95rem, 3.4vw, 2.8rem); }
+.ag-ask .pitch { max-width: 64ch; margin: 0; color: var(--ink); font-size: 1.04rem; line-height: 1.45; }
+.ag-pick-run { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 20px; margin-top: 10px; }
+.ag-jump { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.9rem; }
 .chips button.chip { font: inherit; cursor: pointer; }
 .chips button.chip:disabled { cursor: not-allowed; }
 .chips button.chip[aria-current] { background: var(--ink); border-color: var(--ink); color: #fff; }
+/* These two wrap instead of scrolling, so nothing needs clipping, a focus ring least of all. */
+#try, #runs { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; overflow: visible; }
+#runs { margin-top: 0; min-height: 31px; }
 
-.ag-stage { padding-block: 18px 36px; border-top: 2px solid var(--ink); min-height: 60vh; scroll-margin-top: 8px; }
-.ag-grid { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: clamp(18px, 3vw, 40px); align-items: start; }
-/* The brief is first in the page (see layout() in agent-view.js); side by side, the steps stand to its left. */
-.ag-grid > .ag-timeline { grid-column: 1; grid-row: 1; }
-.ag-grid > .ag-right { grid-column: 2; grid-row: 1; }
-.ag-timeline { position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow-y: auto; scrollbar-width: thin; min-width: 0; }
-.ag-key { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; margin: 6px 0 10px; font-size: 0.78rem; color: var(--ink-2); }
-.ag-key li { display: inline-flex; align-items: center; gap: 5px; }
-.ag-swatch { width: 10px; height: 10px; border-radius: 2px; }
+/* The run on the stage */
+.ag-stage { padding-block: 12px 36px; border-top: 2px solid var(--ink); min-height: 75vh; scroll-margin-top: 8px; }
+.ag-run-head h2 { font-size: clamp(1.3rem, 2.1vw, 1.75rem); }
+.ag-run-facts { color: var(--ink-2); font-size: 0.88rem; max-width: 110ch; overflow-wrap: anywhere; }
+.ag-gist.ag-narrow { display: none; margin-top: 6px; font-size: 0.94rem; overflow-wrap: anywhere; }
+.ag-gist q { text-decoration: underline 3px var(--sole); text-underline-offset: 3px; }
+.ag-over { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(18px, 2.6vw, 36px); margin-top: 10px; align-items: start; }
+
+/* The trace */
+.ag-card { min-width: 0; background: var(--sheet); border: 1px solid var(--line); padding: 10px 14px 14px; }
+.ag-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.ag-card-head h3 { margin-right: auto; font-size: 1.05rem; }
+.ag-wf-sum { flex-basis: 100%; font-size: 0.8rem; color: var(--ink-2); }
+button.quiet.ag-replay { padding: 2px 10px; font-size: 0.82rem; }
+.ag-wf { --cols: 1.5rem minmax(0, 1.15fr) minmax(0, 1fr) 3.7rem; --tick: 25%; --now: 0%; margin-top: 4px; }
+.ag-axis, .ag-row .ag-line { display: grid; grid-template-columns: var(--cols); gap: 0 8px; }
+.ag-axis { height: 1.15rem; border-bottom: 1px solid var(--ink); font: 0.66rem/1 var(--mono); color: var(--ink-2); }
+.ag-axis-track { position: relative; }
+.ag-mark { position: absolute; bottom: 3px; transform: translateX(-50%); white-space: nowrap; }
+.ag-mark:first-child { transform: none; }
+.ag-mark.end { transform: translateX(-100%); }
+.ag-rows { list-style: none; }
+.ag-row { border-bottom: 1px solid #e3e9e7; }
+.ag-row summary { display: block; list-style: none; cursor: pointer; }
+.ag-row summary::-webkit-details-marker { display: none; }
+.ag-row summary:hover .ag-title { text-decoration: underline; }
+.ag-row summary:focus-visible { outline-offset: -2px; }
+.ag-row .ag-line { align-items: center; min-height: 23px; font-size: 0.8rem; line-height: 1.3; }
+.ag-n { font: 0.66rem var(--mono); color: var(--ink-2); text-align: right; }
+.ag-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 2px; }
+.ag-title { font-weight: 600; }
+.ag-note-in { color: var(--ink-2); font-size: 0.74rem; }
+.ag-row.d1 .ag-what { padding-left: 10px; }
+.ag-row.d2 .ag-what { padding-left: 22px; }
+.ag-row.d3 .ag-what { padding-left: 34px; }
+.ag-row.gate .ag-line { background: var(--tint-ok); }
+.ag-row.gate.bad .ag-line { background: var(--tint-bad); }
+.ag-row.bad .ag-title { color: var(--bad-ink); }
+.ag-failed { color: var(--bad-ink); font-weight: 600; }
+
+/* A bar's place on the clock. */
+.ag-track { position: relative; height: 9px; background: #e2e8e6; border-radius: 2px; overflow: hidden; }
+.ag-wf .ag-track { align-self: stretch; height: auto; border-radius: 0; background: #ffffff repeating-linear-gradient(90deg, #cfd8d6 0 1px, transparent 1px var(--tick)); }
+.ag-wf .gate .ag-track { background-color: transparent; }
+.ag-bar { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+.ag-wf .ag-bar { top: calc(50% - 5px); bottom: auto; height: 10px; }
 .k-model { background: var(--ink); }
 .k-tool, .k-switch { background: var(--link); }
 .k-check { background: var(--ok); }
 .k-bad { background: var(--slowed); }
 .k-wait { background: repeating-linear-gradient(135deg, #68767f 0 3px, #dbe2e0 3px 6px); }
+.k-agent { background: #5f7d8f; }
+.k-other { background: #68767f; }
+.ag-row.is-agent .ag-wf .ag-bar, .ag-wf .is-agent .ag-bar { height: 4px; top: calc(50% - 2px); }
+.ag-ms { text-align: right; align-self: center; font-variant-numeric: tabular-nums; font-size: 0.74rem; color: var(--ink-2); white-space: nowrap; }
+.ag-row.running .ag-bar { animation: ag-pulse 0.8s ease-in-out infinite alternate; }
+.ag-row.ag-later .ag-what, .ag-row.ag-later .ag-n, .ag-row.ag-later .ag-ms { opacity: 0.28; }
+.ag-wf.replaying .ag-track::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--now); width: 2px; background: var(--sole); }
 
-.ag-steps { list-style: none; border-top: 1px solid var(--line); }
-.ag-steps li { display: grid; grid-template-columns: minmax(0, 11.5em) minmax(60px, 1fr) 4.6em; gap: 0 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 0.84rem; }
-.ag-step-name { font-weight: 600; overflow-wrap: anywhere; }
-.ag-track { position: relative; height: 9px; background: #e2e8e6; border-radius: 2px; overflow: hidden; }
-.ag-bar { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
-.ag-ms { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 0.78rem; }
-.ag-detail { grid-column: 1 / -1; color: var(--ink-2); font-size: 0.78rem; overflow-wrap: anywhere; }
-.ag-steps li.bad .ag-step-name { color: #a32d18; }
-.ag-doing { padding: 8px 0; font-size: 0.86rem; color: var(--ink-2); }
-.ag-doing:empty { padding: 0; }
-.ag-doing:empty::before { display: none; }
-.ag-doing::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--sole); animation: ag-pulse 1s ease-in-out infinite alternate; }
-@keyframes ag-pulse { to { opacity: 0.25; } }
-@media (prefers-reduced-motion: reduce) { .ag-doing::before { animation: none; } }
+/* Inside a step */
+.ag-inside { padding: 4px 0 10px calc(1.5rem + 8px); font-size: 0.82rem; overflow-wrap: anywhere; }
+.ag-inside > * + * { margin-top: 6px; }
+.ag-facts-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 1px 12px; }
+.ag-facts-list dt { color: var(--ink-2); }
+.ag-parts { padding-left: 16px; }
+.ag-verdicts { list-style: none; display: grid; gap: 4px; }
+.ag-verdicts li { padding-left: 8px; border-left: 3px solid var(--ok); }
+.ag-verdicts li.v-partly { border-color: var(--sole); }
+.ag-verdicts li.v-not_shown { border-color: var(--slowed); }
+.ag-judged { font-weight: 600; }
+.ag-reason { color: var(--ink-2); }
+.ag-raw > summary { cursor: pointer; color: var(--link); padding-block: 2px; }
+.ag-span { margin-top: 8px; }
+.ag-inside code, .ag-spans code { font-family: var(--mono); font-size: 0.74rem; color: var(--ink-2); }
+.ag-raw dt, .ag-spans dt { font-family: var(--mono); font-size: 0.72rem; color: var(--ink-2); margin-top: 6px; }
+.ag-raw dd, .ag-spans dd { font-family: var(--mono); font-size: 0.74rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14em; overflow-y: auto; background: var(--paper); padding: 4px 8px; }
 
-.ag-right { min-width: 0; }
-.ag-brief h2 { overflow-wrap: anywhere; }
-.ag-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 14px; border-block: 1px solid var(--line); }
-.ag-stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 10px 12px 10px 0; }
-.ag-stats > div + div { padding-left: 12px; border-left: 1px solid var(--line); }
-.ag-stats dd { font: 700 1.55rem/1.15 var(--display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.ag-stats dt { font-size: 0.78rem; color: var(--ink-2); }
-.ag-narrow.ag-see { display: none; }
-.ag-see { display: block; margin-top: 2px; padding: 0; background: none; border: 0; font: inherit; color: var(--link); text-decoration: underline; text-align: left; cursor: pointer; }
+.ag-lines:not(:empty) { margin-top: 10px; }
+.ag-turn { margin-top: 8px; border-top: 1px solid var(--line); }
+.ag-turn > summary { cursor: pointer; padding-block: 7px; font-size: 0.84rem; overflow-wrap: anywhere; }
+.ag-turn-note { color: var(--ink-2); }
+.ag-card-foot:empty { display: none; }
+.ag-card-foot { margin-top: 10px; padding-top: 8px; border-top: 2px solid var(--ink); }
+.ag-reading { padding-left: 18px; font-size: 0.86rem; }
 .ag-trace { margin-top: 6px; font-size: 0.74rem; }
 .ag-spans { margin-top: 8px; font-size: 0.84rem; }
-.ag-spans > summary { cursor: pointer; color: var(--link); font-weight: 600; }
+.ag-spans > summary { cursor: pointer; color: var(--link); font-weight: 600; padding-block: 3px; }
 .ag-spans ol { list-style: none; margin-top: 6px; border-top: 1px solid var(--line); }
-.ag-spans .ag-reading { margin: 8px 0; padding-left: 18px; font-size: 0.9rem; }
-.ag-spans .ag-reading li { border: 0; padding: 1px 0; }
 .ag-spans li { border-bottom: 1px solid var(--line); padding: 4px 0; }
 .ag-spans li summary { cursor: pointer; }
 .ag-spans li summary > *, .ag-spans li p > * { margin-right: 8px; }
-.ag-spans li > p { padding-left: 1.05em; }
-.ag-spans code { font-family: var(--mono); font-size: 0.74rem; color: var(--ink-2); }
-.ag-failed { color: #a32d18; font-weight: 600; }
-.ag-spans dl { margin: 6px 0 4px 1.05em; }
-.ag-spans dt { font-family: var(--mono); font-size: 0.72rem; color: var(--ink-2); margin-top: 6px; }
-.ag-spans dd { font-family: var(--mono); font-size: 0.74rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14em; overflow-y: auto; background: var(--sheet); padding: 4px 8px; }
+.ag-spans li > details > dl { margin: 6px 0 4px 1.05em; }
 /* Depth indents the words only, so every bar stays on the same clock. */
-.ag-depth-1 > * > summary, .ag-depth-1 > p { padding-left: 14px; } .ag-depth-2 > * > summary, .ag-depth-2 > p { padding-left: 28px; }
-.ag-depth-3 > * > summary, .ag-depth-3 > p { padding-left: 42px; }
-.ag-depth-4 > * > summary, .ag-depth-5 > * > summary, .ag-depth-6 > * > summary, .ag-depth-4 > p, .ag-depth-5 > p, .ag-depth-6 > p { padding-left: 56px; }
+.ag-depth-1 { --in: 14px; } .ag-depth-2 { --in: 28px; } .ag-depth-3 { --in: 42px; } .ag-depth-4, .ag-depth-5, .ag-depth-6 { --in: 56px; }
+.ag-spans li > * > summary { padding-left: var(--in, 0px); }
+.ag-spans li > p { padding-left: calc(1.05em + var(--in, 0px)); }
 .ag-glance { display: block; font: 0.72rem/1.5 var(--mono); color: var(--ink-2); overflow-wrap: anywhere; }
 .ag-spans .ag-track { display: block; height: 5px; margin: 3px 0 0; }
-.ag-depth-1 .ag-track { margin-left: -14px; } .ag-depth-2 .ag-track { margin-left: -28px; } .ag-depth-3 .ag-track { margin-left: -42px; }
-.ag-depth-4 .ag-track, .ag-depth-5 .ag-track, .ag-depth-6 .ag-track { margin-left: -56px; }
-.k-agent { background: #5f7d8f; } .k-other { background: #68767f; }
+.ag-spans summary .ag-track { margin-left: calc(-1 * var(--in, 0px)); }
+.ag-spans li > p .ag-track { margin-left: calc(-1.05em - var(--in, 0px)); }
+
+.ag-doing { padding: 8px 0 0; font-size: 0.86rem; color: var(--ink-2); }
+.ag-doing:empty { padding: 0; }
+.ag-doing:empty::before { display: none; }
+.ag-doing::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--sole); animation: ag-pulse 1s ease-in-out infinite alternate; }
+@keyframes ag-pulse { to { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .ag-doing::before, .ag-row.running .ag-bar { animation: none; } }
+
+/* What came of it */
+.ag-story { min-width: 0; overflow-wrap: anywhere; }
+.ag-over > .ag-waiting:only-child { grid-column: 1 / -1; max-width: 46rem; }
+.ag-score { line-height: 1.3; }
+.ag-score strong { font: 800 2.2rem/1 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-right: 4px; }
+.ag-score-more { margin-top: 2px; font-size: 0.86rem; color: var(--ink-2); }
+.ag-pick { margin-top: 14px; padding-left: 14px; border-left: 4px solid var(--line); }
+.ag-pick-doubt { border-color: var(--sole); }
+.ag-pick-struck { border-color: var(--slowed); }
+.ag-pick-struck.calm { border-color: var(--ok); }
+.ag-pick h3 { font-size: 1rem; }
+.ag-pick blockquote { margin: 5px 0 0; font-size: 0.98rem; line-height: 1.45; }
+.ag-pick mark { background: #ffe09a; color: var(--ink); padding: 1px 3px; font: 700 1.3em/1.35 var(--display); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.ag-src { margin-top: 4px; font-size: 0.8rem; color: var(--ink-2); }
+.ag-src a { font-family: var(--mono); font-size: 0.94em; }
+.ag-then { margin-top: 6px; font-size: 0.92rem; }
+.ag-ask-first { margin-top: 5px; font-size: 1.05rem; }
+.ag-claimtext { margin-top: 5px; font-size: 1rem; }
+.ag-claimtext s { text-decoration: line-through 2px var(--slowed); }
+.ag-said { margin-top: 4px; font-size: 0.92rem; }
+.ag-pick-struck:not(.calm) .ag-said { font-weight: 600; }
+.ag-see { display: block; margin-top: 2px; padding: 2px 0; background: none; border: 0; font: inherit; font-size: 0.86rem; color: var(--link); text-decoration: underline; text-align: left; cursor: pointer; }
+button.quiet.ag-read { margin-top: 14px; padding: 7px 14px; border: 2px solid var(--ink); font-weight: 600; }
+
+/* The brief */
+.ag-brief-grid { display: grid; grid-template-columns: 11rem minmax(0, 52rem); gap: clamp(20px, 3.4vw, 52px); align-items: start; margin-top: 30px; padding-top: 18px; border-top: 2px solid var(--ink); }
+.ag-toc { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; padding: 3px; font-size: 0.88rem; }
+.ag-toc p { font-weight: 700; }
+.ag-toc ul { list-style: none; margin-top: 4px; border-top: 1px solid var(--line); }
+.ag-toc li button { margin: 0; padding: 5px 0; }
+.ag-count { color: var(--ink-2); }
+.ag-brief { min-width: 0; }
+.ag-brief h2 { overflow-wrap: anywhere; }
 .ag-summary { margin-top: 14px; font-size: 1.04rem; max-width: 74ch; }
 .ag-summary span { font-size: 0.8rem; }
-.ag-brief section { margin-top: 26px; }
-.ag-timeline h2 { font-size: 1.15rem; }
-.ag-brief h3 { font: 700 1.18rem/1.2 var(--display); margin-bottom: 8px; }
+.ag-brief section { margin-top: 28px; }
+.ag-brief h3 { font: 700 1.18rem/1.2 var(--display); margin-bottom: 8px; scroll-margin-top: 8px; }
 .ag-claims { list-style: none; border-top: 2px solid var(--ink); }
 .ag-claim { padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
 .ag-claim > p { max-width: 74ch; }
-.ag-lessons { list-style-position: outside; padding-left: 1.3em; max-width: 76ch; }
-.ag-lessons li { padding: 10px 0; border-bottom: 1px solid var(--line); }
-.ag-lessons li::marker { font-family: var(--display); font-weight: 700; }
-.ag-lessons h3 { font-size: 1.05rem; }
-.ag-lessons p.mono { font-size: 0.75rem; overflow-wrap: anywhere; }
 .ag-claim > .ag-partly { font-size: 0.82rem; color: var(--ink-2); }
 .ag-proofs { list-style: none; margin-top: 6px; display: grid; gap: 4px; }
-.ag-proof { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 2px 12px; align-items: baseline; padding: 4px 8px; background: var(--sheet); border-left: 3px solid var(--ok); font-size: 0.8rem; }
+.ag-proof { display: grid; grid-template-columns: minmax(0, 18.5em) minmax(0, 1fr); gap: 2px 12px; align-items: baseline; padding: 4px 8px; background: var(--sheet); border-left: 3px solid var(--ok); font-size: 0.8rem; }
 .ag-proof a { font-family: var(--mono); font-size: 0.74rem; overflow-wrap: anywhere; }
 .ag-proof code { font-family: var(--mono); font-size: 0.76rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ag-proof span { overflow-wrap: anywhere; }
 .ag-follow-q { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
 .ag-follow-q button { text-align: left; }
-.ag-answer { margin-top: 18px; }
+.ag-answer { margin-top: 18px; scroll-margin-block: 12px; }
 .ag-answer h4 { font-size: 1rem; margin-bottom: 6px; }
-.ag-timeline .ag-timeline { position: static; max-height: none; overflow: visible; margin-top: 18px; }
 .ag-thrown { padding: 12px 14px; background: var(--sheet); border-left: 3px solid var(--slowed); }
 .ag-thrown h3 { margin-bottom: 4px; }
 .ag-rejected { margin-top: 6px; padding-left: 18px; font-size: 0.86rem; }
 .ag-rejected li { margin-bottom: 6px; overflow-wrap: anywhere; }
 .ag-rejected s { display: block; color: var(--ink-2); }
-.ag-brief > p:last-child { margin-top: 22px; }
-
-.ag-live { padding-block: 26px 30px; border-top: 2px solid var(--ink); }
-.ag-note { margin-top: 8px; max-width: 80ch; font-size: 0.84rem; }
-.ag-people { margin-top: 14px; max-width: 820px; }
-.ag-people ul { list-style: none; margin-top: 8px; border-top: 1px solid var(--line); }
-.ag-people li { display: grid; grid-template-columns: 11em minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.ag-people em { font-style: normal; font-size: 0.76rem; color: #5b34ae; }
-.ag-how { padding-block: 8px 34px; max-width: 1320px; }
-.ag-how p { margin-top: 8px; max-width: 80ch; }
-.ag-how code { font-family: var(--mono); font-size: 0.86em; }
-
-@media (max-width: 900px) {
-  .ag-grid { display: flex; flex-direction: column; }
-  .ag-right { width: 100%; }
-  .ag-timeline { position: static; max-height: none; width: 100%; }
-}
-@media (max-width: 560px) {
-  .ag-stats { grid-template-columns: 1fr 1fr; }
-  .ag-stats > div:nth-child(3) { border-left: 0; padding-left: 0; }
-  .ag-stats > div:nth-child(n + 3) { border-top: 1px solid var(--line); }
-  .ag-proof { grid-template-columns: minmax(0, 1fr); }
-  .ag-people li { grid-template-columns: minmax(0, 1fr) auto; }
-  .ag-people li .muted { grid-column: 1 / -1; grid-row: 2; font-size: 0.84rem; }
-}
-/* These two wrap instead of scrolling, so nothing needs clipping, a focus ring least of all. */
-#try, #runs { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; overflow: visible; }
-@media (max-width: 900px) { .ag-narrow.ag-see { display: block; } }
-/* On a narrow screen the steps are below the brief: anchored to them, the page would jump past an answer added above. */
-.ag-timeline { overflow-anchor: none; }
-.ag-grid:not(:has(.ag-brief)) .ag-back { display: none; }
 .ag-tick { font-family: var(--mono); font-size: 0.86em; overflow-wrap: anywhere; }
-.ag-ms { white-space: nowrap; }
-@media (max-width: 560px) { .ag-see, .ag-spans > summary, .ag-proof a { padding-block: 6px; } }
-
-.ag-figure { margin: 18px 0; max-width: 880px; }
-.ag-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
-.ag-figure figcaption { margin-top: 6px; font-size: 0.86rem; }
-
-/* As in style.css: the waterfall is colour, so it keeps its own, and the key gets the same light ground as the bars. */
-@media (forced-colors: active) {
-  .ag-track, .ag-swatch { forced-color-adjust: none; }
-  .ag-swatch { box-shadow: 0 0 0 2px #e2e8e6; }
-  .chips button.chip[aria-current] { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
-}
-
-/* Printed, a brief is something to go through with the person who is leaving: the brief alone, at full width. */
-@media print {
-  .top-links, .ag-ask, .ag-live, .ag-how, .ag-timeline, .ag-spans, .ag-brief button, .ag-brief .ag-see, .ag-follow > h3, .ag-follow > p { display: none; }
-  body { background: #fff; }
-  .ag-grid { display: block; }
-  .ag-stage { border-top: 0; min-height: 0; padding-block: 0; }
-  .ag-claims li, .ag-brief h3 { break-inside: avoid; }
-  .ag-brief h3 { break-after: avoid; }
-}
-.ag-more summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
+.ag-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 22px; }
+.ag-brief > .ag-see { margin-top: 16px; }
 
 /* For the person taking over: a ranked list, then one fold for each day. */
 .ag-takeover h4 { font-size: 1rem; margin: 16px 0 4px; }
@@ -178,10 +205,88 @@
 .ag-label { font-size: 0.8rem; font-weight: 700; color: var(--ink-2); margin: 4px 0 3px; }
 .ag-cites { display: flex; flex-wrap: wrap; gap: 0 12px; }
 .ag-cites a { font-family: var(--mono); font-size: 0.72rem; overflow-wrap: anywhere; }
-.ag-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 22px; }
-/* The path stays inline: as a block of its own, the rank number would sit beside its last line. */
-@media (max-width: 560px) { .ag-rest > summary, .ag-cites a, .ag-path { padding-block: 6px; } .ag-export button { min-height: 40px; } }
+
+/* Below the run */
+.ag-live { padding-block: 26px 30px; border-top: 2px solid var(--ink); }
+.ag-live .scan input { font-size: 16px; } /* smaller, and iOS zooms the page on a tap */
+.ag-note { margin-top: 8px; max-width: 80ch; font-size: 0.84rem; }
+.ag-people { margin-top: 14px; max-width: 820px; }
+.ag-people ul { list-style: none; margin-top: 8px; border-top: 1px solid var(--line); }
+.ag-people li { display: grid; grid-template-columns: 11em minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ag-people em { font-style: normal; font-size: 0.76rem; color: #5b34ae; }
+.ag-how { padding-block: 8px 34px; }
+.ag-how p { margin-top: 8px; max-width: 80ch; }
+.ag-how code { font-family: var(--mono); font-size: 0.86em; }
+.ag-lessons { list-style-position: outside; padding-left: 1.3em; max-width: 76ch; }
+.ag-lessons li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ag-lessons li::marker { font-family: var(--display); font-weight: 700; }
+.ag-lessons h3 { font-size: 1.05rem; }
+.ag-lessons p.mono { font-size: 0.75rem; overflow-wrap: anywhere; }
+.ag-more summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
+.ag-figure { margin: 4px 0 0; max-width: 880px; }
+.ag-figure > a { display: block; overflow-x: auto; }
+.ag-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+.ag-figure figcaption { margin-top: 6px; font-size: 0.86rem; }
+
+@media (max-width: 900px) {
+  .ag-over { display: block; }
+  .ag-story { margin-top: 20px; }
+  .ag-gist.ag-narrow { display: block; }
+  .ag-brief-grid { display: block; }
+  .ag-toc { position: static; max-height: none; overflow: visible; margin-bottom: 18px; }
+  .ag-toc ul { display: flex; flex-wrap: wrap; gap: 0 16px; }
+}
+@media (max-width: 640px) {
+  .ag-ask-top { display: block; }
+  .ag-ask .pitch { margin-top: 4px; font-size: 0.96rem; }
+  .ag-jump { gap: 4px 14px; font-size: 0.86rem; }
+  /* The owner stays in each chip's name for whoever cannot see the row. */
+  .ag-owner { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .chips-label { flex-basis: auto; }
+}
+@media (max-width: 360px) {
+  .ag-ask h1 { font-size: 1.62rem; }
+  .ag-ask .pitch { font-size: 0.89rem; }
+  .ag-run-head h2 { font-size: 1.15rem; }
+}
+@media (max-width: 560px) {
+  .ag-card { padding-inline: 8px; }
+  .ag-wf { --cols: 1.1rem minmax(0, 1.75fr) minmax(0, 1fr) 2.9rem; }
+  .ag-axis, .ag-row .ag-line { column-gap: 6px; }
+  .ag-mark:nth-child(even) { display: none; } /* a narrow track has room for every other mark */
+  .ag-what { white-space: normal; }
+  .ag-note-in { display: none; }
+  .ag-row .ag-line { min-height: 25px; font-size: 0.78rem; }
+  .ag-row.d1 .ag-what { padding-left: 4px; }
+  .ag-row.d2 .ag-what { padding-left: 12px; }
+  .ag-row.d3 .ag-what { padding-left: 20px; }
+  .ag-ms { font-size: 0.68rem; }
+  .ag-inside { padding-left: 4px; }
+  .ag-proof { grid-template-columns: minmax(0, 1fr); }
+  .ag-people li { grid-template-columns: minmax(0, 1fr) auto; }
+  .ag-people li .muted { grid-column: 1 / -1; grid-row: 2; font-size: 0.84rem; }
+  .ag-see, .ag-spans > summary, .ag-proof a, .ag-rest > summary, .ag-cites a, .ag-path, .ag-src a { padding-block: 6px; }
+  .ag-export button { min-height: 40px; }
+  .ag-figure img { width: 760px; max-width: none; }
+}
+
+/* As in style.css: the waterfall is colour, so it keeps its own, and the bars keep a light ground. */
+@media (forced-colors: active) {
+  .ag-track, .ag-swatch { forced-color-adjust: none; }
+  .ag-swatch { box-shadow: 0 0 0 2px #e2e8e6; }
+  .chips button.chip[aria-current] { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+  .ag-row .ag-line .ag-track { background-color: #ffffff; }
+  .ag-pick mark { background: Mark; color: MarkText; }
+}
+
+/* Printed, a brief is something to go through with the person who is leaving: the brief alone, at full width. */
 @media print {
+  .top-links, .ag-ask, .ag-run-head, .ag-over, .ag-toc, .ag-live, .ag-how, .ag-brief button, .ag-follow > h3, .ag-follow > p { display: none; }
+  body { background: #fff; }
+  .ag-brief-grid { display: block; margin-top: 0; padding-top: 0; border-top: 0; }
+  .ag-stage { border-top: 0; min-height: 0; padding-block: 0; }
+  .ag-claims li, .ag-brief h3 { break-inside: avoid; }
+  .ag-brief h3 { break-after: avoid; }
   .ag-day, .ag-rank li { break-inside: avoid; }
   .ag-takeover h3, .ag-takeover h4 { break-after: avoid; }
   .ag-export, .ag-takeover .ag-rest:not(:has(.ag-rank)) > summary { display: none; }
