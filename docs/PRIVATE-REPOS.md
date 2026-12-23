@@ -17,7 +17,7 @@ result goes to your browser and nowhere else.
 | Forged sign-in links? | The callback requires a random state sealed in your browser, and uses PKCE. |
 | Other sites calling the scanner for you? | A signed-in scan needs a same-origin `POST`. |
 | Public repositories while signed in? | Still read **without** your token. It is used only when GitHub will not show the repository anonymously. |
-| Logs? | A signed-in scan sends the repository name in the request body, not the address. Errors are logged by kind and code location, never with tokens or content. A signed-out visit to a private repository's link does put the name in the address, where the host logs it, and finds nothing. |
+| Logs? | A signed-in scan sends the repository name in the request body, not the address. Errors are logged by kind and code location, never with tokens or content. A signed-out visit to a private repository's link sends the name the same way, and finds nothing. |
 | Caching? | Every response is `Cache-Control: no-store`. The page keeps results in memory only; signing out reloads it. |
 
 Code: `api/_lib/`, `api/auth/`, `api/private-scan.js`, `api/repos.js`, `api/me.js`. Tests:

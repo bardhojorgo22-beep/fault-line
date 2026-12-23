@@ -43,10 +43,8 @@ export async function signOut() {
 export async function scanRepo(repo, { names = false, signedIn = false, onProgress = () => {}, signal } = {}) {
   let res;
   try {
-    // Signed in, the name goes in the request body, so a private repository's name stays out of URL logs.
-    res = await (signedIn
-      ? fetch('/api/private-scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ repo, names }), signal })
-      : fetch(`/api/scan?repo=${encodeURIComponent(repo)}${names ? '&names=1' : ''}`, { signal }));
+    // The name goes in the request body, signed in or not, so that a private repository's name stays out of URL logs.
+    res = await fetch(signedIn ? '/api/private-scan' : '/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ repo, names }), signal });
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     throw new ApiError('network', 'Could not reach the scanner. Check your connection and try again.');

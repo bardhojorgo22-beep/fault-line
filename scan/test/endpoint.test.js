@@ -22,7 +22,7 @@ test('bad input is refused before anything is fetched', async () => {
     assert.equal((await call('/api/scan?repo=nonsense')).statusCode, 400);
     assert.equal((await call('/api/scan?repo=https://gitlab.com/a/b')).statusCode, 400);
     assert.equal((await call('/api/scan')).statusCode, 400);
-    assert.equal((await call('/api/scan?repo=a/b', 'POST')).statusCode, 405);
+    assert.equal((await call('/api/scan?repo=a/b', 'PUT')).statusCode, 405);
   });
 });
 
