@@ -21,15 +21,17 @@ An AI chatbot can guess at them, but you cannot easily tell when it is wrong.
 
 ## What a visitor sees
 
-On <https://fault-line-alpha.vercel.app/agent> (this page is being redesigned):
+On <https://fault-line-alpha.vercel.app/agent>:
 
-1. Five **saved runs**, recorded earlier. They cost nothing and need no sign-in.
-2. One opens by itself. Its steps replay, then the **brief** (the handover document) appears, with quoted lines or
-   commits under each item, linked to GitHub.
-3. What the checks threw out, and what was sent to Sentry.
-4. Extras made by plain code, with no AI: written doubts ("TODO", "I don't understand why"), files ranked by risk and
-   a first-week plan.
+1. Five **saved runs**, recorded earlier. They cost nothing and need no sign-in. The tornado one is already open.
+2. On the left, **what the agent did, step by step**: one row per step with its time, failures marked. A row opens to
+   show what went in and came out. These are the records sent to Sentry.
+3. On the right, how many claims and questions passed both checks, a **doubt left in the code** with the question to
+   ask about it (written by plain code, with no AI), and a claim the second reader **struck out**, with its reason.
+4. Lower down, the **brief** (the handover document) with quoted lines or commits linked to GitHub, files ranked by
+   risk, a first-week plan, more questions you can ask the agent, and a download.
 5. A live run on a public repository you type in.
+6. A short account of what the traces showed and what changed.
 
 The main page is the older part: a map of what stalls if a person leaves, a handover plan and, after a GitHub
 sign-in, private repositories.
@@ -161,7 +163,7 @@ tables) with nine panels, and a **monitor** (an alert) that fires when a day's f
 
 ### How to read one trace
 
-Open the requests saved run, then "See the 23 spans sent to Sentry". A longer time means a slower step. An indented
+Open the psf/requests saved run and read "What the agent did, step by step". A longer time means a slower step. An indented
 step happened inside the one above. "error" means something failed or was refused.
 
 1. The whole request took 21.7 seconds. The scan took 2.0, mostly downloading history. The agent took 19.4.
@@ -308,7 +310,6 @@ newer version. Say only the ones you mean.
 
 ## Check these again after the next merges
 
-- The agent page redesign: "What a visitor sees", button names, "How to read one trace".
 - A newer version than 39 has not been through the evaluation (`eval/` holds the harness and the raw runs).
 - New saved runs: every number from them, including `format_eta`.
 - Open the dashboard, the monitor's Issue and one conversation in Sentry yourself before saying you saw them.

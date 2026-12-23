@@ -7,10 +7,9 @@ cover_image: https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/mai
 
 <!-- DRAFT for the author to rewrite and post. Claude posts nothing. Before posting:
 1. Search for CONFIRM. Each one marks a first-person sentence about what you did or decided. Fix it or delete it.
-2. Search for FIRSTSCREEN and check that sentence against the live demo.
-3. The screenshots and the evaluation table are filled in. Look at every picture once before posting.
-4. Image links point at the main branch.
-5. If the saved runs are recorded again, redo the saved-run table and every "of 30" number.
+2. The screenshots and the evaluation table are filled in. Look at every picture once before posting.
+3. Image links point at the main branch.
+4. If the saved runs are recorded again, redo the saved-run table and every "of 30" number.
 
 Other titles:
 - My handover agent's evidence check passed a claim proven by one line: @property
@@ -222,8 +221,7 @@ This is what leaves with a person: the comment does not say what its author trie
 
 The program lists it first under "Doubts left in their files and commits", and asks: "what happens there, what have you ruled out, and what should nobody change until it is understood?"
 
-<!-- FIRSTSCREEN: check against the live demo; delete this sentence if its first screen does not show the question. -->
-The demo's first screen shows that question.
+The demo opens on that comment.
 
 The model also wrote a question, and got it backwards:
 
