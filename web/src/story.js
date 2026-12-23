@@ -61,9 +61,6 @@ export function keySentence(quote) {
   return ['', String(quote), ''];
 }
 
-/** A question of the brief that stands on the same line as the doubt. */
-export const askedAbout = (run, d) => (d?.type === 'commit' ? null : (run.brief.questions || []).find(q => q.citations.some(c => c.type === 'file' && c.path === d?.path && c.line === d?.line))) || null;
-
 /** The score, in words: [big, rest] pairs. */
 export function score(run) {
   const last = run.checks.at(-1);
