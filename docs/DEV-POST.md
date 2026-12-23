@@ -61,7 +61,8 @@ Manual instrumentation with `@sentry/node` and `@sentry/browser` 11:
 
 On a serverless host two things mattered: flush before ending the response, and send the browser's span through a small
 tunnel on my own domain, so the Content-Security-Policy stays `default-src 'self'` and the DSN stays on the server.
-Sentry collects nothing on its own (`defaultIntegrations: false`), only what these spans say.
+Sentry collects nothing on
+its own (`defaultIntegrations: false`): it gets what the code puts in these spans and errors.
 
 <!-- Upload docs/evidence/trace-anatomy.png here. -->
 ![Every span of one handover on one clock: the request, the scan, the agent, its tools and model calls, both checks, and the second agent](evidence/trace-anatomy.png)
