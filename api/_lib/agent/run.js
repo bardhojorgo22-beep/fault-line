@@ -9,6 +9,7 @@ import { VERSION } from './version.js';
 export const AGENT = 'handover-agent';
 export const JUDGE_AGENT = 'support-judge';
 export { VERSION };
+export const MIN_CLAIMS = 2; // fewer than this in "at risk" or "how it works" is not yet a handover
 export const LIMITS = { turns: 7, toolCalls: 16, outputTokens: 4000, inputBudget: 90000, checkRetries: 1, longestWait: 45000, callTimeout: 30000 };
 
 export class AgentError extends Error {
@@ -144,7 +145,13 @@ export function mergeFilings(first, second) {
     if (kept.some(t => textsAlike(t, x.text)) || rejected.some(y => y.text === x.text) || (x.section === 'successor' && brief.successor?.contributor)) continue;
     rejected.push(x);
   }
-  return { brief, rejected, counts: second.counts };
+  return { brief: withoutRepeats(brief), rejected, counts: second.counts };
+}
+
+/** The same line offered twice, as a risk and again as a description, is one finding. */
+export function withoutRepeats(brief) {
+  const risks = new Set(brief.at_risk.map(evidenceKey));
+  return { ...brief, how_it_works: brief.how_it_works.filter(c => !risks.has(evidenceKey(c))) };
 }
 
 const recent = new Map(); // model -> start times in the last minute, for this server instance
@@ -368,10 +375,11 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     step({ kind: 'check', label: `Checked ${total} claims`, detail: rejected ? `${accepted} hold up, ${rejected} do not` : 'every citation holds up', ms: now() - t0, status: rejected ? 'error' : 'ok' });
     const support = await secondRead(checked);
     checks.push({ attempt: checks.length + 1, ...checked.counts, support, reasons: checked.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`)) });
-    const again = canRetry && (checked.rejected.length > 0 || !total);
+    const thin = ['at_risk', 'how_it_works'].filter(s => checked.brief[s].length < MIN_CLAIMS);
+    const again = canRetry && (checked.rejected.length > 0 || thin.length > 0 || !total);
     if (again) { span.setStatus({ code: 2, message: 'invalid_argument' }); span.setAttribute('error.type', 'claim_rejected'); }
     span.setAttribute('gen_ai.tool.call.result', clip({ accepted, rejected, not_shown_by_quote: support?.notShown ?? null, returned_to_model: again }));
-    return { checked, again };
+    return { checked, again, thin };
   });
 
   const loop = async root => {
@@ -404,7 +412,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         let out;
         if (call.name === 'submit_brief') {
           const canRetry = retries < limits.checkRetries && turn < limits.turns;
-          const { checked, again } = await submit(call.arguments, canRetry);
+          const { checked, again, thin } = await submit(call.arguments, canRetry);
           if (again) {
             retries++;
             firstFiling = checked;
@@ -416,9 +424,9 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
               if (code) under.set(`${c.path}:${c.line}`, `Under ${c.path} line ${c.line}:\n${code}`);
             }
             out = { result: { accepted: false, rejected_claims: checked.rejected.map(r => ({ section: r.section, claim: r.text, reasons: r.reasons })),
-              instruction: `Call submit_brief again with ONLY corrected versions of the rejected claims, each in its own section; leave the other sections as empty lists. What was accepted is already kept.${under.size ? ' The code under your weak quotes follows: quote a line that does what you claim.' : ''}`,
+              instruction: `Call submit_brief again with ONLY corrected versions of the rejected claims${thin.length ? ' and new ones' : ''}, each in its own section; leave the other sections as empty lists. What was accepted is already kept.${thin.length ? ` Too little is left in ${thin.join(' and ')}: add 2 to 4 more claims there, each quoting a line from inside the code it describes.` : ''}${under.size ? ' The code under your weak quotes follows: quote a line that does what you claim.' : ''}`,
               ...(under.size ? { content: [...under.values()].join('\n\n') } : {}) } };
-          } else { final = firstFiling ? mergeFilings(firstFiling, checked) : checked; out = { result: { accepted: true } }; }
+          } else { final = firstFiling ? mergeFilings(firstFiling, checked) : { ...checked, brief: withoutRepeats(checked.brief) }; out = { result: { accepted: true } }; }
         } else if (stats.toolCalls >= limits.toolCalls) out = { result: { error: 'No tool calls left. Call submit_brief.' }, isError: true };
         else { stats.toolCalls++; out = await runTool(call); }
         return { type: 'function_result', name: call.name, call_id: call.id, ...(out.isError ? { is_error: true } : {}), result: [{ type: 'text', text: forModel(out.result) }] };

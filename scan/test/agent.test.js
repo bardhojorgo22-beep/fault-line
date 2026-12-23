@@ -301,8 +301,10 @@ function fixtureWithPeople() {
 
 const goodBrief = who => ({
   summary: 'The core start routine rests on one person.',
-  at_risk: [{ claim: 'The ordering rule could be lost.', citations: [{ type: 'file', path: 'src/core.js', quote: 'NOTE: the order matters here' }] }],
-  how_it_works: [{ claim: 'start() reports readiness.', citations: [{ type: 'file', path: 'src/core.js', quote: "return 'ready';" }] }],
+  at_risk: [{ claim: 'The ordering rule could be lost.', citations: [{ type: 'file', path: 'src/core.js', quote: 'NOTE: the order matters here' }] },
+    { claim: 'Renaming the export would break callers.', citations: [{ type: 'file', path: 'src/core.js', quote: 'export function start()' }] }],
+  how_it_works: [{ claim: 'start() reports readiness.', citations: [{ type: 'file', path: 'src/core.js', quote: "return 'ready';" }] },
+    { claim: 'The module has a single entry point.', citations: [{ type: 'file', path: 'src/core.js', quote: 'function start() {' }] }],
   questions: [{ question: 'Why does the order matter?', citations: [{ type: 'file', path: 'src/core.js', quote: 'the order matters' }] }],
   successor: { contributor: 'none', reason: who, citations: [] },
 });
@@ -331,8 +333,8 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   await flushSentry(2000);
   const run = events.find(e => e.type === 'result').run;
 
-  assert.equal(run.brief.how_it_works.length, 1);
-  assert.deepEqual(run.checks.map(c => [c.claims, c.rejected]), [[4, 1], [3, 0]]);
+  assert.equal(run.brief.how_it_works.length, 1); // the other one stands on the same line as a risk
+  assert.deepEqual(run.checks.map(c => [c.claims, c.rejected]), [[6, 1], [5, 0]]);
   assert.equal(run.usage.calls, 5); // three turns of the agent, and the second reader after each filing
   assert.equal(run.usage.input, 3400);
   assert.ok(events.some(e => e.type === 'step' && e.step.status === 'error'), 'the missing file shows as a failed step');
@@ -359,9 +361,9 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   assert.ok(gen.length >= 10);
   assert.ok(gen.every(s => attr(s, 'gen_ai.conversation.id') === run.conversationId), 'every AI span is in the conversation');
   const checks = byName('verify citations').sort((a, b) => a.start_timestamp - b.start_timestamp);
-  assert.deepEqual(checks.map(c => [attr(c, 'claims_total'), attr(c, 'claims_with_evidence'), attr(c, 'claims_unsupported')]), [[4, 3, 1], [3, 3, 0]]);
+  assert.deepEqual(checks.map(c => [attr(c, 'claims_total'), attr(c, 'claims_with_evidence'), attr(c, 'claims_unsupported')]), [[6, 5, 1], [5, 5, 0]]);
   assert.equal(attr(byName('invoke_agent handover-agent')[0], 'claims_unsupported'), 1); // the invented claim, never repaired
-  assert.deepEqual([run.tally.kept, run.tally.thrownOut], [3, 1]);
+  assert.deepEqual([run.tally.kept, run.tally.thrownOut], [4, 1]);
   const submit = byName('execute_tool submit_brief')[0];
   assert.match(attr(submit, 'gen_ai.tool.call.arguments'), /"contributor":"none"/); // readable, not "[attribution line removed]"
   assert.equal(attr(byName('execute_tool read_file').find(s => attr(s, 'error.type')), 'error.type'), 'no_such_file');

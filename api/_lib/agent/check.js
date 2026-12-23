@@ -80,7 +80,7 @@ const unknownPeople = (text, evidence) => (String(text).match(/Contributor \d+/g
 export async function checkBrief(raw, evidence, seen, { leaving }) {
   const brief = { summary: cut(raw?.summary, 700), at_risk: [], how_it_works: [], questions: [], successor: null };
   const rejected = [];
-  const counts = { claims: 0, citations: 0, citationsFailed: 0, renamedFields: 0, escapedQuotes: 0 };
+  const counts = { claims: 0, citations: 0, citationsFailed: 0, renamedFields: 0, escapedQuotes: 0, inferredNames: 0 };
 
   const judge = async (section, text, cites, extra = [], field = 'claim') => {
     counts.claims++;
@@ -127,7 +127,13 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
       extra.push(`none of the cited files shows that ${label} has worked on them`);
     }
     if (label) {
-      const cites = await judge('successor', s.reason, s.citations, extra);
+      // "Contributor 3 should take over; they changed this file" often omits the name in the citation. It is the successor's.
+      const filed = (Array.isArray(s.citations) ? s.citations : []).map(c => {
+        if (!c || c.contributor || !c.path || c.quote || c.sha || (c.type && c.type !== 'authorship')) return c;
+        counts.inferredNames++;
+        return { ...c, type: 'authorship', contributor: label };
+      });
+      const cites = await judge('successor', s.reason, filed, extra);
       if (cites) brief.successor = { contributor: label, reason: cut(evidence.scrub(s.reason), 500), citations: cites };
     } else brief.successor = { contributor: null, reason: cut(evidence.scrub(s.reason), 500), citations: [] };
   }
