@@ -129,7 +129,7 @@ A few claims either way is run-to-run noise. Passing the first check turned out 
 
 ### Five things the traces showed
 
-**1. Every citation was real, and many claims were not fully shown by them.** `claims_unsupported` was 0 on all five
+**1. Every citation was real, and many claims were not fully shown by them.** `claims_unsupported` was 0 on all five v9
 saved runs, yet a claim about a request size limit cited the line `@property`
 (`a780867ee0f94089b37f1f6a2f2962f1`). More than half of the graded claims were less than fully shown. Asking the writer
 for better quotes changed nothing measurable; putting a second reader in the loop did. [SCREENSHOT 8]
