@@ -8,8 +8,8 @@ and replace the ID in the browser's address with the one you want.
 The exact query syntax for your own numbers is not spelled out in Sentry's docs, so steps 12 and 18 say what to pick
 rather than what to type. Sentry's agent pages are under **Explore → Agents** (tabs: Conversations, Traces, LLM Calls).
 
-Captions are drafts. Change them if the screenshot shows something else. Claude has seen numbers 10, 11 and 13 in Sentry;
-the others not yet. Website runs before 09:53 on 23 December have no click span (AGENT_LOG 37).
+Captions are drafts. Change them if the screenshot shows something else. Claude has seen numbers 7, 10, 11, 12 and 13 in Sentry;
+the others not yet. Set the time range to 7D or more. Website runs before 09:53 on 23 December have no click span (AGENT_LOG 37).
 
 If a view shows a dollar cost, Sentry has calculated it from the models' list prices. The key is on the free tier with no
 billing, so nothing was charged: say so under any screenshot that shows a cost.
@@ -48,10 +48,11 @@ billing, so nothing was charged: say so under any screenshot that shows a cost.
 11. **Conversations.** Explore → Agents → Conversations, the conversation holding the trace in number 10 and the
     follow-up `ce50d8129cfb45ec8a8c3d19e43ccab1`.
     *"Two turns, two traces, one conversation: the brief and the question asked about it."*
-12. **Versions side by side.** Explore → Traces. Search `span.description:"verify citations"` (if nothing matches,
-    `span.name:"verify citations"`). Under Visualize choose the average of `claims_unsupported` from the list, under
-    Group By choose `release`. Then the same for `"execute_tool caveats"` with a percentile of `span.duration`.
-    *"One query over every run, by agent version, including the versions that made things worse."*
+12. **Versions side by side.** [Open this view](https://joani.sentry.io/explore/traces/?project=4512648261861456&statsPeriod=7d&query=span.description%3A%22verify%20citations%22&mode=aggregate&aggregateField=%7B%22groupBy%22%3A%22release%22%7D&aggregateField=%7B%22yAxes%22%3A%5B%22avg%28tags%5Bclaims_unsupported%2Cnumber%5D%29%22%5D%7D)
+    (checked at 10:10 on 23 December), then scroll down to the table. Over 24 hours it showed 2.2 refused claims per
+    check on `v1` and 0.39 on `v39`. The runs cover different repositories and the check's rules changed between
+    versions, so do not call it a controlled comparison.
+    *"Refused claims per check, by version of the agent."*
 13. **Agents dashboard.** Dashboards, filter "agents": Overview, then Tools.
     *"Model calls, tokens, latency and tool errors across all runs."*
 
