@@ -40,4 +40,11 @@ Captions are drafts. Change them if the screenshot shows something else.
 12. **A rejected claim.** Trace `5e71397e682d4ea996b58026bb986397` (click, v6): the `submit_brief` span in error and the
     `verify citations` reasons. *"It quoted a line it had only seen in an outline. The check refused it."*
 
+13. **The second reader.** Trace `b7035301fafe436fa37227edbd1e871d` (express), the `invoke_agent support-judge` span.
+    *"A second agent reads each claim beside its quotes. Its own span, with claims_shown and claims_not_shown."*
+14. **One slow tool.** Same trace, the `execute_tool caveats` span (2.1 s of 9.9 s). Then the same span in a v22 run.
+    *"A quarter of the run was one tool fetching files one at a time. Now they are fetched together."*
+15. **A second attempt that erased the first.** Trace `10b35e2fa9014c15a176457fd676e507`, both `submit_brief` spans.
+    *"Eight claims passed, then the retry replaced them all. A retry can now only add."*
+
 For the post, 1, 5, 7, 8 and 9 carry the story if you only take five.

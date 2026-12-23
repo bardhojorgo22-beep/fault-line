@@ -193,6 +193,25 @@ A live run on the deployed site (trace `814a626ac8a64236aa3a8e09200cf366`): one 
 `read_file` and `submit_brief` together. The reads finished before the check ran, so a brief written without those
 lines could cite them and pass. The brief is now checked first, against what had been read when it was written.
 
+## 20. v22: one tool was a quarter of a run
+
+In the saved v17 runs, `execute_tool caveats` took 2,147 of express's 9,915 ms (trace
+`b7035301fafe436fa37227edbd1e871d`) and 1,397 of requests' 5,748 ms (trace `48abff0afa43436f85c51dc98b5d5fbd`), all of
+it before the first model call. It fetched up to eight files from GitHub one after another. It now fetches them together.
+
+The tool alone, timed without the model, on the first read after GitHub's five-minute cache had run out, in ms:
+
+| Repository | Before, first sample | Before, second sample | After |
+|---|---|---|---|
+| pallets/click | 1,940 | 2,202 | 665 |
+| expressjs/express | 424 | 531 | 395 |
+| psf/requests | 1,410 | 1,414 | 391 |
+| pallets/flask | 1,969 | 1,920 | 565 |
+| gin-gonic/gin | 2,234 | 1,893 | 295 |
+
+What the tool returned was identical on all five. These are timings from this laptop, not from traces; the traced runs
+show what it is worth in a whole run.
+
 ## Also seen
 
 One run lost 6 spans to a network error between this laptop and Sentry. Nothing in the run said so; only the SDK's

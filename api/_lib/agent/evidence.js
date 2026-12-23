@@ -118,7 +118,7 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
     // Read for the model before its first turn: the explanations and the repairs in the files only the leaver wrote.
     async caveats(seen, who) {
       const sole = soleOf(who).slice(0, 8);
-      // Fetched together: one at a time, this tool was up to a fifth of a run.
+      // Fetched together: one at a time, this tool was up to a quarter of a run.
       const bodies = await Promise.allSettled(sole.map(i => text(pathOf(i))));
       const notes = [];
       for (let k = 0; k < sole.length; k++) {
