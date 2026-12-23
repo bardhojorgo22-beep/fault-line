@@ -83,7 +83,12 @@ function clean({ header, payload }) {
 export function rewrite(buf, dsn) {
   const items = parseEnvelope(buf).map(clean).filter(Boolean).slice(0, 1);
   if (!items.length) return null;
-  const lines = [JSON.stringify({ sent_at: new Date().toISOString(), dsn })];
+  // Without this context in the envelope header, ingest answers 200 to a streamed span and then drops it. It is built
+  // here from the span we kept, never taken from the browser.
+  const [{ header: first, payload }] = items;
+  const traceId = first.type === 'span' ? payload.items[0].trace_id : payload.contexts.trace.trace_id;
+  const trace = { trace_id: traceId, public_key: new URL(dsn).username, sample_rate: '1', sampled: 'true', release: release(), environment: environment() };
+  const lines = [JSON.stringify({ sent_at: new Date().toISOString(), dsn, trace })];
   for (const { header, payload } of items) {
     const body = JSON.stringify(payload);
     lines.push(JSON.stringify({ ...header, length: Buffer.byteLength(body) }), body);
