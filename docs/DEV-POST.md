@@ -14,7 +14,8 @@ person has really written. For this challenge I added an agent that writes the h
 contributor, and it reads what only they wrote and says what is at risk, what the code does, what to ask before they go
 and who could take over.
 
-The rule it lives by: **every claim cites a file or a commit, and the citation is checked twice.**
+The rule it lives by: **every claim cites a file or a commit, and the citation is checked twice.** And where a count can
+do better than a sentence, the program counts: how much of that code the suggested successor has ever changed.
 
 ```
  click ─▶ scan the git history ─▶ agent: facts first, then outline / read / history

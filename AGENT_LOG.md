@@ -458,3 +458,19 @@ removed claims". For this run that was true of the first reading only.
 `fault_line.judge.same_model` on the second reader's span). The page and the downloaded plan say "partly by the same
 model" when that happened, and say only "a second reading" for runs recorded before this was noted. 89 tests pass,
 including one assertion for each case. Deployed; the saved runs are re-recorded once the daily quota resets.
+
+## 32. A successor named on the strength of one configuration file (seen in a live run)
+
+**Seen:** 23 December, a live v35 run on the website (pallets/itsdangerous, trace `d79b4ad74c7946bb9eb79b98f31fb426`):
+"Contributor 14 has experience managing repository configuration and workflow files", citing only
+`.pre-commit-config.yaml`. Nothing was false, and nothing said how little of the code that is.
+
+**Also found while fixing it (reading the code, not a trace):** the scan keeps at most three non-authors per file, and
+the agent's tools read that list, although `who_knows` says "every contributor". Counts and candidates could be too low.
+
+**Fix (v36):** the tools read everyone from the full history; the program counts how many of the leaving person's files
+the suggested successor has changed and the page and the download say it ("Most of this code would be new to them"
+when it is under a quarter). Two tests compare the counts with `git log` on a real fixture repository (91 pass).
+
+**After**, the same repository on the website (trace `ecc3233ed89749ff8539a4090276055b`, v36): "Contributor 14 has
+changed 8 of the 40 files only Contributor 1 wrote. Most of this code would be new to them."
