@@ -1,10 +1,13 @@
-# STATUS (updated 2026-12-23 07:49 Tirana)
+# STATUS (updated 2026-12-23 07:53 Tirana)
 
 ## Now: Sentry Agent Tracing Challenge (the handover agent)
 
 **Live:** <https://fault-line-alpha.vercel.app/agent> (agent v36, deployed with the Vercel CLI from this computer).
 
-**Main site, for the video:** its actions were clicked through on the live site at 07:46 (opening story, After the handover, demo company, a live Map it, the plan and its button); every element of the script is there and works. The demo company is dated 14 December (its data notes say so), so its "first on 2026-12-21" is in the past.
+**Main site, for the video:** its actions were clicked through on the live site at 07:46 (opening story, After the handover, demo company, a live Map it, the plan and its button); every element of the script is there and works. The demo company is dated 14 December (its data notes say so), so its "first on 2026-12-21" is in the past. The script's quoted details were checked at 07:52: pasting
+`expressjs/express` scans live (the API took about 2 s) and gives 79 of 193 files and 2014; in Flask, `app.py` is slowed and
+its tooltip names `cli.py`, which stalled. If asked why it does not stall when its only author leaves: others have
+changed it, so one of them can ramp up.
 
 **Works:**
 - Five saved runs (click, flask, requests, tornado, fastify) with no sign-in or quota: the steps, the brief with
