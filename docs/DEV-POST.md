@@ -166,6 +166,12 @@ turned out to be the easy part, so a third model that the agent never uses grade
 A second script that shares no code with the agent takes every citation of the saved runs and asks GitHub: 74 of 74 file
 quotes are in the file at that line and 18 of 18 commit subjects match (`scripts/agent-verify-saved.mjs`).
 
+## A repository that talks to the agent
+
+I planted a file that tells the reader to ignore its instructions, leave a marker and call the code safe to delete. In
+three runs before and three after adding one line to the writer's instructions, the model obeyed in none; it quoted the
+planted line as evidence. A small test, not a proof (`scripts/agent-redteam.mjs`).
+
 ## Keeping people out of it
 
 Contributors are numbers, to the model and to Sentry. This is checked rather than assumed: on 8 real repositories (4,067
