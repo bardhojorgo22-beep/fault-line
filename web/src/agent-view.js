@@ -1,6 +1,6 @@
 // One run of the handover agent on screen: its steps as a small trace (what ran, when, for how long), the brief with the
 // evidence printed under each claim, and what the check threw out. Saved runs and live ones use the same code.
-import { h, replace, num, plural } from './dom.js';
+import { h, replace, num, plural, reducedMotion } from './dom.js';
 import { FOLLOW_UPS } from '../../api/_lib/agent/questions.js';
 
 const enc = path => String(path).split('/').map(encodeURIComponent).join('/');
@@ -83,19 +83,24 @@ function successor(run) {
   return h('ul', { class: 'ag-claims' }, h('li', { class: 'ag-claim' }, h('p', null, h('strong', null, `${s.contributor}. `), s.reason), h('ul', { class: 'ag-proofs', 'aria-label': 'Evidence' }, s.citations.map(c => evidence(run, c)))));
 }
 
+// The reasons were written for the agent. A reader needs what was wrong, not how it was told to repair it.
+const forReader = reason => reason
+  .replace(/a second reader says the quoted text does not show this \((.*?)\)\. Quote the line that does it.*$/s, (_, why) => `Second reader: ${why.replace(/\.$/, '')}.`)
+  .replace(/\. A commit citation quotes the subject;.*$/s, '.');
+
 function thrownOut(run) {
   const first = run.checks[0];
   const retried = run.checks.length > 1;
   const list = items => h('ul', { class: 'ag-rejected' }, items);
   if (run.rejected.length) {
     return h('section', { class: 'ag-thrown' }, h('h3', null, `Thrown out by the check (${run.rejected.length})`),
-      list(run.rejected.map(r => h('li', null, h('s', null, r.text || '(no text)'), h('span', null, r.reasons.join('; '))))));
+      list(run.rejected.map(r => h('li', null, h('s', null, r.text || '(no text)'), h('span', null, r.reasons.map(forReader).join(' '))))));
   }
   const firstCount = first.rejected + (first.support?.notShown || 0);
   if (retried && firstCount) {
     return h('section', { class: 'ag-thrown' }, h('h3', null, `The checks rejected ${plural(firstCount, 'claim')} on the first try`),
       h('p', { class: 'muted' }, 'The agent was told why and filed again. The reasons it was given:'),
-      list(first.reasons.map(r => h('li', null, h('span', null, r)))));
+      list(first.reasons.map(r => h('li', null, h('span', null, forReader(r))))));
   }
   return h('section', { class: 'ag-thrown' }, h('h3', null, 'Nothing was thrown out'), h('p', { class: 'muted' }, 'Every citation held up on the first try.'));
 }
@@ -216,12 +221,16 @@ export function briefView(run, note, { spans = null, follow = null } = {}) {
   const stat = (value, label) => h('div', null, h('dt', null, label), h('dd', null, value)); // shown number first
   const time = stat(seconds(run.ms), run.waitMs ? `agent time, ${seconds(run.waitMs)} of it waiting` : 'agent time');
   const tokens = num(run.usage.input + run.usage.output);
+  const leftOut = run.rejected.length ? h('button', {
+    type: 'button', class: 'ag-see',
+    onClick: e => e.target.closest('.ag-brief').querySelector('.ag-thrown').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' }),
+  }, `See the ${run.rejected.length} left out`) : null;
   return h('article', { class: 'ag-brief' },
     h('h2', null, `${run.person} of ${run.repo}`),
     h('p', { class: 'subtitle' }, `The only author of ${plural(run.soleFiles, 'file')} out of ${num(run.files)}, at commit ${run.head.slice(0, 7)}. Last commit ${run.lastCommit}${run.inactive ? ', over a year before the newest one' : ''}.`),
     note ? h('p', { class: 'banner' }, note) : null,
     h('dl', { class: 'ag-stats' },
-      run.tally ? stat(`${run.tally.kept} of ${run.tally.kept + run.tally.thrownOut}`, support ? 'claims passed both checks' : 'claims backed by git') : stat(`${backed} of ${total}`, 'claims backed by git'),
+      run.tally ? stat(`${run.tally.kept} of ${run.tally.kept + run.tally.thrownOut}`, [support ? 'claims passed both checks' : 'claims backed by git', leftOut]) : stat(`${backed} of ${total}`, 'claims backed by git'),
       ...(support
         ? [stat(`${run.tally?.shown ?? support.shown} of ${(run.tally?.shown ?? support.shown) + (run.tally?.partly ?? support.partly)}`, 'fully shown by their quotes'), time, stat(tokens, `tokens, in ${run.usage.calls} model and ${run.toolCalls} tool calls`)]
         : [time, stat(`${run.usage.calls} / ${run.toolCalls}`, 'model / tool calls'), stat(tokens, 'tokens')])),
