@@ -58,7 +58,15 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
     everyone.map((p, old) => ({ ...p, label: newIndex.has(old) ? result.people[newIndex.get(old)].label : '[person]' })),
     { keep: [ref.owner, ref.repo] });
 
-  const { authors, touched } = fileIndex(result);
+  const { authors, touched: fewTouched } = fileIndex(result);
+  // Everyone else who has changed each file, from the history itself: the scan keeps only three of them per file.
+  const touched = result.files.map((f, i) => {
+    const record = walk?.files?.get(f.p);
+    if (!record) return fewTouched[i];
+    const own = new Set(authors[i].map(a => a.p));
+    return [...record.changes].map(([old, dl]) => ({ p: newIndex.get(old), dl }))
+      .filter(x => x.p !== undefined && !own.has(x.p)).sort((a, b) => b.dl - a.dl || a.p - b.p);
+  });
   const indexOf = new Map(result.files.map((f, i) => [f.p, i]));
   const importers = result.files.map(() => []);
   const imports = result.files.map(() => []);
@@ -278,6 +286,12 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
 
   return {
     head, result, scrub, text, under, newSeen, tools, soleOf, labelToIndex, person,
+    // How many of the files only `who` wrote the person called `label` has ever changed. Counted here, not by the model.
+    overlap: (who, label) => {
+      const p = labelToIndex.get(label);
+      const sole = soleOf(who);
+      return p === undefined ? null : { files: sole.filter(i => [...authors[i], ...touched[i]].some(x => x.p === p)).length, of: sole.length };
+    },
     has: path => indexOf.has(path),
     isAuthorOrToucher: (path, who) => { const i = indexOf.get(path); return i !== undefined && [...authors[i], ...touched[i]].some(x => x.p === who); },
     commitTouches: (sha, path) => (byPath.get(path) || []).some(e => e.sha.startsWith(sha)),

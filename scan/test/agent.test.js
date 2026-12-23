@@ -2,7 +2,7 @@
 // model, and Sentry's transport. Nothing uses the network, and every name, address and key is made up.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { makeScrubber, PEOPLE_FILES } from '../../api/_lib/agent/scrub.js';
@@ -804,4 +804,41 @@ test('a very large file is refused without being downloaded to the end', async (
   });
   await assert.rejects(() => evidence.text('data.json'), { code: 'too_large' });
   assert.ok(sent < 10, `${sent} pieces were read`);
+});
+
+test('the successor: how many of the leaver’s own files they have changed is counted from history', { skip: !hasGit() && 'git is not available' }, async () => {
+  const fx = buildFixture();
+  const gh = github(fx, []);
+  let seenByScan;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, names: true, inspect: x => { seenByScan = x; } });
+  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
+  const ada = result.people.findIndex(p => p.name === 'Ada Synthetic');
+  const bo = result.people.find(p => p.name === 'Bo Synthetic');
+  const sole = evidence.soleOf(ada).map(i => result.files[i].p);
+  // The same number from git itself: the files only Ada wrote that one of Bo's commits changed.
+  const bos = new Set(fx.git(['log', '--no-merges', '--author=bo@example.com', '--name-only', '--format=']).toString().split('\n').filter(Boolean));
+  const expected = sole.filter(p => bos.has(p)).length;
+  assert.ok(expected > 0 && expected < sole.length, `the fixture gives a partial overlap: ${expected} of ${sole.length}`);
+  assert.deepEqual(evidence.overlap(ada, bo.label), { files: expected, of: sole.length });
+  assert.equal(evidence.overlap(ada, 'Contributor 999'), null);
+});
+
+test('who knows a file: everyone who changed it, not only the three the scan keeps', { skip: !hasGit() && 'git is not available' }, async () => {
+  const fx = buildFixture();
+  for (let i = 0; i < 5; i++) {
+    PEOPLE[`extra${i}`] = [`Extra Person ${i}`, `extra${i}@example.com`];
+    appendFileSync(`${fx.dir}/src/c.js`, `// ${i}\n`);
+    fx.git(['add', '-A'], `extra${i}`);
+    fx.git(['commit', '-q', '-m', `touch c ${i}`], `extra${i}`);
+  }
+  fx.head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir }).toString().trim();
+  fx.pack = fx.git(['pack-objects', '-q', '--stdout', '--revs', '--delta-base-offset', '--filter=blob:none'], 'ada', `${fx.head}\n`);
+  const gh = github(fx, []);
+  let seenByScan;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
+  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
+  const people = (await evidence.tools.who_knows(evidence.newSeen(), 0, { path: 'src/c.js' })).people;
+  const changed = new Set(fx.git(['log', '--no-merges', '--format=%ae', '--', 'src/c.js']).toString().split('\n').filter(Boolean));
+  assert.ok(people.length >= 6, `all of them are listed: ${people.length}`);
+  assert.ok(people.length >= changed.size - 1, 'as many people as git names (one person used two addresses)');
 });
