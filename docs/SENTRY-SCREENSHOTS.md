@@ -4,47 +4,54 @@ In your Sentry project, set the date range to "last 14 days" and the environment
 `development`, runs from the website are `production`). View names are as Sentry's docs give them; if a menu differs,
 search for the trace ID instead: **Explore → Traces**, then paste `trace:<id>`.
 
-Captions are drafts. Change them if the screenshot shows something else.
+Captions are drafts. Change them if the screenshot shows something else. Nobody has looked at these in Sentry yet.
+
+**If you only take six, take 1, 2, 7, 8, 10 and 11.**
 
 ## Before
 
-1. **The first version's trace.** Explore → Traces → `630e95c66b554b7baac01252d51fb96d` (click, v1), whole waterfall.
-   *"v1, one run: the model calls, the tool calls, and the check that rejected 6 of 8 claims."*
-2. **The check span, before.** Same trace, select the first `verify citations` span, show its attributes.
-   *"claims_total 8, claims_unsupported 6: each rejection says why."*
+1. **The first version's trace.** Trace `630e95c66b554b7baac01252d51fb96d` (click, v1), the whole waterfall.
+   *"v1, one run: model calls, tool calls, and a check that rejected 6 of 8 claims."*
+2. **The check span, before.** Same trace, the first `verify citations` span, its attributes.
+   *"claims_total 8, claims_unsupported 6, and why for each one."*
 3. **Waiting on the free tier.** Trace `d12146de700f45559a608c5e70ea4ef8` (cobra, v1), the `wait:` span.
    *"19 of 33 seconds was the rate limit, not the model. A span for every wait makes that visible."*
-4. **It only read the tops of files.** Trace `9c602a5911a94d9aa6203ecb0a105786` (the very first run), a `read_file` span
-   with its arguments and result. *"Every read returned lines 1 to 50. The briefs quoted imports."*
+4. **It only read the tops of files.** Trace `9c602a5911a94d9aa6203ecb0a105786` (the very first run), a `read_file`
+   span with its result. *"Every read returned lines 1 to 50, so the briefs quoted imports."*
+5. **One slow tool.** Trace `b7035301fafe436fa37227edbd1e871d` (express), the `execute_tool caveats` span.
+   *"A quarter of the run was one tool fetching files one at a time."*
 
 ## After
 
-5. **The same repository now.** Explore → Traces → the v10 click run in `docs/agent-evals/v10.json`, whole waterfall.
-   *"Three facts are fetched before the first model call, so the model asks for less and reads the right lines."*
-6. **The check span, after.** Same trace, `verify citations` attributes.
-   *"claims_total and claims_unsupported, with claims_detail showing what backs each claim."*
-7. **Versions side by side.** Explore → Traces, query `span.description:"verify citations"`, visualise
-   `avg(claims_unsupported)` and `count()`, group by `release`.
-   *"One query over every run: unsupported claims by agent version, including the versions that made it worse."*
+6. **The current agent's trace.** Trace `6ccc9e7e15d642a597a7b3359cc13aeb` (click), the whole waterfall.
+   *"Facts are fetched before the first model call, files are read where the behaviour is, and a second agent reads
+   every claim."*
+7. **The check span, after.** Same trace, `verify citations` attributes.
+   *"claims_total, claims_with_evidence and claims_unsupported, with claims_detail showing what backs each claim."*
+8. **The second reader.** Same trace, the `invoke_agent support-judge` span.
+   *"A second agent reads each claim beside its quotes: claims_shown, claims_partly_shown, claims_not_shown."*
+9. **The slow tool, fixed.** The `execute_tool caveats` span of the same trace (or compare by release, number 12).
+   *"The same tool, its files fetched together."*
+10. **One trace from the click.** Trace `636e9098f60f48c98e90de6a71e051b6` (live, from the website): `Investigate a
+    handover` (`ui.action.click`), `POST /api/agent`, the scan and the agent.
+    *"From the button to the brief in one trace, across browser and server."*
+11. **Conversations.** Explore → Agents → Conversations, the conversation holding the trace in number 10 and the
+    follow-up `bb553c4a218343849110de341a758b96`.
+    *"Two turns, two traces, one conversation: the brief and the question asked about it."*
+12. **Versions side by side.** Explore → Traces, query `span.description:"verify citations"`, visualise
+    `avg(claims_unsupported)` and `count()`, group by `release`. Then the same with
+    `span.description:"execute_tool caveats"` and `p50(span.duration)`.
+    *"One query over every run, by agent version, including the versions that made things worse."*
+13. **Agents dashboard.** Dashboards, filter "agents": Overview, then Tools.
+    *"Model calls, tokens, latency and tool errors across all runs."*
 
-## The rest
+## Things that went wrong, each visible in a trace
 
-8. **One trace from the click.** A live run from the website: the trace starting with `Investigate a handover`
-   (`ui.action.click`), then `POST /api/agent`, the scan and the agent. *"From the button to the brief in one trace."*
-9. **Conversations.** Explore → Agents → Conversations, open a run. *"The run as a transcript: the task, each tool call
-   and its result, the brief."*
-10. **Agents dashboard.** Dashboards, filter "agents": Overview, then Tools. *"Model calls, tokens, latency and tool
-    errors across all runs."*
-11. **A model failure, survived.** Trace `947ea46d2e6d490eac4668a5b60ae484`: the failed `chat` span (503, "high
-    demand"), the wait, the retry. *"The free tier said no. The trace shows the retry, and what it cost."*
-12. **A rejected claim.** Trace `5e71397e682d4ea996b58026bb986397` (click, v6): the `submit_brief` span in error and the
-    `verify citations` reasons. *"It quoted a line it had only seen in an outline. The check refused it."*
-
-13. **The second reader.** Trace `b7035301fafe436fa37227edbd1e871d` (express), the `invoke_agent support-judge` span.
-    *"A second agent reads each claim beside its quotes. Its own span, with claims_shown and claims_not_shown."*
-14. **One slow tool.** Same trace, the `execute_tool caveats` span (2.1 s of 9.9 s). Then the same span in a v22 run.
-    *"A quarter of the run was one tool fetching files one at a time. Now they are fetched together."*
-15. **A second attempt that erased the first.** Trace `10b35e2fa9014c15a176457fd676e507`, both `submit_brief` spans.
+14. **A model failure, survived.** Trace `947ea46d2e6d490eac4668a5b60ae484`: the failed `chat` span (503, "high
+    demand"), the wait, the retry. *"The free tier said no. The trace shows the retry and what it cost."*
+15. **A rejected claim.** Trace `5e71397e682d4ea996b58026bb986397` (click, v6): the `submit_brief` span in error.
+    *"It quoted a line it had only seen in an outline. The check refused it."*
+16. **A second attempt that erased the first.** Trace `10b35e2fa9014c15a176457fd676e507`, both `submit_brief` spans.
     *"Eight claims passed, then the retry replaced them all. A retry can now only add."*
-
-For the post, 1, 5, 7, 8 and 9 carry the story if you only take five.
+17. **A question with no quote.** Trace `fab357ecf6c44129adc4871ebfb00722`, its `verify citations` spans.
+    *"Asked what changed recently: seven claims, none passed. That question was removed."*
