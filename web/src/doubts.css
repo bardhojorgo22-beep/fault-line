@@ -1,4 +1,4 @@
-/* "Doubts they never closed": each is a quote, where it stands, what is known about who wrote it, and what to ask. */
+/* "Doubts left in their files and commits": each is a quote, where it stands, what is known about who wrote it, and what to ask. */
 .ag-doubts > p { max-width: 74ch; overflow-wrap: anywhere; }
 .ag-doubts > p + p { margin-top: 6px; }
 .ag-doubt-list { list-style: none; margin-top: 8px; border-top: 2px solid var(--ink); }

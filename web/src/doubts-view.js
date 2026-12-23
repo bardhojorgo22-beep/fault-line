@@ -1,9 +1,9 @@
-// "Doubts they never closed", on the page and in the downloaded file. The doubts were found by scan/doubts.js, by the
+// "Doubts left in their files and commits", on the page and in the downloaded file. The doubts were found by scan/doubts.js, by the
 // program: no model. The styles are in doubts.css, imported by the page's script, so that tests can import this in Node.
 import { h, num, plural } from './dom.js';
 import { SHOWN, KINDS } from '../../scan/doubts.js';
 
-const TITLE = 'Doubts they never closed';
+const TITLE = 'Doubts left in their files and commits';
 const LABEL = { unknown: 'Not understood', workaround: 'Workaround', unfinished: 'Unfinished', todo: 'TODO' };
 const COUNTED = { unknown: n => `${num(n)} not understood`, workaround: n => plural(n, 'workaround'), unfinished: n => `${num(n)} unfinished`, todo: n => plural(n, 'TODO') };
 
