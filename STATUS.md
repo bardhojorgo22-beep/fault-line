@@ -1,17 +1,23 @@
-# STATUS (updated 2026-12-23 03:00 Tirana)
+# STATUS (updated 2026-12-23 03:55 Tirana)
 
 ## Now: Sentry Agent Tracing Challenge (the handover agent)
-Overnight work is in progress on branch `feature/handover-agent`. Sections below this one are older history.
 
-**Works:** the agent end to end on real public repositories from this machine, with every run traced (Sentry's ingest
-answers 200); citation checking; the fixed three-repository test set with before/after numbers in AGENT_LOG.md; 65
-website tests and 121 Forge tests.
-**In progress:** the /agent page, saved runs, deploy, stress tests.
-**Not yet verified:** that the traces look right inside Sentry's interface (I am not signed in there).
+**Live:** <https://fault-line-alpha.vercel.app/agent> (agent v21, deployed with the Vercel CLI from this computer).
 
-**Needed from Joani:** sign in to Sentry (the tab left open in Chrome) and take the screenshots; see
-docs/SENTRY-SCREENSHOTS.md once written. Before entering the DEV challenge, check the age rule: DEV's contest rules and
-Google's Gemini API terms both require 18 or older.
+**Works:** saved runs without sign-in or quota; live runs on public repositories with the steps shown as they happen;
+both checks (git, then a second model); traces reaching Sentry from the laptop and from Vercel (ingest answers 200, the
+browser's span goes through /api/tunnel); 73 website tests; 24 hostile requests refused as expected. The main page is
+unchanged, so the video script still holds.
+
+**Not yet done:** saved runs for flask, tornado and fastify, and the final numbers: waiting for Gemini's daily quota to
+reset at 09:00 Tirana. The live saved runs (click, express, requests) were recorded with v17.
+**Not verified:** how the traces, Conversations and dashboards look inside Sentry (I am not signed in there).
+**Known weak spots:** briefs are short when a person's files are mostly configuration or documentation; the second reader
+is a model and can be wrong; the free tier often answers "overloaded", which costs a retry.
+
+**Needed from Joani:** sign in to Sentry and take the screenshots (docs/SENTRY-SCREENSHOTS.md). Before entering the DEV
+challenge check the age rule: DEV's contest rules and Google's Gemini API terms both require 18 or older.
+Live agent runs are refused for visitors in the EU (Google's free-tier terms), so from Austria use the saved runs.
 
 ---
 

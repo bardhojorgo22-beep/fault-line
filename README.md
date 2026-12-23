@@ -25,12 +25,14 @@ Pick a public repository and one contributor. An agent (Google Gemini, free tier
 their history, what imports them and who else has touched them, and writes a handover brief: what is at risk, what the
 code does, what to ask before they go and who should take over. **A program then checks every citation** against the
 repository: the file must have been read and the quote must be in it, the commit must exist and have been retrieved,
-the successor must be an active person who changed a cited file. What fails is sent back once, then thrown out, and the
-page shows what was thrown out.
+the successor must be an active person who changed a cited file. **A second model then reads each claim beside its
+quotes** and says whether they show it, because a real quote can still show nothing. What fails either check is sent
+back once, then thrown out, and the page shows what was thrown out. A second attempt can only add to what passed.
 
 - **Every run is one Sentry trace:** the browser's request, the repository scan, each model call (tokens, latency,
   errors), each tool call (arguments, result, errors), each wait for the rate limit, and the check, with
-  `claims_total`, `claims_with_evidence` and `claims_unsupported`. Runs carry a conversation ID for Sentry
+  `claims_total`, `claims_with_evidence` and `claims_unsupported`, and the second reader as an agent of its own with
+  `claims_shown` and `claims_not_shown`. Runs carry a conversation ID for Sentry
   Conversations, and the agent's version as the release, so versions can be compared.
 - **What the traces led to:** [AGENT_LOG.md](AGENT_LOG.md), with trace IDs and the before/after table from a fixed set
   of three repositories (`node scripts/agent-testset.mjs`).
