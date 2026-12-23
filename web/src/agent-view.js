@@ -59,10 +59,13 @@ export function timeline(title = 'How it got there', { key = true } = {}) {
   };
 }
 
+// A long path wraps after a folder or before the line number, not inside a name or a number.
+const breakable = text => text.split(/(?<=\/)|(?=:\d+$)/).flatMap((part, i) => (i ? [h('wbr'), part] : [part]));
+
 function evidence(run, c) {
   const where = c.type === 'file' ? `${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : c.path;
   const what = c.type === 'file' ? h('code', null, c.quote) : c.type === 'commit' ? h('span', null, c.subject) : h('span', null, `${c.contributor} has changed this file`);
-  return h('li', { class: `ag-proof ${c.type}` }, h('a', { href: sourceLink(run, c), target: '_blank', rel: 'noreferrer' }, where), what);
+  return h('li', { class: `ag-proof ${c.type}` }, h('a', { href: sourceLink(run, c), target: '_blank', rel: 'noreferrer' }, ...breakable(where)), what);
 }
 
 const PARTLY = 'Second reader: the quotes are about this, but the claim says more than they show.';
