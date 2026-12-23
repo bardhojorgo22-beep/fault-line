@@ -3266,3 +3266,32 @@ tornado   348 -> 323 files, 487 -> 486 people, truck factor 1 both
 The 25 files that drop off tornado's map are ones only that account ever changed (fuzzing and benchmark scripts under
 `maint/`, three test files, release notes, `dependabot.yml`). Scanner tests after the change: `184 pass, 0 fail`. The
 saved agent run of tornado was recorded before this and still names the account; it is to be re-recorded on 24 Dec.
+
+### Main page: a reviewer's findings (2026-12-23, evening)
+
+Each finding was first reproduced on an unchanged build of `ca36387` (same bundle name as the live one) in headless
+Playwright, with the CSP from `vercel.json` and scans saved on disk answering `/api/scan`. All reproduced.
+
+The handover plan, scanned live from this machine (django `bb4be85`, vite `46e06b1`), with the new order
+(`scan/handover.js`: source, tests, tooling, docs and examples; outside source, folders with no stall last):
+
+```
+              stalled after the first 3    stalled after the whole plan (60 folders)
+django before  136 -> 89  (release notes first)     136 -> 41
+django after   136 -> 133 (source first)            136 -> 10
+vite before    263 -> 250 (playground first)        263 -> 133
+vite after     263 -> 263, slowed 379 -> 339        263 -> 58
+```
+
+The first three folders remove fewer stalls on django and vite than before, because their source code has few: 8 of
+django's 136 stalled files and none of vite's 263 are source. The page now says so. Import links are being corrected
+separately, so these counts will move.
+
+Checked after the change: scan tests 192 pass, app tests 121 pass, web build; main page in Chromium, Firefox and WebKit
+at 1280, 390 and 320, with no sideways scroll and no page error. One Firefox console warning about microtasks on a
+scanned repository's page is there on the unchanged build too.
+
+Not checked: the new `404.html` on the host (only through route interception), Safari, a real phone, sign-in, a live
+private scan, a screen reader. Left alone: the 26 s it takes to refuse torvalds/linux (the history has to be downloaded
+to know its size).
+
