@@ -1,0 +1,142 @@
+# Agent log
+
+Real problems met while building the handover agent: what was seen, what changed, and the numbers before and after.
+Nothing here was staged. Trace IDs are Sentry trace IDs.
+
+## 23 December, before any tracing: what the free tier really does
+
+Probed with single requests (not traced, so no trace IDs):
+
+| What happened | Measured |
+|---|---|
+| `gemini-3.8-flash`, the newest Flash model: HTTP 503 "high demand", twice | second answer after 84.9 s, `retry-after: 30` |
+| `gemini-3.6-flash`: works, but one tool round trip was slow | turns took 10.7 s and 64.4 s |
+| `gemini-3.5-flash-lite` | turns took 0.7 s and 0.6 s |
+
+Free-tier limits, read from AI Studio's rate-limit page for this project: 3.5 Flash-Lite 15 requests a minute and 500 a
+day; 3.8 Flash and 3.6 Flash 5 a minute and **20 a day**. One run needs about five requests, so a Flash model would
+allow about four runs a day.
+
+**Decision:** Flash-Lite first, then 3.1 Flash-Lite, then 3.6 Flash; 30 s per call, one retry on 503 or timeout, and a
+wait that is itself a span.
+
+## 1. First traced run: the trace was fine, the brief was not
+
+`pallets/click`, Contributor 1. Trace `9c602a5911a94d9aa6203ecb0a105786`.
+
+18,982 ms, 5 `gen_ai.chat` spans (4,181 / 1,537 / 818 / 5,810 / 5,596 ms), 11 tool calls, 28,298 input and 4,614
+output tokens. The first `submit_brief` span ended in error (`citation_rejected`, 1 of 12 claims), the second passed.
+
+What the trace and output showed:
+
+- **It only read the tops of files.** Every `read_file` span returned lines 1-50 (of 93, 620, 783 and 1,409). Claims
+  quoted imports, comments at the top and bare signatures, and said little more than the file names do.
+- **It gave up on a successor.** The `verify citations` span's reasons: the suggested successor "cites nothing" and
+  "none of the cited files shows that Contributor 3 has worked on them". On the retry the model dropped the successor
+  instead of fixing the evidence.
+- **The name remover damaged text.** One claim read "exposes … as the [person] API". A contributor's email address
+  begins with the word "public", so "public" was treated as their handle.
+
+## 2. The fixed test set, and the baseline (v1)
+
+Three well-known public repositories at fixed commits, Contributor 1 in each:
+`pallets/click@656c391`, `expressjs/express@43fca52`, `spf13/cobra@7e34714`. Run with
+`node scripts/agent-testset.mjs`; raw rows in `docs/agent-evals/`.
+
+**Order of events, so the table is read correctly.** Before the set existed I had already run `pallets/click` twice:
+the first traced run above, and one exploratory run with all three fixes at once (trace
+`5339271139644f2dbfa02e09f8030154`: 21,780 tokens in, 24.2 s, 8 of 8 claims held, a successor named). I then took
+the fixes out again. The baseline below runs on the **first version's behaviour** (commit `844fafd` adds only
+measurement), and each fix goes back in one at a time.
+
+**What "unsupported" means:** a claim with at least one citation the checker could not confirm (no such file or
+commit, never retrieved, quote not there, inactive successor, or no citation at all). Every other claim is backed by
+git data. On the `verify citations` span: `claims_total`, `claims_with_evidence`, `claims_unsupported`, and
+`claims_detail` (each claim with what backs it, or why nothing does). One run per repository per version, so small
+differences are noise.
+
+| v1 baseline | click | express | cobra |
+|---|---|---|---|
+| Input tokens | 19,072 | 34,301 | 24,148 |
+| Output tokens | 1,494 | 1,945 | 1,946 |
+| Agent latency (of which waiting for the free-tier limit) | 7.2 s (0) | 13.8 s (0) | 33.5 s (19.4 s) |
+| Model calls / tool calls | 4 / 8 | 7 / 12 | 5 / 10 |
+| Unsupported claims, first submission | **6 of 8** | **4 of 9** | 1 of 10 |
+| Unsupported after the retry (left out) | **5 of 7** | 0 of 8 | 0 of 9 |
+| Successor named | none | none | none |
+| Trace ID | `630e95c66b554b7baac01252d51fb96d` | `d59d7dab61b34eaeab3f0450a95153cb` | `d12146de700f45559a608c5e70ea4ef8` |
+
+## 3. The trace itself was broken: arguments recorded as "[attribution line removed]"
+
+Reading the `submit_brief` spans from the second diagnostic run, `gen_ai.tool.call.arguments` held only that phrase.
+The name remover ran over the whole JSON of a call, and any call with a `"contributor":` key looked like an
+attribution line in a source file. It now cleans the strings inside the object. Nothing the model sees changed, so no
+test run; the arguments are readable in every trace from `947ea46d2e6d490eac4668a5b60ae484` on.
+
+## 4. v2: questions thrown away as "empty"
+
+Trace `74a4fd78bf35435f8e7090a900c15da3`: all three questions rejected with "the claim is empty". The arguments were
+unreadable (problem 3), so what the model had sent could not be recovered. The checker now takes the sentence from a
+sibling field, counts when it does (`fault_line.verify.renamed_fields`), and otherwise names the field to use. In the
+test runs since, that count has been 0: the failure has not come back, so whether the fallback cures it is untested.
+
+## 5. v3: the successor was named without evidence, or was inactive
+
+All the first-try failures left in v2 were the successor: "it cites nothing", "none of the cited files shows that
+Contributor N has worked on them", and once "Contributor 2 is inactive". The tool schema did not require citations for
+it, and the model had to guess who else had touched the files. v3 adds `successor_candidates` (from git history, run
+before the first turn) and requires citations. A successor was then named in 3 of 3 repositories (v1: 0 of 3).
+
+**It also got worse elsewhere.** v3 and v4 had more unsupported claims than v2. The reasons on the check spans showed
+the model citing the HEAD commit, whose id was in my first message although the agent never retrieved it, and putting
+file text into commit citations. v4 removed the id and explained the difference.
+
+## 6. v5: true quotes rejected because the model was quoting JSON escapes
+
+v4's rejected quotes held a literal `\n` and `\"`. Tool results reached the model as a JSON string, so it saw file
+contents escaped and copied them that way; the lines were in the file, and the check could not find them. File text is
+now sent as text, and the checker also tries the unescaped form. Unsupported claims on the first try went from 8 of 32
+(v4) to 0 of 30.
+
+## 7. v6: it only read the tops of files
+
+Measured on v5: 381 lines of code seen across the three repositories, and **0 of 29** file citations below line 60.
+Added an `outline` tool (definitions and warning comments with line numbers), a minimum read of 80 lines, and a prompt
+asking for behaviour rather than signatures. v6: 554 lines, 17 of 21 file citations below line 60. The cost was 5 of 29
+claims unsupported on the first try; one of them quoted lines the agent had only seen in an outline, which the check
+was right to reject.
+
+## 8. v7: missing citation types, long quotes, and an ordinary word erased
+
+From the v6 run: citations with every field but `type`, and quotes spanning more than the 6-line matching window. The
+type is now inferred (and checked as strictly), and the window is 12 lines. Also fixed here: a contributor whose email
+begins `public@` had made the name remover replace the word "public" in the first brief.
+
+## Before and after
+
+One run per repository per row. Differences of a few claims between rows are within run-to-run noise; v5 run twice
+(`v5`, `v5-depth`) shows how much the same version varies.
+
+Totals over the three repositories (one run each per row):
+
+| Version | Input tokens | Output tokens | Agent time, s (waiting) | Model / tool calls | Unsupported, first try | Left out after retry | Successor named | Lines read | File citations below line 60 |
+|---|---|---|---|---|---|---|---|---|---|
+| v1 | 77,521 | 5,385 | 54.5 (19.4) | 16 / 30 | 11 of 27 | 5 of 24 | 0 of 3 | not measured | not measured |
+| v2 | 101,066 | 8,900 | 62.4 (29.7) | 19 / 35 | 4 of 28 | 0 of 27 | 2 of 3 | not measured | not measured |
+| v3 | 63,036 | 5,686 | 30.7 (0.0) | 13 / 33 | 10 of 28 | 9 of 28 | 3 of 3 | not measured | not measured |
+| v4 | 75,255 | 6,261 | 36.0 (0.0) | 14 / 37 | 8 of 32 | 10 of 32 | 3 of 3 | not measured | not measured |
+| v5 | 57,403 | 4,252 | 43.1 (0.0) | 13 / 27 | 0 of 30 | 0 of 30 | 3 of 3 | not measured | not measured |
+| v5-depth | 72,967 | 5,569 | 36.5 (1.5) | 14 / 38 | 0 of 28 | 0 of 28 | 3 of 3 | 381 | 0 of 29 |
+| v6 | 77,401 | 5,119 | 25.3 (0.0) | 14 / 30 | 5 of 29 | 2 of 28 | 3 of 3 | 554 | 17 of 21 |
+| v7 | 45,307 | 4,402 | 22.0 (1.5) | 10 / 25 | 1 of 27 | 0 of 27 | 3 of 3 | 498 | 11 of 17 |
+
+Trace IDs (click, express, cobra):
+
+- v1: `630e95c66b554b7baac01252d51fb96d`, `d59d7dab61b34eaeab3f0450a95153cb`, `d12146de700f45559a608c5e70ea4ef8`
+- v2: `45e09daea17a4b0293b7978fd569d5ed`, `67f6e25620024b0da037ec6c451cf789`, `7bdf5bc5b0d5406a9118b0e1dc0cd33c`
+- v3: `731200e783444ebdb4b971458376107c`, `2872e76113cc42cfb665e0d22309f749`, `4b6d2ca53da84968a2b764aa1dd124e1`
+- v4: `1e7653ee820a447f81e58c83b22b37ec`, `df743cb1793d44fcafd4f6c0df314f52`, `85326f46101649ecb3e80823346f4322`
+- v5: `b2e2e37d31f24c51a0677662123fecb0`, `8395917a24dd43138444223c8aa94d11`, `92d913b379384b9ca30954650a4f5bf5`
+- v5-depth: `6d19914fe98d4833b90ffdf8f891c417`, `2c18109e0bea4f3db3abac2e50463d85`, `3d3918d6f39a4e3e90045f4664b124a6`
+- v6: `5e71397e682d4ea996b58026bb986397`, `985cdbd817cc4f9388f7238a63ca7ae0`, `c2cef07d7ffa4aefb23bac3ea1254597`
+- v7: `6e7eaeeeb5ac434e878acd0a856c999c`, `16562e9f3e0141b99af1bc452e9fd21d`, `d7a73157a3644132b8ae52958c06eb39` (gemini-3.1-flash-lite)
