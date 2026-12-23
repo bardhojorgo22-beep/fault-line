@@ -100,7 +100,12 @@ export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at 
   const newest = at ? null : (await lsRefs(ref, net)).head;
   const head = follow?.head || at || newest;
   const cacheKey = `${ref.owner}/${ref.repo}@${head}#${personId}#${follow?.id || ''}`.toLowerCase();
-  if (finished.has(cacheKey)) { write({ type: 'result', run: { ...finished.get(cacheKey), cached: true } }); return; }
+  if (finished.has(cacheKey)) {
+    const run = finished.get(cacheKey);
+    // A new follow-up token each time: the stored one expires after a day, the stored run does not.
+    write({ type: 'result', run: { ...run, cached: true, ...(follow || !cfg.secret ? {} : { followToken: signFollow(cfg.secret, run, personId) }) } });
+    return;
+  }
 
   let seenByScan = null;
   const result = await Sentry.startSpan({ op: 'fault_line.scan', name: 'scan repository', attributes: { 'fault_line.repo': `${ref.owner}/${ref.repo}` } }, () => analyzeRepo(ref, {
