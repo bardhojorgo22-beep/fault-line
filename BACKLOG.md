@@ -44,6 +44,10 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
   not fall back to another model; a silent model was asked twice; a slow run looked hung (seconds shown now).
 - Done: DEV draft given its required opening line, a trace ID per finding, a drawn trace, and cut to about 1,750 words.
 
+- Done: tests run on GitHub on every push; the scan shows its phases in the trace; the two counts on the page say what
+  they count; the README's two links sit on their own lines.
+- Checked, nothing to fix: the main page's video elements, recorded follow-ups, a 390 px screen, what an EU visitor sees.
+
 ## Next
 
 9. Link to /agent from the main page: only after the Checkpoint video is recorded.

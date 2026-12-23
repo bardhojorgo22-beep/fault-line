@@ -50,7 +50,8 @@ https://github.com/bardhojorgo22-beep/fault-line (the agent: `api/_lib/agent/`, 
 
 Manual instrumentation with `@sentry/node` and `@sentry/browser` 11:
 
-- `ui.action.click` → `http.server`, so one trace runs from the click to the brief
+- `ui.action.click` → `http.server`, so one trace runs from the click to the brief, with the repository scan and each
+  of its phases
 - `gen_ai.invoke_agent` around the run, `gen_ai.chat` per model call (messages, tokens, latency, errors),
   `gen_ai.execute_tool` per tool call (arguments, result, errors)
 - a span for every wait on the free tier's rate limit, so slow runs explain themselves

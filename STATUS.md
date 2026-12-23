@@ -1,10 +1,10 @@
-# STATUS (updated 2026-12-23 06:20 Tirana)
+# STATUS (updated 2026-12-23 06:33 Tirana)
 
 ## Now: Sentry Agent Tracing Challenge (the handover agent)
 
-**Live:** <https://fault-line-alpha.vercel.app/agent> (agent v32, deployed with the Vercel CLI from this computer).
+**Live:** <https://fault-line-alpha.vercel.app/agent> (agent v33, deployed with the Vercel CLI from this computer).
 
-**Main site, for the video:** walked through at 05:55 on the live site; every element of the script is there and works.
+**Main site, for the video:** checked again at 06:32 on the live site, after the last deploy; every element of the script is there and works.
 
 **Works:**
 - Five saved runs (click, flask, requests, tornado, fastify) with no sign-in or quota: the steps, the brief with
@@ -16,12 +16,13 @@
   On 8 repositories with 4,067 contributors, no name or email from their histories reached the agent's tool output.
 - A file that tells the agent what to write was not obeyed in 3 of 3 runs, before and after the line added against it.
 - A README run command that crashed on a fresh clone is fixed and was followed from a new clone.
+- The tests run on GitHub on every push (a badge in the README); both jobs pass on `main`.
 - 89 website tests; 20 hostile requests refused on the live site. The main page is unchanged, so the video script holds.
 
 **Weak or broken:**
 - The main model's free daily quota (both keys) is used up until 09:00. The saved runs, mostly written by the smaller
   model and recorded before several fixes, are to be re-recorded then.
-- Agent v27 to v32 have not been run on the fixed test set yet (the same quota).
+- Agent v27 to v33 have not been run on the fixed test set yet (the same quota).
 - "Fully shown by their quotes" is often around half: the second reader is strict, and it is a model, so it can be wrong.
 - Briefs are short when a person's files are mostly configuration or documentation.
 - Until then live runs lean on the second model, which twice gave no answer for 30 s on the live site. One live run
