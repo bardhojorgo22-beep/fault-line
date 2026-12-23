@@ -1,6 +1,6 @@
 // The handover agent, for PUBLIC repositories only.
 //  GET  /api/agent  -> whether live runs are possible here, and a one-use ticket.
-//  POST /api/agent  {repo, person, ticket, solution} -> the run as JSON lines, step by step.
+//  POST /api/agent  {repo, person, ticket, solution} -> the run as JSON lines: its steps, and its spans as they happen.
 //  POST /api/agent  {follow, token, ticket, solution} -> one of the fixed follow-up questions on a finished run.
 // This endpoint never reads cookies and never has a token: the repository is read anonymously, so a private one is
 // simply not found, and nothing private can reach the model or Sentry.
@@ -17,6 +17,7 @@ import { runAgent, AgentError } from './_lib/agent/run.js';
 import { countRun } from './_lib/agent/signals.js';
 import { DEFAULT_MODELS } from './_lib/agent/gemini.js';
 import { startSentry, flushSentry, Sentry } from './_lib/agent/sentry.js';
+import { watchSpans } from './_lib/spans.js';
 import { FOLLOW_UPS, signFollow, openFollow } from './_lib/agent/follow.js';
 
 const MAX_BYTES = 60e6;
@@ -104,15 +105,17 @@ const PHASES = { download: 'download the history', analyse: 'read the git object
 
 export async function runFor(asked) {
   const kind = asked.follow ? 'follow_up' : 'brief';
-  try { countRun(await produce(asked), kind); }
+  // The page shows the visitor the trace of their own run, span by span: what Sentry is sent, cut down the same way.
+  const watch = watchSpans(Sentry, Sentry.getActiveSpan(), span => asked.write({ type: 'span', span }));
+  try { countRun(await produce({ ...asked, watch }), kind); }
   catch (e) {
     countRun((asked.signal?.aborted && asked.signal.reason?.code) || e?.code || 'internal_error', kind);
     throw e;
-  }
+  } finally { watch.stop(); }
 }
 
 /** -> 'ok', or 'cached' when this instance already had the answer. */
-async function produce({ cfg, ref, personId, write, signal, fetchImpl, at = null, follow = null, limits }) {
+async function produce({ cfg, ref, personId, write, signal, fetchImpl, at = null, follow = null, limits, watch }) {
   write({ type: 'progress', message: 'Reading the public repository' });
   const net = { fetchImpl, signal };
   // Anonymous: a private repository is "not found" here and nothing follows. A follow-up asks again, then reads the
@@ -158,6 +161,9 @@ async function produce({ cfg, ref, personId, write, signal, fetchImpl, at = null
     catch (e) { console.error('doubts failed:', e?.name); Sentry.captureException(e, { tags: { agent_error: 'doubts' } }); }
   }
   if (!follow && cfg.secret) run.followToken = signFollow(cfg.secret, run, personId);
+  // With the run, so that the same question answered from memory shows the trace it was answered with.
+  const spans = watch.spans();
+  if (spans.length) run.spans = spans;
   finished.set(cacheKey, run);
   if (finished.size > 30) finished.delete(finished.keys().next().value);
   write({ type: 'result', run });

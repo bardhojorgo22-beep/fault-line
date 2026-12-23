@@ -441,6 +441,16 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   assert.equal(run.doubts.read.soleFiles, run.soleFiles);
   assert.equal(run.doubts.read.partial, true); // this fake GitHub serves no file contents to the scan, and it says so
   assert.equal(run.doubts.items.length, Math.min(20, run.doubts.found));
+  // The visitor is shown the same spans Sentry is sent: each as it starts, and again as it ends.
+  const messages = events.filter(e => e.type === 'span').map(e => e.span);
+  const sentIds = all.filter(s => s !== request).map(s => s.span_id).sort();
+  assert.deepEqual(messages.filter(s => s.open).map(s => s.id).sort(), sentIds);
+  assert.deepEqual(run.spans.map(s => s.id).sort(), sentIds);
+  assert.ok(messages.filter(s => s.open).every(s => !Object.keys(s.attributes).length), 'a span still running carries only its name');
+  const shownVerify = run.spans.filter(s => s.name === 'verify citations');
+  assert.deepEqual(shownVerify.map(s => [s.op, s.ok, s.attributes.claims_unsupported]), [['fault_line.verify', false, 1], ['fault_line.verify', true, 0]]);
+  assert.ok(run.spans.every(s => Object.keys(s.attributes).every(k => /^(gen_ai\.|fault_line\.|claims_|error\.type$|http\.response\.status_code$)/.test(k))), 'only what the agent wrote');
+  assert.ok(events.findIndex(e => e.type === 'span') < events.findIndex(e => e.type === 'result'));
   // What Sentry's conversation view reads: the turn is the last user message of a model call, the answer is text in an output.
   const chats = byName('chat gemini-3.5-flash-lite').sort((a, b) => a.start_timestamp - b.start_timestamp);
   const messagesOf = (s, key) => JSON.parse(attr(s, key));
