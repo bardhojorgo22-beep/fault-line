@@ -27,15 +27,22 @@ test('a span still running draws before it has any attributes', () => {
   assert.deepEqual(rows.map(r => [r.kind, r.open, r.title]), [['model', true, 'Model is thinking']]);
 });
 
-test('the first run on the page shows a doubt from the code and a claim the second reader struck out', () => {
+test('the first run on the page shows a doubt from the code, and no struck claim that the brief also keeps', () => {
   const { run } = runs[0];
   const doubt = firstDoubt(run);
   assert.equal(keySentence(doubt.quote)[1], 'I don\'t really understand why.');
   assert.equal(keySentence(doubt.quote).join(''), doubt.quote);
-  const out = struck(run);
-  assert.equal(out.by, 'reader');
-  assert.ok(out.turn, 'the refusal happened in a follow-up turn, and the page says so');
-  assert.ok(run.follows.some(f => f.rejected.some(r => r.text === out.text)));
+  // Both claims this recording's follow-up struck have a near twin kept as shown, so neither is featured.
+  assert.ok(run.follows.some(f => f.rejected.some(r => r.by === 'second reader' && r.text)));
+  assert.equal(struck(run), null);
+});
+
+test('a struck claim is featured when the brief keeps nothing like it', () => {
+  const reason = 'at_risk: a second reader says the quoted text does not show this (it is only a def line). Quote the line that does.';
+  const run = kept => ({ brief: { at_risk: kept, how_it_works: [] }, rejected: [{ by: 'second reader', text: 'The loop closes every socket on exit', reasons: [reason] }] });
+  assert.equal(struck(run([])).by, 'reader');
+  assert.equal(struck(run([{ support: 'partly', claim: 'The loop closes every socket on exit' }])).by, 'reader');
+  assert.equal(struck(run([{ support: 'shown', claim: 'The loop closes every socket on exit' }])), null);
 });
 
 test('what was struck out, and why, is the run\'s own', () => {
@@ -43,7 +50,7 @@ test('what was struck out, and why, is the run\'s own', () => {
     const out = struck(run);
     const all = [run, ...(run.follows || [])].flatMap(t => t.rejected.map(r => r.text));
     if (!all.length) assert.equal(out, null, slug);
-    else {
+    else if (out) {
       assert.ok(all.includes(out.text), `${slug}: ${out.text}`);
       assert.ok(out.why && !/^(at_risk|how_it_works|questions):/.test(out.why), `${slug}: ${out.why}`);
     }

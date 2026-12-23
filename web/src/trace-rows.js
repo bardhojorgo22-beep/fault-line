@@ -283,7 +283,7 @@ export function reading(spans) {
   const ms = list => list.reduce((n, s) => n + s.ms, 0);
   const total = (list, key) => list.reduce((n, s) => n + (Number(s.attributes[key]) || 0), 0);
   const lines = [];
-  if (agent && writes.length) lines.push(`Writing took ${seconds(ms(writes))} of the agent’s ${seconds(agent.ms)}, in ${plural(writes.length, 'model call')}; the slowest took ${seconds(Math.max(...writes.map(s => s.ms)))}. ${plural(tools.length, 'tool call')} took ${seconds(ms(tools))} in all.`);
+  if (agent && writes.length) lines.push(`${plural(writes.length, 'call')} to the writing model took ${seconds(ms(writes))} of the agent’s ${seconds(agent.ms)}; the slowest took ${seconds(Math.max(...writes.map(s => s.ms)))}. ${plural(tools.length, 'tool call')} took ${seconds(ms(tools))} in all.`);
   if (checks.length) {
     const rejected = total(checks, 'claims_unsupported');
     const struck = total(judges, 'claims_not_shown');

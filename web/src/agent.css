@@ -271,6 +271,12 @@ button.quiet.ag-read { margin-top: 14px; padding: 7px 14px; border: 2px solid va
   .ag-export button { min-height: 40px; }
   .ag-figure img { width: 760px; max-width: none; }
 }
+@media (max-width: 360px) {
+  .ag-mark { display: none; } /* the narrowest track holds only its two ends */
+  .ag-mark:first-child, .ag-mark:last-child { display: block; }
+  .ag-live .scan { flex-wrap: wrap; }
+  .ag-live .scan input { flex-basis: 100%; }
+}
 
 /* As in style.css: the waterfall is colour, so it keeps its own, and the bars keep a light ground. */
 @media (forced-colors: active) {

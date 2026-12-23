@@ -167,17 +167,15 @@ function struckPick(run, show, showTurn, reasons) {
     const [claim, why] = reasons.size ? [...reasons][0] : [];
     const partly = score(run).detail;
     return h('section', { class: 'ag-pick ag-pick-struck calm' },
-      h('h3', null, 'Nothing was struck out'),
-      claim ? [h('p', { class: 'ag-claimtext' }, ...prose(claim)), h('p', { class: 'ag-said' }, h('strong', null, 'Second reader, shown only in part: '), why)]
+      h('h3', null, claim ? 'Shown only in part' : [run, ...(run.follows || [])].some(t => refused(t).length) ? 'Checked twice' : 'Nothing was struck out'),
+      claim ? [h('p', { class: 'ag-claimtext' }, ...prose(claim)), h('p', { class: 'ag-said' }, h('strong', null, 'Second reader: '), why)]
         : h('p', { class: 'ag-src' }, partly || 'Every citation held up.'));
   }
   return h('section', { class: 'ag-pick ag-pick-struck' },
     h('h3', null, out.by === 'reader' ? 'Struck out by the second reader' : 'Thrown out by the git check'),
     h('p', { class: 'ag-claimtext' }, h('s', null, ...prose(out.text))),
     h('p', { class: 'ag-said' }, out.why),
-    h('p', { class: 'ag-src' },
-      out.turn ? 'In a follow-up turn of the same conversation. ' : null,
-      out.twin ? 'The brief kept a claim worded like it, with its own quotes. The reader passed that one; it is a model and can be wrong.' : null),
+    h('p', { class: 'ag-src' }, out.turn ? 'In a follow-up turn of the same conversation.' : null),
     out.turn ? h('button', { type: 'button', class: 'ag-see', onClick: () => showTurn(out.turn.follow) }, 'See that turn’s trace')
       : refused(run).length > 1 ? h('button', { type: 'button', class: 'ag-see', onClick: () => show('out') }, `All ${refused(run).length} thrown out`) : null);
 }

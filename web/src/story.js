@@ -24,20 +24,20 @@ export const lostAt = check => check.rejected + (check.support?.notShown || 0) -
 
 /**
  * The one refusal to show first: the second reader's, in the brief or else in a follow-up turn of the same
- * conversation; failing that, the program's. -> { text, why, by: 'reader' | 'check', turn, twin } or null.
+ * conversation; failing that, the program's. -> { text, why, by: 'reader' | 'check', turn } or null.
  */
 export function struck(run) {
-  const turns = [null, ...(run.follows || [])];
-  for (const turn of turns) {
+  const kept = [...run.brief.at_risk, ...run.brief.how_it_works];
+  // A claim whose near twin the brief keeps as shown is not featured: side by side the two read as a coin flip.
+  for (const turn of [null, ...(run.follows || [])]) {
     for (const r of (turn || run).rejected || []) {
       const why = r.reasons.map(readerWords).find(Boolean);
-      if (!r.text || r.by !== 'second reader' || !why) continue;
-      const kept = [...run.brief.at_risk, ...run.brief.how_it_works];
-      return { text: r.text, why, by: 'reader', turn, twin: kept.find(c => c.support === 'shown' && alike(c.claim, r.text)) || null };
+      if (!r.text || r.by !== 'second reader' || !why || kept.some(c => c.support === 'shown' && alike(c.claim, r.text))) continue;
+      return { text: r.text, why, by: 'reader', turn };
     }
   }
-  const r = (run.rejected || []).find(x => x.text);
-  return r ? { text: r.text, why: r.reasons.map(forReader).join(' '), by: 'check', turn: null, twin: null } : null;
+  const r = (run.rejected || []).find(x => x.text && x.by !== 'second reader');
+  return r ? { text: r.text, why: r.reasons.map(forReader).join(' '), by: 'check', turn: null } : null;
 }
 
 /** How many claims the checks sent back on the way to this brief, including those filed again and then kept. */
