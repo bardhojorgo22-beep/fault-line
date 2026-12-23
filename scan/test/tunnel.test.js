@@ -32,6 +32,15 @@ test('the streamed span format is handled the same way', () => {
   assert.deepEqual(Object.keys(sent.items[0].attributes), ['sentry.op', 'sentry.segment.name', 'sentry.release', 'sentry.environment']);
 });
 
+test('the envelope header carries the trace context ingest needs, built from the span and the real key', () => {
+  const span = [{ type: 'span', item_count: 1, content_type: 'application/vnd.sentry.items.span.v2+json' }, { items: [{ name: 'Investigate a handover', trace_id: 't', span_id: 's', attributes: {} }] }];
+  for (const item of [span, transaction('Investigate a handover')]) {
+    const head = JSON.parse(rewrite(envelope(item), DSN).split('\n')[0]);
+    assert.equal(head.trace.trace_id, 't');
+    assert.equal(head.trace.public_key, 'realkey');
+  }
+});
+
 test('anything else is dropped: other names, errors, attachments, extra spans', () => {
   for (const item of [transaction('GET /admin'), transaction('Investigate a handover', { spans: [{ op: 'x' }] }), [{ type: 'event' }, { message: 'spam' }], [{ type: 'attachment' }, { a: 1 }]]) {
     assert.equal(rewrite(envelope(item), DSN), null);
