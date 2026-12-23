@@ -70,6 +70,9 @@ In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_L
 - Tool arguments were blanked in the traces by the name remover.
 - The second reader did not fall back to another model, and a model that stalled was asked twice.
 - The README's command for running the site crashed on a fresh clone.
+- The page could say a second model had read claims that the writer had read itself.
+- A successor could be named on the strength of one file; the page now counts how much of the code they have changed.
+- The agent saw at most three of a file's non-authors, so counts could be too low.
 
 ## Known limits
 - An estimate from commits: it cannot see reviews, pairing or conversations, and a moved file looks new.
