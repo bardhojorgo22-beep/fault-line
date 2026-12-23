@@ -3,7 +3,7 @@
 **What breaks if one person leaves?** Fault Line shows which work only one person holds, plays their departure, and
 drafts the handover.
 
-**Website: <https://fault-line-alpha.vercel.app>** (public repositories need no account)
+**Website: <https://fault-line-alpha.vercel.app>** (public repositories need no account)\
 **Handover agent: <https://fault-line-alpha.vercel.app/agent>** (saved runs need nothing at all)
 
 ![Before the week: the Jira app. After: the website mapping pallets/flask, today and without one contributor](docs/evidence/before-after.jpg)
