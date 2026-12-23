@@ -358,6 +358,10 @@ second time. v32 leaves a model that did not answer for a whole timeout as soon 
 is still tried once more). Checked with a test; no production timing is claimed, because the free tier cannot be made to
 stall on demand. The same repository run from this laptop two minutes later on 3.1 finished in 14 s.
 
+**Seen again after the fix, unplanned.** The first live run on v32 met the same stall (trace
+`d5df3176de2041edb006ef1d774c3dea`): 3.1 gave no answer for 30 s, was not asked again, and 3.6 finished the brief with
+11 of 16 claims kept. It still took 93 s of agent time: one stall is still 30 s.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
