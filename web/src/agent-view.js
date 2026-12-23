@@ -120,8 +120,38 @@ function download(run) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+const attribute = value => h('dd', null, typeof value === 'string' ? value : JSON.stringify(value));
+
+/** The spans of a saved run as Sentry received them, loaded when opened. A visitor cannot see our Sentry project. */
+function spanTree({ url, count }) {
+  const body = h('div', null, h('p', { class: 'muted' }, 'Loading…'));
+  const el = h('details', { class: 'ag-spans' }, h('summary', null, `See the ${count} spans Sentry received for this run`), body);
+  let asked = false;
+  el.addEventListener('toggle', async () => {
+    if (!el.open || asked) return;
+    asked = true;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(String(res.status));
+      const spans = await res.json();
+      const byId = new Map(spans.map(s => [s.id, s]));
+      const depth = s => { let n = 0; for (let p = byId.get(s.parent); p && n < 6; p = byId.get(p.parent)) n++; return n; };
+      replace(body,
+        h('p', { class: 'muted' }, 'In the order they started. Open one to read its attributes; long values are cut here.'),
+        h('ol', null, spans.map(s => {
+          const head = [h('code', null, s.op), h('span', null, s.name), h('span', { class: 'ag-ms' }, seconds(s.ms)), s.ok ? null : h('span', { class: 'ag-failed' }, 'error')];
+          const entries = Object.entries(s.attributes);
+          return h('li', { class: `ag-depth-${depth(s)}` }, entries.length
+            ? h('details', null, h('summary', null, head), h('dl', null, entries.flatMap(([k, x]) => [h('dt', null, k), attribute(x)])))
+            : h('p', null, head));
+        })));
+    } catch { asked = false; replace(body, h('p', { class: 'muted' }, 'The spans of this run could not be loaded.')); }
+  });
+  return el;
+}
+
 /** The finished brief. */
-export function briefView(run, note) {
+export function briefView(run, note, spans) {
   const total = run.checks.at(-1).claims;
   const backed = run.checks.at(-1).accepted;
   const support = run.checks.at(-1).support; // null or missing: no second reader on this run
@@ -138,6 +168,7 @@ export function briefView(run, note) {
         ? [stat(`${run.tally?.shown ?? support.shown} of ${(run.tally?.shown ?? support.shown) + (run.tally?.partly ?? support.partly)}`, 'fully shown by their quotes'), time, stat(tokens, `tokens, in ${run.usage.calls} model and ${run.toolCalls} tool calls`)]
         : [time, stat(`${run.usage.calls} / ${run.toolCalls}`, 'model / tool calls'), stat(tokens, 'tokens')])),
     h('p', { class: 'mono muted ag-trace' }, `Sentry trace ${run.traceId}, ${run.models.join(', ')}`),
+    spans ? spanTree(spans) : null,
     run.brief.summary ? h('p', { class: 'ag-summary' }, run.brief.summary, h('span', { class: 'muted' }, ' (The agent’s own summary, not checked.)')) : null,
     section(run, 'What is at risk', run.brief.at_risk, 'claim'),
     section(run, 'What the code does', run.brief.how_it_works, 'claim'),

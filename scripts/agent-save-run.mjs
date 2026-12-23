@@ -7,7 +7,8 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runFor, agentConfig, traced } from '../api/agent.js';
-import { startSentry, flushSentry } from '../api/_lib/agent/sentry.js';
+import { startSentry, flushSentry, Sentry } from '../api/_lib/agent/sentry.js';
+import { compactSpans } from './agent-spans.mjs';
 import { analyzeRepo } from '../scan/analyze.js';
 import { fileIndex } from '../scan/repograph.js';
 
@@ -25,7 +26,17 @@ mkdirSync(dir, { recursive: true });
 const indexPath = `${dir}index.json`;
 const index = existsSync(indexPath) ? JSON.parse(readFileSync(indexPath, 'utf8')) : [];
 
-startSentry();
+// What goes to Sentry is also kept here, so that the page can show the spans of a saved run.
+const spans = [];
+startSentry(process.env, {
+  transport: options => {
+    const base = Sentry.makeNodeTransport(options);
+    return {
+      send: envelope => { for (const [header, payload] of envelope[1]) if (header.type === 'span') spans.push(...payload.items); return base.send(envelope); },
+      flush: timeout => base.flush(timeout),
+    };
+  },
+});
 for (const repo of process.argv.slice(2)) {
   const [owner, name] = repo.split('/');
   let run = null;
@@ -37,7 +48,9 @@ for (const repo of process.argv.slice(2)) {
   if (!run) continue;
   const slug = `${owner}-${name}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
   writeFileSync(`${dir}${slug}.json`, `${JSON.stringify(run)}\n`);
-  const entry = { slug, repo, person: run.person, claims: run.tally.kept + run.tally.thrownOut, backed: run.tally.kept, recordedAt: run.startedAt };
+  const tree = compactSpans(spans, run.traceId);
+  writeFileSync(`${dir}${slug}.trace.json`, `${JSON.stringify(tree)}\n`);
+  const entry = { slug, repo, person: run.person, claims: run.tally.kept + run.tally.thrownOut, backed: run.tally.kept, recordedAt: run.startedAt, spans: tree.length };
   const at = index.findIndex(e => e.slug === slug);
   if (at < 0) index.push(entry); else index[at] = entry;
   writeFileSync(indexPath, `${JSON.stringify(index, null, 1)}\n`);

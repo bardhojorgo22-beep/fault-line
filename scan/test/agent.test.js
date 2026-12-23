@@ -459,6 +459,17 @@ test('explanations are read from several files at once, and one that cannot be f
   assert.ok(out.comments_that_explain_or_warn.every(n => n.path === 'src/core.js'));
 });
 
+test('the spans shown on the page: one run only, only what the agent wrote, long values cut', async () => {
+  const { compactSpans, CUT } = await import('../../scripts/agent-spans.mjs');
+  const span = (id, start, extra = {}, trace = 't1') => ({ span_id: id, trace_id: trace, name: id, start_timestamp: start, end_timestamp: start + 0.5, status: 'ok',
+    attributes: { 'sentry.op': { value: 'gen_ai.chat' }, 'sentry.sdk.name': { value: 'x' }, 'server.address': { value: 'host' }, ...extra } });
+  const out = compactSpans([span('b', 11, { claims_total: { value: 3 }, 'gen_ai.input.messages': { value: 'x'.repeat(CUT + 7) } }), span('a', 10), span('other', 9, {}, 't2')], 't1');
+  assert.deepEqual(out.map(s => [s.id, s.at, s.ms, s.op]), [['a', 0, 500, 'gen_ai.chat'], ['b', 1000, 500, 'gen_ai.chat']]);
+  assert.deepEqual(Object.keys(out[1].attributes), ['claims_total', 'gen_ai.input.messages']);
+  assert.equal(out[1].attributes.claims_total, 3);
+  assert.ok(out[1].attributes['gen_ai.input.messages'].endsWith('(7 more characters)'));
+});
+
 test('a busy model is retried once, then the next one takes over with the facts found so far', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing();
   const fx = fixtureWithPeople();
