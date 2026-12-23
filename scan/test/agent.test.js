@@ -441,6 +441,38 @@ test('two briefs in one turn: the accepted one stands', { skip: !hasGit() && 'gi
   assert.ok(run.brief.how_it_works.length && !JSON.stringify(run.brief).includes('Replaced.'));
 });
 
+test('a run served from memory comes with a follow-up token that still works', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing();
+  const fx = fixtureWithPeople();
+  // Its own commit, so that no other test's cached result answers for it.
+  writeFileSync(`${fx.dir}/src/later.js`, 'export const later = 1;\n');
+  fx.git(['add', '-A']);
+  fx.git(['commit', '-q', '-m', 'another file']);
+  fx.head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir }).toString().trim();
+  fx.pack = fx.git(['pack-objects', '-q', '--stdout', '--revs', '--delta-base-offset', '--filter=blob:none'], 'ada', `${fx.head}\n`);
+  const gh = github(fx, []);
+  const scanned = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh });
+  const secret = 'a-test-secret-of-enough-length-000000';
+  const { openFollow } = await import('../../api/_lib/agent/follow.js');
+  const ask = async () => {
+    const events = [];
+    await runFor({
+      cfg: { key: 'test-key-not-real', secret, models: ['gemini-3.5-flash-lite'] }, ref: { owner: 'octo', repo: 'open' }, personId: scanned.people[0].id,
+      fetchImpl: withModel(gh, model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody else has changed these files')]]], [])), write: m => events.push(m),
+    });
+    return events.find(e => e.type === 'result').run;
+  };
+  const first = await ask();
+  assert.ok(openFollow(secret, first.followToken));
+  const real = Date.now;
+  Date.now = () => real() + 25 * 3600_000; // a day later, on the same server instance
+  try {
+    const again = await ask();
+    assert.equal(again.cached, true);
+    assert.ok(openFollow(secret, again.followToken), 'the token is new, not the one that has expired');
+  } finally { Date.now = real; }
+});
+
 test('the second reader: a claim its quote does not show is sent back with the code under it, then left out', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
   startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
