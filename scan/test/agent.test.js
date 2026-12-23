@@ -438,6 +438,27 @@ test('if the second filing cannot be made, what passed the first time is handed 
   assert.ok(run.steps.some(s => s.label === 'Kept the first filing'));
 });
 
+test('explanations are read from several files at once, and one that cannot be fetched is passed over', { skip: !hasGit() && 'git is not available' }, async () => {
+  const fx = fixtureWithPeople();
+  const gh = github(fx, []);
+  let seenByScan = null;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
+  let flying = 0; let peak = 0; const fetched = [];
+  const slow = async (url, init) => {
+    fetched.push(String(url)); peak = Math.max(peak, ++flying);
+    await new Promise(r => setTimeout(r, 5));
+    flying--;
+    return String(url).endsWith('/src/core.js') ? gh(url, init) : new Response('', { status: 404 });
+  };
+  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: slow });
+  const who = result.people.map((_, i) => i).sort((a, b) => evidence.soleOf(b).length - evidence.soleOf(a).length)[0];
+  assert.ok(evidence.soleOf(who).length > 1);
+  const out = await evidence.tools.caveats(evidence.newSeen(), who);
+  assert.ok(peak > 1, `only ${peak} at a time`);
+  assert.equal(fetched.length, Math.min(8, evidence.soleOf(who).length));
+  assert.ok(out.comments_that_explain_or_warn.every(n => n.path === 'src/core.js'));
+});
+
 test('a busy model is retried once, then the next one takes over with the facts found so far', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing();
   const fx = fixtureWithPeople();

@@ -118,12 +118,14 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
     // Read for the model before its first turn: the explanations and the repairs in the files only the leaver wrote.
     async caveats(seen, who) {
       const sole = soleOf(who).slice(0, 8);
+      // Fetched together: one at a time, this tool was up to a fifth of a run.
+      const bodies = await Promise.allSettled(sole.map(i => text(pathOf(i))));
       const notes = [];
-      for (const i of sole) {
+      for (let k = 0; k < sole.length; k++) {
         if (notes.length >= NOTES) break;
-        const p = pathOf(i);
-        let lines;
-        try { lines = (await text(p)).split('\n'); } catch (e) { if (e instanceof ToolError) continue; throw e; }
+        const p = pathOf(sole[k]);
+        if (bodies[k].status === 'rejected') { if (bodies[k].reason instanceof ToolError) continue; throw bodies[k].reason; }
+        const lines = bodies[k].value.split('\n');
         let here = 0;
         for (let n = 1; n <= lines.length && here < 4 && notes.length < NOTES; n++) {
           if (!REASON.test(lines[n - 1])) continue;
