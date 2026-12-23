@@ -122,6 +122,7 @@ leave, and download a plan for handing it over.
   there, as dates before 1980 already were.
 - The agent's check refused a commit citation whose subject holds a quotation mark (`Revert "…"`) when the model
   copied it with JSON's escapes. File quotes already allowed for that; commit subjects now do too.
+- The check could accept a suggested successor on the strength of a seventh citation, which it never checks or shows.
 
 In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_LOG.md)):
 - A claim could pass with a real quote that showed nothing; the second reader was added for this.
