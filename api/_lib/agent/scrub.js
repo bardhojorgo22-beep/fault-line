@@ -23,7 +23,9 @@ const bounded = (list, flags) => (list.length ? new RegExp(`(?<![\\p{L}\\p{N}_])
 
 /**
  * people: [{ label, names: [], handles: [], mailboxes: [] }]; keep: words never to replace (the repository's own owner and name).
- * Returns scrub(text, { subject }): pass subject: true for a commit subject, where "@someone" is always a person.
+ * Returns scrub(text, { subject, prose }): pass subject: true for a commit subject, where "@someone" is always a
+ * person, and prose: true for a sentence the model or the program wrote, where a line that mentions "contributor:" is
+ * not an attribution line and must not be blanked. Names and addresses are taken out either way.
  * scrub.path(path) is for file paths.
  */
 export function makeScrubber(people = [], { keep = [] } = {}) {
@@ -61,9 +63,10 @@ export function makeScrubber(people = [], { keep = [] } = {}) {
   }
   const pathRe = patterns.size ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${[...patterns].sort((a, b) => b.length - a.length).join('|')})(?![\\p{L}\\p{N}])`, 'giu') : null;
 
-  function scrub(text, { subject = false } = {}) {
+  function scrub(text, { subject = false, prose = false } = {}) {
     let s = String(text ?? '');
-    s = s.replace(TRAILER, '').replace(ATTRIBUTION, '[attribution line removed]').replace(EMAIL, '[email]');
+    if (!prose) s = s.replace(TRAILER, '').replace(ATTRIBUTION, '[attribution line removed]');
+    s = s.replace(EMAIL, '[email]');
     s = s.replace(THANKS, '$1$2[person]');
     if (subject) s = s.replace(AT_HANDLE, '$1@[person]');
     if (looseRe) s = s.replace(looseRe, m => loose.get(m.toLowerCase()) ?? '[person]');

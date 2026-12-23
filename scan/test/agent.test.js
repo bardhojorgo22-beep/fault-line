@@ -44,6 +44,20 @@ test('tool arguments are cleaned string by string, so a "contributor" key is not
   assert.equal(forModel({ total: 3 }), '{"total":3}');
 });
 
+test('a sentence of the model or the program is cleaned of people, not blanked for mentioning contributors', async () => {
+  const scrub = makeScrubber([{ label: 'Contributor 1', names: ['Ada Synthetic'] }]);
+  assert.equal(scrub('no such contributor: Contributor 99', { prose: true }), 'no such contributor: Contributor 99');
+  assert.equal(scrub('Ada Synthetic set maintainers = load(), ask a@b.co', { prose: true }), 'Contributor 1 set maintainers = load(), ask [email]');
+  assert.equal(scrub('maintainers = load()'), '[attribution line removed]'); // text from a file keeps the stricter rule
+  // The summary and the reasons for a refusal go to the page and to Sentry like the claims do.
+  const { brief, rejected } = await checkBrief(
+    { summary: 'Ada Synthetic wrote this.', how_it_works: [{ claim: 'invented', citations: [{ type: 'file', path: 'a.py', quote: 'Ada Synthetic said so' }] }] },
+    { ...fakeEvidence(), scrub }, seenAll(), { leaving: 0 });
+  assert.equal(brief.summary, 'Contributor 1 wrote this.');
+  assert.doesNotMatch(rejected[0].reasons.join(' '), /Ada|Synthetic/);
+  assert.match(rejected[0].reasons[0], /Contributor 1 said so/);
+});
+
 // No file here is named after a person, so what the model calls each one is its path.
 const samePaths = { real: p => String(p ?? '').replace(/^\.?\//, ''), shown: p => p };
 
