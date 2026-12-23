@@ -1,6 +1,6 @@
 // A small real git repository built at test time with invented people, packed the way GitHub sends a blobless fetch.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, appendFileSync, chmodSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, appendFileSync, chmodSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 
@@ -16,6 +16,8 @@ export const hasGit = () => { try { execFileSync('git', ['--version']); return t
 
 export function buildFixture() {
   const dir = mkdtempSync(join(tmpdir(), 'fault-line-fixture-'));
+  // Each repository made here is small, but a few thousand of them use up every inode of a tmpfs /tmp.
+  process.once('exit', () => rmSync(dir, { recursive: true, force: true }));
   let clock = Date.UTC(2024, 0, 1) / 1000;
   const git = (args, who = 'ada', input) => {
     const [name, email] = PEOPLE[who];
