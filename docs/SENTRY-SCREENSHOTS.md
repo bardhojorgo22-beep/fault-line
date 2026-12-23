@@ -67,3 +67,6 @@ billing, so nothing was charged: say so under any screenshot that shows a cost.
 19. **A run that failed for real.** Issues: the error for pallets/markupsafe on 23 December, then its trace
     `a3bdb31151dc4208ace9203d4f11534d`. *"The free tier at its worst: out of quota, silent for 30 s twice, overloaded.
     The error leads to the trace that says why, and that is why a silent model is no longer asked twice."*
+20. **A slow answer, asked twice.** Trace `535123d97e2f4d4eb6e61073bb882e61` (commander.js), the two `decide` spans
+    under `invoke_agent support-judge`. *"No answer after 6 s, so the same request went again and was answered in
+    1.5 s. The first is marked as dropped, not as failed."*

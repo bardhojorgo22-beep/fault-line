@@ -440,6 +440,12 @@ time the first has left. Its row is not an effect of that change: the writer is 
 and input tokens went 46,211, 82,281, 117,181 across those three rows (the dropped request's tokens are not in these
 totals). The test set keeps no spans, so whether a second request fired in it is for the traces above to say.
 
+Then ten live runs on ten other repositories (`docs/agent-evals/live-10-v39.txt`): all ten finished, in 11 to 35 s of
+agent time. 14 of 57 writer requests failed (11 overloaded, 3 network) and each run carried on. The second request
+fired once, for the second reader in `tj/commander.js` (`535123d97e2f4d4eb6e61073bb882e61`): no answer after 6 s, the
+second answered in 1.5 s, and the first was dropped still unanswered at 7.5 s. How long it would have taken is not
+known. It did not fire for the writer, whose slowest answer was 10.3 s.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
