@@ -32,6 +32,8 @@ The check passed it. It asked only whether the quote was real: the file had been
 
 Then another model, Gemini 3.6 Flash, graded the five claims beside their quotes. It found 2 fully shown, 1 partly and 2 not shown. Across all five briefs saved from that version, 10 of 24 claims were fully shown.
 
+The fix was a second model that reads each claim beside its own quotes. On three test repositories (one run each), claims fully shown went from 6 of 17 to 9 of 14, and none was left unshown.
+
 Here is what the traces showed and what changed, and the best thing found since: a code comment that says "I don't really understand why."
 
 ![The filing, with its one quote, and the check that passed it](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-1-property.jpg)
@@ -100,6 +102,7 @@ Sentry.startSpanManual({ op: 'gen_ai.chat', name: `chat ${name}`,
     'gen_ai.response.model': res.model || name,
     ...usageAttributes(u), // gen_ai.usage.input_tokens and the rest
   });
+  span.end();
 });
 ```
 
@@ -129,7 +132,7 @@ In flask's saved run no claim is fully shown. The second reader takes away what 
 
 Nearly all of a run is model calls: tools took under a second per run. In the saved tornado run one call took 29.6 of 41.4 seconds. Child spans on the repository scan showed that 78 to 86% of it is downloading history (three runs).
 
-**Cost: nothing was billed** (free tier). At list prices Sentry estimates about a cent a conversation, and $2.17 for the 24 hours below. Its 507 "agent runs" (tests included) are not 507 handovers: about half are the second reader, whose `invoke_agent` span counts as a run. In the 24 hours to 08:30 UTC on 23 December there were 216 `handover-agent` spans and 237 `support-judge` spans.
+**Cost: nothing was billed** (free tier). At list prices Sentry estimates about a cent a conversation, and $2.17 for the 24 hours below. Its 507 "agent runs" (tests included) are not 507 handovers: about half are the second reader, whose `invoke_agent` span counts as a run.
 
 ![Sentry's Agents view: estimated cost, agent runs, tool calls and a list of conversations](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/13-agents-view.jpg)
 
@@ -153,17 +156,15 @@ Nearly all of a run is model calls: tools took under a second per run. In the sa
 
 **Before:** `claims_total 8`, `claims_unsupported 6`.
 
-Later versions fixed the causes one by one, and by version 9 every claim in the saved briefs passed. Then `@property` got through: `claims_unsupported 0` meant "every quote exists", not "every claim is shown". Telling the writer to quote better did nothing measurable: on three fixed repositories the grader still found only 6 of 17 claims fully shown.
+Later versions fixed the causes one by one, and two show in the numbers. The model was quoting JSON escapes, so true quotes were refused: unsupported on the first try went from 8 of 32 to 0 of 30. And it read only the tops of files: file citations below line 60 went from 0 of 29 to 17 of 21. By version 9 every claim in the saved briefs passed. Then `@property` got through: `claims_unsupported 0` meant "every quote exists", not "every claim is shown". Telling the writer to quote better did nothing measurable: on the same three repositories the grader still found only 6 of 17 claims fully shown.
 
 **The change.** A second model reads each claim beside its own quotes and answers `shown`, `partly` or `not_shown`. A claim not shown goes back once with the reason, then is left out. This reader can only take claims away. Partly shown claims stay, and the page says so.
 
 **The trace after.**
 
-![A gen_ai.decide span: the claim, its quote, and the verdict not_shown](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/08-second-reader.jpg)
+![The same claim twice: not_shown with a signature line, partly with line 80](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-13-flask-before-after.jpg)
 
-**After** (another run, not flask): a `gen_ai.decide` span with a claim about `pyproject.toml`, the line quoted for it, and `not_shown`.
-
-The saved fastify run has the same shape as `@property`. The reader refused a claim about how errors are serialized: "The line is only the function definition; it does not show the serialization logic."
+**After** (flask's saved run, version 38): the same claim in other words. With a signature line and a commit as evidence it gets `not_shown`. Filed again quoting line 80, it gets `partly`.
 
 On the three repositories the grader then found 9 of 14 fully shown, 5 partly and none not shown. The price: fewer claims (click was left with four), and input tokens up from 75,198 to 114,391.
 
@@ -203,7 +204,7 @@ The lesson: an accepted envelope is not a stored span.
 
 The traces also showed the second reader, usually done in about a second, taking 18.1 s and 16.7 s once each. So after 6 seconds without its answer, or 12 without the writer's, the same request is sent again and the first answer wins. In ten live runs this fired once.
 
-A later run shows it. The writer was overloaded, was tried again after 1.5 seconds, was overloaded again, and the agent moved to 3.1 Flash-Lite. The overlapping bars are second requests: 16.59 s and 4.61 s for the writer, ending together, and 8.08 s and 2.07 s for the reader. The program's check refused 1 of 12 claims and questions, a second filing passed, and the run took 43 seconds from the click.
+A later run shows it (overlapping bars). The writer was overloaded twice, the agent moved to 3.1 Flash-Lite and sent slow requests again. One claim was refused and refiled, and the run took 43 seconds from the click.
 
 ![One run: overload, wait, another model, second requests and a second filing](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-9-overload-fallback.jpg)
 
@@ -229,7 +230,7 @@ The model also wrote a question, and got it backwards:
 
 The comment says that *not* joining the thread may cause the deadlock. The three quotes are real, so the program passed it, and the second reader does not judge questions. This is what that costs.
 
-In the same run, Contributor 1 is counted as the only author of 271 of the 348 files analysed, and nobody else has ever changed 135 of them. A pattern search found 118 doubts: 24 things not understood, 35 workarounds, 13 unfinished and 46 TODOs. It can take a plain description for a doubt, and it misses doubts put in other words.
+A pattern search found 118 doubts in this contributor's files. It can take a plain description for a doubt, and misses doubts put in other words.
 
 ![The model's question and the comment lines it quoted](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-4-tornado-question.jpg)
 
@@ -246,6 +247,8 @@ The numbers above are one run per repository: a direction, not a rate. The basel
 | Partly shown / not shown | 55 / 3 | 23 / 12 |
 | Claims and questions left out, per run | 0.8 | 1.8 |
 | Unsupported on the first filing, per run | 2.0 | 1.9 |
+| Refused by the second reader on a first filing, all runs | 12 | 15 |
+| Left out on its word, all runs (either filing) | 5 | 17 |
 | Successor named | 24 of 24 | 16 of 18 |
 | Input tokens per run, mean | 31,702 | 38,594 |
 | Agent time, median (range) | 15.5 s (7 to 48) | 15.8 s (5 to 41) |
@@ -256,13 +259,13 @@ The live agent is version 40, newer than the one evaluated. The grader is not in
 
 ![The quota monitor's Issue](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-10-monitor-fired.jpg)
 
-**Monitor:** fires when a model call fails because the day's free quota is gone. It first fired on 23 December, after testing had used up the writing model's requests for the day. In that run a call was refused in 86 ms, another model took over and a follow-up question was answered. The project's default alert for high-priority issues went off. The larger hump is the night before, with no monitor yet.
+**Monitor:** fires when a model call fails because the day's free quota is gone. It first fired on 23 December, after testing had used up the writing model's requests for the day. In that run a call was refused in 86 ms, another model took over and a follow-up question was answered. The project's default alert went off.
 
 <!-- CONFIRM: the alert is set to email; check that the message reached your inbox before saying it did. -->
 
-![A refused question as an Issue](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-7-refusal-issue.jpg)
+![Dashboard table: why claims are refused, and by which check](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-14-why-refused.jpg)
 
-**A refusal as an Issue.** This one is a question, though the field is called `claim`. It holds what was filed, why it was refused and the trace.
+**A custom metric:** every refusal is counted with its reason and which check made it (cropped, 24 hours, mostly testing). The same dashboard charts what happened to claims and how runs ended.
 
 The traces behind this post (the free plan keeps them for 30 days, so the screenshots are the lasting record):
 
@@ -270,7 +273,7 @@ The traces behind this post (the free plan keeps them for 30 days, so the screen
 |---|---|
 | `@property` accepted | `a780867ee0f94089b37f1f6a2f2962f1` |
 | Version 1, 6 of 8 refused | `630e95c66b554b7baac01252d51fb96d` |
-| Second reader refusing a claim | `93d0e6108cb146febea8a05c4efc5c6f` |
+| Same claim refused, then partly shown | `b5181f44e2854edaa252949061935fc4` |
 | Tokens on one model call | `5144fcf4ca0a429ba4b400802e813893` |
 | Click to brief | `bd9648e038f14c24835bedb01eb813d4` |
 | Silent model, run failed | `a3bdb31151dc4208ace9203d4f11534d` |
@@ -279,28 +282,37 @@ The traces behind this post (the free plan keeps them for 30 days, so the screen
 | Overload, wait and second requests | `eea4be37190149d1aba5416eb934af65` |
 | The tornado question | `ac5cfe629c844269a5d38c4bba107bfa` |
 | Quota monitor's run | `5dd09327573041a9aab0ef6904401987` |
+| Quotes filed as authorship | `cc069865943f46f9ba81730bcf104eb7` |
+| Two-line repository, before | `712867e21c934409b87d285c2ede97d5` |
+| Two-line repository, after | `df74c1875d59494b9938d1d6150c75f0` |
 
 ## Bonus
 
-**Conversations.** A brief and its follow-up are two traces under one conversation ID.
+**Conversations.** A brief and its follow-up are two traces under one conversation ID, with one total for tokens and list-price cost.
 
-![The second turn of a conversation: the follow-up question and its answer](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-8-conversation-crop.jpg)
+![One conversation: 2 traces, 59K tokens, $0.0192, and the follow-up turn](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-15-conversation-turns.jpg)
 
-**The second turn** (two parts of one screen). The question shows twice: one model call in that trace was refused for quota, and a failed call carries the question too, which is the likely reason.
+**One conversation:** its totals, then the second turn. The question shows twice: one model call in that trace was refused for quota, and a failed call carries the question too, which is the likely reason.
+
+**Broken tool calls.** The arguments on one `submit_brief` span showed correct quotes filed as `"type": "authorship"`, which the check refuses as saying nothing about the code. A citation that carries a quote is now checked as a quote, the stricter test.
+
+![submit_brief arguments: a quoted line filed with type authorship](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/21-broken-tool-call.jpg)
+
+**Wasted tokens.** On a repository of one two-line file the agent went searching. Now a few small files are read before the model is asked, and the first turn must be the brief: 8 model calls became 4, and 20,432 tokens became 7,987. Claims passed: 3 of 6 both times. Most of the drop from 46 s to 10 s is a 30-second stall in the first run.
+
+![Two traces of the two-line repository: 27 spans in 46 s, then 18 spans in 10 s](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-16-wasted-calls.jpg)
 
 **Sentry's scrubbing.** The evidence attribute arrived as `[Filtered]`. The default scrubbing blanks a value that mentions "auth" or a token, and the claims said "author". Each claim is now its own attribute, so a match hides only one.
 
 ## Limits
 
-- The second reader is a model judging a model of the same family, and can be wrong. In the saved click run it counts "format_eta calculates and formats remaining time" as fully shown on the bare line `def format_eta(self) -> str:`.
-- In the five saved runs it counts 17 of 30 claims as fully shown. It judges claims only, not questions or the summary.
-- Commits that an AI tool signs as itself are left out, like bots: nobody can be asked about them. Tornado has 25 files
-  that only such an account ever changed; they are not on the map.
-- "Only author" comes from commit history. It cannot see reviews or conversations, and a moved file looks new. A comment in such a file was not necessarily typed by that person.
-- The doubt search reads only the source files the scan had opened, plus their commit messages.
-- **Names.** Email addresses, and names and handles found in the history, are removed before text goes to Gemini or Sentry. A first name or surname on its own, in a file or a commit message, is **not** removed. It reaches both.
-- Gemini's free tier may use what it is sent to improve Google's products, and people may review it. The agent works on public repositories only.
-- Most before-and-after numbers are one run per repository, and the free tier's speed changes by the hour.
+- The second reader is a model judging a model of the same family. In the saved click run it counts "format_eta calculates and formats remaining time" as fully shown on the bare line `def format_eta(self) -> str:`.
+- In the five saved runs it counts 17 of 30 claims as fully shown. It does not judge questions or the summary.
+- "Only author" comes from commit history, without reviews or conversations. Commits an AI tool signs as itself are left out, like bots, and a moved file looks new.
+- The doubt search reads only the files the scan had opened, and their commit messages.
+- **Names.** Email addresses, and names and handles found in the history, are removed before text goes to Gemini or Sentry. A first name or surname on its own is **not** removed, and reaches both.
+- Gemini's free tier may use what it is sent to improve Google's products. The agent works on public repositories only.
+- Most before-and-after numbers are one run per repository.
 
 ## What existed before
 

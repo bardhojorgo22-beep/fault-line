@@ -27,7 +27,7 @@ On <https://fault-line-alpha.vercel.app/agent>:
 2. On the left, **what the agent did, step by step**: one row per step with its time, failures marked. A row opens to
    show what went in and came out. These are the records sent to Sentry.
 3. On the right, how many claims and questions passed both checks, a **doubt left in the code** with the question to
-   ask about it (written by plain code, with no AI), and a claim the second reader **struck out**, with its reason.
+   ask about it (written by plain code, with no AI), and a claim the second reader **struck out** or passed only in part, with its reason.
 4. Lower down, the **brief** (the handover document) with quoted lines or commits linked to GitHub, files ranked by
    risk, a first-week plan, more questions you can ask the agent, and a download.
 5. A live run on a public repository you type in.
