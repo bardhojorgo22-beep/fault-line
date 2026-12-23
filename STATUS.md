@@ -56,6 +56,9 @@ login page). The DEV challenge requires screenshots from Sentry, and Claude cann
 
 Live agent runs are refused for visitors in the EU (Google's free-tier terms), so from Austria use the saved runs.
 
+**Correction:** at about midnight I told you this computer's clock was an hour slow. It is not, and this week's commit
+times are right. I had read Git Bash's UTC output as local time. Nothing needs doing.
+
 ---
 
 ## UPDATE 2026-12-13 19:55: PRODUCTION 2.5.0 SHIPPED (visual upgrade); feature freeze for the app code
