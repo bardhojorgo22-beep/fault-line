@@ -215,7 +215,7 @@ findForm.addEventListener('submit', async event => {
       h('ul', null, list.map(p => h('li', null,
         h('span', null, h('strong', null, p.label), p.inactive ? h('em', null, ' inactive') : null),
         h('span', { class: 'muted' }, `${plural(p.files, 'file')} only they wrote, last commit ${p.last}`),
-        h('button', { type: 'button', class: 'quiet', onClick: () => investigate(repo, p) }, 'Investigate')))),
+        h('button', { type: 'button', class: 'quiet', 'aria-label': `Investigate ${p.label}`, onClick: () => investigate(repo, p) }, 'Investigate')))),
       h('p', { class: 'muted' }, `${plural(result.files.length, 'file')} analysed.${result.stats.filesDropped ? ` This repository is very large: ${num(result.stats.filesDropped)} of its least active files were left out.` : ''}`));
     say(`${plural(list.length, 'person', 'people')} found in ${repo}.`);
     if (running) busy(true); // a scan finished while the agent was still working

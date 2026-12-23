@@ -90,7 +90,7 @@ button.link { border: 0; padding: 0; background: none; text-align: left; color: 
 .person:hover { border-color: var(--ink); }
 .person[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: #fdf6e6; }
 .person-name { font-weight: 600; font-size: 0.93rem; white-space: nowrap; }
-.person-name em { margin-left: 6px; font-style: normal; font-weight: 400; font-size: 0.76rem; color: #5b34ae; }
+.person-name em { margin-left: 2px;font-style: normal; font-weight: 400; font-size: 0.76rem; color: #5b34ae; }
 .person-meta { font-size: 0.78rem; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bar { display: block; height: 4px; margin-top: 3px; background: var(--paper); }
 .bar i { display: block; height: 100%; background: var(--ink); border-radius: 0 2px 2px 0; }

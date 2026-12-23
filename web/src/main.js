@@ -305,7 +305,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
           : `${num(r.stalled)} ${ds.words.stalled.toLowerCase()}, ${num(r.slowed)} ${ds.words.delayed.toLowerCase()}`;
         const total = (r.stalled ?? r.sole ?? 0) + (r.slowed ?? 0);
         return h('button', { type: 'button', class: 'person', 'aria-pressed': String(r.key === state.key), onclick: () => select(r.key) },
-          h('span', { class: 'person-name' }, r.label, r.inactive ? h('em', null, 'inactive') : null),
+          h('span', { class: 'person-name' }, r.label, r.inactive ? [' ', h('em', null, 'inactive')] : null),
           h('span', { class: 'person-meta' }, meta),
           h('span', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round((100 * total) / max)}%` })));
       }),
