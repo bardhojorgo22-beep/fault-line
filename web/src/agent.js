@@ -220,7 +220,10 @@ findForm.addEventListener('submit', async event => {
     say(`${plural(list.length, 'person', 'people')} found in ${repo}.`);
     if (running) busy(true); // a scan finished while the agent was still working
     // On to the list, unless the reader has gone elsewhere or started typing another name.
-    else if ([opener, document.body].includes(document.activeElement) && input.value === asked) focusOn(intro);
+    else if ([opener, document.body].includes(document.activeElement) && input.value === asked) {
+      focusOn(intro);
+      peopleBox.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }); // the focus is never left off screen
+    }
   } catch (e) {
     replace(peopleBox);
     errorLine.textContent = e instanceof ApiError ? e.message : 'Something went wrong while reading that repository.';
