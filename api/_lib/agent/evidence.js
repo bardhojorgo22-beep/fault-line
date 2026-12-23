@@ -100,8 +100,14 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
     const url = `${RAW}/${ref.owner}/${ref.repo}/${head}/${p.split('/').map(encodeURIComponent).join('/')}`;
     const res = await fetchImpl(url, { signal, redirect: 'error' });
     if (!res.ok) throw new ToolError('fetch_failed', `GitHub answered ${res.status} for that file.`);
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > MAX_FILE) throw new ToolError('too_large', 'That file is too large to read.');
+    // Read piece by piece and stop at the limit: a data file of 100 MB must not be held in memory to be refused.
+    const parts = []; let size = 0;
+    for await (const part of res.body || []) {
+      size += part.length;
+      if (size > MAX_FILE) throw new ToolError('too_large', 'That file is too large to read.'); // leaving the loop ends the download
+      parts.push(part);
+    }
+    const buf = Buffer.concat(parts);
     if (buf.includes(0)) throw new ToolError('binary', 'That file is not text.');
     const clean = scrub(buf.toString('utf8')).replace(/\r\n?/g, '\n');
     texts.set(p, clean);
