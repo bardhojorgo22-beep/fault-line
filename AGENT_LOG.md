@@ -485,6 +485,20 @@ Explore → Traces, `trace:[…]` grouped by trace, over 7 days, in three querie
 post and the screenshot list are there. The 104th, `7be7f8fec1db5c1bc3193a0afb9b40a6`, is the probe of section 37 that
 was sent without its trace context and never stored.
 
+## 40. A refused claim's Issue was titled "run1" (seen in Sentry, about 17:00)
+
+The first refused-claim warnings arrived titled `run1`, after a function in the bundled server code, instead of the
+sentence that says why. `captureMessage` attached a stack, and Sentry titles a warning that has a stack after its top
+frame. Now `attachStacktrace: false` (`ad3291e`), with a test that fails without it. The Issue made after the deploy reads
+"Claim refused: it cites a commit the agent never retrieved". The two older ones keep the old title.
+
+## 41. A second filing with only questions hid what the second reader had found (seen in trace `eea4be37190149d1aba5416eb934af65`)
+
+A live run showed no "claims fully shown by their quotes" line, although the trace had two `decide` spans for it. Its
+rewrite held no claims, so the last check returned no second reading, and the page took that for "no second reader on
+this run". The kept claims still carried their verdicts. Fixed (`f5f63cb`), with a test that fails without the fix. The
+next live run showed 11 of 11 (`586753d5d16e410e866aa34273363f0f`, another repository, so not a before-and-after pair).
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
