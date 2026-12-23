@@ -5,7 +5,7 @@
 //                 or, for fetchBlobs, exactly the file contents asked for by object id.
 // Contributor emails are in the commit objects this returns; they are only ever used in memory by analyze.js.
 import { pkt, FLUSH, DELIM, concat, readPkts, text } from './pkt.js';
-import { parsePack, PackTooLarge } from './pack.js';
+import { parsePack, PackTooLarge, PACK_LIMITS } from './pack.js';
 
 export { parseRepo } from './repo-url.js';
 
@@ -109,20 +109,23 @@ export function splitFetch(buf) {
   return { shallow, pack: Buffer.concat(pack) };
 }
 
-/** Every commit and tree reachable from `want`, without file contents (a blobless, full-history fetch: never shallow). */
-export async function fetchHistory(ref, want, { maxBytes = 80e6, ...opts } = {}) {
+/**
+ * Every commit and tree reachable from `want`, without file contents (a blobless, full-history fetch: never shallow).
+ * maxBytes limits the download, maxUnpacked what it may unpack into (see PACK_LIMITS).
+ */
+export async function fetchHistory(ref, want, { maxBytes = 80e6, maxUnpacked = PACK_LIMITS.unpacked, ...opts } = {}) {
   const buf = await post(ref, bodyOf('fetch', ['no-progress', 'ofs-delta', 'filter blob:none', `want ${want}`, 'done']), { maxBytes, ...opts });
   const { pack } = splitFetch(buf);
   let parsed;
-  try { parsed = parsePack(pack, { keep: t => t === 'commit' || t === 'tree' }); } catch (e) {
+  try { parsed = parsePack(pack, { keep: t => t === 'commit' || t === 'tree', maxBytes: maxUnpacked, maxObject: PACK_LIMITS.object }); } catch (e) {
     if (!(e instanceof PackTooLarge)) throw e;
-    throw new ScanError('too_large', 'This repository is too large to read here. Try a smaller one.');
+    throw new ScanError('too_large', 'This repository’s history is larger than the live scan allows once unpacked. Try one of the examples, or a smaller repository.', { unpacked: true });
   }
   return { objects: parsed.objects, packBytes: pack.length, objectCount: parsed.count };
 }
 
 /** File contents for specific blob ids (hex). Returns Map<sha, Buffer>; stops cleanly at `maxBytes` with what it has. */
-export async function fetchBlobs(ref, shas, { maxBytes = 6e6, ...opts } = {}) {
+export async function fetchBlobs(ref, shas, { maxBytes = 6e6, maxUnpacked = 200e6, ...opts } = {}) {
   if (!shas.length) return { blobs: new Map(), truncated: false };
   const args = ['no-progress', 'ofs-delta', ...shas.map(s => `want ${s}`), 'done'];
   let buf; let truncated = false;
@@ -131,7 +134,7 @@ export async function fetchBlobs(ref, shas, { maxBytes = 6e6, ...opts } = {}) {
     return { blobs: new Map(), truncated: true };
   }
   const { pack } = splitFetch(buf);
-  const parsed = parsePack(pack, { keep: t => t === 'blob', allowPartial: true, maxBytes: 200e6 });
+  const parsed = parsePack(pack, { keep: t => t === 'blob', allowPartial: true, maxBytes: maxUnpacked });
   const blobs = new Map();
   for (const [sha, o] of parsed.objects) blobs.set(sha, o.data);
   return { blobs, truncated: truncated || parsed.partial };
