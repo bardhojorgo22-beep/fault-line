@@ -2,7 +2,7 @@ import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/public-sans';
 import '@fontsource-variable/jetbrains-mono';
 import './style.css';
-import { h, replace, num, plural, reducedMotion } from './dom.js';
+import { h, replace, num, plural, reducedMotion, say, skipLink } from './dom.js';
 import { loadExampleIndex, loadExample, scanRepo, me, myRepos, signOut } from './api.js';
 import { repoDataset } from './data/repo.js';
 import { demoDataset } from './data/demo.js';
@@ -26,6 +26,15 @@ const formError = document.getElementById('scan-error');
 const tip = h('div', { class: 'tip', role: 'status', hidden: true });
 const inspector = h('aside', { class: 'inspector', hidden: true, 'aria-label': 'About this file' });
 document.body.append(tip, inspector);
+let opener = null; // where the keyboard was when the file panel was opened
+
+/** The panel is last in the page, so closing it has to hand the keyboard back, or the next Tab leaves the page. */
+function closeInspector() {
+  if (inspector.hidden) return;
+  const inside = inspector.contains(document.activeElement);
+  inspector.hidden = true;
+  if (inside && opener?.isConnected) opener.focus({ preventScroll: true });
+}
 
 let examples = [];
 let cleanup = () => {};
@@ -139,6 +148,7 @@ function notice(title, message, ...actions) {
   cleanup(); cleanup = () => {};
   document.title = 'Fault Line';
   replace(stage, h('div', { class: 'notice' }, h('h2', null, title), h('p', null, message), h('div', { class: 'notice-actions' }, actions)));
+  say(`${title}. ${message}`);
 }
 
 function progress(repo) {
@@ -247,7 +257,8 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
 
   function inspect(id) {
     const d = ds.detail(id, state.key);
-    const close = h('button', { class: 'quiet', type: 'button', onclick: () => { inspector.hidden = true; } }, 'Close');
+    const close = h('button', { class: 'quiet', type: 'button', onclick: closeInspector }, 'Close');
+    if (!inspector.contains(document.activeElement)) opener = document.activeElement;
     replace(inspector,
       h('div', { class: 'inspector-head' }, h('h3', null, d.title), close),
       h('p', { class: 'path' }, d.path),
@@ -294,7 +305,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
           : `${num(r.stalled)} ${ds.words.stalled.toLowerCase()}, ${num(r.slowed)} ${ds.words.delayed.toLowerCase()}`;
         const total = (r.stalled ?? r.sole ?? 0) + (r.slowed ?? 0);
         return h('button', { type: 'button', class: 'person', 'aria-pressed': String(r.key === state.key), onclick: () => select(r.key) },
-          h('span', { class: 'person-name' }, r.label, r.inactive ? h('em', null, 'inactive') : null),
+          h('span', { class: 'person-name' }, r.label, r.inactive ? [' ', h('em', null, 'inactive')] : null),
           h('span', { class: 'person-meta' }, meta),
           h('span', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round((100 * total) / max)}%` })));
       }),
@@ -422,6 +433,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
   timers.push(setTimeout(rank, 60));
 
   document.title = `${ds.title} · Fault Line`;
+  say(`The map of ${ds.title} is ready.`);
 }
 
 /* ---------- routes ---------- */
@@ -509,9 +521,10 @@ form.addEventListener('submit', e => {
   if (location.hash === next) route(); else location.hash = next;
   stage.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
 });
-window.addEventListener('keydown', e => { if (e.key === 'Escape') { inspector.hidden = true; tip.hidden = true; } });
+window.addEventListener('keydown', e => { if (e.key === 'Escape') { closeInspector(); tip.hidden = true; } });
 window.addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
 window.addEventListener('hashchange', route);
+skipLink();
 
 (async () => {
   try { examples = await loadExampleIndex(); } catch { examples = []; }
