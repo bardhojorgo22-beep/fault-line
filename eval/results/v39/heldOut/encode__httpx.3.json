@@ -1,0 +1,579 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "heldOut",
+ "repo": "encode/httpx",
+ "commit": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+ "person": "c1",
+ "language": "Python",
+ "n": 3,
+ "startedAt": "2026-12-23T10:49:31.035Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 9,
+  "claimsKept": 8,
+  "claimsLeftOut": 1,
+  "gradedClaims": 4,
+  "fullyShown": 0,
+  "partlyShown": 0,
+  "notShown": 4,
+  "shareFullyShown": 0,
+  "questionsGraded": 3,
+  "questionsShown": 0,
+  "ownReaderShown": 0,
+  "ownReaderPartly": 4,
+  "unsupportedFirst": 0,
+  "unsupportedFirstByGit": 0,
+  "unsupportedFirstByReader": 0,
+  "claimsFirst": 2,
+  "successorNamed": 1,
+  "inputTokens": 77078,
+  "outputTokens": 2677,
+  "modelCalls": 9,
+  "toolCalls": 13,
+  "agentSeconds": 25.052,
+  "waitSeconds": 1.5,
+  "totalSeconds": 28.426,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "b683f9fd2e3149f5b57bba0adeda4959"
+ },
+ "requests": {
+  "requests": 10,
+  "writerRequests": 8,
+  "pacedMs": 0,
+  "failures": {
+   "overloaded": 1
+  },
+  "byModel": {
+   "gemini-3.5-flash-lite": 8,
+   "gemini-3.1-flash-lite": 2
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 38,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T10:50:00.177Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "There is an important distinction between Request(content=...) and Request(stream=...) regarding auto-populated headers.",
+    "verdict": "not_shown",
+    "why": "The quote states a distinction exists, but doesn't mention auto-populated headers."
+   },
+   {
+    "section": "at_risk",
+    "text": "URL parameters are replaced with the raw query and empty params use None rather than empty string.",
+    "verdict": "not_shown",
+    "why": "The quote mentions replacing params with query, but says nothing about None vs empty strings."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Request headers are prepared with default headers and auto headers such as Host and Content-Length.",
+    "verdict": "not_shown",
+    "why": "The quote is only a function definition, it doesn't show headers being prepared."
+   },
+   {
+    "section": "how_it_works",
+    "text": "URL scheme, username, password, and host properties extract and normalize parts from the underlying URI reference.",
+    "verdict": "not_shown",
+    "why": "The quote shows a single line accessing a scheme property, not normalization or extraction."
+   },
+   {
+    "section": "questions",
+    "text": "Why does Request initialization handle content and stream inputs with different header auto-population rules?",
+    "verdict": "not_shown",
+    "why": "The quote acknowledges a distinction but does not explain why it involves header rules."
+   },
+   {
+    "section": "questions",
+    "text": "What are the edge cases when creating Response instances with stream=... versus content=...?",
+    "verdict": "not_shown",
+    "why": "The quote notes a distinction exists but provides no context about edge cases."
+   },
+   {
+    "section": "questions",
+    "text": "Why are empty params normalized to None in URL parsing instead of an empty string?",
+    "verdict": "not_shown",
+    "why": "The quote is unrelated to the reasoning behind the parameter normalization choice."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "encode/httpx",
+  "head": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+  "person": "Contributor 1",
+  "inactive": false,
+  "lastCommit": "2026-11-26",
+  "soleFiles": 80,
+  "files": 112,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T10:49:34.641Z",
+  "ms": 25052,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 13,
+  "turns": 7,
+  "waitMs": 1500,
+  "retries": 1,
+  "usage": {
+   "calls": 9,
+   "input": 77078,
+   "cached": 42805,
+   "output": 2677,
+   "thought": 1115,
+   "total": 79755
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 2,
+    "citations": 2,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 2,
+    "rejected": 0,
+    "support": {
+     "shown": 0,
+     "partly": 1,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": []
+   },
+   {
+    "attempt": 2,
+    "claims": 10,
+    "citations": 10,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 10,
+    "rejected": 0,
+    "support": {
+     "shown": 0,
+     "partly": 5,
+     "notShown": 1,
+     "sameModel": false
+    },
+    "reasons": [
+     "how_it_works: a second reader says the quoted text does not show this (The quote is just a function definition signature for read().). Quote the line that does it, or claim less: \"Request and response streams can be read into memory and replaced with a ByteStr\""
+    ]
+   }
+  ],
+  "brief": {
+   "summary": "Contributor 1 maintains core request/response models, client logic, and URL handling in httpx. Their code implements core HTTP request building, response handling, client redirects, and utility parsing.",
+   "successor": {
+    "contributor": "Contributor 28",
+    "reason": "Contributor 28 has changed multiple repository files including httpx/__version__.py.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "httpx/__version__.py",
+      "contributor": "Contributor 28"
+     }
+    ],
+    "overlap": {
+     "files": 5,
+     "of": 80
+    }
+   },
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "# There's an important distinction between `Request(content=...)`, and `Request(stream=...)`.",
+       "line": 425
+      }
+     ],
+     "claim": "There is an important distinction between Request(content=...) and Request(stream=...) regarding auto-populated headers.",
+     "support": "partly"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_urls.py",
+       "quote": "# Replace any \"params\" keyword with the raw \"query\" instead.",
+       "line": 108
+      }
+     ],
+     "claim": "URL parameters are replaced with the raw query and empty params use None rather than empty string.",
+     "support": "partly"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "def _prepare(self, default_headers: dict[str, str]) -> None:",
+       "line": 441
+      }
+     ],
+     "claim": "Request headers are prepared with default headers and auto headers such as Host and Content-Length.",
+     "support": "partly"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_urls.py",
+       "quote": "return self._uri_reference.scheme",
+       "line": 132
+      }
+     ],
+     "claim": "URL scheme, username, password, and host properties extract and normalize parts from the underlying URI reference.",
+     "support": "partly"
+    }
+   ],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "# There's an important distinction between `Request(content=...)`, and `Request(stream=...)`.",
+       "line": 425
+      }
+     ],
+     "question": "Why does Request initialization handle content and stream inputs with different header auto-population rules?"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "# There's an important distinction between `Response(content=...)`, and `Response(stream=...)`.",
+       "line": 556
+      }
+     ],
+     "question": "What are the edge cases when creating Response instances with stream=... versus content=...?"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_urls.py",
+       "quote": "# Replace any \"params\" keyword with the raw \"query\" instead.",
+       "line": 108
+      }
+     ],
+     "question": "Why are empty params normalized to None in URL parsing instead of an empty string?"
+    }
+   ]
+  },
+  "rejected": [
+   {
+    "section": "how_it_works",
+    "text": "Request and response streams can be read into memory and replaced with a ByteStream implementation.",
+    "by": "second reader",
+    "reasons": [
+     "a second reader says the quoted text does not show this (The quote is just a function definition signature for read().). Quote the line that does it, or claim less: \"Request and response streams can be read into memory and replaced with a ByteStr\""
+    ]
+   }
+  ],
+  "tally": {
+   "kept": 8,
+   "thrownOut": 1,
+   "shown": 0,
+   "partly": 4
+  },
+  "read": {
+   "why": 5,
+   "files": 4,
+   "lines": 536,
+   "fileCitations": 7,
+   "belowLine60": 7
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 3,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "80 files only they wrote",
+    "ms": 1
+   },
+   {
+    "n": 2,
+    "at": 5,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "4 active people have changed these files",
+    "ms": 1
+   },
+   {
+    "n": 3,
+    "at": 484,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "9 comments that explain or warn, 8 fix commits",
+    "ms": 478
+   },
+   {
+    "n": 4,
+    "at": 2385,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, read_file, file_history, who_knows",
+    "ms": 1899,
+    "tokens": {
+     "input": 3974,
+     "output": 233
+    }
+   },
+   {
+    "n": 5,
+    "at": 2387,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history httpx/_models.py",
+    "detail": "123 commits",
+    "ms": 1
+   },
+   {
+    "n": 6,
+    "at": 2387,
+    "status": "ok",
+    "kind": "tool",
+    "label": "who_knows httpx/_models.py",
+    "detail": "35 people have changed it",
+    "ms": 0
+   },
+   {
+    "n": 7,
+    "at": 2387,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file httpx/_models.py",
+    "detail": "lines 1-100 of 1278",
+    "ms": 1
+   },
+   {
+    "n": 8,
+    "at": 2387,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file httpx/_client.py",
+    "detail": "lines 1-100 of 2020",
+    "ms": 1
+   },
+   {
+    "n": 9,
+    "at": 3183,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, read_file",
+    "ms": 795,
+    "tokens": {
+     "input": 8241,
+     "output": 134
+    }
+   },
+   {
+    "n": 10,
+    "at": 3183,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file httpx/_urls.py",
+    "detail": "lines 100-179 of 642",
+    "ms": 0
+   },
+   {
+    "n": 11,
+    "at": 3183,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file httpx/_utils.py",
+    "detail": "lines 25-104 of 243",
+    "ms": 0
+   },
+   {
+    "n": 12,
+    "at": 4458,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for who_knows",
+    "ms": 1274,
+    "tokens": {
+     "input": 10635,
+     "output": 277
+    }
+   },
+   {
+    "n": 13,
+    "at": 4460,
+    "status": "ok",
+    "kind": "tool",
+    "label": "who_knows httpx/__version__.py",
+    "detail": "10 people have changed it",
+    "ms": 1
+   },
+   {
+    "n": 14,
+    "at": 5774,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file",
+    "ms": 1312,
+    "tokens": {
+     "input": 11291,
+     "output": 300
+    }
+   },
+   {
+    "n": 15,
+    "at": 5775,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file httpx/_models.py",
+    "detail": "lines 420-499 of 1278",
+    "ms": 0
+   },
+   {
+    "n": 16,
+    "at": 10541,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 4766
+   },
+   {
+    "n": 17,
+    "at": 12042,
+    "status": "ok",
+    "kind": "wait",
+    "label": "Waited 1.5 s",
+    "detail": "gemini-3.5-flash-lite: overloaded, trying once more",
+    "ms": 1500
+   },
+   {
+    "n": 18,
+    "at": 14072,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 2029,
+    "tokens": {
+     "input": 12808,
+     "output": 403
+    }
+   },
+   {
+    "n": 19,
+    "at": 14091,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 2 claims",
+    "detail": "every citation holds up",
+    "ms": 18
+   },
+   {
+    "n": 20,
+    "at": 16447,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 1 claim",
+    "detail": "0 shown by their quotes, 1 partly, 0 not",
+    "ms": 2355
+   },
+   {
+    "n": 21,
+    "at": 17536,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, read_file",
+    "ms": 1088,
+    "tokens": {
+     "input": 13320,
+     "output": 202
+    }
+   },
+   {
+    "n": 22,
+    "at": 17536,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file httpx/_models.py",
+    "detail": "lines 540-619 of 1278",
+    "ms": 0
+   },
+   {
+    "n": 23,
+    "at": 17536,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file httpx/_urls.py",
+    "detail": "lines 107-186 of 642",
+    "ms": 0
+   },
+   {
+    "n": 24,
+    "at": 19756,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 2219,
+    "tokens": {
+     "input": 15660,
+     "output": 715
+    }
+   },
+   {
+    "n": 25,
+    "at": 19840,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 10 claims",
+    "detail": "every citation holds up",
+    "ms": 84
+   },
+   {
+    "n": 26,
+    "at": 25050,
+    "status": "error",
+    "kind": "check",
+    "label": "Second reader: 5 claims",
+    "detail": "0 shown by their quotes, 5 partly, 1 not",
+    "ms": 5210
+   }
+  ],
+  "traceId": "b683f9fd2e3149f5b57bba0adeda4959",
+  "conversationId": "run_34fafe35ff90d882eb"
+ }
+}

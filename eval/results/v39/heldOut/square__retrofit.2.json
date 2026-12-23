@@ -1,0 +1,534 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "heldOut",
+ "repo": "square/retrofit",
+ "commit": "15c73375c1bd118fcb8ddab24b77c95585b13269",
+ "person": "c1",
+ "language": "Java",
+ "n": 2,
+ "startedAt": "2026-12-23T10:41:18.048Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 6,
+  "claimsKept": 6,
+  "claimsLeftOut": 0,
+  "gradedClaims": 5,
+  "fullyShown": 5,
+  "partlyShown": 0,
+  "notShown": 0,
+  "shareFullyShown": 100,
+  "questionsGraded": 0,
+  "questionsShown": 0,
+  "ownReaderShown": 4,
+  "ownReaderPartly": 1,
+  "unsupportedFirst": 0,
+  "unsupportedFirstByGit": 0,
+  "unsupportedFirstByReader": 0,
+  "claimsFirst": 2,
+  "successorNamed": 1,
+  "inputTokens": 61842,
+  "outputTokens": 2280,
+  "modelCalls": 9,
+  "toolCalls": 11,
+  "agentSeconds": 19.777,
+  "waitSeconds": 3,
+  "totalSeconds": 24.345,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "bfa897cf172c4473b4efaa6f14228789"
+ },
+ "requests": {
+  "requests": 11,
+  "writerRequests": 9,
+  "pacedMs": 0,
+  "failures": {
+   "overloaded": 2
+  },
+  "byModel": {
+   "gemini-3.5-flash-lite": 9,
+   "gemini-3.1-flash-lite": 2
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 38,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T10:41:42.911Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "Concurrent service method parsing uses a custom locking mechanism placed in the cache map instead of computeIfAbsent.",
+    "verdict": "shown",
+    "why": "The comment explicitly states the current method is a placeholder for computeIfAbsent and implies a non-standard approach."
+   },
+   {
+    "section": "at_risk",
+    "text": "On service method parsing failure, the lock is removed from the cache map to allow retries.",
+    "verdict": "shown",
+    "why": "The quote shows the removal of the method from the cache, consistent with allowing retries on failure."
+   },
+   {
+    "section": "how_it_works",
+    "text": "The callFactory method returns the factory used to create OkHttp calls.",
+    "verdict": "shown",
+    "why": "The code explicitly returns callFactory."
+   },
+   {
+    "section": "how_it_works",
+    "text": "The baseUrl method returns the configured API base URL.",
+    "verdict": "shown",
+    "why": "The code explicitly returns baseUrl."
+   },
+   {
+    "section": "how_it_works",
+    "text": "The callAdapterFactories method returns the list of registered call adapter factories.",
+    "verdict": "shown",
+    "why": "The code explicitly returns callAdapterFactories."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "square/retrofit",
+  "head": "15c73375c1bd118fcb8ddab24b77c95585b13269",
+  "person": "Contributor 1",
+  "inactive": false,
+  "lastCommit": "2026-12-16",
+  "soleFiles": 957,
+  "files": 1071,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T10:41:22.866Z",
+  "ms": 19777,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 11,
+  "turns": 7,
+  "waitMs": 3000,
+  "retries": 2,
+  "usage": {
+   "calls": 9,
+   "input": 61842,
+   "cached": 38227,
+   "output": 2280,
+   "thought": 954,
+   "total": 64122
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 2,
+    "citations": 2,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 2,
+    "rejected": 0,
+    "support": {
+     "shown": 1,
+     "partly": 1,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": []
+   },
+   {
+    "attempt": 2,
+    "claims": 4,
+    "citations": 4,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 4,
+    "rejected": 0,
+    "support": {
+     "shown": 3,
+     "partly": 0,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": []
+   }
+  ],
+  "brief": {
+   "summary": "Contributor 1 is the primary author of core Retrofit library architecture, including request construction, annotation parsing, and execution models. Their work establishes the foundational APIs for endpoints, converters, call adapters, and OkHttp integration.",
+   "successor": {
+    "contributor": "Contributor 3",
+    "reason": "Contributor 3 changed 54 of the files.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "retrofit/src/main/java/retrofit2/Retrofit.java",
+      "contributor": "Contributor 3"
+     }
+    ],
+    "overlap": {
+     "files": 54,
+     "of": 957
+    }
+   },
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Retrofit.java",
+       "quote": "// Note: Once we are minSdk 24 this whole method can be replaced by computeIfAbsent.",
+       "line": 217
+      }
+     ],
+     "claim": "Concurrent service method parsing uses a custom locking mechanism placed in the cache map instead of computeIfAbsent.",
+     "support": "partly"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Retrofit.java",
+       "quote": "serviceMethodCache.remove(method);",
+       "line": 239
+      }
+     ],
+     "claim": "On service method parsing failure, the lock is removed from the cache map to allow retries.",
+     "support": "shown"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Retrofit.java",
+       "quote": "return callFactory;",
+       "line": 271
+      }
+     ],
+     "claim": "The callFactory method returns the factory used to create OkHttp calls.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Retrofit.java",
+       "quote": "return baseUrl;",
+       "line": 276
+      }
+     ],
+     "claim": "The baseUrl method returns the configured API base URL.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Retrofit.java",
+       "quote": "return callAdapterFactories;",
+       "line": 284
+      }
+     ],
+     "claim": "The callAdapterFactories method returns the list of registered call adapter factories.",
+     "support": "shown"
+    }
+   ],
+   "questions": []
+  },
+  "rejected": [],
+  "tally": {
+   "kept": 6,
+   "thrownOut": 0,
+   "shown": 4,
+   "partly": 1
+  },
+  "read": {
+   "why": 1,
+   "files": 7,
+   "lines": 248,
+   "fileCitations": 5,
+   "belowLine60": 5
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 3,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "957 files only they wrote",
+    "ms": 1
+   },
+   {
+    "n": 2,
+    "at": 5,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "4 active people have changed these files",
+    "ms": 1
+   },
+   {
+    "n": 3,
+    "at": 503,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "14 comments that explain or warn, 8 fix commits",
+    "ms": 497
+   },
+   {
+    "n": 4,
+    "at": 1584,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, file_history",
+    "ms": 1079,
+    "tokens": {
+     "input": 4821,
+     "output": 144
+    }
+   },
+   {
+    "n": 5,
+    "at": 1585,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history retrofit/src/main/java/retrofit2/Retrofit.java",
+    "detail": "56 commits",
+    "ms": 0
+   },
+   {
+    "n": 6,
+    "at": 1585,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file retrofit/src/main/java/retrofit2/Retrofit.java",
+    "detail": "lines 210-289 of 718",
+    "ms": 1
+   },
+   {
+    "n": 7,
+    "at": 2420,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, file_history",
+    "ms": 834,
+    "tokens": {
+     "input": 6550,
+     "output": 116
+    }
+   },
+   {
+    "n": 8,
+    "at": 2421,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history retrofit/src/main/java/retrofit2/Call.java",
+    "detail": "7 commits",
+    "ms": 0
+   },
+   {
+    "n": 9,
+    "at": 2421,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file retrofit/src/main/java/retrofit2/Call.java",
+    "detail": "lines 50-82 of 82",
+    "ms": 0
+   },
+   {
+    "n": 10,
+    "at": 3330,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, file_history",
+    "ms": 908,
+    "tokens": {
+     "input": 7396,
+     "output": 147
+    }
+   },
+   {
+    "n": 11,
+    "at": 3331,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history retrofit/java-test/src/test/java/retrofit2/RequestFactoryTest.java",
+    "detail": "6 commits",
+    "ms": 0
+   },
+   {
+    "n": 12,
+    "at": 3668,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file retrofit/java-test/src/test/java/retrofit2/RequestFactoryTest.java",
+    "detail": "lines 1-100 of 3509",
+    "ms": 338
+   },
+   {
+    "n": 13,
+    "at": 4587,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for who_knows",
+    "ms": 918,
+    "tokens": {
+     "input": 9060,
+     "output": 130
+    }
+   },
+   {
+    "n": 14,
+    "at": 4588,
+    "status": "ok",
+    "kind": "tool",
+    "label": "who_knows retrofit/src/main/java/retrofit2/Retrofit.java",
+    "detail": "15 people have changed it",
+    "ms": 0
+   },
+   {
+    "n": 15,
+    "at": 7448,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 2859
+   },
+   {
+    "n": 16,
+    "at": 8949,
+    "status": "ok",
+    "kind": "wait",
+    "label": "Waited 1.5 s",
+    "detail": "gemini-3.5-flash-lite: overloaded, trying once more",
+    "ms": 1500
+   },
+   {
+    "n": 17,
+    "at": 10422,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file",
+    "ms": 1472,
+    "tokens": {
+     "input": 9750,
+     "output": 271
+    }
+   },
+   {
+    "n": 18,
+    "at": 10422,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file retrofit/src/main/java/retrofit2/Retrofit.java",
+    "detail": "lines 215-294 of 718",
+    "ms": 0
+   },
+   {
+    "n": 19,
+    "at": 12891,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 2468,
+    "tokens": {
+     "input": 11184,
+     "output": 715
+    }
+   },
+   {
+    "n": 20,
+    "at": 12899,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 2 claims",
+    "detail": "every citation holds up",
+    "ms": 8
+   },
+   {
+    "n": 21,
+    "at": 13818,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 2 claims",
+    "detail": "1 shown by their quotes, 1 partly, 0 not",
+    "ms": 918
+   },
+   {
+    "n": 22,
+    "at": 15150,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 1331
+   },
+   {
+    "n": 23,
+    "at": 16652,
+    "status": "ok",
+    "kind": "wait",
+    "label": "Waited 1.5 s",
+    "detail": "gemini-3.5-flash-lite: overloaded, trying once more",
+    "ms": 1500
+   },
+   {
+    "n": 24,
+    "at": 18236,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 1583,
+    "tokens": {
+     "input": 12003,
+     "output": 356
+    }
+   },
+   {
+    "n": 25,
+    "at": 18259,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 4 claims",
+    "detail": "every citation holds up",
+    "ms": 22
+   },
+   {
+    "n": 26,
+    "at": 19775,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 3 claims",
+    "detail": "3 shown by their quotes, 0 partly, 0 not",
+    "ms": 1516
+   }
+  ],
+  "traceId": "bfa897cf172c4473b4efaa6f14228789",
+  "conversationId": "run_b45ec2dcf29cf19279"
+ }
+}

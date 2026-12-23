@@ -1,0 +1,572 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "development",
+ "repo": "sharkdp/fd",
+ "commit": "d5e53849ce96ee1dd8a9a8daa50942bc820d7811",
+ "person": "c2",
+ "language": "Rust",
+ "n": 2,
+ "startedAt": "2026-12-23T10:40:08.117Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 12,
+  "claimsKept": 11,
+  "claimsLeftOut": 1,
+  "gradedClaims": 7,
+  "fullyShown": 5,
+  "partlyShown": 2,
+  "notShown": 0,
+  "shareFullyShown": 71.42857142857143,
+  "questionsGraded": 3,
+  "questionsShown": 2,
+  "ownReaderShown": 6,
+  "ownReaderPartly": 1,
+  "unsupportedFirst": 6,
+  "unsupportedFirstByGit": 3,
+  "unsupportedFirstByReader": 3,
+  "claimsFirst": 12,
+  "successorNamed": 1,
+  "inputTokens": 22088,
+  "outputTokens": 2398,
+  "modelCalls": 5,
+  "toolCalls": 7,
+  "agentSeconds": 12.809,
+  "waitSeconds": 0,
+  "totalSeconds": 16.183,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "ec83854235134170854ed12e6554a2f6"
+ },
+ "requests": {
+  "requests": 5,
+  "writerRequests": 3,
+  "pacedMs": 0,
+  "failures": {},
+  "byModel": {
+   "gemini-3.5-flash-lite": 3,
+   "gemini-3.1-flash-lite": 2
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 26,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T10:40:24.737Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "On Windows, path URL encoding percent-encodes any non-ASCII byte because encoded bytes may not be valid UTF-8.",
+    "verdict": "shown",
+    "why": "The comment directly explains the logic and the reason for the encoding behavior."
+   },
+   {
+    "section": "at_risk",
+    "text": "Path URLs convert backslashes to forward slashes on Windows.",
+    "verdict": "shown",
+    "why": "The code snippet shows backslashes being written as forward slashes in the path formatting logic."
+   },
+   {
+    "section": "at_risk",
+    "text": "Format template parsing assumes that braces { and } have the same UTF-8 length.",
+    "verdict": "shown",
+    "why": "The comment explicitly states the assumption regarding the length of braces."
+   },
+   {
+    "section": "at_risk",
+    "text": "Case-insensitive fixed string patterns fall back to regular expression escaping.",
+    "verdict": "partly",
+    "why": "The quote shows escaping, but doesn't explicitly confirm this is a \"fall back\" strategy."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Format templates parse placeholders like {} and {/} using an AhoCorasick automaton.",
+    "verdict": "shown",
+    "why": "The code shows the AhoCorasick automaton being initialized with these specific placeholders."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Path URLs format absolute paths as file URI strings with host headers.",
+    "verdict": "partly",
+    "why": "The code shows file URI creation with a host, but not explicitly 'formatting absolute paths'."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Pattern building handles empty patterns by returning a match-all matcher.",
+    "verdict": "shown",
+    "why": "The code returns the MatchAll struct when the input appears to be an empty pattern."
+   },
+   {
+    "section": "questions",
+    "text": "Is there a better way we could handle case insensitive fixed strings instead of converting them to regexes?",
+    "verdict": "shown",
+    "why": "The quote is the exact TODO question posed in the source code."
+   },
+   {
+    "section": "questions",
+    "text": "Are there specific terminals where non-ASCII characters fail in file URLs?",
+    "verdict": "partly",
+    "why": "The quote mentions non-ASCII issues on Windows but doesn't name specific terminals."
+   },
+   {
+    "section": "questions",
+    "text": "Why is it safe to assume that { and } always have the same length in format templates?",
+    "verdict": "shown",
+    "why": "The quote is the exact question (as an assumption note) posed in the source code."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "sharkdp/fd",
+  "head": "d5e53849ce96ee1dd8a9a8daa50942bc820d7811",
+  "person": "Contributor 2",
+  "inactive": false,
+  "lastCommit": "2026-11-24",
+  "soleFiles": 10,
+  "files": 56,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T10:40:11.733Z",
+  "ms": 12809,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 7,
+  "turns": 3,
+  "waitMs": 0,
+  "retries": 0,
+  "usage": {
+   "calls": 5,
+   "input": 22088,
+   "cached": 0,
+   "output": 2398,
+   "thought": 229,
+   "total": 24486
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 12,
+    "citations": 18,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 9,
+    "rejected": 3,
+    "support": {
+     "shown": 5,
+     "partly": 0,
+     "notShown": 3,
+     "sameModel": false
+    },
+    "reasons": [
+     "questions: it cites nothing",
+     "questions: it cites nothing",
+     "questions: it cites nothing",
+     "at_risk: a second reader says the quoted text does not show this (The code defines BRACE_LEN from '{' but does not explicitly state or compare the length of '}'.). Quote the line that does it, or claim less: \"Format template parsing assumes that braces { and } have the same UTF-8 length.\"",
+     "at_risk: a second reader says the quoted text does not show this (The quoted line checks if the pattern type is fixed, but says nothing about falling back to regex.). Quote the line that does it, or claim less: \"Case-insensitive fixed string patterns fall back to regular expression escaping.\"",
+     "how_it_works: a second reader says the quoted text does not show this (The quote checks if elements match a path, not whether *all* elements in a set match a path exactly.). Quote the line that does it, or claim less: \"Exact string matching checks if all elements match the given path exactly.\""
+    ]
+   },
+   {
+    "attempt": 2,
+    "claims": 7,
+    "citations": 14,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 7,
+    "rejected": 0,
+    "support": {
+     "shown": 1,
+     "partly": 1,
+     "notShown": 1,
+     "sameModel": false
+    },
+    "reasons": [
+     "how_it_works: a second reader says the quoted text does not show this (The quote checks if elements match a path, not whether *all* elements in a set match a path exactly.). Quote the line that does it, or claim less: \"Exact string matching checks if all elements match the given path exactly.\""
+    ]
+   }
+  ],
+  "brief": {
+   "summary": "The contributor implemented custom format templates, hyperlink URL generation, and pattern matching utilities for fd.",
+   "successor": {
+    "contributor": "Contributor 4",
+    "reason": "Contributor 4 has changed 2 of the files solely authored by the departing contributor.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "Makefile",
+      "contributor": "Contributor 4"
+     },
+     {
+      "type": "authorship",
+      "path": "scripts/create-deb.sh",
+      "contributor": "Contributor 4"
+     }
+    ],
+    "overlap": {
+     "files": 2,
+     "of": 10
+    }
+   },
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/hyperlink.rs",
+       "quote": "// Most terminals can handle non-ascii unicode characters in a file url fine. But on some OSes (notably windows), the encoded bytes of the path may not be valid UTF-8. Since we don't know if a byte >= 128 is part of a valid UTF-8 encoding or not, we just percent encode any non-ascii byte.",
+       "line": 26
+      },
+      {
+       "type": "commit",
+       "sha": "d44badc",
+       "subject": "Implement option for printing custom formats"
+      }
+     ],
+     "claim": "On Windows, path URL encoding percent-encodes any non-ASCII byte because encoded bytes may not be valid UTF-8.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/hyperlink.rs",
+       "quote": "b'\\\\' => f.write_char('/'),",
+       "line": 36
+      },
+      {
+       "type": "commit",
+       "sha": "d44badc",
+       "subject": "Implement option for printing custom formats"
+      }
+     ],
+     "claim": "Path URLs convert backslashes to forward slashes on Windows.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/fmt/mod.rs",
+       "quote": "// NOTE: we assume that { and } have the same length",
+       "line": 59
+      },
+      {
+       "type": "commit",
+       "sha": "d44badc",
+       "subject": "Implement option for printing custom formats"
+      }
+     ],
+     "claim": "Format template parsing assumes that braces { and } have the same UTF-8 length.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/patterns.rs",
+       "quote": "*pattern = regex::escape(pattern);",
+       "line": 89
+      },
+      {
+       "type": "commit",
+       "sha": "d44badc",
+       "subject": "Implement option for printing custom formats"
+      }
+     ],
+     "claim": "Case-insensitive fixed string patterns fall back to regular expression escaping.",
+     "support": "partly"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/fmt/mod.rs",
+       "quote": "AhoCorasick::new([\"{{\", \"}}\", \"{}\", \"{/}\", \"{//}\", \"{.}\", \"{/.}\"]).unwrap()",
+       "line": 65
+      },
+      {
+       "type": "commit",
+       "sha": "d44badc",
+       "subject": "Implement option for printing custom formats"
+      }
+     ],
+     "claim": "Format templates parse placeholders like {} and {/} using an AhoCorasick automaton.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/hyperlink.rs",
+       "quote": "write!(f, \"file://{}\", host())?;",
+       "line": 15
+      },
+      {
+       "type": "commit",
+       "sha": "d44badc",
+       "subject": "Implement option for printing custom formats"
+      }
+     ],
+     "claim": "Path URLs format absolute paths as file URI strings with host headers.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/patterns.rs",
+       "quote": "return Ok(Box::new(MatchAll));",
+       "line": 79
+      },
+      {
+       "type": "commit",
+       "sha": "d44badc",
+       "subject": "Implement option for printing custom formats"
+      }
+     ],
+     "claim": "Pattern building handles empty patterns by returning a match-all matcher.",
+     "support": "shown"
+    }
+   ],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/patterns.rs",
+       "quote": "// TODO: is there a better way we could handle case insensitive fixed strings?",
+       "line": 86
+      },
+      {
+       "type": "commit",
+       "sha": "d44badc",
+       "subject": "Implement option for printing custom formats"
+      }
+     ],
+     "question": "Is there a better way we could handle case insensitive fixed strings instead of converting them to regexes?",
+     "why": "The code leaves a TODO questioning the regex fallback approach for case-insensitive fixed strings."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/hyperlink.rs",
+       "quote": "// Most terminals can handle non-ascii unicode characters in a file url fine. But on some OSes (notably windows), the encoded bytes of the path may not be valid UTF-8. Since we don't know if a byte >= 128 is part of a valid UTF-8 encoding or not, we just percent encode any non-ascii byte.",
+       "line": 26
+      },
+      {
+       "type": "commit",
+       "sha": "d44badc",
+       "subject": "Implement option for printing custom formats"
+      }
+     ],
+     "question": "Are there specific terminals where non-ASCII characters fail in file URLs?",
+     "why": "The comment notes that terminals generally handle unicode fine except on some OSes like Windows."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/fmt/mod.rs",
+       "quote": "// NOTE: we assume that { and } have the same length",
+       "line": 59
+      },
+      {
+       "type": "commit",
+       "sha": "d44badc",
+       "subject": "Implement option for printing custom formats"
+      }
+     ],
+     "question": "Why is it safe to assume that { and } always have the same length in format templates?",
+     "why": "The comment points out an assumption about brace byte lengths during tokenization."
+    }
+   ]
+  },
+  "rejected": [
+   {
+    "section": "how_it_works",
+    "text": "Exact string matching checks if all elements match the given path exactly.",
+    "by": "second reader",
+    "reasons": [
+     "a second reader says the quoted text does not show this (The quote checks if elements match a path, not whether *all* elements in a set match a path exactly.). Quote the line that does it, or claim less: \"Exact string matching checks if all elements match the given path exactly.\""
+    ]
+   }
+  ],
+  "tally": {
+   "kept": 11,
+   "thrownOut": 1,
+   "shown": 6,
+   "partly": 1
+  },
+  "read": {
+   "why": 16,
+   "files": 4,
+   "lines": 261,
+   "fileCitations": 10,
+   "belowLine60": 4
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 3,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "10 files only they wrote",
+    "ms": 1
+   },
+   {
+    "n": 2,
+    "at": 4,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "4 active people have changed these files",
+    "ms": 1
+   },
+   {
+    "n": 3,
+    "at": 389,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "12 comments that explain or warn, 8 fix commits",
+    "ms": 385
+   },
+   {
+    "n": 4,
+    "at": 1765,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, read_file, read_file, file_history",
+    "ms": 1374,
+    "tokens": {
+     "input": 3902,
+     "output": 128
+    }
+   },
+   {
+    "n": 5,
+    "at": 1767,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history src/fmt/input.rs",
+    "detail": "2 commits",
+    "ms": 0
+   },
+   {
+    "n": 6,
+    "at": 1767,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file src/fmt/mod.rs",
+    "detail": "lines 50-129 of 282",
+    "ms": 1
+   },
+   {
+    "n": 7,
+    "at": 1767,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file src/patterns.rs",
+    "detail": "lines 35-114 of 178",
+    "ms": 1
+   },
+   {
+    "n": 8,
+    "at": 1767,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file src/hyperlink.rs",
+    "detail": "lines 1-80 of 88",
+    "ms": 0
+   },
+   {
+    "n": 9,
+    "at": 5149,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 3381,
+    "tokens": {
+     "input": 7324,
+     "output": 1000
+    }
+   },
+   {
+    "n": 10,
+    "at": 5174,
+    "status": "error",
+    "kind": "check",
+    "label": "Checked 12 claims",
+    "detail": "9 hold up, 3 do not",
+    "ms": 24
+   },
+   {
+    "n": 11,
+    "at": 10324,
+    "status": "error",
+    "kind": "check",
+    "label": "Second reader: 8 claims",
+    "detail": "5 shown by their quotes, 0 partly, 3 not",
+    "ms": 5149
+   },
+   {
+    "n": 12,
+    "at": 12001,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 1675,
+    "tokens": {
+     "input": 9331,
+     "output": 662
+    }
+   },
+   {
+    "n": 13,
+    "at": 12027,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 7 claims",
+    "detail": "every citation holds up",
+    "ms": 25
+   },
+   {
+    "n": 14,
+    "at": 12804,
+    "status": "error",
+    "kind": "check",
+    "label": "Second reader: 2 claims",
+    "detail": "1 shown by their quotes, 1 partly, 1 not",
+    "ms": 777
+   }
+  ],
+  "traceId": "ec83854235134170854ed12e6554a2f6",
+  "conversationId": "run_0d4de098bb6f2f2f30"
+ }
+}

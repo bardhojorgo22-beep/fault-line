@@ -1,0 +1,573 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "heldOut",
+ "repo": "guzzle/guzzle",
+ "commit": "fbc5dc33a2e3acbac915b72caa9a61340c4103e4",
+ "person": "c1",
+ "language": "PHP",
+ "n": 2,
+ "startedAt": "2026-12-23T10:43:55.046Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 12,
+  "claimsKept": 10,
+  "claimsLeftOut": 2,
+  "gradedClaims": 6,
+  "fullyShown": 2,
+  "partlyShown": 4,
+  "notShown": 0,
+  "shareFullyShown": 33.333333333333336,
+  "questionsGraded": 3,
+  "questionsShown": 1,
+  "ownReaderShown": 3,
+  "ownReaderPartly": 3,
+  "unsupportedFirst": 2,
+  "unsupportedFirstByGit": 0,
+  "unsupportedFirstByReader": 2,
+  "claimsFirst": 10,
+  "successorNamed": 1,
+  "inputTokens": 40377,
+  "outputTokens": 1848,
+  "modelCalls": 6,
+  "toolCalls": 10,
+  "agentSeconds": 12.615,
+  "waitSeconds": 1.5,
+  "totalSeconds": 16.759,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "687213089ac842ac807fca45ca80dbcc"
+ },
+ "requests": {
+  "requests": 7,
+  "writerRequests": 5,
+  "pacedMs": 0,
+  "failures": {
+   "overloaded": 1
+  },
+  "byModel": {
+   "gemini-3.5-flash-lite": 5,
+   "gemini-3.1-flash-lite": 2
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 31,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T10:44:12.142Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "The multi-handle execution tracks a nested execution depth so that re-entrant callbacks keep deferred work parked until the outermost frame unwinds.",
+    "verdict": "shown",
+    "why": "The comment explicitly describes the mechanism and its purpose."
+   },
+   {
+    "section": "at_risk",
+    "text": "The stream handler structures specific transport error codes for socket and connection failures.",
+    "verdict": "partly",
+    "why": "The comments mention specific error types like SslNotSupported but do not define the specific \"socket and connection failures\"."
+   },
+   {
+    "section": "at_risk",
+    "text": "Built-in Basic usernames must not contain a colon, and control characters are disallowed in credentials.",
+    "verdict": "partly",
+    "why": "The quote confirms Basic usernames cannot contain a colon, but cuts off before addressing control characters in credentials."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Request options define authentication configurations including username, password, and built-in type.",
+    "verdict": "partly",
+    "why": "The documentation describes the format of the auth array but does not explicitly name the components like \"username\" or \"password\"."
+   },
+   {
+    "section": "how_it_works",
+    "text": "The stream handler normalizes the transport sharing mode from constructor options.",
+    "verdict": "shown",
+    "why": "The code assignment explicitly performs the normalization of the transport sharing mode."
+   },
+   {
+    "section": "how_it_works",
+    "text": "The curl multi handler sets the select timeout from options, defaulting to one second.",
+    "verdict": "partly",
+    "why": "The line sets the timeout, but does not show the default value logic from options."
+   },
+   {
+    "section": "questions",
+    "text": "Which exact PHP network error codes required structured classification in the stream handler?",
+    "verdict": "shown",
+    "why": "The quote identifies the constant containing the exact codes."
+   },
+   {
+    "section": "questions",
+    "text": "What specific re-entrant callback scenarios triggered the nested multi-handle execution depth guards?",
+    "verdict": "partly",
+    "why": "The quote shows the variable definition for depth, but not the specific re-entrant scenarios."
+   },
+   {
+    "section": "questions",
+    "text": "Why is a null certificate password treated identically to omitting it in the cert request option?",
+    "verdict": "not_shown",
+    "why": "The quote explains the cert option structure but does not explain the reasoning behind password treatment."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "guzzle/guzzle",
+  "head": "fbc5dc33a2e3acbac915b72caa9a61340c4103e4",
+  "person": "Contributor 1",
+  "inactive": false,
+  "lastCommit": "2026-12-17",
+  "soleFiles": 135,
+  "files": 189,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T10:43:59.465Z",
+  "ms": 12615,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 10,
+  "turns": 4,
+  "waitMs": 1500,
+  "retries": 1,
+  "usage": {
+   "calls": 6,
+   "input": 40377,
+   "cached": 15067,
+   "output": 1848,
+   "thought": 264,
+   "total": 42225
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 10,
+    "citations": 12,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 10,
+    "rejected": 0,
+    "support": {
+     "shown": 2,
+     "partly": 2,
+     "notShown": 2,
+     "sameModel": false
+    },
+    "reasons": [
+     "how_it_works: a second reader says the quoted text does not show this (The quote is only the constructor signature; it does not show the implementation or configuration logic.). Quote the line that does it, or claim less: \"The stream handler accepts constructor options to configure transport sharing an\"",
+     "how_it_works: a second reader says the quoted text does not show this (The quote is only the constructor signature; it does not show the implementation or initialization logic.). Quote the line that does it, or claim less: \"The curl multi handler initializes options such as handle factory, transport sha\""
+    ]
+   },
+   {
+    "attempt": 2,
+    "claims": 3,
+    "citations": 3,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 3,
+    "rejected": 0,
+    "support": {
+     "shown": 1,
+     "partly": 1,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": []
+   }
+  ],
+  "brief": {
+   "summary": "Contributor 1 maintains HTTP request options, transport handlers including the cURL multi handler and stream handler, and related utilities in Guzzle. Their work focuses on robust error classification, connection pooling and proxy management, and re-entrant safety during handle execution.",
+   "successor": {
+    "contributor": "Contributor 204",
+    "reason": "Contributor 204 changed 1 file (docs/request-options.md) written by Contributor 1.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "docs/request-options.md",
+      "contributor": "Contributor 204"
+     }
+    ],
+    "overlap": {
+     "files": 1,
+     "of": 135
+    }
+   },
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/CurlMultiHandler.php",
+       "quote": "* @var int Depth of nested guarded native operations (execution and handle removal, both of which can run user callbacks). A callback can re-enter tick(), and the nested frame must not clear the outer frame's guard; deferred work stays parked until the outermost frame unwinds.",
+       "line": 107
+      },
+      {
+       "type": "file",
+       "path": "src/Handler/CurlMultiHandler.php",
+       "quote": "* handle removal, both of which can run user callbacks). A callback can re-enter tick(), and the nested frame must not clear the outer frame's guard; deferred work stays parked until the outermost frame unwinds.",
+       "line": 108
+      }
+     ],
+     "claim": "The multi-handle execution tracks a nested execution depth so that re-entrant callbacks keep deferred work parked until the outermost frame unwinds.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/StreamHandler.php",
+       "quote": "// These codes classify only errors delivered directly to the context handler. NetworkRecvFailed is omitted because PHP currently emits it for handshake-time certificate policy failures.",
+       "line": 97
+      },
+      {
+       "type": "file",
+       "path": "src/Handler/StreamHandler.php",
+       "quote": "// SslNotSupported can be emitted directly by a transport that cannot enable crypto. Standard ext-openssl proxy failures are normally collapsed to OpenFailed and continue to use message classification.",
+       "line": 104
+      }
+     ],
+     "claim": "The stream handler structures specific transport error codes for socket and connection failures.",
+     "support": "partly"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/RequestOptions.php",
+       "quote": "* Built-in Basic and Digest authentication are applied by the auth middleware, normally from HandlerStack::create(). String values are passed through for custom handlers. Built-in Basic usernames must not contain a colon, and neither Basic usernames nor passwords may contain",
+       "line": 62
+      }
+     ],
+     "claim": "Built-in Basic usernames must not contain a colon, and control characters are disallowed in credentials.",
+     "support": "partly"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/RequestOptions.php",
+       "quote": "* auth: (array{0: string, 1: string, 2?: string|null}|string|false|null) Pass an array of HTTP authentication parameters to use with the request.",
+       "line": 57
+      }
+     ],
+     "claim": "Request options define authentication configurations including username, password, and built-in type.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/StreamHandler.php",
+       "quote": "$this->transportSharingMode = CurlShareHandleState::normalizeMode(",
+       "line": 168
+      }
+     ],
+     "claim": "The stream handler normalizes the transport sharing mode from constructor options.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/CurlMultiHandler.php",
+       "quote": "$this->selectTimeout = (float) $selectTimeout;",
+       "line": 207
+      }
+     ],
+     "claim": "The curl multi handler sets the select timeout from options, defaulting to one second.",
+     "support": "partly"
+    }
+   ],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/StreamHandler.php",
+       "quote": "private const STRUCTURED_NETWORK_ERROR_CODES = [",
+       "line": 100
+      }
+     ],
+     "question": "Which exact PHP network error codes required structured classification in the stream handler?",
+     "why": "To know which specific PHP network error conditions need explicit code classification versus message parsing."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/CurlMultiHandler.php",
+       "quote": "private int $multiExecDepth = 0;",
+       "line": 113
+      }
+     ],
+     "question": "What specific re-entrant callback scenarios triggered the nested multi-handle execution depth guards?",
+     "why": "To understand all potential re-entrancy edge cases during nested cURL handle execution and callback invocation."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/RequestOptions.php",
+       "quote": "* cert: (string|array{0: string, 1?: string|null}) Set to a string to specify the path to a client certificate file. PEM is the default certificate format. If a password is required, set cert to an array containing the certificate path in the first array element followed by",
+       "line": 82
+      }
+     ],
+     "question": "Why is a null certificate password treated identically to omitting it in the cert request option?",
+     "why": "To ensure all certificate password handling nuances are properly understood by successors."
+    }
+   ]
+  },
+  "rejected": [
+   {
+    "section": "how_it_works",
+    "text": "The stream handler accepts constructor options to configure transport sharing and knows valid constructor keys.",
+    "by": "second reader",
+    "reasons": [
+     "a second reader says the quoted text does not show this (The quote is only the constructor signature; it does not show the implementation or configuration logic.). Quote the line that does it, or claim less: \"The stream handler accepts constructor options to configure transport sharing an\""
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "The curl multi handler initializes options such as handle factory, transport sharing, and timeout parameters.",
+    "by": "second reader",
+    "reasons": [
+     "a second reader says the quoted text does not show this (The quote is only the constructor signature; it does not show the implementation or initialization logic.). Quote the line that does it, or claim less: \"The curl multi handler initializes options such as handle factory, transport sha\""
+    ]
+   }
+  ],
+  "tally": {
+   "kept": 10,
+   "thrownOut": 2,
+   "shown": 3,
+   "partly": 3
+  },
+  "read": {
+   "why": 7,
+   "files": 4,
+   "lines": 403,
+   "fileCitations": 11,
+   "belowLine60": 10
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 4,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "135 files only they wrote",
+    "ms": 1
+   },
+   {
+    "n": 2,
+    "at": 14,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "1 active person has changed these files",
+    "ms": 10
+   },
+   {
+    "n": 3,
+    "at": 576,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "14 comments that explain or warn, 8 fix commits",
+    "ms": 561
+   },
+   {
+    "n": 4,
+    "at": 2176,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, file_history, who_knows, read_file, read_file",
+    "ms": 1599,
+    "tokens": {
+     "input": 4162,
+     "output": 161
+    }
+   },
+   {
+    "n": 5,
+    "at": 2179,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history src/Handler/StreamHandler.php",
+    "detail": "248 commits",
+    "ms": 2
+   },
+   {
+    "n": 6,
+    "at": 2179,
+    "status": "ok",
+    "kind": "tool",
+    "label": "who_knows src/Handler/StreamHandler.php",
+    "detail": "26 people have changed it",
+    "ms": 1
+   },
+   {
+    "n": 7,
+    "at": 2179,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file src/Handler/StreamHandler.php",
+    "detail": "lines 90-169 of 2473",
+    "ms": 2
+   },
+   {
+    "n": 8,
+    "at": 2179,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file src/RequestOptions.php",
+    "detail": "lines 50-129 of 576",
+    "ms": 1
+   },
+   {
+    "n": 9,
+    "at": 2179,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file src/Handler/CurlMultiHandler.php",
+    "detail": "lines 100-180 of 1729",
+    "ms": 1
+   },
+   {
+    "n": 10,
+    "at": 4053,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 1873
+   },
+   {
+    "n": 11,
+    "at": 5555,
+    "status": "ok",
+    "kind": "wait",
+    "label": "Waited 1.5 s",
+    "detail": "gemini-3.5-flash-lite: overloaded, trying once more",
+    "ms": 1500
+   },
+   {
+    "n": 12,
+    "at": 8166,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 2610,
+    "tokens": {
+     "input": 9552,
+     "output": 811
+    }
+   },
+   {
+    "n": 13,
+    "at": 8195,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 10 claims",
+    "detail": "every citation holds up",
+    "ms": 28
+   },
+   {
+    "n": 14,
+    "at": 9515,
+    "status": "error",
+    "kind": "check",
+    "label": "Second reader: 6 claims",
+    "detail": "2 shown by their quotes, 2 partly, 2 not",
+    "ms": 1319
+   },
+   {
+    "n": 15,
+    "at": 10294,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, read_file",
+    "ms": 776,
+    "tokens": {
+     "input": 11221,
+     "output": 79
+    }
+   },
+   {
+    "n": 16,
+    "at": 10294,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file src/Handler/StreamHandler.php",
+    "detail": "lines 161-240 of 2473",
+    "ms": 0
+   },
+   {
+    "n": 17,
+    "at": 10294,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file src/Handler/CurlMultiHandler.php",
+    "detail": "lines 177-253 of 1729",
+    "ms": 0
+   },
+   {
+    "n": 18,
+    "at": 11629,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 1334,
+    "tokens": {
+     "input": 13962,
+     "output": 245
+    }
+   },
+   {
+    "n": 19,
+    "at": 11649,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 3 claims",
+    "detail": "every citation holds up",
+    "ms": 19
+   },
+   {
+    "n": 20,
+    "at": 12613,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 2 claims",
+    "detail": "1 shown by their quotes, 1 partly, 0 not",
+    "ms": 964
+   }
+  ],
+  "traceId": "687213089ac842ac807fca45ca80dbcc",
+  "conversationId": "run_12a46b622fc197e1b9"
+ }
+}

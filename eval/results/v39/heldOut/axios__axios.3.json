@@ -1,0 +1,512 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "heldOut",
+ "repo": "axios/axios",
+ "commit": "c044b62edc4eca49a19928a12cd480d706054e9f",
+ "person": "c1",
+ "language": "JavaScript",
+ "n": 3,
+ "startedAt": "2026-12-23T10:52:15.123Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 9,
+  "claimsKept": 8,
+  "claimsLeftOut": 1,
+  "gradedClaims": 5,
+  "fullyShown": 3,
+  "partlyShown": 1,
+  "notShown": 1,
+  "shareFullyShown": 60,
+  "questionsGraded": 2,
+  "questionsShown": 0,
+  "ownReaderShown": 3,
+  "ownReaderPartly": 2,
+  "unsupportedFirst": 2,
+  "unsupportedFirstByGit": 2,
+  "unsupportedFirstByReader": 0,
+  "claimsFirst": 9,
+  "successorNamed": 1,
+  "inputTokens": 38722,
+  "outputTokens": 2768,
+  "modelCalls": 5,
+  "toolCalls": 9,
+  "agentSeconds": 18.538,
+  "waitSeconds": 1.5,
+  "totalSeconds": 22.817,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "4fe3c62f79d243809915cc569cd38359"
+ },
+ "requests": {
+  "requests": 7,
+  "writerRequests": 7,
+  "pacedMs": 0,
+  "failures": {
+   "overloaded": 2
+  },
+  "byModel": {
+   "gemini-3.5-flash-lite": 4,
+   "gemini-3.1-flash-lite": 3
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 30,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T10:52:38.582Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "The socket teardown strategy in `tests/setup/server.js` is critical to avoiding `EPIPE` and `TIME_WAIT` errors in CI, and modifying this logic risks reintroducing race conditions.",
+    "verdict": "shown",
+    "why": "The quote directly links forceful teardown with producing dangling RSTs and subsequent EPIPE errors."
+   },
+   {
+    "section": "at_risk",
+    "text": "The IPv4 canonicalization in `lib/helpers/shouldBypassProxy.js` is fragile and depends on strict adherence to Node.js's URL parsing idiosyncrasies to prevent SSRF vulnerabilities.",
+    "verdict": "partly",
+    "why": "The quote describes the logic's design to match Node's parser, but not its fragility regarding SSRF vulnerabilities."
+   },
+   {
+    "section": "how_it_works",
+    "text": "`lib/helpers/shouldBypassProxy.js` implements a custom IPv4 normalization routine that expands shorthand, hex, and octal IP formats before validation to ensure consistent proxy bypass enforcement.",
+    "verdict": "shown",
+    "why": "The quote explicitly describes the function's purpose to canonicalize shorthand, octal, or hex IPv4 to dotted-decimal."
+   },
+   {
+    "section": "how_it_works",
+    "text": "`tests/setup/server.js` defaults to ephemeral ports (0) to prevent port reuse races, and includes custom teardown logic to safely manage HTTP connections across tests.",
+    "verdict": "shown",
+    "why": "The quote confirms the use of port 0 to avoid race conditions and mentions the management of connections."
+   },
+   {
+    "section": "how_it_works",
+    "text": "The proxy bypass logic performs bitwise checks on IP octets to identify loopback addresses, ensuring internal-only services are not inadvertently exposed via proxy misconfigurations.",
+    "verdict": "not_shown",
+    "why": "The quote shows bitwise checking logic for loopback addresses, but not the purpose of preventing exposure."
+   },
+   {
+    "section": "questions",
+    "text": "Are there upcoming changes in Node.js's URL parser that could break the current octal/hex parsing logic in `shouldBypassProxy.js`?",
+    "verdict": "not_shown",
+    "why": "The quote describes current logic; it does not mention future or upcoming Node.js changes."
+   },
+   {
+    "section": "questions",
+    "text": "What are the primary attack vectors currently mitigated by the validation logic in `assertValidRequestUrl.js` and related helper files?",
+    "verdict": "partly",
+    "why": "The quote addresses one specific rejection case, but does not cover primary attack vectors generally."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "axios/axios",
+  "head": "c044b62edc4eca49a19928a12cd480d706054e9f",
+  "person": "Contributor 1",
+  "inactive": false,
+  "lastCommit": "2026-12-21",
+  "soleFiles": 350,
+  "files": 509,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T10:52:19.621Z",
+  "ms": 18538,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 9,
+  "turns": 4,
+  "waitMs": 1500,
+  "retries": 1,
+  "usage": {
+   "calls": 5,
+   "input": 38722,
+   "cached": 8133,
+   "output": 2768,
+   "thought": 1038,
+   "total": 41490
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 9,
+    "citations": 9,
+    "citationsFailed": 2,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 7,
+    "rejected": 2,
+    "support": {
+     "shown": 3,
+     "partly": 2,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": [
+     "questions: the quoted text is not in the lines read from tests/setup/server.js: \"// Forcefully tearing down sockets // up-front (closeAllConnections) is what pro\"",
+     "questions: lib/core/assertValidRequestUrl.js was never read"
+    ]
+   },
+   {
+    "attempt": 2,
+    "claims": 2,
+    "citations": 2,
+    "citationsFailed": 1,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 1,
+    "rejected": 1,
+    "support": null,
+    "reasons": [
+     "questions: the quoted text is not in the lines read from tests/setup/server.js: \"// Forcefully tearing down sockets // up-front (closeAllConnections) is what pro\""
+    ]
+   }
+  ],
+  "brief": {
+   "summary": "Contributor 1 maintains critical HTTP proxy bypass security logic and test infrastructure utilities, specifically focusing on socket lifecycle management and cross-runtime request handling. They ensure Axios remains resilient against SSRF via custom IP parsing and stable in CI via robust ephemeral port handling.",
+   "successor": {
+    "contributor": "Contributor 651",
+    "reason": "They have the highest overlap in changed files (41 shared) and maintain related documentation and configuration logic.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "PRE_RELEASE_CHANGELOG.md",
+      "contributor": "Contributor 651"
+     }
+    ],
+    "overlap": {
+     "files": 41,
+     "of": 350
+    }
+   },
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "tests/setup/server.js",
+       "quote": "// clients see clean FINs instead of RSTs. Forcefully tearing down sockets // up-front (closeAllConnections) is what produces dangling RSTs that the // next test on the same port can observe as EPIPE ",
+       "line": 115
+      }
+     ],
+     "claim": "The socket teardown strategy in `tests/setup/server.js` is critical to avoiding `EPIPE` and `TIME_WAIT` errors in CI, and modifying this logic risks reintroducing race conditions.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "lib/helpers/shouldBypassProxy.js",
+       "quote": "* Each octet is parsed with an explicit base: 16 for `0x`/`0X` prefix, 8 for zero-prefixed multi-digit all-`0-7` parts, 10 otherwise. Zero-prefixed decimal-looking parts that contain `8` or `9` are rejected to match Node's URL parser, and the comparison layer falls through to non-bypass if either",
+       "line": 36
+      }
+     ],
+     "claim": "The IPv4 canonicalization in `lib/helpers/shouldBypassProxy.js` is fragile and depends on strict adherence to Node.js's URL parsing idiosyncrasies to prevent SSRF vulnerabilities.",
+     "support": "partly"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "lib/helpers/shouldBypassProxy.js",
+       "quote": "* Canonicalize an IPv4 address written in shorthand, octal, or hex form into dotted-decimal. IPv6 addresses and non-IP strings are returned unchanged so the existing IPv4-mapped IPv6 unmap path and the isLoopback path can still see them.",
+       "line": 24
+      }
+     ],
+     "claim": "`lib/helpers/shouldBypassProxy.js` implements a custom IPv4 normalization routine that expands shorthand, hex, and octal IP formats before validation to ensure consistent proxy bypass enforcement.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "tests/setup/server.js",
+       "quote": "// Default to 0 so the OS assigns a free ephemeral port. Tests that need a deterministic port can still pass one explicitly. Sharing a fixed port across many tests creates TIME_WAIT / pool-reuse races that surface as EPIPE on the client under CI runner load.",
+       "line": 27
+      }
+     ],
+     "claim": "`tests/setup/server.js` defaults to ephemeral ports (0) to prevent port reuse races, and includes custom teardown logic to safely manage HTTP connections across tests.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "lib/helpers/shouldBypassProxy.js",
+       "quote": "// High 16 bits must start with 127 (0x7f) — i.e. 0x7f00..0x7fff return high >= 0x7f00 && high <= 0x7fff;",
+       "line": 172
+      }
+     ],
+     "claim": "The proxy bypass logic performs bitwise checks on IP octets to identify loopback addresses, ensuring internal-only services are not inadvertently exposed via proxy misconfigurations.",
+     "support": "partly"
+    }
+   ],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "lib/helpers/shouldBypassProxy.js",
+       "quote": "* Each octet is parsed with an explicit base: 16 for `0x`/`0X` prefix, 8 for zero-prefixed multi-digit all-`0-7` parts, 10 otherwise. Zero-prefixed decimal-looking parts that contain `8` or `9` are rejected to match Node's URL parser, and the comparison layer falls through to non-bypass if either",
+       "line": 36
+      }
+     ],
+     "question": "Are there upcoming changes in Node.js's URL parser that could break the current octal/hex parsing logic in `shouldBypassProxy.js`?",
+     "why": "This code is explicitly designed to shadow Node's parser to prevent security bypasses."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "lib/core/assertValidRequestUrl.js",
+       "quote": "* Reject a `null` or `undefined` url that a built-in adapter would send * somewhere the caller did not choose.",
+       "line": 8
+      }
+     ],
+     "question": "What are the primary attack vectors currently mitigated by the validation logic in `assertValidRequestUrl.js` and related helper files?",
+     "why": "The contributor has authored multiple security fixes in this area and knowing the threat model is essential for future maintenance."
+    }
+   ]
+  },
+  "rejected": [
+   {
+    "section": "questions",
+    "text": "What are the specific conditions under which `closeAllConnections` fails to prevent dangling RSTs?",
+    "reasons": [
+     "the quoted text is not in the lines read from tests/setup/server.js: \"// Forcefully tearing down sockets // up-front (closeAllConnections) is what pro\""
+    ]
+   }
+  ],
+  "tally": {
+   "kept": 8,
+   "thrownOut": 1,
+   "shown": 3,
+   "partly": 2
+  },
+  "read": {
+   "why": 7,
+   "files": 4,
+   "lines": 312,
+   "fileCitations": 7,
+   "belowLine60": 2
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 2,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "350 files only they wrote",
+    "ms": 1
+   },
+   {
+    "n": 2,
+    "at": 4,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "4 active people have changed these files",
+    "ms": 1
+   },
+   {
+    "n": 3,
+    "at": 431,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "5 comments that explain or warn, 8 fix commits",
+    "ms": 427
+   },
+   {
+    "n": 4,
+    "at": 1553,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, file_history, who_knows, read_file",
+    "ms": 1120,
+    "tokens": {
+     "input": 4172,
+     "output": 124
+    }
+   },
+   {
+    "n": 5,
+    "at": 1555,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history lib/helpers/shouldBypassProxy.js",
+    "detail": "10 commits",
+    "ms": 1
+   },
+   {
+    "n": 6,
+    "at": 1555,
+    "status": "ok",
+    "kind": "tool",
+    "label": "who_knows lib/helpers/shouldBypassProxy.js",
+    "detail": "3 people have changed it",
+    "ms": 0
+   },
+   {
+    "n": 7,
+    "at": 1555,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file lib/helpers/shouldBypassProxy.js",
+    "detail": "lines 1-80 of 522",
+    "ms": 1
+   },
+   {
+    "n": 8,
+    "at": 1555,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file tests/setup/server.js",
+    "detail": "lines 1-80 of 275",
+    "ms": 0
+   },
+   {
+    "n": 9,
+    "at": 4192,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 2636
+   },
+   {
+    "n": 10,
+    "at": 5695,
+    "status": "ok",
+    "kind": "wait",
+    "label": "Waited 1.5 s",
+    "detail": "gemini-3.5-flash-lite: overloaded, trying once more",
+    "ms": 1500
+   },
+   {
+    "n": 11,
+    "at": 7996,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 2301
+   },
+   {
+    "n": 12,
+    "at": 7996,
+    "status": "ok",
+    "kind": "switch",
+    "label": "Switched to gemini-3.1-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused"
+   },
+   {
+    "n": 13,
+    "at": 13287,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 5291,
+    "tokens": {
+     "input": 9143,
+     "output": 1644
+    }
+   },
+   {
+    "n": 14,
+    "at": 13347,
+    "status": "error",
+    "kind": "check",
+    "label": "Checked 9 claims",
+    "detail": "7 hold up, 2 do not",
+    "ms": 59
+   },
+   {
+    "n": 15,
+    "at": 14503,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 5 claims",
+    "detail": "3 shown by their quotes, 2 partly, 0 not",
+    "ms": 1155
+   },
+   {
+    "n": 16,
+    "at": 16816,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for read_file, read_file",
+    "ms": 2312,
+    "tokens": {
+     "input": 10978,
+     "output": 516
+    }
+   },
+   {
+    "n": 17,
+    "at": 16818,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file tests/setup/server.js",
+    "detail": "lines 110-189 of 275",
+    "ms": 1
+   },
+   {
+    "n": 18,
+    "at": 17212,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file lib/core/assertValidRequestUrl.js",
+    "detail": "lines 1-63 of 63",
+    "ms": 395
+   },
+   {
+    "n": 19,
+    "at": 18512,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 1299,
+    "tokens": {
+     "input": 13414,
+     "output": 298
+    }
+   },
+   {
+    "n": 20,
+    "at": 18535,
+    "status": "error",
+    "kind": "check",
+    "label": "Checked 2 claims",
+    "detail": "1 hold up, 1 do not",
+    "ms": 23
+   }
+  ],
+  "traceId": "4fe3c62f79d243809915cc569cd38359",
+  "conversationId": "run_8fbbcf647535739138"
+ }
+}
