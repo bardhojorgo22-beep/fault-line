@@ -412,6 +412,10 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   // The ranking for whoever takes over comes with the brief, counted from the history.
   assert.equal(run.holdings.total, run.soleFiles);
   assert.equal(run.holdings.files[0].rank, 1);
+  // So do the doubts.
+  assert.equal(run.doubts.read.soleFiles, run.soleFiles);
+  assert.equal(run.doubts.read.partial, true); // this fake GitHub serves no file contents to the scan, and it says so
+  assert.equal(run.doubts.items.length, Math.min(20, run.doubts.found));
   const submit = byName('execute_tool submit_brief')[0];
   assert.match(attr(submit, 'gen_ai.tool.call.arguments'), /"contributor":"none"/); // readable, not "[attribution line removed]"
   assert.equal(attr(byName('execute_tool read_file').find(s => attr(s, 'error.type')), 'error.type'), 'no_such_file');

@@ -7,6 +7,7 @@
 import { randomBytes } from 'node:crypto';
 import { parseRepo } from '../scan/repo-url.js';
 import { holdings, citedPaths } from '../scan/holdings.js';
+import { findDoubts } from '../scan/doubts.js';
 import { analyzeRepo } from '../scan/analyze.js';
 import { lsRefs, ScanError } from '../scan/gitclient.js';
 import { send, refuse, sameOrigin, readJson } from './_lib/http.js';
@@ -138,6 +139,12 @@ export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at 
   });
   // What the leaver holds alone, ranked for whoever takes over. Counted from the history: no model is asked.
   if (!follow) run.holdings = holdings(result, seenByScan.walk, seenByScan.order, person, { include: citedPaths(run.brief) });
+  // What their own comments and commit messages admit is still open, from what the scan already read: no model either.
+  if (!follow) {
+    // An extra: a brief that passed the checks is not lost because this search failed.
+    try { run.doubts = findDoubts({ scan: result, ...seenByScan, who: person, scrub: evidence.scrub, keep: [ref.owner, ref.repo] }); }
+    catch (e) { console.error('doubts failed:', e?.name); Sentry.captureException(e, { tags: { agent_error: 'doubts' } }); }
+  }
   if (!follow && cfg.secret) run.followToken = signFollow(cfg.secret, run, personId);
   finished.set(cacheKey, run);
   if (finished.size > 30) finished.delete(finished.keys().next().value);
