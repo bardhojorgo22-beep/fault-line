@@ -92,6 +92,8 @@ export function traced(headers, fn) {
 }
 
 /** Scan the repository anonymously, then run the agent on it. at: a fixed commit, used by the test set only. */
+const PHASES = { download: 'download the history', analyse: 'read the git objects', history: 'replay the commits', imports: 'read imports from source files', graph: 'work out who holds what' };
+
 export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at = null, follow = null, limits }) {
   write({ type: 'progress', message: 'Reading the public repository' });
   const net = { fetchImpl, signal };
@@ -108,11 +110,18 @@ export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at 
   }
 
   let seenByScan = null;
-  const result = await Sentry.startSpan({ op: 'fault_line.scan', name: 'scan repository', attributes: { 'fault_line.repo': `${ref.owner}/${ref.repo}` } }, () => analyzeRepo(ref, {
-    at: head, fetchImpl, signal, maxBytes: MAX_BYTES,
-    onProgress: p => write({ type: 'progress', message: p.message }),
-    inspect: x => { seenByScan = x; },
-  }));
+  const result = await Sentry.startSpan({ op: 'fault_line.scan', name: 'scan repository', attributes: { 'fault_line.repo': `${ref.owner}/${ref.repo}` } }, async () => {
+    // Where the scan's time goes: a child span for each phase the scanner reports. The names are fixed words, so nothing
+    // from the repository travels with them. ('refs' does nothing here: the head is already known.)
+    let phase = null; let stage = 'refs';
+    const onProgress = p => {
+      if (p.stage !== stage) { phase?.end(); stage = p.stage; phase = Sentry.startInactiveSpan({ op: 'fault_line.scan.phase', name: PHASES[stage] || stage }); }
+      write({ type: 'progress', message: p.message });
+    };
+    try {
+      return await analyzeRepo(ref, { at: head, fetchImpl, signal, maxBytes: MAX_BYTES, onProgress, inspect: x => { seenByScan = x; } });
+    } finally { phase?.end(); }
+  });
   const person = result.people.findIndex(p => p.id === personId);
   if (person < 0) throw new AgentError('bad_person', 'That contributor is not in this repository.');
   const evidence = makeEvidence({ ref, result, ...seenByScan, fetchImpl, signal });

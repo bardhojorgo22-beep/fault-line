@@ -362,6 +362,21 @@ stall on demand. The same repository run from this laptop two minutes later on 3
 `d5df3176de2041edb006ef1d774c3dea`): 3.1 gave no answer for 30 s, was not asked again, and 3.6 finished the brief with
 11 of 16 claims kept. It still took 93 s of agent time: one stall is still 30 s.
 
+## 30. v33: the scan was one opaque bar
+
+In every trace the repository scan was a single span of a few seconds, the largest thing in a run that is not a model
+call. v33 gives it a child span per phase. First three runs (this laptop, `gemini-3.1-flash-lite`, one each), in ms:
+
+| Repository | Scan | Download the history | Read git objects | Replay commits | Read imports | Who holds what | Trace |
+|---|---|---|---|---|---|---|---|
+| pallets/click | 3,660 | 3,143 | 0 | 116 | 364 | 35 | `f90a3af4705f47d0823c78f5482ed550` |
+| psf/requests | 4,437 | 3,698 | 0 | 148 | 565 | 24 | `2dbb859632c94a8f80d5c1b3f9d1b48e` |
+| expressjs/express | 3,054 | 2,379 | 202 | 186 | 226 | 60 | `33d50c2b2894476b88cd6847f9602fde` |
+
+The download is 78 to 86% of it: GitHub preparing and sending the full history, which authorship needs. Nothing cheap
+to take out, so nothing was changed. (A run from the page downloads it twice, once to list the people and once in the
+agent; they are separate serverless functions.)
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a

@@ -389,6 +389,9 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   assert.equal(byName('chat gemini-3.1-flash-lite').length, 2);
   assert.equal(byName('invoke_agent support-judge').length, 2);
   assert.equal(byName('scan repository').length, 1);
+  const [scanSpan] = byName('scan repository');
+  assert.deepEqual(all.filter(s => s.parent_span_id === scanSpan.span_id).sort((a, b) => a.start_timestamp - b.start_timestamp).map(s => s.name),
+    ['download the history', 'read the git objects', 'replay the commits', 'read imports from source files', 'work out who holds what']);
   const gen = all.filter(s => String(attr(s, 'sentry.op')).startsWith('gen_ai.'));
   assert.ok(gen.length >= 10);
   assert.ok(gen.every(s => attr(s, 'gen_ai.conversation.id') === run.conversationId), 'every AI span is in the conversation');
