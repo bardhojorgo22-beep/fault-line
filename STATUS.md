@@ -1,25 +1,23 @@
-# STATUS (updated 2026-12-23 05:20 Tirana)
+# STATUS (updated 2026-12-23 05:47 Tirana)
 
 ## Now: Sentry Agent Tracing Challenge (the handover agent)
 
-**Live:** <https://fault-line-alpha.vercel.app/agent> (agent v27, deployed with the Vercel CLI from this computer).
+**Live:** <https://fault-line-alpha.vercel.app/agent> (agent v29, deployed with the Vercel CLI from this computer).
 
 **Works:**
 - Five saved runs (click, flask, requests, tornado, fastify) with no sign-in or quota: the steps, the brief with
   evidence, two recorded follow-up answers and the spans Sentry received.
-- Live runs on a public repository, with the steps shown as they happen, and two live follow-up questions (tried on the
-  deployed site). Tried on repositories from one file to `getsentry/sentry-javascript`.
-- The span view reads as a waterfall, with claim counts and tokens on each row.
-- A cover image for the DEV post (`docs/evidence/dev-cover.png`) and a link preview for the agent page.
+- Live runs on a public repository with the steps shown as they happen, and two follow-up questions (tried on the
+  deployed site, in Python, Java and JavaScript repositories from one file to `getsentry/sentry-javascript`).
 - Both checks (git, then a second model), and traces arriving from the laptop and from Vercel (ingest answers 200).
-- 82 website tests. 20 hostile requests refused as expected on the live site. The main page is unchanged, so the video
-  script still holds.
+- Measured: every file quote in the saved runs (74 of 74) is in the file on GitHub, and every commit subject (18 of 18).
+  On 8 repositories with 4,067 contributors, no name or email from their histories reached the agent's tool output.
+- 86 website tests; 20 hostile requests refused on the live site. The main page is unchanged, so the video script holds.
 
 **Weak or broken:**
-- The main model's free daily quota is used up until 09:00: live runs fall back to the smaller model and say so. The
-  saved runs (mostly written by the smaller model, before quotes were completed) are to be re-recorded then.
-- The last instruction change (v27, what counts as a risk) has not been measured yet.
-- In very large repositories only the 6,000 most active files are analysed; the page now says so.
+- The main model's free daily quota (laptop key) is used up until 09:00. The saved runs, mostly written by the smaller
+  model and recorded before several fixes, are to be re-recorded then.
+- Agent v27 to v29 have not been run on the fixed test set yet (the same quota).
 - "Fully shown by their quotes" is often around half: the second reader is strict, and it is a model, so it can be wrong.
 - Briefs are short when a person's files are mostly configuration or documentation.
 - The free tier often answers "overloaded", which costs a retry. Run limits are counted per server instance.

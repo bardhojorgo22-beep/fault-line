@@ -28,6 +28,16 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 - Not worth it: keeping scans in memory for follow-ups (the history objects are large, the gain a few seconds);
   accepting SSH addresses (refused with a clear message).
 
+## Third pass (05:30 to 05:47)
+
+- Done: outline found almost nothing in Java, C# and C; tools run on 12 repositories with no crash (AGENT_LOG 26).
+- Done: two raw error codes in the steps; an unchecked sentence under "Who should take over"; a file downloaded whole
+  before its size was refused; run buttons that did nothing during a run; progress a screen reader could miss.
+- Done: the page claimed name removal without saying what it can miss. Now it says, and it is measured.
+- Checked, nothing to fix: text contrast (214 elements), console errors, attribute names against Sentry's current docs.
+- Idea, not taken: let the second reader rewrite a "partly" claim down to what its quotes show. It would raise the
+  share shown, but nothing would check the rewrite.
+
 ## Next
 
 9. Link to /agent from the main page: only after the Checkpoint video is recorded.
