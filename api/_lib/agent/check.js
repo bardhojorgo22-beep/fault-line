@@ -25,27 +25,29 @@ const quoteForms = raw => {
 // Models sometimes leave the type out. It follows from the fields, and the citation is then checked as that type.
 const typeOf = c => c.type || (c.sha ? 'commit' : c.contributor ? 'authorship' : c.quote && c.path ? 'file' : undefined);
 
-/** One citation -> { ok: true, citation } or { ok: false, reason }. */
+const no = (kind, reason) => ({ ok: false, kind, reason }); // kind: a stable code, reason: the sentence
+
+/** One citation -> { ok: true, citation } or { ok: false, kind, reason }. */
 async function checkCitation(c, evidence, seen) {
-  if (!c || typeof c !== 'object') return { ok: false, reason: 'not a citation' };
+  if (!c || typeof c !== 'object') return no('not_a_citation', 'not a citation');
   // The model's name for a file may have a person's name taken out of it: `path` is the file, `named` what it is told.
   const path = evidence.real(c.path);
   const named = evidence.shown(path);
   const type = typeOf(c);
   if (type === 'authorship') {
     const who = evidence.labelToIndex.get(c.contributor);
-    if (!evidence.has(path)) return { ok: false, reason: `no such file: ${cut(named, 100)}` };
-    if (who === undefined) return { ok: false, reason: `no such contributor: ${cut(c.contributor, 40)}` };
-    if (!evidence.isAuthorOrToucher(path, who)) return { ok: false, reason: `${c.contributor} never changed ${named}` };
-    if (!seen.authorship.has(`${path}\0${c.contributor}`)) return { ok: false, reason: `authorship of ${named} was never retrieved` };
+    if (!evidence.has(path)) return no('no_such_file', `no such file: ${cut(named, 100)}`);
+    if (who === undefined) return no('no_such_contributor', `no such contributor: ${cut(c.contributor, 40)}`);
+    if (!evidence.isAuthorOrToucher(path, who)) return no('never_changed', `${c.contributor} never changed ${named}`);
+    if (!seen.authorship.has(`${path}\0${c.contributor}`)) return no('history_not_retrieved', `authorship of ${named} was never retrieved`);
     return { ok: true, citation: { type: 'authorship', path, contributor: c.contributor } };
   }
   if (type === 'file') {
-    if (!evidence.has(path)) return { ok: false, reason: `no such file: ${cut(named, 100)}` };
+    if (!evidence.has(path)) return no('no_such_file', `no such file: ${cut(named, 100)}`);
     const shown = seen.files.get(path);
-    if (!shown) return { ok: false, reason: `${named} was never read` };
+    if (!shown) return no('never_read', `${named} was never read`);
     const [plain, fromJson] = quoteForms(c.quote);
-    if (fromJson.length < MIN_QUOTE) return { ok: false, reason: `the quote from ${named} is missing or too short to check` };
+    if (fromJson.length < MIN_QUOTE) return no('quote_too_short', `the quote from ${named} is missing or too short to check`);
     const lines = (await evidence.text(path)).split('\n');
     // The quote may span a few lines; find where it starts among the lines that were actually shown.
     const span = (from, to) => compact(lines.slice(from - 1, to).map(l => l.slice(0, LINE_CHARS)).join(' '));
@@ -60,18 +62,18 @@ async function checkCitation(c, evidence, seen) {
         return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: whole?.quote ?? cut(found, 200), line: whole?.from ?? line } };
       }
     }
-    return { ok: false, reason: `the quoted text is not in the lines read from ${named}: "${cut(plain, 80)}"` };
+    return no('quote_not_found', `the quoted text is not in the lines read from ${named}: "${cut(plain, 80)}"`);
   }
   if (type === 'commit') {
     const sha = String(c.sha ?? '').toLowerCase().slice(0, 7);
     const commit = seen.commits.get(sha);
-    if (!/^[0-9a-f]{7}$/.test(sha) || !commit) return { ok: false, reason: `commit ${cut(c.sha, 12) || '(none)'} was never retrieved` };
-    if (path && !evidence.commitTouches(sha, path)) return { ok: false, reason: `commit ${sha} did not change ${cut(named, 100)}` };
+    if (!/^[0-9a-f]{7}$/.test(sha) || !commit) return no('commit_not_retrieved', `commit ${cut(c.sha, 12) || '(none)'} was never retrieved`);
+    if (path && !evidence.commitTouches(sha, path)) return no('commit_did_not_change', `commit ${sha} did not change ${cut(named, 100)}`);
     const quote = squash(c.quote);
-    if (quote && !squash(commit.subject).includes(quote)) return { ok: false, reason: `that is not the subject of commit ${sha}, which is "${cut(commit.subject, 60)}". A commit citation quotes the subject; to quote what a file says, use a "file" citation with its path` };
+    if (quote && !squash(commit.subject).includes(quote)) return no('commit_subject', `that is not the subject of commit ${sha}, which is "${cut(commit.subject, 60)}". A commit citation quotes the subject; to quote what a file says, use a "file" citation with its path`);
     return { ok: true, citation: { type: 'commit', sha, subject: commit.subject, ...(path ? { path } : {}) } };
   }
-  return { ok: false, reason: c.type ? `unknown citation type: ${cut(c.type, 20)}` : 'a citation has no type and nothing to tell it by' };
+  return no('unknown_citation_type', c.type ? `unknown citation type: ${cut(c.type, 20)}` : 'a citation has no type and nothing to tell it by');
 }
 
 // Writers tend to quote the first line of a comment and stop, so the quote shows less than the file does. A sentence that
@@ -134,22 +136,22 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
 
   const judge = async (section, text, cites, extra = [], field = 'claim') => {
     counts.claims++;
-    const reasons = [...extra];
+    const why = [...extra]; // [kind, sentence]
     const good = [];
-    if (!squash(text)) reasons.push(`there is no text: put one sentence in the "${field}" field`);
-    if (!Array.isArray(cites) || !cites.length) reasons.push('it cites nothing');
+    if (!squash(text)) why.push(['no_text', `there is no text: put one sentence in the "${field}" field`]);
+    if (!Array.isArray(cites) || !cites.length) why.push(['no_citation', 'it cites nothing']);
     for (let c of Array.isArray(cites) ? cites.slice(0, 6) : []) {
       // A quoted line labelled "authorship" is a file citation with the wrong label: check the quote, which is stricter.
       if (section !== 'successor' && c?.type === 'authorship' && c.quote && c.path) c = { ...c, type: 'file' };
       counts.citations++;
       const r = await checkCitation(c, evidence, seen);
-      if (r.ok) { good.push(r.citation); if (r.escaped) counts.escapedQuotes++; } else { counts.citationsFailed++; reasons.push(r.reason); }
+      if (r.ok) { good.push(r.citation); if (r.escaped) counts.escapedQuotes++; } else { counts.citationsFailed++; why.push([r.kind, r.reason]); }
     }
     // Who wrote a file says nothing about what is in it. Only the successor can rest on authorship alone.
-    if (section !== 'successor' && good.length && good.every(c => c.type === 'authorship')) reasons.push('authorship shows who wrote a file, not what is in it: cite a line or a commit');
+    if (section !== 'successor' && good.length && good.every(c => c.type === 'authorship')) why.push(['history_only', 'authorship shows who wrote a file, not what is in it: cite a line or a commit']);
     const ghosts = unknownPeople(text, evidence);
-    if (ghosts.length) reasons.push(`names a contributor that does not exist: ${ghosts[0]}`);
-    if (reasons.length) { rejected.push({ section, text: cut(evidence.scrub(text), 400), reasons }); return null; }
+    if (ghosts.length) why.push(['no_such_contributor', `names a contributor that does not exist: ${ghosts[0]}`]);
+    if (why.length) { rejected.push({ section, text: cut(evidence.scrub(text), 400), reasons: why.map(w => w[1]), kinds: why.map(w => w[0]) }); return null; }
     return good;
   };
 
@@ -173,11 +175,11 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
     const label = s.contributor && s.contributor !== 'none' ? String(s.contributor) : null;
     const who = label ? evidence.labelToIndex.get(label) : undefined;
     const extra = [];
-    if (label && who === undefined) extra.push(`no such contributor: ${cut(label, 40)}`);
-    else if (label && who === leaving) extra.push('the suggested successor is the person who is leaving');
-    else if (label && evidence.person(who).inactive) extra.push(`${label} is inactive (no commit for a year), so cannot take over`);
+    if (label && who === undefined) extra.push(['no_such_contributor', `no such contributor: ${cut(label, 40)}`]);
+    else if (label && who === leaving) extra.push(['successor_leaving', 'the suggested successor is the person who is leaving']);
+    else if (label && evidence.person(who).inactive) extra.push(['successor_inactive', `${label} is inactive (no commit for a year), so cannot take over`]);
     if (label && who !== undefined && !(Array.isArray(s.citations) ? s.citations : []).some(c => c?.path && evidence.isAuthorOrToucher(evidence.real(c.path), who))) {
-      extra.push(`none of the cited files shows that ${label} has worked on them`);
+      extra.push(['successor_unshown', `none of the cited files shows that ${label} has worked on them`]);
     }
     if (label) {
       // "Contributor 3 should take over; they changed this file" often omits the name in the citation. It is the successor's.

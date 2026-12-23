@@ -5,7 +5,7 @@
 import { randomBytes } from 'node:crypto';
 import { send, refuse, sameOrigin } from './_lib/http.js';
 import { visitor } from './_lib/agent/guard.js';
-import { VERSION } from './_lib/agent/version.js';
+import { sentryEnvironment, sentryRelease } from './_lib/agent/version.js';
 import { FOLLOW_UPS } from './_lib/agent/questions.js';
 
 const SPAN = 'Investigate a handover'; // the same name web/src/trace.js uses
@@ -32,8 +32,8 @@ const ATTRIBUTES = {
   'fault_line.repo': is(/^[A-Za-z0-9-]{1,39}\/[\w.-]{1,100}$/), 'fault_line.person': is(/^Contributor \d{1,6}$/),
   'fault_line.follow_up': value => typeof value === 'string' && Object.hasOwn(FOLLOW_UPS, value),
 };
-const environment = () => process.env.VERCEL_ENV || 'development';
-const release = () => `fault-line-agent@${VERSION}`;
+const environment = () => sentryEnvironment();
+const release = () => sentryRelease();
 const text = value => ({ type: 'string', value });
 
 const visits = new Map(); let day = ''; let today = 0;

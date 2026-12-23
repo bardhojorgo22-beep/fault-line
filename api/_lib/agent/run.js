@@ -1,6 +1,7 @@
 // The handover agent: a tool-calling loop over one public repository, with every model call, tool call, wait and
 // check recorded as a Sentry Agent Tracing span (gen_ai.invoke_agent > gen_ai.chat / gen_ai.execute_tool).
 import { Sentry } from './sentry.js';
+import { refusalReporter, countClaims, countQuotaRefusal, resetSignals } from './signals.js';
 import { interact, usageOf, ModelError, RPM, DEFAULT_MODELS } from './gemini.js';
 import { checkBrief, SECTIONS } from './check.js';
 import { judgeSupport, itemsOf, decisionInput, decisionOutput, JUDGE_SYSTEM, JUDGES } from './support.js';
@@ -94,14 +95,26 @@ export function forModel(result) {
   return `${JSON.stringify(head)}\n${content}`;
 }
 
+/** Token counts under the names Sentry reads: cached tokens are part of the input, reasoning tokens part of the output. */
+const usageAttributes = u => ({
+  'gen_ai.usage.input_tokens': u.input, 'gen_ai.usage.cache_read.input_tokens': u.cached, 'gen_ai.usage.output_tokens': u.output,
+  'gen_ai.usage.reasoning.output_tokens': u.thought, 'gen_ai.usage.total_tokens': u.total,
+});
+
 const textOf = content => (Array.isArray(content) ? content.map(c => c.text || '').join('') : String(content ?? ''));
 
-/** Interaction steps -> the message format Sentry reads. */
-function messages(steps, scrub) {
+/**
+ * Interaction steps -> the message format Sentry reads. The model is sent everything as input; in the trace, what the
+ * program wrote is a system message and what the person asked is the user's turn (asked: step -> their words). Sentry's
+ * conversation view shows the last user message of a call as the turn, so the question comes after the facts.
+ */
+function messages(steps, scrub, asked) {
   const out = [];
   for (const s of steps) {
-    if (s.type === 'user_input') out.push({ role: 'user', parts: [{ type: 'text', content: clip(textOf(s.content)) }] });
-    else if (s.type === 'model_output') out.push({ role: 'assistant', parts: [{ type: 'text', content: clip(scrub(textOf(s.content))) }] });
+    if (s.type === 'user_input') {
+      out.push({ role: 'system', parts: [{ type: 'text', content: clip(textOf(s.content)) }] });
+      if (asked?.has(s)) out.push({ role: 'user', parts: [{ type: 'text', content: asked.get(s) }] });
+    } else if (s.type === 'model_output') out.push({ role: 'assistant', parts: [{ type: 'text', content: clip(scrub(textOf(s.content))) }] });
     else if (s.type === 'function_call') out.push({ role: 'assistant', parts: [{ type: 'tool_call', id: s.id, name: s.name, arguments: clip(scrubDeep(s.arguments ?? {}, scrub), 2000) }] });
     else if (s.type === 'function_result') out.push({ role: 'tool', parts: [{ type: 'tool_call_response', id: s.call_id, name: s.name, content: clip(textOf(s.result), 1500) }] });
   }
@@ -116,9 +129,10 @@ export function fitMessages(list, max) {
     const text = JSON.stringify(cut);
     if (text.length <= max) return text;
   }
-  // The task and the latest turns matter most.
-  for (let from = 2; ; from++) {
-    const text = JSON.stringify([...cut.slice(0, 1), { role: 'assistant', parts: [{ type: 'text', content: `[${from - 1} earlier messages left out]` }] }, ...cut.slice(from)]);
+  // The task (everything up to the person's question) and the latest turns matter most.
+  const head = Math.max(1, cut.findIndex(m => m.role === 'user') + 1);
+  for (let from = head + 1; ; from++) {
+    const text = JSON.stringify([...cut.slice(0, head), { role: 'assistant', parts: [{ type: 'text', content: `[${from - head} earlier messages left out]` }] }, ...cut.slice(from)]);
     if (text.length <= max || from >= cut.length) return text;
   }
 }
@@ -165,7 +179,26 @@ const WHY = {
   overloaded: 'it was overloaded and refused', timeout: 'no answer in time', network: 'it could not be reached',
   bad_request: 'it rejected the request', auth: 'it refused the server’s key', no_model: 'the model is not available',
 };
-export const resetPacing = () => { recent.clear(); spent.clear(); };
+export const resetPacing = () => { recent.clear(); spent.clear(); resetSignals(); };
+
+/** The finished brief in plain sentences: the agent's answer as Sentry's conversation view shows it. */
+export function briefText({ brief, rejected }, { who, repo, follow }) {
+  const line = c => `- ${c.claim ?? c.question}${c.support === 'partly' ? ' (the quotes show only part of this)' : ''}`;
+  const part = (title, list) => (list.length ? ['', `${title}:`, ...list.map(line)] : []);
+  const out = rejected.length ? [`${many(rejected.length, 'claim')} the checks refused ${rejected.length === 1 ? 'was' : 'were'} left out.`] : [];
+  if (follow) {
+    const claims = [...brief.how_it_works, ...brief.at_risk];
+    return [...(claims.length ? claims.map(line) : ['Nothing that passed the checks.']), ...(out.length ? ['', ...out] : [])].join('\n');
+  }
+  const s = brief.successor;
+  return [
+    `Handover brief for ${who} of ${repo}, after the program’s checks.`,
+    ...(brief.summary ? ['', `Summary (the agent’s own, not checked): ${brief.summary}`] : []),
+    ...part('At risk', brief.at_risk), ...part('What the code does', brief.how_it_works), ...part('Ask before they leave', brief.questions),
+    ...(s ? ['', `Who takes over: ${s.contributor ? `${s.contributor}.` : 'nobody yet.'} ${s.reason}${s.overlap ? ` (Counted by the program: ${s.overlap.files} of the ${s.overlap.of} files.)` : ''}`] : []),
+    ...(out.length ? ['', ...out] : []),
+  ].join('\n');
+}
 
 /**
  * evidence: from makeEvidence. person: index of the contributor who might leave. emit(step) reports progress.
@@ -192,6 +225,9 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
   const used = new Set();
   const seen = evidence.newSeen();
   const gathered = []; // tool results, kept in case the history has to be rebuilt for another model
+  const question = follow ? follow.question : `Handover brief for ${who.label} of ${repo}.`; // what the person asked
+  const asked = new WeakMap(); // the input step that carries the task -> that question
+  const held = new Map(); // a response that filed a brief -> its model span, ended once the checks have spoken
 
   const usable = () => models.filter(m => !(spent.get(m) > now()));
   let model = usable()[0];
@@ -227,20 +263,22 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
   const either = cancel => (signal ? AbortSignal.any([signal, cancel]) : cancel);
 
   /** One request to one model, as a gen_ai.chat span. */
-  const chat = (name, input, force, cancel, second) => Sentry.startSpan({
+  const chat = (name, input, force, cancel, second) => Sentry.startSpanManual({
     op: 'gen_ai.chat', name: `chat ${name}`,
     attributes: {
       ...agentAttributes, 'gen_ai.operation.name': 'chat', 'gen_ai.request.model': name,
-      'gen_ai.system_instructions': SYSTEM, 'gen_ai.input.messages': fitMessages(messages(input, evidence.scrub), 30000),
+      'gen_ai.system_instructions': SYSTEM, 'gen_ai.input.messages': fitMessages(messages(input, evidence.scrub, asked), 30000),
       'gen_ai.tool.definitions': JSON.stringify(TOOLS.map(({ type, name: n, description }) => ({ type, name: n, description }))),
       ...(second ? { 'fault_line.request.second': true } : {}),
     },
   }, async span => {
     const t0 = now();
-    emit({ doing: `Asking ${name}` });
-    const times = recent.get(name) || [];
-    recent.set(name, [...times.filter(t => now() - t < 60000), now()]);
+    const began = performance.now();
+    let keep = false;
     try {
+      emit({ doing: `Asking ${name}` });
+      const times = recent.get(name) || [];
+      recent.set(name, [...times.filter(t => now() - t < 60000), now()]);
       const res = await interact({
         model: name, store: false, system_instruction: SYSTEM, input, tools: TOOLS,
         generation_config: { thinking_level: 'low', max_output_tokens: limits.outputTokens, ...(force ? { tool_choice: { allowed_tools: { mode: 'any', tools: ['submit_brief'] } } } : {}) },
@@ -250,13 +288,18 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       usage.calls++; for (const k of ['input', 'cached', 'output', 'thought', 'total']) usage[k] += u[k];
       used.add(name);
       const calls = res.steps.filter(s => s.type === 'function_call').map(s => s.name);
+      const output = messages(res.steps, evidence.scrub);
       span.setAttributes({
         'gen_ai.response.model': res.model || name, ...(res.id ? { 'gen_ai.response.id': res.id } : {}),
-        'gen_ai.response.finish_reasons': JSON.stringify([res.status]), 'gen_ai.output.messages': fitMessages(messages(res.steps, evidence.scrub), 12000),
-        'gen_ai.usage.input_tokens': u.input, 'gen_ai.usage.cache_read.input_tokens': u.cached, 'gen_ai.usage.output_tokens': u.output,
-        'gen_ai.usage.reasoning.output_tokens': u.thought, 'gen_ai.usage.total_tokens': u.total,
+        'gen_ai.response.finish_reasons': JSON.stringify([res.status]), 'gen_ai.output.messages': fitMessages(output, 12000),
+        ...usageAttributes(u),
       });
       step({ kind: 'model', label: name, detail: calls.length ? `asked for ${calls.join(', ')}` : 'answered in text', ms: now() - t0, tokens: { input: u.input, output: u.output } });
+      // A filing may turn out to be the answer: its span waits for the checks, and then ends with the time it really ended.
+      if (calls.includes('submit_brief')) {
+        keep = true;
+        held.set(res, { span, output, end: Sentry.spanToJSON(span).start_timestamp + (performance.now() - began) / 1000 });
+      }
       return res;
     } catch (e) {
       // The other of two identical requests answered first: not a failure.
@@ -264,11 +307,14 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       const code = e instanceof ModelError ? e.code : 'internal_error';
       span.setStatus({ code: 2, message: code });
       span.setAttribute('error.type', code);
+      countQuotaRefusal(e, name, 'writer');
       if (e instanceof ModelError) span.setAttribute('http.response.status_code', e.status);
       // The provider's own words go to the span; the reader gets a sentence.
       span.setAttribute('error.message', String(e.message).slice(0, 300));
       step({ kind: 'model', label: name, detail: `${name}: ${WHY[code] || 'the request failed'}`, ms: now() - t0, status: 'error' });
       throw e;
+    } finally {
+      if (!keep) span.end();
     }
   });
 
@@ -335,6 +381,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     }
   });
 
+  const report = refusalReporter({ scrub: evidence.scrub, now, tags: () => ({ repo, model, ...(follow ? { follow_up: follow.id } : {}) }) });
+
   const judged = new Map(); // claim and its quotes -> the second reader's verdict, so that a second filing reads only what is new
   let lastReader = null;
   const keyOf = x => JSON.stringify([x.section, x.text, x.citations]);
@@ -350,7 +398,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       if (v.verdict === 'not_shown') {
         tally.notShown++;
         dropped.add(claim);
-        checked.rejected.push({ section: x.section, text: x.text, by: 'second reader', citations: claim.citations, reasons: [`a second reader says the quoted text does not show this (${evidence.scrub(v.why)}). Quote the line that does it, or claim less: "${x.text.slice(0, 80)}"`] });
+        checked.rejected.push({ section: x.section, text: x.text, by: 'second reader', citations: claim.citations, reasons: [`a second reader says the quoted text does not show this (${evidence.scrub(v.why)}). Quote the line that does it, or claim less: "${x.text.slice(0, 80)}"`], kinds: ['quote_does_not_show'] });
       } else { tally[v.verdict]++; claim.support = v.verdict; }
     }
     for (const section of SECTIONS) checked.brief[section] = checked.brief[section].filter(c => !dropped.has(c));
@@ -390,8 +438,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
           used.add(reader);
           span.setAttributes({
             'gen_ai.response.model': answer.response.model || reader, 'gen_ai.output.messages': JSON.stringify([decisionOutput(answer.verdicts, evidence.scrub)]),
-            'gen_ai.usage.input_tokens': u.input, 'gen_ai.usage.cache_read.input_tokens': u.cached, 'gen_ai.usage.output_tokens': u.output,
-            'gen_ai.usage.reasoning.output_tokens': u.thought, 'gen_ai.usage.total_tokens': u.total,
+            ...usageAttributes(u),
           });
           return answer.verdicts;
         } catch (e) {
@@ -399,6 +446,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
           if (cancel.aborted && !signal?.aborted) { span.setAttribute('fault_line.request.cancelled', true); return null; } // a thrown error would mark the span failed
           span.setStatus({ code: 2, message: 'internal_error' });
           span.setAttribute('error.type', e.code || 'internal_error');
+          countQuotaRefusal(e, reader, 'second_reader');
           throw e;
         }
       });
@@ -471,6 +519,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     const { claims: total, accepted, rejected } = checked.counts;
     step({ kind: 'check', label: `Checked ${many(total, 'claim')}`, detail: rejected ? `${accepted} hold up, ${rejected} do not` : 'every citation holds up', ms: now() - t0, status: rejected ? 'error' : 'ok' });
     const support = await secondRead(checked);
+    report(checked.rejected, checks.length + 1); // both checks have spoken
     checks.push({ attempt: checks.length + 1, ...checked.counts, support, reasons: checked.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`)) });
     const thin = wanted.filter(s => checked.brief[s].length < atLeast);
     const again = canRetry && (checked.rejected.length > 0 || thin.length > 0 || !total);
@@ -478,6 +527,15 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     span.setAttribute('gen_ai.tool.call.result', clip({ accepted, rejected, not_shown_by_quote: support?.notShown ?? null, returned_to_model: again }));
     return { checked, again, thin };
   });
+
+  /**
+   * Adds the finished brief to the model span of the filing it came from, as plain text, so that the conversation in
+   * Sentry ends with an answer. The filing's arguments are not repeated there: they are on the submit_brief tool span.
+   */
+  const answerOn = (filing, text) => {
+    const bare = m => ({ ...m, parts: m.parts.map(p => (p.name === 'submit_brief' ? { type: p.type, id: p.id, name: p.name } : p)) });
+    filing?.span.setAttribute('gen_ai.output.messages', fitMessages([...filing.output.map(bare), { role: 'assistant', parts: [{ type: 'text', content: text }] }], 12000));
+  };
 
   const loop = async root => {
     const traceId = root.spanContext().traceId;
@@ -495,8 +553,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       }
     }
     const input = [userStep([
-      `Handover brief for ${who.label} of ${repo}.`, // Sentry titles the conversation with this line
-      ...(follow ? [`The reader now asks: "${follow.question}"`] : []), // near the top: traces cut long messages at the end
+      `Handover brief for ${who.label} of ${repo}.`,
+      ...(follow ? [`The reader now asks: "${follow.question}"`] : []),
       `Repository: ${repo}, ${evidence.fileCount} files analysed.`,
       `The contributor who might leave: ${who.label} (last commit ${who.last}${who.inactive ? ', inactive: no commit for a year' : ''}).`,
       `list_sole_files already returned: ${JSON.stringify(facts.result)}`,
@@ -509,7 +567,9 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       ] : [short.length ? 'Those are all the files only they wrote, in full: there is nothing more to find. File the brief with submit_brief.' : 'Investigate, then file the brief with submit_brief.']),
     ].join('\n'))];
 
+    asked.set(input[0], question);
     let final = null;
+    let filedBy = null; // the response that filed the brief checked last
     let firstFiling = null; // what passed the first time is kept, whatever comes back the second time
     let retries = 0;
     let fileBy = Infinity; // after a rejection: the last turn that may still be spent reading
@@ -532,6 +592,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         // Filed twice in one turn: once a brief stands, a later one in the same turn cannot take its place.
         if (call.name === 'submit_brief' && final) out = { result: { accepted: true, note: 'A brief has already been accepted.' } };
         else if (call.name === 'submit_brief') {
+          filedBy = res;
           const canRetry = retries < limits.checkRetries && turn < limits.turns;
           const { checked, again, thin } = await submit(call.arguments, canRetry);
           if (again) {
@@ -585,10 +646,14 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     };
     const read = { why: reasoned, files: seen.files.size, lines: [...seen.files.values()].reduce((n, s) => n + s.size, 0), fileCitations: fileCites.length, belowLine60: fileCites.filter(c => c.line > 60).length };
 
-    const said = [final.brief.summary, ...keptClaims.map(c => `- ${c.claim}`), ...final.brief.questions.map(q => `? ${q.question}`)].join('\n');
+    countClaims([...final.brief.at_risk, ...final.brief.how_it_works], final.rejected.length); // a question asserts nothing
+    const said = clip(evidence.scrub(briefText(final, { who: who.label, repo, follow })), 8000);
+    answerOn(held.get(filedBy), said);
     root.setAttributes({
-      'gen_ai.output.messages': JSON.stringify([{ role: 'assistant', parts: [{ type: 'text', content: clip(evidence.scrub(said), 8000) }] }]),
-      'fault_line.turns': stats.turns, 'fault_line.tool_calls': stats.toolCalls, 'fault_line.input_tokens': usage.input, 'fault_line.output_tokens': usage.output,
+      'gen_ai.output.messages': JSON.stringify([{ role: 'assistant', parts: [{ type: 'text', content: said }] }]),
+      'fault_line.turns': stats.turns, 'fault_line.tool_calls': stats.toolCalls,
+      // The run's totals, under the standard names. Sentry's scrubbing drops any other attribute whose name has "token".
+      ...usageAttributes(usage),
       'fault_line.wait_ms': Math.round(stats.waitMs),
       'fault_line.lines_read': read.lines, 'fault_line.citations_with_a_reason': read.why, 'fault_line.files_read': read.files, 'fault_line.citations_below_line_60': read.belowLine60,
       claims_total: tally.kept + tally.thrownOut, claims_with_evidence: tally.kept, claims_unsupported: tally.thrownOut,
@@ -598,7 +663,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     return {
       v: 1, agentVersion: VERSION, repo, head: evidence.head, person: who.label, inactive: who.inactive, lastCommit: who.last, soleFiles: soleCount, files: evidence.fileCount, filesDropped: evidence.filesDropped || 0,
       startedAt: new Date(started).toISOString(), ms: now() - started, models: [...used], ...stats, usage, checks,
-      brief: final.brief, rejected: final.rejected.map(({ citations, ...rest }) => rest), tally, read, steps, traceId, conversationId,
+      brief: final.brief, rejected: final.rejected.map(({ citations, kinds, ...rest }) => rest), tally, read, steps, traceId, conversationId,
       ...(follow ? { follow: follow.id, question: follow.question } : {}),
     };
   };
@@ -611,7 +676,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       op: 'gen_ai.invoke_agent', name: `invoke_agent ${AGENT}`,
       attributes: { ...agentAttributes, 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.request.model': model, 'fault_line.repo': repo, 'fault_line.commit': evidence.head.slice(0, 7), 'fault_line.person': who.label, 'fault_line.agent_version': VERSION,
         // What was asked, in the reader's words: the first turn of the conversation, or a follow-up question.
-        'gen_ai.input.messages': JSON.stringify([{ role: 'user', parts: [{ type: 'text', content: follow ? follow.question : `Handover brief for ${who.label} of ${repo}.` }] }]) },
+        'gen_ai.input.messages': JSON.stringify([{ role: 'user', parts: [{ type: 'text', content: question }] }]) },
     }, async root => {
       try { return await loop(root); } catch (e) {
         const code = e.code || 'internal_error';
@@ -622,6 +687,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         e.traceId = root.spanContext().traceId;
         e.steps = steps;
         throw e;
+      } finally {
+        for (const filing of held.values()) filing.span.end(filing.end);
       }
     });
   }));

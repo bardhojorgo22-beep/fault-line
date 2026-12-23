@@ -1,7 +1,7 @@
 # Sentry screenshots to take, with captions
 
 In your Sentry project, set the date range to "last 14 days" and the environment to **All** (runs from the laptop are
-`development`, runs from the website are `production`). View names are as Sentry's docs give them; if a menu differs,
+`development` or `eval`, runs from the website are `production`). View names are as Sentry's docs give them; if a menu differs,
 search for the trace ID instead: **Explore → Traces**, then search `trace:<id>`. If that finds nothing, open any trace
 and replace the ID in the browser's address with the one you want.
 

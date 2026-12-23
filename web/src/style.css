@@ -30,7 +30,8 @@ button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.45; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sr, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip:focus { position: absolute; z-index: 40; top: 8px; left: 8px; padding: 8px 14px; border-radius: 4px; background: var(--ink); color: #fff; }
 .mono { font-family: var(--mono); font-size: 0.86em; overflow-wrap: anywhere; }
 .muted { color: var(--ink-2); }
 
@@ -62,6 +63,8 @@ h1 { font-size: clamp(2rem, 4.2vw, 3rem); font-weight: 800; letter-spacing: -0.0
 .scan input[aria-invalid="true"] { border-color: var(--slowed); }
 button.primary { padding: 10px 20px; border: 2px solid var(--ink); border-radius: 4px; background: var(--ink); color: #fff; font-weight: 600; white-space: nowrap; }
 button.primary:hover { background: #2b3d4d; }
+/* Busy, and still focusable: greyed by colour, so that the focus ring stays at full strength. */
+button.primary[aria-disabled="true"] { cursor: progress; background: var(--ink-2); border-color: var(--ink-2); }
 button.quiet { padding: 5px 10px; border: 1px solid var(--line); border-radius: 4px; background: transparent; }
 button.quiet:hover { border-color: var(--ink); }
 button.link { border: 0; padding: 0; background: none; text-align: left; color: var(--link); text-decoration: underline; }
@@ -87,7 +90,7 @@ button.link { border: 0; padding: 0; background: none; text-align: left; color: 
 .person:hover { border-color: var(--ink); }
 .person[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: #fdf6e6; }
 .person-name { font-weight: 600; font-size: 0.93rem; white-space: nowrap; }
-.person-name em { margin-left: 6px; font-style: normal; font-weight: 400; font-size: 0.76rem; color: #5b34ae; }
+.person-name em { margin-left: 2px;font-style: normal; font-weight: 400; font-size: 0.76rem; color: #5b34ae; }
 .person-meta { font-size: 0.78rem; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bar { display: block; height: 4px; margin-top: 3px; background: var(--paper); }
 .bar i { display: block; height: 100%; background: var(--ink); border-radius: 0 2px 2px 0; }
@@ -103,8 +106,12 @@ button.link { border: 0; padding: 0; background: none; text-align: left; color: 
 .map-head h3 { margin-right: auto; }
 .mapbox { height: clamp(330px, 56vh, 560px); background: var(--sheet); border: 1px solid var(--line); padding: 0; overflow: hidden; position: relative; }
 .mapbox canvas { display: block; position: absolute; inset: 0; touch-action: manipulation; cursor: pointer; }
-.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 4px; overflow: hidden; font-size: 0.82rem; }
-.seg button { border: 0; background: var(--sheet); padding: 5px 10px; }
+/* The buttons round their own corners: clipping the group would cut off their focus ring. */
+.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 4px; font-size: 0.82rem; }
+.seg button { position: relative; border: 0; background: var(--sheet); padding: 5px 10px; }
+.seg button:first-child { border-radius: 3px 0 0 3px; }
+.seg button:last-child { border-radius: 0 3px 3px 0; }
+.seg button:focus-visible { z-index: 1; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .map-head .quiet { font-size: 0.82rem; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin-top: 8px; font-size: 0.83rem; color: var(--ink-2); }
@@ -199,6 +206,19 @@ ul.checks { list-style: none; padding-left: 0; }
 .inspector dl { margin-block: 14px; }
 .inspector dt { font-weight: 700; margin-top: 10px; }
 
+/* Windows high contrast and other forced palettes replace background colours. Where the colour is the information (legend
+   keys, bars, maps and charts, whose own dark lettering needs its light ground) the drawing keeps it; where it only marks
+   what is chosen, the system's highlight does. */
+@media (forced-colors: active) {
+  .swatch, .bar, .mapbox, .chart { forced-color-adjust: none; }
+  .swatch, .bar { box-shadow: 0 0 0 2px var(--sheet); } /* a light rim, so that the dark ones show on a dark ground */
+  .chart { background: var(--sheet); }
+  .seg button[aria-pressed="true"], .chip[aria-current] { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+  .seg button:focus-visible, .chip:focus-visible { outline-color: CanvasText; }
+  .person[aria-pressed="true"] { border: 3px solid Highlight; padding: 6px 10px; }
+  button[aria-disabled="true"] { color: GrayText; border-color: GrayText; }
+}
+
 @media (max-width: 860px) {
   .maps { grid-template-columns: 1fr; gap: 22px; }
   .mapbox { height: clamp(300px, 52vh, 460px); }
@@ -214,7 +234,8 @@ ul.checks { list-style: none; padding-left: 0; }
   .who-q { padding: 0 0 4px; }
   .pitch { font-size: 0.92rem; line-height: 1.45; }
   .scan button.primary { padding-inline: 14px; }
-  .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--gutter)); padding: 2px var(--gutter); scrollbar-width: none; }
+  /* A scrolling row clips what leaves it, so the padding has to hold the focus ring (5px). */
+  .chips { flex-wrap: nowrap; overflow-x: auto; margin: 6px calc(-1 * var(--gutter)) 0; padding: 6px var(--gutter); scrollbar-width: none; }
   .chips > * { flex: 0 0 auto; }
   .folder summary { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; }
   .folder-to { white-space: normal; text-align: right; }
