@@ -126,6 +126,10 @@
 #try { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
 @media (max-width: 900px) { .ag-narrow.ag-see { display: block; } }
 
+.ag-figure { margin: 18px 0; max-width: 880px; }
+.ag-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+.ag-figure figcaption { margin-top: 6px; font-size: 0.86rem; }
+
 /* Printed, a brief is something to go through with the person who is leaving: the brief alone, at full width. */
 @media print {
   .top-links, .ag-ask, .ag-live, .ag-how, .ag-timeline, .ag-spans, .ag-brief button, .ag-brief .ag-see, .ag-follow > h3, .ag-follow > p { display: none; }

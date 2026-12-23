@@ -96,6 +96,10 @@
   <section class="ag-how">
     <h2>What Sentry records about every run</h2>
     <p>Each live run is one trace: this page’s request, the repository scan, every model call with its tokens and latency, every tool call with its arguments and result, every wait for the free tier’s rate limit, the check, with <code>claims_total</code>, <code>claims_with_evidence</code> and <code>claims_unsupported</code>, and the second reader, as an agent of its own, with <code>claims_shown</code> and <code>claims_not_shown</code>. A follow-up question is another turn under the same conversation ID. Those traces are how the agent was improved.</p>
+    <figure class="ag-figure">
+      <a href="/trace-anatomy.png" target="_blank" rel="noreferrer"><img src="/trace-anatomy.png" width="1650" height="1865" loading="lazy" alt="One run’s 21 spans on one clock: the request, the repository scan, the agent with its tools and model calls, both checks and the second reader, with the refused filing and the failed model call in red." /></a>
+      <figcaption class="muted">The spans of one run, drawn from what the SDK sent. It is not a Sentry screenshot. Open it to read the small print.</figcaption>
+    </figure>
     <p class="muted">The check proves that the evidence is real and was read. The second reader removes claims their quotes do not show and marks those shown only in part; it is a model judging a model, and can be wrong. Summaries are the model’s own words. Citations link to the public repository on GitHub, where authors are named; Fault Line itself only numbers them.</p>
   </section>
 
