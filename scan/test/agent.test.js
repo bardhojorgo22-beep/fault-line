@@ -424,6 +424,20 @@ test('lines that arrive in the same turn as the brief do not count as read when 
   assert.equal(run.checks[1].rejected, 0);
 });
 
+test('if the second filing cannot be made, what passed the first time is handed over', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing();
+  const fx = fixtureWithPeople();
+  const gh = github(fx, []);
+  let seenByScan = null;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
+  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
+  const bad = goodBrief('nobody'); bad.how_it_works.push({ claim: 'It also launches rockets.', citations: [{ type: 'file', path: 'src/core.js', quote: 'launch the rockets now' }] });
+  const run = await runAgent({ evidence, person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_kept', fetchImpl: model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', bad]], 503], []), sleep: async () => {} });
+  assert.equal(run.brief.at_risk.length, 2);
+  assert.deepEqual(run.rejected.map(r => r.text), ['It also launches rockets.']);
+  assert.ok(run.steps.some(s => s.label === 'Kept the first filing'));
+});
+
 test('a busy model is retried once, then the next one takes over with the facts found so far', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing();
   const fx = fixtureWithPeople();
