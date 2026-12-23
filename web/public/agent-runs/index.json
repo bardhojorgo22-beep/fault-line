@@ -3,45 +3,45 @@
   "slug": "pallets-click",
   "repo": "pallets/click",
   "person": "Contributor 1",
-  "claims": 9,
-  "backed": 6,
-  "recordedAt": "2026-12-23T08:06:47.469Z",
-  "spans": 30
+  "claims": 12,
+  "backed": 12,
+  "recordedAt": "2026-12-23T08:19:17.110Z",
+  "spans": 21
  },
  {
   "slug": "pallets-flask",
   "repo": "pallets/flask",
   "person": "Contributor 1",
-  "claims": 8,
+  "claims": 10,
   "backed": 8,
-  "recordedAt": "2026-12-23T08:08:10.684Z",
-  "spans": 28
+  "recordedAt": "2026-12-23T08:20:06.450Z",
+  "spans": 26
  },
  {
   "slug": "psf-requests",
   "repo": "psf/requests",
   "person": "Contributor 1",
-  "claims": 12,
-  "backed": 11,
-  "recordedAt": "2026-12-23T08:09:14.856Z",
+  "claims": 9,
+  "backed": 7,
+  "recordedAt": "2026-12-23T08:21:10.939Z",
   "spans": 30
  },
  {
   "slug": "tornadoweb-tornado",
   "repo": "tornadoweb/tornado",
   "person": "Contributor 1",
-  "claims": 9,
-  "backed": 8,
-  "recordedAt": "2026-12-23T08:11:00.599Z",
-  "spans": 30
+  "claims": 10,
+  "backed": 10,
+  "recordedAt": "2026-12-23T08:22:11.009Z",
+  "spans": 32
  },
  {
   "slug": "fastify-fastify",
   "repo": "fastify/fastify",
   "person": "Contributor 1",
   "claims": 11,
-  "backed": 11,
-  "recordedAt": "2026-12-23T08:12:46.781Z",
-  "spans": 24
+  "backed": 10,
+  "recordedAt": "2026-12-23T08:23:43.028Z",
+  "spans": 29
  }
 ]

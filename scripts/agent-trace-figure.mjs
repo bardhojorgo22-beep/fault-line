@@ -33,7 +33,7 @@ const NOTES = [
   [s => !byId.has(s.parent), 'One trace holds the request, the repository scan, the agent and both checks.'],
   [s => s.name.includes('handover-agent'), 'The agent. Its span carries the run’s totals.'],
   [(s, i) => s.op === 'gen_ai.execute_tool' && i < firstChat, 'Facts are fetched from git before the model is asked anything.'],
-  [s => s.op === 'fault_line.wait', 'Waiting for the free tier’s rate limit is a span of its own, so a slow run explains itself.'],
+  [s => s.op === 'fault_line.wait', 'Every wait, for a rate limit or before a retry, is a span of its own, so a slow run explains itself.'],
   [s => s.name.includes('submit_brief') && !s.ok, 'A claim was refused, so this filing is marked failed and goes back once.'],
   [s => s.op === 'fault_line.verify', 'A program checks every citation against the repository.'],
   [s => s.name.includes('support-judge'), 'A second agent reads each claim beside its quotes.'],
