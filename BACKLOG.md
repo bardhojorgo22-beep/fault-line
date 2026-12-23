@@ -61,6 +61,9 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 - Not worth it: completing quotes of bare `def` lines (1 of 12 doubted claims in the saved runs quotes one).
 - Not worth it: the replay of a saved run takes at most 2.2 s before the brief shows.
 
+- Ready, unmerged: branch `fix/private-name-in-logs` (public scans send the name in the body; 92 tests; tried locally
+  with Map it). Merge and deploy after "video done", then re-check Map it on the live site.
+
 ## Next
 
 9. Link to /agent from the main page: only after the Checkpoint video is recorded.
