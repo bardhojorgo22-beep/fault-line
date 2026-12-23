@@ -139,6 +139,13 @@
 .ag-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
 .ag-figure figcaption { margin-top: 6px; font-size: 0.86rem; }
 
+/* As in style.css: the waterfall is colour, so it keeps its own, and the key gets the same light ground as the bars. */
+@media (forced-colors: active) {
+  .ag-track, .ag-swatch { forced-color-adjust: none; }
+  .ag-swatch { box-shadow: 0 0 0 2px #e2e8e6; }
+  .chips button.chip[aria-current] { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+}
+
 /* Printed, a brief is something to go through with the person who is leaving: the brief alone, at full width. */
 @media print {
   .top-links, .ag-ask, .ag-live, .ag-how, .ag-timeline, .ag-spans, .ag-brief button, .ag-brief .ag-see, .ag-follow > h3, .ag-follow > p { display: none; }

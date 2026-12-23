@@ -201,6 +201,19 @@ ul.checks { list-style: none; padding-left: 0; }
 .inspector dl { margin-block: 14px; }
 .inspector dt { font-weight: 700; margin-top: 10px; }
 
+/* Windows high contrast and other forced palettes replace background colours. Where the colour is the information (legend
+   keys, bars, maps and charts, whose own dark lettering needs its light ground) the drawing keeps it; where it only marks
+   what is chosen, the system's highlight does. */
+@media (forced-colors: active) {
+  .swatch, .bar, .mapbox, .chart { forced-color-adjust: none; }
+  .swatch { box-shadow: 0 0 0 2px var(--sheet); }
+  .chart { background: var(--sheet); }
+  .seg button[aria-pressed="true"], .chip[aria-current] { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+  .seg button:focus-visible, .chip:focus-visible { outline-color: CanvasText; }
+  .person[aria-pressed="true"] { border: 3px solid Highlight; padding: 6px 10px; }
+  button[aria-disabled="true"] { color: GrayText; border-color: GrayText; }
+}
+
 @media (max-width: 860px) {
   .maps { grid-template-columns: 1fr; gap: 22px; }
   .mapbox { height: clamp(300px, 52vh, 460px); }
