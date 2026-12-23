@@ -3246,3 +3246,23 @@ Tried with the real browser SDK: a second local copy of the site, a made-up Gemi
 Sentry on 127.0.0.1. The page's span arrived with `name, trace_id, span_id, start_timestamp, end_timestamp, is_segment,
 status, attributes`, and the attributes `fault_line.repo`, `fault_line.person`, `sentry.op`, `sentry.origin`,
 `sentry.sample_rate`, `sentry.environment`, `sentry.sdk.name`, `sentry.sdk.version`, `sentry.segment.id` and `.name`.
+
+### Commits signed by an AI tool counted as a person (2026-12-23, evening)
+
+A review agent reported it: tornado commit `95be3bd3` is authored by `Claude <noreply@anthropic.com>`, the scanner
+counted that account as a contributor, and the saved agent run named it (as "Contributor 2") successor. The rule now
+goes by the address, not the name, because Claude is also a person's name (`scan/classify.js`).
+
+Both versions of the scanner on the five examples, each pinned to the commit of the saved example:
+
+```
+flask     225 files, 559 people    unchanged
+requests  120 files, 458 people    unchanged
+express   193 files, 304 people    unchanged
+click     171 files, 262 people    unchanged
+tornado   348 -> 323 files, 487 -> 486 people, truck factor 1 both
+```
+
+The 25 files that drop off tornado's map are ones only that account ever changed (fuzzing and benchmark scripts under
+`maint/`, three test files, release notes, `dependabot.yml`). Scanner tests after the change: `184 pass, 0 fail`. The
+saved agent run of tornado was recorded before this and still names the account; it is to be re-recorded on 24 Dec.

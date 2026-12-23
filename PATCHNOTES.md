@@ -67,6 +67,9 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
   closest active person and says so.
 - A signed-out visit to a private repository's link left its name in the server's request logs.
 - Choosing a person with the keyboard threw focus back to the top of the page.
+- Commits that an AI coding tool signs as itself counted as a person's. In tornado that account was one of the
+  contributors, and the saved agent run suggested it as successor. Such commits are now treated like bot commits
+  (tornado: 348 files became 323; the other four examples are unchanged).
 - "1 files slow down".
 - On a phone, the input's placeholder was cut off and folder names in the handover plan broke in two.
 

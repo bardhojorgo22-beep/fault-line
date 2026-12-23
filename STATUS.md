@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-23 18:40 Tirana)
+# STATUS (updated 2026-12-23 19:15 Tirana)
 
 **Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>
 Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
@@ -12,6 +12,8 @@ Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older e
 - `docs/DEV-POST.md` rewritten, with screenshots and the evaluation table (about 2,800 words). README has a diagram.
   `docs/PLAIN-EXPLAINER.md` teaches the project from the start, with judge questions.
 - Fixed: a rewrite that held only questions hid what the second reader had found.
+- Fixed and live: commits an AI tool signs as itself counted as a person's (tornado's saved brief suggested one as
+  successor). Also round three's page and article fixes.
 
 - `/agent` redesigned and live: one run and its trace on the first screen; a visitor's own run fills the trace as it goes
   (checked with one live run: 31 spans, 35 s).
@@ -22,7 +24,8 @@ Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older e
 
 ## In progress
 - Better evidence for claims (`feat/substance`), to be graded after 09:00 on 24 Dec.
-- Having the brief cover the first-week files; a third round of judges.
+- Having the brief cover the first-week files (`feat/first-week`), to be measured after grading.
+- After both: re-record the five saved runs. Until then the saved tornado run still shows the old successor.
 
 ## Broken or weak
 - The writing model's free requests for 23 Dec ran out at about 17:39 (my testing). Until 09:00 on 24 Dec live runs use
