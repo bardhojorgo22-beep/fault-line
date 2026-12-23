@@ -8,6 +8,10 @@ const MAX_FILE = 400_000;
 const MAX_LINES = 140; // per read
 const MAX_CHARS = 5000; // per read
 const LINE_CHARS = 200;
+const MIN_LINES = 80; // a narrower request still gets this much: a few lines are rarely enough to explain anything
+// What is worth looking at in a long file: definitions, and comments that explain or warn.
+const DEFINITION = /^\s*(export\s+)?(default\s+)?((public|private|protected|static|abstract|async|final|pub)\s+)*(function\b|class\b|def\b|fn\b|func\b|interface\b|struct\b|enum\b|impl\b|trait\b|type\s+\w+\s+(struct|interface)\b)|^\s*(export\s+)?(const|let|var)\s+\w+\s*=\s*(async\s*)?(\([^)]*\)|\w+)\s*=>|^\s*(module\.)?[\w$]+(\.[\w$]+)+\s*=\s*(async\s+)?function\b/;
+const CAUTION = /(#|\/\/|\/\*|^\s*\*)\s?.*\b(note|warning|important|hack|workaround|xxx|fixme|todo|careful|beware|because|otherwise|legacy|compat|deprecated)\b/i;
 const isoDay = ts => new Date(ts * 1000).toISOString().slice(0, 10);
 
 export class ToolError extends Error {
@@ -118,7 +122,7 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
       const p = pathOf(need(path));
       const lines = body.split('\n');
       const from = Math.max(1, Math.min(lines.length, start_line | 0 || 1));
-      const to = Math.min(lines.length, from + MAX_LINES - 1, Math.max(from, end_line | 0 || from + MAX_LINES - 1));
+      const to = Math.min(lines.length, from + MAX_LINES - 1, Math.max(from + MIN_LINES - 1, end_line | 0 || from + MAX_LINES - 1));
       let out = ''; let last = from - 1;
       for (let n = from; n <= to; n++) {
         const line = `${n}| ${lines[n - 1].slice(0, LINE_CHARS)}\n`;
@@ -128,6 +132,23 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
       if (!seen.files.has(p)) seen.files.set(p, new Set());
       for (let n = from; n <= last; n++) seen.files.get(p).add(n);
       return { path: p, lines: `${from}-${last} of ${lines.length}`, content: out };
+    },
+    async outline(seen, who, { path } = {}) {
+      const body = await text(path);
+      const p = pathOf(need(path));
+      const lines = body.split('\n');
+      let out = ''; let found = 0;
+      for (let n = 1; n <= lines.length; n++) {
+        const line = lines[n - 1];
+        if (!DEFINITION.test(line) && !CAUTION.test(line)) continue;
+        found++;
+        const row = `${n}| ${line.slice(0, 120)}\n`;
+        if (out.length + row.length > MAX_CHARS) continue;
+        out += row;
+        if (!seen.files.has(p)) seen.files.set(p, new Set());
+        seen.files.get(p).add(n);
+      }
+      return { path: p, total_lines: lines.length, matching_lines: found, content: out || '(no definitions or notes recognised: use read_file)' };
     },
     file_history(seen, who, { path } = {}) {
       const p = pathOf(need(path));

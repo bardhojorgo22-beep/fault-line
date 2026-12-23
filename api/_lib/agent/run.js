@@ -23,6 +23,8 @@ Rules:
   - commit: {"type":"commit","sha":...,"quote":...}. The sha and a part of the subject exactly as file_history returned them.
   - authorship: {"type":"authorship","path":...,"contributor":...}. Only for facts returned by list_sole_files or who_knows.
 - A claim with any citation that does not check out is thrown away.
+- For a file over 80 lines, call outline first, then read_file where the behaviour is. Do not stop at the imports at the top.
+- Write what a newcomer could not guess from file names: behaviour, special cases, platform workarounds, reasons given in comments or commit subjects. Quote the line that shows it, not an import or a bare function signature.
 - Ask for several tools in one turn. You have at most ${LIMITS.turns} turns and ${LIMITS.toolCalls} tool calls, so read the most important files first.
 
 The brief: a two or three sentence summary; at_risk (2 to 5 things that could be lost); how_it_works (3 to 6 things the code in their files does, as a newcomer needs to hear them); questions (3 to 6 to ask them before they leave, each tied to something specific in the code or history); successor: one of the successor_candidates you were given, saying how many of the files they have changed, with authorship citations for one to three of the files listed for that person. Use "none" only if the candidates list is empty.`;
@@ -46,7 +48,8 @@ const pathArg = { path: str('A file path exactly as a tool returned it') };
 
 export const TOOLS = [
   tool('list_sole_files', 'Files that only the departing contributor is an author of, most depended-on first, 15 at a time.', { offset: { type: 'integer', description: 'How many to skip' } }),
-  tool('read_file', 'Read a file (up to 140 lines at a time, numbered).', { ...pathArg, start_line: { type: 'integer' }, end_line: { type: 'integer' } }, ['path']),
+  tool('outline', 'The definitions, and the comments that explain or warn, in one file, with line numbers. Use it to choose what to read.', pathArg, ['path']),
+  tool('read_file', 'Read a file (80 to 140 lines at a time, numbered).', { ...pathArg, start_line: { type: 'integer' }, end_line: { type: 'integer' } }, ['path']),
   tool('file_history', 'The newest commits that changed a file: id, date, contributor label, subject.', pathArg, ['path']),
   tool('file_links', 'What a file imports, and which files import it.', pathArg, ['path']),
   tool('who_knows', 'Every contributor who has changed a file: whether they count as an author, changes, last commit.', pathArg, ['path']),
@@ -347,6 +350,7 @@ function claimsDetail({ brief, rejected }) {
 function summarise(name, r) {
   if (name === 'list_sole_files') return `${r.total} files only they wrote`;
   if (name === 'read_file') return `lines ${r.lines}`;
+  if (name === 'outline') return `${r.matching_lines} definitions and notes in ${r.total_lines} lines`;
   if (name === 'successor_candidates') return r.candidates.length ? `${r.candidates.length} active ${r.candidates.length === 1 ? 'person has' : 'people have'} changed these files` : 'nobody active has changed these files';
   if (name === 'file_history') return `${r.commits_in_total} commits`;
   if (name === 'file_links') return `imports ${r.imports.length}, imported by ${r.imported_by_count}`;
