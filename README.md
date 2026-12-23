@@ -49,6 +49,10 @@ When only one model is available on the free tier it does the second reading its
   warning Issue, and claims, refusals, runs and quota refusals are counted as metrics.
 - **What the traces led to:** [AGENT_LOG.md](AGENT_LOG.md), with trace IDs and the before/after table from a fixed set
   of three repositories (`node scripts/agent-testset.mjs`).
+- **Watching it:** [one dashboard and one monitor](docs/SENTRY-DASHBOARD.md) in Sentry (evidence quality, model
+  latency and tokens, and an alert when a day's free quota is spent).
+- **Measured, with limits:** [`eval/`](eval/README.md) runs version 39 on 14 public repositories, 3 runs each, 6 of
+  them never tuned on. Claims fully shown by their quotes: 59% (development) and 64% (held out), by a model grader.
 - **Public repositories only.** The endpoint reads no cookie and holds no GitHub token, so a private repository is
   simply "not found". Email addresses, and the names and handles found in the history, are removed before anything
   reaches the model or Sentry; from file paths, only full names and GitHub handles are. A contributor's first name or
