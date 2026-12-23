@@ -163,7 +163,8 @@ turned out to be the easy part, so a third model that the agent never uses grade
 
 10. **A silent model was asked twice.** A live run failed after about 67 s: one model out of quota, the next gave no
     answer for 30 s and was asked again for another 30, the third was overloaded (`a3bdb31151dc4208ace9203d4f11534d`).
-    A model that stalls is now left at once when another can be asked.
+    A model that stalls is now left at once when another can be asked. The next live run met the same stall, waited once
+    and finished on the third model (`d5df3176de2041edb006ef1d774c3dea`), though at 93 s it was still slow.
 
 ## Traces and Screenshots
 
