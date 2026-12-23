@@ -3369,8 +3369,14 @@ What was wrong, and what `scan/imports.js` does now:
   sharing a name link only when one of them resolves; a stand-in inside a test folder is only for that folder.
 - Go, Java: imports are read only above the first declaration, so generated code in strings does not count.
 - Rust: outside a `src/` folder, `crate::` starts at the nearest `main.rs` or `lib.rs`, not the file's own folder.
-  This one, `.`/`..`, duplicate package names and the text-block case are shown by tests, not found in the sample.
+  Wrong links from this, from `.`/`..`, from duplicate package names and from text blocks are shown by tests only:
+  none turned up in these repositories.
 - `scan/analyze.js`: up to 400 `package.json`/`go.mod` files are read (was 80), those nearest the root first.
+
+The "after" columns come from each scan's own file list with the sources from its clone, which gave the live scans'
+links exactly before the change. Live scans with the new code: gin (82) and okio (138) agree; cli/cli and vite could
+not be repeated, the connection that night being too slow for their histories. The one request that changed, for the
+package files, takes under a second for vite (274 files) and TanStack/query (209).
 
 Still missing (no wrong link, just none): Rust grouped `use crate::{a, b}` (ripgrep 99 of 202 targets, axum 194 of
 397, mostly this); Kotlin imports of top-level functions (282 of 426 in okio); anything past 40 links from one file
