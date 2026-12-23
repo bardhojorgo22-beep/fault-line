@@ -444,3 +444,17 @@ Claims (not questions) read by the outside grader, `gemini-3.6-flash`:
 | v10-graded | 1 of 3 | 5 | 2 | 3 | 0 |
 | v11 | 3 of 3 | 17 | 6 | 9 | 2 |
 | v12 | 3 of 3 | 14 | 9 | 5 | 0 |
+
+## 31. The page said a second model had read claims that the writer had read itself (found in a saved trace)
+
+**Seen:** 23 December, reading the model on each `gen_ai.chat` span of the saved click run (trace
+`6ccc9e7e15d642a597a7b3359cc13aeb`, v23). In order: 3.5 writes, 3.5 files the brief, 3.1 reads it, 3.5 fails (daily
+quota), **3.1 files the retry, 3.1 reads it**. The other four saved runs were written and read by 3.1 throughout.
+
+**Why it was wrong:** the page chose its wording by counting the models used: two names meant "a second model then
+removed claims". For this run that was true of the first reading only.
+
+**Fix (v34):** each reading records whether the writer read its own claims (`support.sameModel`, and
+`fault_line.judge.same_model` on the second reader's span). The page and the downloaded plan say "partly by the same
+model" when that happened, and say only "a second reading" for runs recorded before this was noted. 89 tests pass,
+including one assertion for each case. Deployed; the saved runs are re-recorded once the daily quota resets.
