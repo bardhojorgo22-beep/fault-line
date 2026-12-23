@@ -94,6 +94,12 @@ export function forModel(result) {
   return `${JSON.stringify(head)}\n${content}`;
 }
 
+/** Token counts under the names Sentry reads: cached tokens are part of the input, reasoning tokens part of the output. */
+const usageAttributes = u => ({
+  'gen_ai.usage.input_tokens': u.input, 'gen_ai.usage.cache_read.input_tokens': u.cached, 'gen_ai.usage.output_tokens': u.output,
+  'gen_ai.usage.reasoning.output_tokens': u.thought, 'gen_ai.usage.total_tokens': u.total,
+});
+
 const textOf = content => (Array.isArray(content) ? content.map(c => c.text || '').join('') : String(content ?? ''));
 
 /** Interaction steps -> the message format Sentry reads. */
@@ -253,8 +259,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       span.setAttributes({
         'gen_ai.response.model': res.model || name, ...(res.id ? { 'gen_ai.response.id': res.id } : {}),
         'gen_ai.response.finish_reasons': JSON.stringify([res.status]), 'gen_ai.output.messages': fitMessages(messages(res.steps, evidence.scrub), 12000),
-        'gen_ai.usage.input_tokens': u.input, 'gen_ai.usage.cache_read.input_tokens': u.cached, 'gen_ai.usage.output_tokens': u.output,
-        'gen_ai.usage.reasoning.output_tokens': u.thought, 'gen_ai.usage.total_tokens': u.total,
+        ...usageAttributes(u),
       });
       step({ kind: 'model', label: name, detail: calls.length ? `asked for ${calls.join(', ')}` : 'answered in text', ms: now() - t0, tokens: { input: u.input, output: u.output } });
       return res;
@@ -388,8 +393,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
           used.add(reader);
           span.setAttributes({
             'gen_ai.response.model': answer.response.model || reader, 'gen_ai.output.messages': JSON.stringify([decisionOutput(answer.verdicts, evidence.scrub)]),
-            'gen_ai.usage.input_tokens': u.input, 'gen_ai.usage.cache_read.input_tokens': u.cached, 'gen_ai.usage.output_tokens': u.output,
-            'gen_ai.usage.reasoning.output_tokens': u.thought, 'gen_ai.usage.total_tokens': u.total,
+            ...usageAttributes(u),
           });
           return answer.verdicts;
         } catch (e) {
@@ -586,7 +590,9 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     const said = [final.brief.summary, ...keptClaims.map(c => `- ${c.claim}`), ...final.brief.questions.map(q => `? ${q.question}`)].join('\n');
     root.setAttributes({
       'gen_ai.output.messages': JSON.stringify([{ role: 'assistant', parts: [{ type: 'text', content: clip(evidence.scrub(said), 8000) }] }]),
-      'fault_line.turns': stats.turns, 'fault_line.tool_calls': stats.toolCalls, 'fault_line.input_tokens': usage.input, 'fault_line.output_tokens': usage.output,
+      'fault_line.turns': stats.turns, 'fault_line.tool_calls': stats.toolCalls,
+      // The run's totals, under the standard names. Sentry's scrubbing drops any other attribute whose name has "token".
+      ...usageAttributes(usage),
       'fault_line.wait_ms': Math.round(stats.waitMs),
       'fault_line.lines_read': read.lines, 'fault_line.citations_with_a_reason': read.why, 'fault_line.files_read': read.files, 'fault_line.citations_below_line_60': read.belowLine60,
       claims_total: tally.kept + tally.thrownOut, claims_with_evidence: tally.kept, claims_unsupported: tally.thrownOut,

@@ -408,6 +408,12 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   const checks = byName('verify citations').sort((a, b) => a.start_timestamp - b.start_timestamp);
   assert.deepEqual(checks.map(c => [attr(c, 'claims_total'), attr(c, 'claims_with_evidence'), attr(c, 'claims_unsupported')]), [[6, 5, 1], [5, 5, 0]]);
   assert.equal(attr(byName('invoke_agent handover-agent')[0], 'claims_unsupported'), 1); // the invented claim, never repaired
+  // The run's token totals are on the agent span under the standard names...
+  assert.equal(attr(agent, 'gen_ai.usage.input_tokens'), run.usage.input);
+  assert.equal(attr(agent, 'gen_ai.usage.output_tokens'), run.usage.output);
+  // ...and no other attribute has a name that Sentry's default scrubbing would drop.
+  const scrubbed = all.flatMap(s => Object.keys(s.attributes)).filter(k => !k.startsWith('gen_ai.usage.') && /token|password|secret|passwd|api[-_]key|apikey|auth|credentials|private[-_]?key/i.test(k));
+  assert.deepEqual(scrubbed, []);
   assert.deepEqual([run.tally.kept, run.tally.thrownOut], [4, 1]);
   // The ranking for whoever takes over comes with the brief, counted from the history.
   assert.equal(run.holdings.total, run.soleFiles);
