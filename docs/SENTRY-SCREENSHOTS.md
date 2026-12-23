@@ -2,7 +2,11 @@
 
 In your Sentry project, set the date range to "last 14 days" and the environment to **All** (runs from the laptop are
 `development`, runs from the website are `production`). View names are as Sentry's docs give them; if a menu differs,
-search for the trace ID instead: **Explore → Traces**, then paste `trace:<id>`.
+search for the trace ID instead: **Explore → Traces**, then search `trace:<id>`. If that finds nothing, open any trace
+and replace the ID in the browser's address with the one you want.
+
+The exact query syntax for your own numbers is not spelled out in Sentry's docs, so steps 12 and 18 say what to pick
+rather than what to type. Sentry's agent pages are under **Explore → Agents** (tabs: Conversations, Traces, LLM Calls).
 
 Captions are drafts. Change them if the screenshot shows something else. Nobody has looked at these in Sentry yet.
 
@@ -38,9 +42,9 @@ Captions are drafts. Change them if the screenshot shows something else. Nobody 
 11. **Conversations.** Explore → Agents → Conversations, the conversation holding the trace in number 10 and the
     follow-up `bb553c4a218343849110de341a758b96`.
     *"Two turns, two traces, one conversation: the brief and the question asked about it."*
-12. **Versions side by side.** Explore → Traces, query `span.description:"verify citations"`, visualise
-    `avg(claims_unsupported)` and `count()`, group by `release`. Then the same with
-    `span.description:"execute_tool caveats"` and `p50(span.duration)`.
+12. **Versions side by side.** Explore → Traces. Search `span.description:"verify citations"` (if nothing matches,
+    `span.name:"verify citations"`). Under Visualize choose the average of `claims_unsupported` from the list, under
+    Group By choose `release`. Then the same for `"execute_tool caveats"` with a percentile of `span.duration`.
     *"One query over every run, by agent version, including the versions that made things worse."*
 13. **Agents dashboard.** Dashboards, filter "agents": Overview, then Tools.
     *"Model calls, tokens, latency and tool errors across all runs."*
