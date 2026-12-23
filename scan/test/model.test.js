@@ -64,3 +64,12 @@ test('handover: a successor with a change or two is labelled as barely knowing t
   thinScan.others = [[0, 1, 3]];
   assert.equal(handoverPlan(thinScan, { personId: 'c1' }).folders[0].successor.thin, false);
 });
+
+test('names from the repository cannot change the layout of the downloaded plan', () => {
+  const plan = { folders: [{ folder: 'pkg/__tests__', flagged: { label: 'Contributor 1', inactive: false, why: ['only author'] }, successor: null,
+    noSuccessorReason: 'none', filesFirst: [{ path: 'pkg/a`b.py', why: 'x' }], checklist: ['Read __init__.py and <b>.md'] }] };
+  const out = planToMarkdown(plan, { repo: 'o/r' });
+  assert.ok(out.includes('## pkg/\\_\\_tests\\_\\_/'), out);
+  assert.ok(out.includes('- [ ] Read \\_\\_init\\_\\_.py and \\<b\\>.md'), out);
+  assert.ok(out.includes('- `` pkg/a`b.py `` (x)'), out);
+});
