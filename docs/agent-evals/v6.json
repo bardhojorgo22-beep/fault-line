@@ -1,0 +1,96 @@
+{
+ "version": "v6",
+ "ranAt": "2026-12-23T01:48:50.381Z",
+ "rows": [
+  {
+   "repo": "pallets/click",
+   "commit": "656c391",
+   "traceId": "5e71397e682d4ea996b58026bb986397",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 12631,
+   "agentMs": 9311,
+   "waitMs": 0,
+   "modelCalls": 6,
+   "toolCalls": 9,
+   "inputTokens": 34451,
+   "outputTokens": 1926,
+   "claimsFirst": 8,
+   "unsupportedFirst": 4,
+   "claims": 7,
+   "unsupported": 2,
+   "successor": "Contributor 3",
+   "filesRead": 2,
+   "linesRead": 186,
+   "fileCitations": 3,
+   "belowLine60": 2,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: at_risk: unknown citation type: ",
+    "attempt 1: at_risk: unknown citation type: ",
+    "attempt 1: how_it_works: the quoted text is not in the lines read from src/click/exceptions.py: \"def show(self, file: t.IO[t.Any] | None = None) -> None: if file is None: file =\"",
+    "attempt 1: how_it_works: the quoted text is not in the lines read from src/click/__init__.py: \"from .exceptions import ClickException as ClickException from .exceptions import\"",
+    "attempt 2: how_it_works: the quoted text is not in the lines read from src/click/exceptions.py: \"def show(self, file: t.IO[t.Any] | None = None) -> None: if file is None: file =\"",
+    "attempt 2: how_it_works: the quoted text is not in the lines read from src/click/__init__.py: \"from .exceptions import ClickException as ClickException from .exceptions import\""
+   ]
+  },
+  {
+   "repo": "expressjs/express",
+   "commit": "43fca52",
+   "traceId": "985cdbd817cc4f9388f7238a63ca7ae0",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 7400,
+   "agentMs": 4554,
+   "waitMs": 0,
+   "modelCalls": 3,
+   "toolCalls": 10,
+   "inputTokens": 14664,
+   "outputTokens": 1266,
+   "claimsFirst": 11,
+   "unsupportedFirst": 0,
+   "claims": 11,
+   "unsupported": 0,
+   "successor": "Contributor 26",
+   "filesRead": 2,
+   "linesRead": 197,
+   "fileCitations": 14,
+   "belowLine60": 14,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": []
+  },
+  {
+   "repo": "spf13/cobra",
+   "commit": "7e34714",
+   "traceId": "c2cef07d7ffa4aefb23bac3ea1254597",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 13199,
+   "agentMs": 11484,
+   "waitMs": 0,
+   "modelCalls": 5,
+   "toolCalls": 11,
+   "inputTokens": 28286,
+   "outputTokens": 1927,
+   "claimsFirst": 10,
+   "unsupportedFirst": 1,
+   "claims": 10,
+   "unsupported": 0,
+   "successor": "Contributor 2",
+   "filesRead": 3,
+   "linesRead": 171,
+   "fileCitations": 4,
+   "belowLine60": 1,
+   "renamedFields": 0,
+   "escapedQuotes": 2,
+   "reasons": [
+    "attempt 1: how_it_works: the quote from go.mod is missing or too short to check"
+   ]
+  }
+ ]
+}

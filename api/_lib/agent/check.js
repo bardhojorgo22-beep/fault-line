@@ -4,6 +4,7 @@
 
 export const SECTIONS = ['at_risk', 'how_it_works', 'questions'];
 const MIN_QUOTE = 8;
+const QUOTE_LINES = 12; // a quote may run over this many consecutive lines
 const squash = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 /** The first of these fields that holds a sentence. Models sometimes file a question as a "claim". */
 const sentence = (item, ...fields) => fields.find(f => typeof item?.[f] === 'string' && item[f].trim()) || null;
@@ -17,11 +18,15 @@ const quoteForms = raw => {
   return [s, unescaped(s)].map(f => squash(f.split('\n').map(stripNumber).join(' ')));
 };
 
+// Models sometimes leave the type out. It follows from the fields, and the citation is then checked as that type.
+const typeOf = c => c.type || (c.sha ? 'commit' : c.contributor ? 'authorship' : c.quote && c.path ? 'file' : undefined);
+
 /** One citation -> { ok: true, citation } or { ok: false, reason }. */
 async function checkCitation(c, evidence, seen) {
   if (!c || typeof c !== 'object') return { ok: false, reason: 'not a citation' };
   const path = String(c.path ?? '').replace(/^\.?\//, '');
-  if (c.type === 'authorship') {
+  const type = typeOf(c);
+  if (type === 'authorship') {
     const who = evidence.labelToIndex.get(c.contributor);
     if (!evidence.has(path)) return { ok: false, reason: `no such file: ${cut(path, 100)}` };
     if (who === undefined) return { ok: false, reason: `no such contributor: ${cut(c.contributor, 40)}` };
@@ -29,7 +34,7 @@ async function checkCitation(c, evidence, seen) {
     if (!seen.authorship.has(`${path}\0${c.contributor}`)) return { ok: false, reason: `authorship of ${path} was never retrieved` };
     return { ok: true, citation: { type: 'authorship', path, contributor: c.contributor } };
   }
-  if (c.type === 'file') {
+  if (type === 'file') {
     if (!evidence.has(path)) return { ok: false, reason: `no such file: ${cut(path, 100)}` };
     const shown = seen.files.get(path);
     if (!shown) return { ok: false, reason: `${path} was never read` };
@@ -39,7 +44,7 @@ async function checkCitation(c, evidence, seen) {
     // The quote may span a few lines; find where it starts among the lines that were actually shown.
     for (const n of [...shown].sort((a, b) => a - b)) {
       let joined = '';
-      for (let k = n; k < n + 6 && shown.has(k); k++) {
+      for (let k = n; k < n + QUOTE_LINES && shown.has(k); k++) {
         joined = squash(`${joined} ${(lines[k - 1] ?? '').slice(0, 200)}`);
         const found = [plain, fromJson].find(q => q && joined.includes(q));
         if (found) return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: cut(found, 200), line: n } };
@@ -47,7 +52,7 @@ async function checkCitation(c, evidence, seen) {
     }
     return { ok: false, reason: `the quoted text is not in the lines read from ${path}: "${cut(plain, 80)}"` };
   }
-  if (c.type === 'commit') {
+  if (type === 'commit') {
     const sha = String(c.sha ?? '').toLowerCase().slice(0, 7);
     const commit = seen.commits.get(sha);
     if (!/^[0-9a-f]{7}$/.test(sha) || !commit) return { ok: false, reason: `commit ${cut(c.sha, 12) || '(none)'} was never retrieved` };
@@ -56,7 +61,7 @@ async function checkCitation(c, evidence, seen) {
     if (quote && !squash(commit.subject).includes(quote)) return { ok: false, reason: `that is not the subject of commit ${sha}, which is "${cut(commit.subject, 60)}". A commit citation quotes the subject; to quote what a file says, use a "file" citation with its path` };
     return { ok: true, citation: { type: 'commit', sha, subject: commit.subject, ...(path ? { path } : {}) } };
   }
-  return { ok: false, reason: `unknown citation type: ${cut(c.type, 20)}` };
+  return { ok: false, reason: c.type ? `unknown citation type: ${cut(c.type, 20)}` : 'a citation has no type and nothing to tell it by' };
 }
 
 const unknownPeople = (text, evidence) => (String(text).match(/Contributor \d+/g) || []).filter(l => !evidence.labelToIndex.has(l));

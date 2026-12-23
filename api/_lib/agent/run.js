@@ -19,7 +19,7 @@ Rules:
 - Use only what the tools return. Do not use anything you know about this project or its people from elsewhere.
 - Never name a person. Refer to people only by labels like "Contributor 3".
 - Every claim needs at least one citation, and each citation is checked by a program against the repository:
-  - file: {"type":"file","path":...,"quote":...}. Read the file first. The quote is copied character for character from read_file output, without the line number, 10 to 120 characters.
+  - file: {"type":"file","path":...,"quote":...}. The quote is copied character for character from lines read_file or outline showed you, without the line number, 10 to 120 characters, preferably one line. An outline shows only some lines: read_file before quoting anything else.
   - commit: {"type":"commit","sha":...,"quote":...}. The sha and a part of the subject exactly as file_history returned them.
   - authorship: {"type":"authorship","path":...,"contributor":...}. Only for facts returned by list_sole_files or who_knows.
 - A claim with any citation that does not check out is thrown away.

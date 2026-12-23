@@ -85,12 +85,12 @@ export function makeIdentifier(mailmap = parseMailmap('')) {
     mergedAliases: () => Math.max(0, primaries.size - names.length),
     /** Everything the history calls each person, so the agent can REMOVE it from text. Never part of a result. */
     everyone: () => {
-      const out = names.map(seen => ({ names: [...seen.keys()], handles: [] }));
+      const out = names.map(seen => ({ names: [...seen.keys()], handles: [], mailboxes: [] }));
       for (const k of parent.keys()) {
         const i = index.get(find(k));
         if (i === undefined) continue;
         if (k.startsWith('gh:')) out[i].handles.push(k.slice(3));
-        else if (k.startsWith('e:')) out[i].handles.push(k.slice(2).split('@')[0]);
+        else if (k.startsWith('e:')) out[i].mailboxes.push(k.slice(2).split('@')[0]);
         else out[i].names.push(k.slice(2));
       }
       return out;

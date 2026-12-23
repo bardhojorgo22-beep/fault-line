@@ -13,11 +13,13 @@ export const PEOPLE_FILES = /(^|\/)(authors|contributors|maintainers|credits|tha
 
 // Words that are someone's git name but mean something else in code.
 const COMMON = new Set(['test', 'tests', 'user', 'admin', 'root', 'code', 'main', 'master', 'none', 'null', 'unknown', 'build', 'data', 'name', 'info', 'docs', 'core', 'team', 'github', 'python', 'node', 'developer', 'server', 'client', 'will', 'mark']);
+// Mailbox names that are words, not people: "public@...", "hello@...". One of these erased the word "public" from a brief.
+const MAILBOX_WORDS = new Set(['public', 'private', 'personal', 'hello', 'contact', 'mail', 'email', 'info', 'post', 'inbox', 'github', 'commit', 'commits', 'code', 'coding', 'work', 'office', 'support', 'opensource', 'developer', 'developers', 'anonymous', 'nobody', 'noreply', 'no-reply', 'python', 'software']);
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const bounded = (list, flags) => (list.length ? new RegExp(`(?<![\\p{L}\\p{N}_])(?:${list.sort((a, b) => b.length - a.length).map(escape).join('|')})(?![\\p{L}\\p{N}_])`, flags) : null);
 
 /**
- * people: [{ label, names: [], handles: [] }]; keep: words never to replace (the repository's own owner and name).
+ * people: [{ label, names: [], handles: [], mailboxes: [] }]; keep: words never to replace (the repository's own owner and name).
  * Returns scrub(text, { subject }): pass subject: true for a commit subject, where "@someone" is always a person.
  */
 export function makeScrubber(people = [], { keep = [] } = {}) {
@@ -25,7 +27,8 @@ export function makeScrubber(people = [], { keep = [] } = {}) {
   const loose = new Map(); // lower-cased full name or long handle -> label (matched in any capitalisation)
   const exact = new Map(); // short single word -> label (matched only as written)
   for (const p of people) {
-    for (const raw of [...(p.names || []), ...(p.handles || [])]) {
+    const mailboxes = (p.mailboxes || []).filter(m => String(m).length >= 5 && !MAILBOX_WORDS.has(String(m).toLowerCase()));
+    for (const raw of [...(p.names || []), ...(p.handles || []), ...mailboxes]) {
       const n = String(raw || '').trim();
       if (n.length < 4 || n.includes('@') || spared.has(n.toLowerCase())) continue;
       if (n.includes(' ') || n.length >= 7) loose.set(n.toLowerCase(), p.label);
