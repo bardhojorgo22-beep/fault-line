@@ -55,33 +55,47 @@ export function parseTree(buf) {
   return out;
 }
 
+/**
+ * Reads trees by id, parsed once while they are in use. Parsed, a tree takes several times its own size, so only the
+ * newest TREE_LIMITS.cached bytes of trees are kept that way (in two halves, the older one dropped when the newer is
+ * full); a dropped tree is parsed again when asked for. Keeping every tree of a long history took most of the memory.
+ */
 export function makeTreeReader(objects) {
-  const cache = new Map();
+  let newer = new Map(); let older = new Map(); let held = 0;
   return sha => {
-    let entries = cache.get(sha);
+    let entries = newer.get(sha);
     if (entries !== undefined) return entries;
     const o = objects.get(sha);
-    entries = o && o.type === 'tree' ? parseTree(o.data) : null;
-    cache.set(sha, entries);
+    entries = older.get(sha) ?? (o && o.type === 'tree' ? parseTree(o.data) : null);
+    if (held > TREE_LIMITS.cached / 2) { older = newer; newer = new Map(); held = 0; }
+    newer.set(sha, entries);
+    held += o ? o.data.length : 40;
     return entries;
   };
 }
 
-// Folders can be shared inside a repository, so a few bytes of them can stand for millions of files. These ceilings are
-// above anything a real repository needs here: django, the largest one measured, lists 7,000 files and compares 13
-// million entries over its history; walking 60 million takes about as long as the whole scan is allowed.
-export const TREE_LIMITS = { listed: 300_000, walked: 60_000_000, chars: 1e9, path: 4096 };
+// Folders can be shared inside a repository, so a few bytes of them can stand for millions of files, and a few thousand
+// small commits for millions of changes. These ceilings are above anything a real repository needs here. Measured on
+// angular, django, pandas and react: at most 12,000 files listed, 13 million entries compared, 500,000 changes and
+// 374,000 pairs of files. Walking 60 million entries takes about as long as the whole scan may.
+export const TREE_LIMITS = { listed: 300_000, walked: 60_000_000, chars: 1e9, path: 4096, changes: 3_000_000, pairs: 2_000_000, cached: 32e6 };
 
 export class TreeTooLarge extends Error {
-  constructor() { super('more files and folders than this reader takes'); this.name = 'TreeTooLarge'; this.code = 'too_large'; }
+  constructor(what = 'files and folders') { super(`more ${what} than this reader takes`); this.name = 'TreeTooLarge'; this.code = 'too_large'; this.what = what; }
 }
+const MORE_HISTORY = 'changes in its history';
 
-/** What one listing, or one whole walk, may still read. */
-const budgetFor = entries => ({ entries, chars: TREE_LIMITS.chars });
+/** What one listing, or one whole walk, may still read and report. */
+const budgetFor = entries => ({ entries, chars: TREE_LIMITS.chars, changes: TREE_LIMITS.changes });
 function spend(budget, entries, prefix) {
   budget.entries -= entries;
   budget.chars -= entries * prefix.length;
   if (budget.entries < 0 || budget.chars < 0 || prefix.length > TREE_LIMITS.path) throw new TreeTooLarge();
+}
+/** One changed file, within what may be reported: walkHistory keeps every one of them. */
+function report(out, budget, change) {
+  if (--budget.changes < 0) throw new TreeTooLarge(MORE_HISTORY);
+  out.push(change);
 }
 
 /** All files under a tree: pushes { path, sha }. */
@@ -109,7 +123,7 @@ export function diffTrees(readTree, a, b, prefix = '', out = [], budget = budget
     const y = mb.get(name);
     if (x.dir) {
       if (!(y && y.dir)) diffTrees(readTree, x.sha, null, `${prefix}${name}/`, out, budget);
-    } else if (x.file && !(y && y.file)) out.push({ path: `${prefix}${name}`, status: 'D', sha: x.sha });
+    } else if (x.file && !(y && y.file)) report(out, budget, { path: `${prefix}${name}`, status: 'D', sha: x.sha });
   }
   for (const [name, y] of mb) {
     const x = ma.get(name);
@@ -117,8 +131,8 @@ export function diffTrees(readTree, a, b, prefix = '', out = [], budget = budget
     else if (y.file) {
       if (x && x.file) {
         // Same contents and mode: unchanged. (A mode-only change is a change, as git log reports it.)
-        if (x.sha !== y.sha || x.mode !== y.mode) out.push({ path: `${prefix}${name}`, status: 'M', sha: y.sha });
-      } else out.push({ path: `${prefix}${name}`, status: 'A', sha: y.sha });
+        if (x.sha !== y.sha || x.mode !== y.mode) report(out, budget, { path: `${prefix}${name}`, status: 'M', sha: y.sha });
+      } else report(out, budget, { path: `${prefix}${name}`, status: 'A', sha: y.sha });
     }
   }
   return out;
@@ -147,7 +161,7 @@ export function orderCommits(commits, head) {
 const fresh = () => ({ creator: -1, changes: new Map(), total: 0, recent: 0, last: 0, gone: false });
 
 /**
- * Walk the whole history.
+ * Walk the whole history. Throws TreeTooLarge past what TREE_LIMITS allows.
  *  identify(name, email) -> person index, or -1 for bots (whose changes are not counted).
  *  keepPath(path) -> bool.
  * Returns { files: Map<path, {creator, changes: Map<person, n>, total, recent, last}>, pairs: Map<"a\0b", n>,
@@ -215,7 +229,9 @@ export function walkHistory({ objects, head, identify, keepPath, pairMax = 30, r
       touched.sort();
       for (let i = 0; i < touched.length; i++) for (let j = i + 1; j < touched.length; j++) {
         const k = `${touched[i]}\0${touched[j]}`;
-        pairs.set(k, (pairs.get(k) || 0) + 1);
+        const n = pairs.get(k);
+        if (n === undefined && pairs.size >= TREE_LIMITS.pairs) throw new TreeTooLarge(MORE_HISTORY);
+        pairs.set(k, (n || 0) + 1);
       }
     }
   }
