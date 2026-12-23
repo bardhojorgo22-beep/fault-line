@@ -496,7 +496,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       ...(follow ? { 'fault_line.follow_up': follow.id } : {}),
     });
     return {
-      v: 1, agentVersion: VERSION, repo, head: evidence.head, person: who.label, inactive: who.inactive, lastCommit: who.last, soleFiles: soleCount, files: evidence.fileCount,
+      v: 1, agentVersion: VERSION, repo, head: evidence.head, person: who.label, inactive: who.inactive, lastCommit: who.last, soleFiles: soleCount, files: evidence.fileCount, filesDropped: evidence.filesDropped || 0,
       startedAt: new Date(started).toISOString(), ms: now() - started, models: [...used], ...stats, usage, checks,
       brief: final.brief, rejected: final.rejected.map(({ citations, ...rest }) => rest), tally, read, steps, traceId, conversationId,
       ...(follow ? { follow: follow.id, question: follow.question } : {}),
