@@ -85,6 +85,10 @@ server.
 8. **Some questions have no quote.** Asked what had been changed most recently, the agent filed seven claims and none
    passed (`fab357ecf6c44129adc4871ebfb00722`). Cause-and-effect questions did little better. The two follow-ups offered
    are the ones whose answers are written in the code and its history.
+9. **Half a sentence proves half a claim.** Many "partly" verdicts quoted a comment's first line, cut mid-sentence. The
+   check now completes the sentence from lines the agent was shown (never code). On the same 10 claims, judged three
+   times each by the same model, verdicts went from 25 shown / 3 partly / 2 not to 30 / 0 / 0. Tornado's quote now ends
+   where the author meant it to: "I don't really understand why. This deadlock happens every time in CI".
 
 ## Traces and Screenshots
 
