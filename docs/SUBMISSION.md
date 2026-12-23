@@ -6,10 +6,10 @@ Deadline: **Sunday 27 December, 13:00 Tirana** (19:00 ICT). Submit early; it can
 |---|---|
 | Try it | <https://fault-line-alpha.vercel.app> |
 | Repository | <https://github.com/bardhojorgo22-beep/fault-line> |
-| Starting-point commit | `50f221a` (13 December) |
+| Starting-point commit | [`50f221a`](https://github.com/bardhojorgo22-beep/fault-line/commit/50f221a3ab12aa51e93504d2c01d726338ef976c) (13 December) |
 | Patch notes | [PATCHNOTES.md](../PATCHNOTES.md) |
 | Demo video | *to record (shot list below)* |
-| Lineage report | *run `npx uselineage` in the project on your own computer and paste the link* |
+| Lineage report | *run the command under "Lineage report" below and paste the link* |
 
 ## Description (paste and edit)
 
@@ -18,6 +18,13 @@ Deadline: **Sunday 27 December, 13:00 Tirana** (19:00 ICT). Submit early; it can
 Before this week Fault Line was a Jira app you had to install. Now it is a website. Paste any public GitHub repository
 and it reads the whole commit history, shows which files only one person has really written, plays that person's
 departure across the real files and their imports, and drafts a folder-by-folder handover plan. No account for public repositories.
+
+**Where it stood at kickoff**
+
+At the starting-point commit [`50f221a`](https://github.com/bardhojorgo22-beep/fault-line/commit/50f221a3ab12aa51e93504d2c01d726338ef976c) Fault Line was a Jira app. To use it you needed an Atlassian site and had to
+install it, and it worked only on that site's Jira (and optionally Confluence) data or on the built-in demo company.
+There was no website and nothing that read git. The cascade engine, the demo company and playing a departure already
+existed; the website runs that engine.
 
 **New this week**
 - Live scans of public repositories, five saved examples, and the original demo company, all in the browser
@@ -33,7 +40,16 @@ Details: docs/VALIDATION.md.
 
 **What it cannot see** It is an estimate from commits: no reviews, pairing or conversations. A moved file looks new.
 
-Built with AI coding tools. Authorship model: Avelino, Passos, Hora and Valente. Fonts: Bricolage Grotesque, Public
+**Next steps**
+- Follow renamed and moved files, so a move no longer makes a file look new
+- Find out why the truck factor comes out too low on three of the six checked projects
+- Count pull-request reviews as a second sign of who knows a file
+- Check keyboard and screen-reader use, and Firefox and Safari
+
+Built with AI coding tools (Claude Code for most code, Claude for planning and review); Joani directed, tested and
+checked against real git history.
+
+Authorship model: Avelino, Passos, Hora and Valente. Fonts: Bricolage Grotesque, Public
 Sans, JetBrains Mono (SIL Open Font License).
 
 ## Video shot list (about two minutes)
@@ -54,10 +70,22 @@ Never show a private repository. Keep the names switch off. Don't say "first" or
 | 1:45 | A phone, then the demo company | "Works on a phone, and with no GitHub at all." |
 | 1:55 | docs/VALIDATION.md table | "It is a heuristic. On six projects it matched three and was low on three." |
 
+## Lineage report
+
+The organisers' window, in WSL, in the project folder. The variable in front points at the Claude Code sessions, which
+are stored on the Windows side; without it none are found.
+
+```bash
+CLAUDE_CONFIG_DIR=/mnt/c/Users/HP/.claude npx --yes uselineage --since 2026-12-21T19:00+07:00 --until 2026-12-27T19:00+07:00
+```
+
+Run it after the last change, first with `--dry-run` added. Upload only after reading <https://uselineage.dev/terms>
+and <https://uselineage.dev/privacy>.
+
 ## Before submitting
 
 - [ ] Video recorded and link added
-- [ ] `npx uselineage` run and link added
-- [ ] Starting-point commit `50f221a` entered
+- [ ] Lineage command above run and report link added
+- [ ] Starting-point commit link entered: [`50f221a`](https://github.com/bardhojorgo22-beep/fault-line/commit/50f221a3ab12aa51e93504d2c01d726338ef976c)
 - [ ] Open the live site once in a private window and on a phone
 - [ ] Rules check: entrants are 13 to 18 with a parent or guardian's permission
