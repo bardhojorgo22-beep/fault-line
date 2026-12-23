@@ -65,7 +65,9 @@ Last updated: 2026-12-23
   may use that content to improve its products, and people may review it), and the run is recorded in Sentry (hosted in
   Germany): prompts, answers, tool results, token counts and timings. Email addresses, and the names and handles found
   in the history, are removed first; from file paths, only full names and handles are. The repository's owner and name
-  are sent as they are, and a very short name, or one that appears only inside a file, can slip through. Your address is
+  are sent as they are, and a very short name, or one that appears only inside a file, can slip through. A contributor's
+  first name or surname written on its own, in a file or in a commit message, is not removed, so it is sent to Google and
+  recorded in Sentry with the rest. Your address is
   kept only as a keyed hash, in memory, to limit how often you can run it. The page sends Sentry one timing span through
   this site's own server.
 - **Public repositories** need no sign-in and set no cookie. The server reads the repository's history, and source files
