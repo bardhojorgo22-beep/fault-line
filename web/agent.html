@@ -64,13 +64,19 @@
       <li><h3>Lines it had not seen counted as seen</h3>
         <p>A live run asked to read a file and filed its brief in the same turn. The read finished before the check ran. A brief is now checked against what had been read when it was written.</p>
         <p class="mono muted">trace 814a626ac8a64236aa3a8e09200cf366</p></li>
+      <li><h3>One tool was a quarter of a run</h3>
+        <p>The span for the tool that collects comments and fix commits took 2.1 of 9.9 seconds: it fetched its files one after another. They are now fetched together, with the same output.</p>
+        <p class="mono muted">trace b7035301fafe436fa37227edbd1e871d</p></li>
+      <li><h3>Some questions have no quote</h3>
+        <p>Asked what had been changed most recently, the agent filed seven claims and none passed. The two follow-up questions offered are those whose answers are written in the code and its history.</p>
+        <p class="mono muted">trace fab357ecf6c44129adc4871ebfb00722</p></li>
     </ol>
     <p><a href="https://github.com/bardhojorgo22-beep/fault-line/blob/main/AGENT_LOG.md" target="_blank" rel="noreferrer">The full log, with every version’s numbers</a></p>
   </section>
 
   <section class="ag-how">
     <h2>What Sentry records about every run</h2>
-    <p>Each live run is one trace: this page’s request, the repository scan, every model call with its tokens and latency, every tool call with its arguments and result, every wait for the free tier’s rate limit, the check, with <code>claims_total</code>, <code>claims_with_evidence</code> and <code>claims_unsupported</code>, and the second reader, as an agent of its own, with <code>claims_shown</code> and <code>claims_not_shown</code>. Those traces are how the agent was improved.</p>
+    <p>Each live run is one trace: this page’s request, the repository scan, every model call with its tokens and latency, every tool call with its arguments and result, every wait for the free tier’s rate limit, the check, with <code>claims_total</code>, <code>claims_with_evidence</code> and <code>claims_unsupported</code>, and the second reader, as an agent of its own, with <code>claims_shown</code> and <code>claims_not_shown</code>. A follow-up question is another turn under the same conversation ID. Those traces are how the agent was improved.</p>
     <p class="muted">The check proves that the evidence is real and was read. The second reader removes claims their quotes do not show and marks those shown only in part; it is a model judging a model, and can be wrong. Summaries are the model’s own words. Citations link to the public repository on GitHub, where authors are named; Fault Line itself only numbers them.</p>
   </section>
 
