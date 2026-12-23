@@ -12,8 +12,7 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 
 3. Some "at risk" claims describe history rather than risk ("Colorama is no longer used"). Sharpen the instruction and
    measure it with the outside grader before keeping it.
-4. A tiny repository takes 8 model calls and 46 s (`712867e21c934409b87d285c2ede97d5`): the model wanders when there is
-   almost nothing to read. Offer the few lines up front.
+4. Done: a tiny repository took 46 s and 8 model calls; now 9.6 s and 4 (AGENT_LOG 25).
 5. Claims about code often cite only a `def` line, which the second reader rightly marks "partly".
 6. The click saved run still shows the provider's raw quota message: fixed by re-recording.
 7. Judges may paste an SSH address (`git@github.com:owner/repo.git`): it is refused with a clear message.

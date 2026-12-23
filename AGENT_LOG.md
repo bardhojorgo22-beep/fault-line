@@ -261,6 +261,20 @@ quote (30 verdicts each way):
 Limits: 10 claims, one judge model, and the script assumed the following lines had been shown, which the agent's check
 requires and the script did not test.
 
+## 25. v26: a tiny repository sent the agent searching
+
+`octocat/Hello-World` is one file of two lines. The agent spent 8 model calls on it, asking who knows the file, its
+history and then the file again. Two steps: the files are now read before the model is asked anything, when a person
+wrote at most three and at most 140 lines; that alone did not stop the searching, so the first turn must now be the
+brief. One run each, both written by `gemini-3.1-flash-lite`:
+
+| Hello-World | time | model calls | tool calls | tokens | claims passed | trace |
+|---|---|---|---|---|---|---|
+| v24 | 46.1 s | 8 | 7 | 20,432 | 3 of 6 | `712867e21c934409b87d285c2ede97d5` |
+| after | 9.6 s | 4 | 4 | 7,987 | 3 of 6 | `df74c1875d59494b9938d1d6150c75f0` |
+
+Model calls include the second reader's. The second run's release label is v25: the version was raised afterwards.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a

@@ -55,3 +55,5 @@ Captions are drafts. Change them if the screenshot shows something else. Nobody 
     *"Eight claims passed, then the retry replaced them all. A retry can now only add."*
 17. **A question with no quote.** Trace `fab357ecf6c44129adc4871ebfb00722`, its `verify citations` spans.
     *"Asked what changed recently: seven claims, none passed. That question was removed."*
+18. **Searching an almost empty repository.** Traces `712867e21c934409b87d285c2ede97d5` and
+    `df74c1875d59494b9938d1d6150c75f0` side by side. *"Two lines of code: eight model calls before, four after."*
