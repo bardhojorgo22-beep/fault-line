@@ -39,6 +39,9 @@ the program counts: how much of that code the suggested successor has ever chang
 
 [LINK: https://fault-line-alpha.vercel.app/agent]
 
+<!-- Upload docs/evidence/agent-tour.gif here. -->
+![A saved run on psf/requests: the agent's steps, the claims with the lines behind them, who should take over, and the spans](evidence/agent-tour.gif)
+
 Saved runs open by themselves, with no sign-in and no quota. Each shows its steps, the evidence under every claim,
 recorded follow-up answers and **the spans Sentry received for it**, summed up in a few counted lines, so you can read
 the instrumentation without access to my Sentry project. You can also run it on a repository yourself: live runs share a
