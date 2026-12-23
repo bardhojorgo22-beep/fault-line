@@ -6,7 +6,7 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
 **In short:** paste a GitHub repository, see which files only one person has really written, watch what stalls when they
 leave, and download a plan for handing it over.
 
-![Before the week: the Jira app, which had to be installed. After, on 22 December: the website mapping pallets/flask, today and without one contributor](docs/evidence/before-after.jpg)
+![Before the week: the Jira app, which had to be installed. After, on 23 December: the website mapping pallets/flask, today and without one contributor](docs/evidence/before-after.jpg)
 
 ## Added
 

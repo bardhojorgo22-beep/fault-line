@@ -3329,3 +3329,6 @@ accepted: an import that works only because a program edits `sys.path` can now g
 Not redone here: the "imported by" counts inside the saved agent runs still come from the old links (tornado's
 `platform/asyncio.py` says 48); `node scripts/agent-add-holdings.mjs` recounts them without a model. The picture
 `docs/evidence/before-after.jpg` still shows flask's Contributor 4 with 16 slowed.
+
+`docs/evidence/before-after.jpg`: the right half was taken again from the live site (flask, 23 December) after that
+fix and the main-page changes; the left half is unchanged.
