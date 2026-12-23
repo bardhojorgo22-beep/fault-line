@@ -122,3 +122,16 @@ In order, from the repository root, after `set -a; . ~/.config/fault-line/agent.
 
 /agent page, saved runs, live deploy, stress tests, second reader, "what the traces showed", follow-up questions, spans
 on the page, completed quotes (measured), span waterfall, slow tool fixed, crash found by fuzzing fixed, one trace per request.
+
+## From the judge's-eye review on 23 December, 10:20 (open)
+
+19. Safari and a real phone are untested, on the main page and on /agent.
+20. The DEV post is about 2,500 words: cut it when rewriting it in Joani's own words.
+21. `fault_line.wait` spans carry the cause only in their name. As an attribute, Sentry could chart waiting by cause.
+22. The before/after table has one run of the set per version: too few to call any difference. Run the set again on
+    another day.
+23. After merging the held branches: check the header with the new link at 320 and 390 px, and every element of the
+    video script.
+24. Not checked: Sentry's scrubbing may also blank `fault_line.repo` or a conversation title for a repository whose name
+    contains 'auth' or 'token' (authlib, for one). Say so if seen; do not reword names to get past it.
+

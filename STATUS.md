@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-23 10:17 Tirana)
+# STATUS (updated 2026-12-23 10:21 Tirana)
 
 ## The handover agent (Sentry Agent Tracing challenge)
 
@@ -13,7 +13,7 @@
   backs each claim showed as `[Filtered]` (AGENT_LOG 38).
 - 110 website tests pass. 95 of 95 quotes and 16 of 16 commit subjects in the saved requests run match GitHub. Ten live
   runs on v39 all finished (`docs/agent-evals/live-10-v39.txt`).
-- The main site still has every element of the video script.
+- The main site still has every element of the video script. 13 hostile requests were refused on the live site at 10:20.
 
 **Weak or broken:**
 - The newest version is not faster or cheaper than earlier ones: see the table and its caveats in `docs/DEV-POST.md`.
