@@ -242,6 +242,25 @@ browser SDK keeps one trace for as long as the page is open, so every investigat
 starts its own, and the conversation ID ties the turns together. Afterwards: brief `636e9098f60f48c98e90de6a71e051b6`,
 follow-up `bb553c4a218343849110de341a758b96`.
 
+## 24. v24: the second reader's "partly" was mostly our quoting
+
+Reading the "partly" verdicts in the saved runs (for example flask, trace `4d115dd2228444b8891c6036189977e8`): most
+quotes were the first line of a comment, cut mid-sentence ("Don't pass SERVER_NAME, otherwise it's used and the
+actual"). The `caveats` tool shows three lines of each comment; the writer quoted one. The check now finishes a cut
+sentence from the following lines, only lines the agent was shown, never code.
+
+Controlled comparison outside the agent, so that the writer's run-to-run variation plays no part: the 10 claims in the
+five saved v23 runs whose quotes this changes, judged by `gemini-3.1-flash-lite` three times with each version of the
+quote (30 verdicts each way):
+
+| Quote | shown | partly | not shown |
+|---|---|---|---|
+| as recorded | 25 | 3 | 2 |
+| completed | 30 | 0 | 0 |
+
+Limits: 10 claims, one judge model, and the script assumed the following lines had been shown, which the agent's check
+requires and the script did not test.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a

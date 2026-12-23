@@ -6,7 +6,7 @@ import { writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { makeScrubber, PEOPLE_FILES } from '../../api/_lib/agent/scrub.js';
-import { checkBrief } from '../../api/_lib/agent/check.js';
+import { checkBrief, completeSentence } from '../../api/_lib/agent/check.js';
 import { classify } from '../../api/_lib/agent/gemini.js';
 import { makeGuard, makeTicket, visitor, regionBlocked, zeroBits } from '../../api/_lib/agent/guard.js';
 import { runAgent, resetPacing, scrubDeep, forModel, fitMessages, mergeFilings } from '../../api/_lib/agent/run.js';
@@ -117,6 +117,35 @@ test('the check: a signature spread over lines may be quoted on one, but it must
   const check = quote => checkBrief({ how_it_works: [{ claim: 'c', citations: [file(quote)] }] }, ev, seen(), { leaving: 0 });
   assert.equal((await check('def echo(message, nl=True):')).counts.rejected, 0);
   assert.equal((await check('def echo(message, nl=False):')).counts.rejected, 1);
+});
+
+test('a quote that stops mid-sentence is finished from lines that were shown, and code is left alone', async () => {
+  const lines = [
+    '# It is often safer to pass the data you',
+    '# need when calling, so the helper stays',
+    '# re-entry safe. Another sentence starts here.',
+    'def stream(context):',
+    '    Due to the following caveat, it is safer',
+    '    to pass the data in.',
+    '    retry(count)',
+    '// A note that runs on into',
+    '// a second line.',
+  ];
+  const all = new Set(lines.map((_, i) => i + 1));
+  const whole = (from, to = from, shown = all) => completeSentence(lines, shown, from, to, 'a.py');
+  assert.deepEqual(whole(1), { from: 1, quote: '# It is often safer to pass the data you need when calling, so the helper stays re-entry safe. Another sentence starts here.' });
+  assert.equal(whole(3).from, 1); // it began before the quoted line
+  assert.equal(whole(1, 1, new Set([1])), null); // the rest was never shown
+  assert.equal(whole(4), null); // code
+  assert.equal(whole(5).quote, 'Due to the following caveat, it is safer to pass the data in.');
+  assert.equal(whole(6, 6, new Set([6, 7])), null); // the sentence has ended
+  assert.equal(whole(8).quote, '// A note that runs on into a second line.');
+
+  const source = '# Retries are capped so that a dead\n# server cannot hold a worker.\nLIMIT = 3\n';
+  const ev = { ...fakeEvidence(), text: async () => source };
+  const seen = { ...seenAll(), files: new Map([['a.py', new Set([1, 2, 3])]]) };
+  const { brief } = await checkBrief({ how_it_works: [{ claim: 'c', citations: [file('# Retries are capped so that a dead')] }] }, ev, seen, { leaving: 0 });
+  assert.deepEqual(brief.how_it_works[0].citations[0], { type: 'file', path: 'a.py', quote: '# Retries are capped so that a dead server cannot hold a worker.', line: 1 });
 });
 
 test('the code under a definition: the docstring and blank lines are passed over', () => {

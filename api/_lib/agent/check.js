@@ -54,7 +54,8 @@ async function checkCitation(c, evidence, seen) {
         // The search window opened on line n; the quote begins on the last line from which it can still be read whole.
         let line = n;
         while (line < k && span(line + 1, k).includes(compact(found))) line++;
-        return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: cut(found, 200), line } };
+        const whole = completeSentence(lines, shown, line, k, path);
+        return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: whole?.quote ?? cut(found, 200), line: whole?.from ?? line } };
       }
     }
     return { ok: false, reason: `the quoted text is not in the lines read from ${path}: "${cut(plain, 80)}"` };
@@ -69,6 +70,51 @@ async function checkCitation(c, evidence, seen) {
     return { ok: true, citation: { type: 'commit', sha, subject: commit.subject, ...(path ? { path } : {}) } };
   }
   return { ok: false, reason: c.type ? `unknown citation type: ${cut(c.type, 20)}` : 'a citation has no type and nothing to tell it by' };
+}
+
+// Writers tend to quote the first line of a comment and stop, so the quote shows less than the file does. A sentence that
+// runs on is finished from the file, using only lines that were also shown to the agent. Code is never extended.
+const MARKER = /^\s*(#+|\/\/+!?|\/\*+|\*(?!\/)|--(?=\s))\s?/;
+const CODE = /[;{}=]|\)\s*:?\s*$|^(def|class|if|elif|else|for|while|return|import|from|const|let|var|function|public|private|try|except|raise|with)\b/;
+const ENDED = /[.!?:]["'`)\]}]*\s*(\*\/|-->|"{3}|'{3})?\s*$/;
+const DOCUMENT = /\.(md|markdown|rst|txt|adoc)$/i;
+const LONGEST = 320;
+
+/** A line as a piece of a comment or of prose: { kind, text }, or null for anything else. */
+function words(line, path) {
+  const marked = MARKER.exec(line);
+  if (marked) {
+    const mark = marked[1].startsWith('//') ? '//' : /^(\/\*|\*)/.test(marked[1]) ? '*' : marked[1][0];
+    return { kind: mark, text: line.slice(marked[0].length).trim() };
+  }
+  const text = line.trim().replace(/^[rbu]?("{3}|'{3})\s*/i, '').replace(/\s*("{3}|'{3})$/, '');
+  if (!text) return null;
+  const prose = DOCUMENT.test(path) ? !/^([-*+|>#`=~]|\d+\.|\.\. )/.test(text) : !CODE.test(text);
+  return prose ? { kind: line.length - line.trimStart().length, text } : null;
+}
+
+/** Lines `from` to `to` hold the quote. -> { from, quote } if a cut sentence could be completed, else null. */
+export function completeSentence(lines, shown, from, to, path) {
+  const at = n => (shown.has(n) && lines[n - 1] !== undefined ? words(lines[n - 1].slice(0, LINE_CHARS), path) : null);
+  const first = at(from);
+  const last = at(to);
+  if (!first || !last) return null;
+  // A lone few words in code is as likely a statement as a sentence.
+  if (typeof first.kind === 'number' && !DOCUMENT.test(path) && first.text.split(/\s+/).length < 4) return null;
+  const join = (a, b) => squash(Array.from({ length: b - a + 1 }, (_, i) => (i ? at(a + i).text : lines[a - 1])).join(' '));
+  let start = from;
+  let end = to;
+  while (start > from - 2 && /^[a-z]/.test(at(start).text)) {
+    const before = at(start - 1);
+    if (!before?.text || before.kind !== first.kind || ENDED.test(before.text) || join(start - 1, end).length > LONGEST) break;
+    start--;
+  }
+  while (end < to + 3 && !ENDED.test(lines[end - 1].trim())) {
+    const next = at(end + 1);
+    if (!next?.text || next.kind !== last.kind || join(start, end + 1).length > LONGEST) break;
+    end++;
+  }
+  return start === from && end === to ? null : { from: start, quote: join(start, end) };
 }
 
 const unknownPeople = (text, evidence) => (String(text).match(/Contributor \d+/g) || []).filter(l => !evidence.labelToIndex.has(l));
