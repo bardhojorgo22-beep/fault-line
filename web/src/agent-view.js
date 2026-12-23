@@ -105,8 +105,14 @@ function thrownOut(run) {
   return h('section', { class: 'ag-thrown' }, h('h3', null, 'Nothing was thrown out'), h('p', { class: 'muted' }, 'Every citation held up on the first try.'));
 }
 
+// Inline code that keeps the file's own backticks: the fence is one longer than the longest run inside.
+export const inlineCode = text => {
+  const fence = '`'.repeat(Math.max(0, ...(String(text).match(/`+/g) || []).map(run => run.length)) + 1);
+  return fence.length > 1 ? `${fence} ${text} ${fence}` : `\`${text}\``;
+};
+
 export function markdown(run) {
-  const cite = c => `  - [${c.type === 'file' ? `${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : c.path}](${sourceLink(run, c)})${c.quote ? `: \`${c.quote.replace(/`/g, "'")}\`` : c.subject ? `: ${c.subject}` : c.contributor ? `: ${c.contributor} has changed it` : ''}`;
+  const cite = c => `  - [${c.type === 'file' ? `${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : c.path}](${sourceLink(run, c)})${c.quote ? `: ${inlineCode(c.quote)}` : c.subject ? `: ${c.subject}` : c.contributor ? `: ${c.contributor} has changed it` : ''}`;
   const part = (title, items, key) => [`## ${title}`, ...items.flatMap(x => [`- ${x[key]}${x.support === 'partly' ? ' _(the quotes show only part of this)_' : ''}`, ...x.citations.map(cite)]), ''];
   const s = run.brief.successor;
   return [
