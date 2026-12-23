@@ -2,7 +2,7 @@
 // repository AND was shown to the agent, and a quote must appear word for word. It checks that the evidence is real,
 // not that the conclusion follows from it.
 
-import { LINE_CHARS } from './evidence.js';
+import { LINE_CHARS, isDefinition } from './evidence.js';
 
 export const SECTIONS = ['at_risk', 'how_it_works', 'questions'];
 const MIN_QUOTE = 8;
@@ -11,7 +11,7 @@ const squash = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 /** The first of these fields that holds a sentence. Models sometimes file a question as a "claim". */
 const sentence = (item, ...fields) => fields.find(f => typeof item?.[f] === 'string' && item[f].trim()) || null;
 // Code split over several lines is often quoted on one, so spacing and a trailing comma just inside brackets do not count.
-const compact = s => squash(s).replace(/([([{]) /g, '$1').replace(/,? ?([)\]}])/g, '$1');
+export const compact = s => squash(s).replace(/([([{]) /g, '$1').replace(/,? ?([)\]}])/g, '$1');
 const stripNumber = s => String(s ?? '').replace(/^\s*\d+\|\s?/, '');
 const cut = (s, n) => String(s ?? '').slice(0, n);
 
@@ -59,7 +59,8 @@ async function checkCitation(c, evidence, seen) {
         let line = n;
         while (line < k && span(line + 1, k).includes(compact(found))) line++;
         const whole = completeSentence(lines, shown, line, k, path);
-        return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: whole?.quote ?? cut(found, 200), line: whole?.from ?? line } };
+        return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: whole?.quote ?? cut(found, 200), line: whole?.from ?? line },
+          from: whole?.from ?? line, to: k, grow: whole ? null : stop => codeUnder(lines, shown, line, k, path, stop) };
       }
     }
     return no('quote_not_found', `the quoted text is not in the lines read from ${named}: "${cut(plain, 80)}"`);
@@ -77,7 +78,7 @@ async function checkCitation(c, evidence, seen) {
 }
 
 // Writers tend to quote the first line of a comment and stop, so the quote shows less than the file does. A sentence that
-// runs on is finished from the file, using only lines that were also shown to the agent. Code is never extended.
+// runs on is finished from the file, using only lines that were also shown to the agent. Code is handled by codeUnder.
 const MARKER = /^\s*(#+|\/\/+!?|\/\*+|\*(?!\/)|--(?=\s))\s?/;
 const CODE = /[;{}=]|\)\s*:?\s*$|^(def|class|if|elif|else|for|while|return|import|from|const|let|var|function|public|private|try|except|raise|with)\b/;
 // The space before a closing mark belongs with the mark: two runs of spaces side by side, with the mark optional
@@ -123,6 +124,101 @@ export function completeSentence(lines, shown, from, to, path) {
   return start === from && end === to ? null : { from: start, quote: join(start, end) };
 }
 
+// A signature or a condition shows that something exists, not what it does: that stands on the lines beneath it. Writers
+// often stop at that first line, so the program takes the start of its block with it, from lines the agent was shown.
+// Every pattern here is run on one line of at most LINE_CHARS characters.
+const CODE_FILE = /\.([cm]?[jt]sx?|py|rb|go|rs|java|kts?|cs|c|h|cc|cpp|cxx|hh|hpp|m|mm|php|swift|scala|dart|lua|exs?)$/i;
+const COMMENT = /^\s*(#|\/\/|\/\*|\*|--)/;
+const CONDITION = /^\s*(\}\s*)?(else\s+)?(if|elif|unless|for|foreach|while|switch|match|case|when)\b/;
+const OPENS = /([{:]|=>|\bdo(\s*\|[^|]*\|)?)$/; // a line that ends like this has its body below
+const STATEMENT = /;\s*(\/\/.*|\/\*.*)?$/; // a whole statement, or a declaration with no body, as in a C header
+const DECORATOR = /^\s*@[\w.]+(\(.*\))?\s*$/;
+// At the header's own depth, these still belong to it: a brace on its own line, the end of a signature spread over lines.
+const CARRIES_ON = /^\s*([{)\]]|->|=>|\}\s*[:)].*\{\s*$)/;
+const UNDER = { lines: 10, chars: 480 }; // at most this much is added, and the whole quote stays this short
+
+const isHeader = (line, path) => !COMMENT.test(line) && !STATEMENT.test(line)
+  && (DECORATOR.test(line) || CONDITION.test(line) || OPENS.test(line.trimEnd()) || isDefinition(path, line));
+
+/**
+ * Lines `from` to `to` hold the quote. If one of them opens a block -> { from, quote } with what follows in that block
+ * added, as far as it was shown, short of line `stop` and as the limits allow; else null. The block ends where the
+ * indentation comes back.
+ */
+export function codeUnder(lines, shown, from, to, path, stop = Infinity) {
+  if (!CODE_FILE.test(path)) return null;
+  const at = n => (lines[n - 1] ?? '').slice(0, LINE_CHARS);
+  const depth = s => s.length - s.trimStart().length;
+  const upTo = n => squash(lines.slice(from - 1, n).map(l => l.slice(0, LINE_CHARS)).join(' '));
+  let head = from;
+  while (head <= to && !isHeader(at(head), path)) head++;
+  if (head > to) return null;
+  let name = head; // a decorator says nothing without the definition under it, which stands at the same depth
+  while (DECORATOR.test(at(name)) && shown.has(name + 1)) name++;
+  const base = depth(at(name));
+  let end = to;
+  for (let n = head + 1; n <= to + UNDER.lines && n < stop && n <= lines.length && shown.has(n); n++) {
+    const line = at(n);
+    if (!line.trim()) continue;
+    if (n > name && depth(line) <= base && !(depth(line) === base && CARRIES_ON.test(line))) break;
+    if (n <= to) continue;
+    if (upTo(n).length > UNDER.chars) break;
+    end = n;
+  }
+  return end > to ? { from, quote: upTo(end) } : null;
+}
+
+// Printing b after a would print the same thing again: the same commit or record, or words a quote from there already holds.
+const holds = (a, b) => a.type === b.type && (a.type === 'commit' ? a.sha === b.sha
+  : a.type === 'authorship' ? a.path === b.path && a.contributor === b.contributor
+    : a.path === b.path && a.line <= b.line && b.line - a.line <= QUOTE_LINES + UNDER.lines && a.quote.includes(b.quote));
+
+export const onceEach = citations => citations.filter((c, i) => !citations.some((o, j) => i !== j && holds(o, c) && (!holds(c, o) || j < i)));
+
+/**
+ * The citations of one item as they are printed. A quoted definition or condition takes the code under it: up to the next
+ * line the item quotes, and not at all if another of its quotes already covers where it begins.
+ * found: [{ citation, from, to, grow(stop) }]; from, to and grow are for quotes of files.
+ */
+export function finishCitations(found) {
+  return onceEach(found.map(m => {
+    if (!m.grow) return m.citation;
+    const others = found.filter(o => o !== m && o.citation.type === 'file' && o.citation.path === m.citation.path);
+    if (others.some(o => o.from <= m.from && m.from <= o.to && (o.from < m.from || o.to > m.to))) return m.citation;
+    const whole = m.grow(Math.min(Infinity, ...others.filter(o => o.from > m.to).map(o => o.from)));
+    return whole ? { ...m.citation, quote: whole.quote } : m.citation;
+  }));
+}
+
+/**
+ * The same quote under two claims of one brief reads as padding (one commit subject stood under seven). A later item drops
+ * what is already printed above it, and keeps it only when it has nothing else to stand on.
+ */
+export function printedOnce(brief) {
+  const printed = [];
+  const again = c => printed.some(p => (c.type !== 'file' || p.line === c.line) && (holds(p, c) || holds(c, p)));
+  const once = item => {
+    const fresh = item.citations.filter(c => !again(c));
+    printed.push(...item.citations);
+    return fresh.length && fresh.length < item.citations.length ? { ...item, citations: fresh } : item;
+  };
+  const out = { ...brief };
+  for (const s of SECTIONS) out[s] = (brief[s] || []).map(once);
+  return out;
+}
+
+// The tools speak of the files a person alone is an author of, and others have changed many of them. The writer turns that
+// into "solely authored", which reads as a contradiction beside "Contributor 3 changed 31 of them". Only the phrase is
+// reworded, and only where it is about a contributor.
+const WHO = '(Contributor \\d+|the (?:departing|leaving) contributor)';
+const ALONE = [
+  [new RegExp(`\\b(?:that (?:were|are) )?(?:originally )?(?:(?:solely|only|exclusively) (?:authored|written)|(?:authored|written) (?:solely|only|exclusively)) by ${WHO}`, 'gi'), 'where $1 is the main author'],
+  [new RegExp(`\\bfiles only ${WHO} (?:wrote|authored)\\b`, 'gi'), 'files where $1 is the main author'],
+  [new RegExp(`\\b${WHO} (is|was) the (?:sole|only) author\\b`, 'gi'), '$1 $2 the main author'],
+  [/\b(?:solely|sole)[- ]authored (?=files?\b)/gi, ''],
+];
+export const mainAuthor = text => ALONE.reduce((t, [phrase, plain]) => t.replace(phrase, plain), String(text));
+
 const unknownPeople = (text, evidence) => (String(text).match(/Contributor \d+/g) || []).filter(l => !evidence.labelToIndex.has(l));
 
 /**
@@ -130,9 +226,10 @@ const unknownPeople = (text, evidence) => (String(text).match(/Contributor \d+/g
  * A claim stands only if it has at least one citation and every one of its citations holds.
  */
 export async function checkBrief(raw, evidence, seen, { leaving }) {
-  const brief = { summary: cut(raw?.summary, 700), at_risk: [], how_it_works: [], questions: [], successor: null };
+  const brief = { summary: cut(mainAuthor(raw?.summary ?? ''), 700), at_risk: [], how_it_works: [], questions: [], successor: null };
   const rejected = [];
   const counts = { claims: 0, citations: 0, citationsFailed: 0, renamedFields: 0, escapedQuotes: 0, inferredNames: 0 };
+  const prose = text => mainAuthor(evidence.scrub(text)); // a sentence of the model's, as it may be shown
 
   const judge = async (section, text, cites, extra = [], field = 'claim') => {
     counts.claims++;
@@ -145,14 +242,14 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
       if (section !== 'successor' && c?.type === 'authorship' && c.quote && c.path) c = { ...c, type: 'file' };
       counts.citations++;
       const r = await checkCitation(c, evidence, seen);
-      if (r.ok) { good.push(r.citation); if (r.escaped) counts.escapedQuotes++; } else { counts.citationsFailed++; why.push([r.kind, r.reason]); }
+      if (r.ok) { good.push(r); if (r.escaped) counts.escapedQuotes++; } else { counts.citationsFailed++; why.push([r.kind, r.reason]); }
     }
     // Who wrote a file says nothing about what is in it. Only the successor can rest on authorship alone.
-    if (section !== 'successor' && good.length && good.every(c => c.type === 'authorship')) why.push(['history_only', 'authorship shows who wrote a file, not what is in it: cite a line or a commit']);
+    if (section !== 'successor' && good.length && good.every(r => r.citation.type === 'authorship')) why.push(['history_only', 'authorship shows who wrote a file, not what is in it: cite a line or a commit']);
     const ghosts = unknownPeople(text, evidence);
     if (ghosts.length) why.push(['no_such_contributor', `names a contributor that does not exist: ${ghosts[0]}`]);
-    if (why.length) { rejected.push({ section, text: cut(evidence.scrub(text), 400), reasons: why.map(w => w[1]), kinds: why.map(w => w[0]) }); return null; }
-    return good;
+    if (why.length) { rejected.push({ section, text: cut(prose(text), 400), reasons: why.map(w => w[1]), kinds: why.map(w => w[0]) }); return null; }
+    return finishCitations(good);
   };
 
   for (const section of SECTIONS) {
@@ -164,8 +261,8 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
       if (!text && !item?.citations?.length) continue; // an empty entry is not a claim
       const cites = await judge(section, text, item?.citations, [], field);
       if (!cites) continue;
-      const clean = { citations: cites, [section === 'questions' ? 'question' : 'claim']: cut(evidence.scrub(text), 500) };
-      if (section === 'questions' && item.why) clean.why = cut(evidence.scrub(item.why), 300);
+      const clean = { citations: cites, [section === 'questions' ? 'question' : 'claim']: cut(prose(text), 500) };
+      if (section === 'questions' && item.why) clean.why = cut(prose(item.why), 300);
       brief[section].push(clean);
     }
   }
@@ -189,11 +286,11 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
         return { ...c, type: 'authorship', contributor: label };
       });
       const cites = await judge('successor', s.reason, filed, extra);
-      if (cites) brief.successor = { contributor: label, reason: cut(evidence.scrub(s.reason), 500), citations: cites };
-    } else brief.successor = { contributor: null, reason: cut(evidence.scrub(s.reason), 500), citations: [] };
+      if (cites) brief.successor = { contributor: label, reason: cut(prose(s.reason), 500), citations: cites };
+    } else brief.successor = { contributor: null, reason: cut(prose(s.reason), 500), citations: [] };
   }
 
   counts.accepted = counts.claims - rejected.length;
   counts.rejected = rejected.length;
-  return { brief, rejected, counts };
+  return { brief: printedOnce(brief), rejected, counts };
 }
