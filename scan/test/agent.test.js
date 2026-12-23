@@ -11,6 +11,8 @@ import { classify } from '../../api/_lib/agent/gemini.js';
 import { makeGuard, makeTicket, visitor, regionBlocked, zeroBits } from '../../api/_lib/agent/guard.js';
 import { runAgent, resetPacing, scrubDeep, forModel, fitMessages, mergeFilings, briefText, LIMITS } from '../../api/_lib/agent/run.js';
 import { makeEvidence, linesUnder } from '../../api/_lib/agent/evidence.js';
+import { REFUSALS, CAPS, refusalReporter } from '../../api/_lib/agent/signals.js';
+import { VERSION } from '../../api/_lib/agent/version.js';
 import { startSentry, flushSentry, Sentry } from '../../api/_lib/agent/sentry.js';
 import handler, { runFor, traced } from '../../api/agent.js';
 import { analyzeRepo } from '../analyze.js';
@@ -1034,4 +1036,96 @@ test("each claim is its own attribute, so scrubbing one leaves the others", { sk
   const claims = [...Array(Number(attr(last, 'claims_total')))].map((_, i) => String(attr(last, `claim_${String(i + 1).padStart(2, '0')}`)));
   assert.ok(claims.every(c => JSON.parse(c).section), claims[0]);
   assert.ok(claims.every(c => !c.includes('authorship ')), claims.join());
+});
+
+// ---- what Sentry is told besides the trace ----------------------------------------------------------------------
+
+const items = type => SENT.filter(s => s.type === type).flatMap(s => s.payload.items ?? [s.payload]);
+const counted = name => items('trace_metric').filter(m => m.name === name).map(m => ({ value: m.value, ...Object.fromEntries(Object.entries(m.attributes).map(([k, v]) => [k, v.value ?? v])) }));
+const total = (name, where) => counted(name).filter(m => Object.entries(where).every(([k, v]) => m[k] === v)).reduce((n, m) => n + m.value, 0);
+
+/** One run through the endpoint's own path, with a scripted model; -> the finished run, or what it threw. */
+async function reported(script, { verdict, models = ['gemini-3.5-flash-lite'], marker }) {
+  const answering = typeof script === 'function' ? script : model(script, [], { verdict });
+  resetPacing();
+  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await flushSentry(1000); // whatever earlier runs left behind
+  SENT.length = 0;
+  const fx = fixtureWithPeople();
+  writeFileSync(`${fx.dir}/src/${marker}.js`, 'export const marker = 1;\n'); // a commit of its own, so no cached answer is served
+  fx.git(['add', '-A']);
+  fx.git(['commit', '-q', '-m', `the ${marker} file`]);
+  fx.head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir }).toString().trim();
+  fx.pack = fx.git(['pack-objects', '-q', '--stdout', '--revs', '--delta-base-offset', '--filter=blob:none'], 'ada', `${fx.head}\n`);
+  const gh = github(fx, []);
+  const scanned = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh });
+  const events = []; let failed = null;
+  try {
+    await traced({}, () => runFor({ cfg: { key: 'test-key-not-real', models }, ref: { owner: 'octo', repo: 'open' }, personId: scanned.people[0].id,
+      fetchImpl: withModel(gh, answering), write: m => events.push(m) }));
+  } catch (e) { failed = e; }
+  await flushSentry(2000);
+  return { run: events.find(e => e.type === 'result')?.run, failed };
+}
+
+test('a refused claim is a warning grouped by the kind of refusal, linked to the check in the trace, and counted', { skip: !hasGit() && 'git is not available' }, async () => {
+  const bad = goodBrief('nobody');
+  bad.how_it_works.push({ claim: 'It also launches rockets.', citations: [{ type: 'file', path: 'src/core.js', quote: 'launch the rockets now' }] },
+    { claim: 'It flies too.', citations: [{ type: 'file', path: 'src/core.js', quote: 'and then it flies away' }] });
+  const { run } = await reported([[['read_file', { path: 'src/core.js' }]], [['submit_brief', bad]], [['submit_brief', bad]]],
+    { verdict: text => (/readiness/.test(text) ? 'not_shown' : /ordering rule/.test(text) ? 'partly' : 'shown'), marker: 'refusals' });
+  assert.ok(run, 'the run finished');
+
+  // One event per kind per run: two invented quotes in each of two filings are one "quote not found".
+  const warnings = items('event').filter(e => e.level === 'warning');
+  assert.deepEqual(warnings.map(e => e.fingerprint).sort(), [['claim-refused', 'quote_does_not_show'], ['claim-refused', 'quote_not_found']]);
+  const found = warnings.find(e => e.tags.refusal === 'quote_not_found');
+  assert.equal(found.message, 'Claim refused: its quote is not in the lines the agent read');
+  assert.deepEqual([found.tags.checker, found.tags.section, found.tags.repo], ['program', 'how_it_works', 'octo/open']);
+  assert.equal(found.contexts.refused_claim.of_this_kind_in_this_filing, 2);
+  assert.equal(found.environment, 'development');
+  assert.equal(found.release, `fault-line-agent@${VERSION}`);
+  const submit = spans().find(s => s.name === 'execute_tool submit_brief');
+  assert.deepEqual([found.contexts.trace.trace_id, found.contexts.trace.span_id], [submit.trace_id, submit.span_id]);
+
+  // Every refusal is counted, both filings; the claims of the finished brief and the run once each.
+  assert.equal(total('fault_line.refusals', { reason: 'quote_not_found', checker: 'program' }), 4);
+  assert.ok(total('fault_line.refusals', { reason: 'quote_does_not_show', checker: 'second reader' }) >= 1);
+  assert.equal(total('fault_line.claims', { verdict: 'shown' }), run.tally.shown);
+  assert.equal(total('fault_line.claims', { verdict: 'partly' }), run.tally.partly);
+  assert.equal(total('fault_line.claims', { verdict: 'refused' }), run.tally.thrownOut);
+  assert.deepEqual(counted('fault_line.runs').map(m => [m.value, m.outcome, m.kind, m['sentry.environment'], m['sentry.release']]), [[1, 'ok', 'brief', 'development', `fault-line-agent@${VERSION}`]]);
+  assert.equal(counted('fault_line.quota_refusals').length, 0);
+});
+
+test('a run the model’s quota turns away is counted as that, and so is each refusal for quota', { skip: !hasGit() && 'git is not available' }, async () => {
+  const spentDay = async () => Response.json({ error: { details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }, { status: 429 });
+  const { failed } = await reported(spentDay, { marker: 'quota' });
+  assert.equal(failed?.code, 'quota');
+  assert.deepEqual(counted('fault_line.runs').map(m => [m.value, m.outcome]), [[1, 'quota']]);
+  assert.equal(total('fault_line.quota_refusals', { model: 'gemini-3.5-flash-lite', role: 'writer', limit: 'daily_quota' }), 1);
+});
+
+test('warnings for refusals are capped, per run and per hour, and counting is not', async () => {
+  resetPacing();
+  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await flushSentry(1000);
+  SENT.length = 0;
+  const all = Object.keys(REFUSALS).map(kind => ({ section: 'at_risk', text: 'x', reasons: ['y'], kinds: [kind] }));
+  const reporter = () => refusalReporter({ scrub: s => s, tags: () => ({}), now: () => 1000 });
+  reporter()(all, 1);
+  await flushSentry(1000);
+  assert.equal(items('event').length, CAPS.perRun);
+  for (let i = 0; i < 20; i++) reporter()(all, 1);
+  await flushSentry(1000);
+  assert.equal(items('event').length, CAPS.perHour);
+  assert.equal(total('fault_line.refusals', {}), 21 * all.length);
+  resetPacing();
+});
+
+test('every code a check can give has a title, and names nothing Sentry’s scrubbing would blank', () => {
+  const source = readFileSync(new URL('../../api/_lib/agent/check.js', import.meta.url), 'utf8') + readFileSync(new URL('../../api/_lib/agent/run.js', import.meta.url), 'utf8');
+  const given = new Set([...source.matchAll(/\bno\('(\w+)'|why\.push\(\[(?:r\.kind|'(\w+)')|extra\.push\(\['(\w+)'|kinds: \['(\w+)'\]/g)].map(m => m.slice(1).find(Boolean)).filter(Boolean));
+  assert.deepEqual([...given].sort(), Object.keys(REFUSALS).sort());
+  for (const [kind, title] of Object.entries(REFUSALS)) assert.doesNotMatch(`${kind} ${title}`, /password|secret|passwd|api[-_]key|apikey|auth|credentials|private[-_]?key|token/i);
 });

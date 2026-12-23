@@ -14,6 +14,7 @@ import { send, refuse, sameOrigin, readJson } from './_lib/http.js';
 import { makeGuard, makeTicket, visitor, regionBlocked } from './_lib/agent/guard.js';
 import { makeEvidence } from './_lib/agent/evidence.js';
 import { runAgent, AgentError } from './_lib/agent/run.js';
+import { countRun } from './_lib/agent/signals.js';
 import { DEFAULT_MODELS } from './_lib/agent/gemini.js';
 import { startSentry, flushSentry, Sentry } from './_lib/agent/sentry.js';
 import { FOLLOW_UPS, signFollow, openFollow } from './_lib/agent/follow.js';
@@ -101,7 +102,17 @@ export function traced(headers, fn) {
 /** Scan the repository anonymously, then run the agent on it. at: a fixed commit, used by the test set only. */
 const PHASES = { download: 'download the history', analyse: 'read the git objects', history: 'replay the commits', imports: 'read imports from source files', graph: 'work out who holds what' };
 
-export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at = null, follow = null, limits }) {
+export async function runFor(asked) {
+  const kind = asked.follow ? 'follow_up' : 'brief';
+  try { countRun(await produce(asked), kind); }
+  catch (e) {
+    countRun((asked.signal?.aborted && asked.signal.reason?.code) || e?.code || 'internal_error', kind);
+    throw e;
+  }
+}
+
+/** -> 'ok', or 'cached' when this instance already had the answer. */
+async function produce({ cfg, ref, personId, write, signal, fetchImpl, at = null, follow = null, limits }) {
   write({ type: 'progress', message: 'Reading the public repository' });
   const net = { fetchImpl, signal };
   // Anonymous: a private repository is "not found" here and nothing follows. A follow-up asks again, then reads the
@@ -113,7 +124,7 @@ export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at 
     const run = finished.get(cacheKey);
     // A new follow-up token each time: the stored one expires after a day, the stored run does not.
     write({ type: 'result', run: { ...run, cached: true, ...(follow || !cfg.secret ? {} : { followToken: signFollow(cfg.secret, run, personId) }) } });
-    return;
+    return 'cached';
   }
 
   let seenByScan = null;
@@ -150,4 +161,5 @@ export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at 
   finished.set(cacheKey, run);
   if (finished.size > 30) finished.delete(finished.keys().next().value);
   write({ type: 'result', run });
+  return 'ok';
 }

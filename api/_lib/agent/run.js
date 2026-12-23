@@ -1,6 +1,7 @@
 // The handover agent: a tool-calling loop over one public repository, with every model call, tool call, wait and
 // check recorded as a Sentry Agent Tracing span (gen_ai.invoke_agent > gen_ai.chat / gen_ai.execute_tool).
 import { Sentry } from './sentry.js';
+import { refusalReporter, countClaims, countQuotaRefusal, resetSignals } from './signals.js';
 import { interact, usageOf, ModelError, RPM, DEFAULT_MODELS } from './gemini.js';
 import { checkBrief, SECTIONS } from './check.js';
 import { judgeSupport, itemsOf, decisionInput, decisionOutput, JUDGE_SYSTEM, JUDGES } from './support.js';
@@ -178,7 +179,7 @@ const WHY = {
   overloaded: 'it was overloaded and refused', timeout: 'no answer in time', network: 'it could not be reached',
   bad_request: 'it rejected the request', auth: 'it refused the server’s key', no_model: 'the model is not available',
 };
-export const resetPacing = () => { recent.clear(); spent.clear(); };
+export const resetPacing = () => { recent.clear(); spent.clear(); resetSignals(); };
 
 /** The finished brief in plain sentences: the agent's answer as Sentry's conversation view shows it. */
 export function briefText({ brief, rejected }, { who, repo, follow }) {
@@ -306,6 +307,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       const code = e instanceof ModelError ? e.code : 'internal_error';
       span.setStatus({ code: 2, message: code });
       span.setAttribute('error.type', code);
+      countQuotaRefusal(e, name, 'writer');
       if (e instanceof ModelError) span.setAttribute('http.response.status_code', e.status);
       // The provider's own words go to the span; the reader gets a sentence.
       span.setAttribute('error.message', String(e.message).slice(0, 300));
@@ -379,6 +381,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     }
   });
 
+  const report = refusalReporter({ scrub: evidence.scrub, now, tags: () => ({ repo, model, ...(follow ? { follow_up: follow.id } : {}) }) });
+
   const judged = new Map(); // claim and its quotes -> the second reader's verdict, so that a second filing reads only what is new
   let lastReader = null;
   const keyOf = x => JSON.stringify([x.section, x.text, x.citations]);
@@ -394,7 +398,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       if (v.verdict === 'not_shown') {
         tally.notShown++;
         dropped.add(claim);
-        checked.rejected.push({ section: x.section, text: x.text, by: 'second reader', citations: claim.citations, reasons: [`a second reader says the quoted text does not show this (${evidence.scrub(v.why)}). Quote the line that does it, or claim less: "${x.text.slice(0, 80)}"`] });
+        checked.rejected.push({ section: x.section, text: x.text, by: 'second reader', citations: claim.citations, reasons: [`a second reader says the quoted text does not show this (${evidence.scrub(v.why)}). Quote the line that does it, or claim less: "${x.text.slice(0, 80)}"`], kinds: ['quote_does_not_show'] });
       } else { tally[v.verdict]++; claim.support = v.verdict; }
     }
     for (const section of SECTIONS) checked.brief[section] = checked.brief[section].filter(c => !dropped.has(c));
@@ -440,6 +444,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
           if (cancel.aborted && !signal?.aborted) { span.setAttribute('fault_line.request.cancelled', true); return null; } // a thrown error would mark the span failed
           span.setStatus({ code: 2, message: 'internal_error' });
           span.setAttribute('error.type', e.code || 'internal_error');
+          countQuotaRefusal(e, reader, 'second_reader');
           throw e;
         }
       });
@@ -512,6 +517,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     const { claims: total, accepted, rejected } = checked.counts;
     step({ kind: 'check', label: `Checked ${many(total, 'claim')}`, detail: rejected ? `${accepted} hold up, ${rejected} do not` : 'every citation holds up', ms: now() - t0, status: rejected ? 'error' : 'ok' });
     const support = await secondRead(checked);
+    report(checked.rejected, checks.length + 1); // both checks have spoken
     checks.push({ attempt: checks.length + 1, ...checked.counts, support, reasons: checked.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`)) });
     const thin = wanted.filter(s => checked.brief[s].length < atLeast);
     const again = canRetry && (checked.rejected.length > 0 || thin.length > 0 || !total);
@@ -638,6 +644,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     };
     const read = { why: reasoned, files: seen.files.size, lines: [...seen.files.values()].reduce((n, s) => n + s.size, 0), fileCitations: fileCites.length, belowLine60: fileCites.filter(c => c.line > 60).length };
 
+    countClaims([...final.brief.at_risk, ...final.brief.how_it_works], final.rejected.length); // a question asserts nothing
     const said = clip(evidence.scrub(briefText(final, { who: who.label, repo, follow })), 8000);
     answerOn(held.get(filedBy), said);
     root.setAttributes({
@@ -654,7 +661,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     return {
       v: 1, agentVersion: VERSION, repo, head: evidence.head, person: who.label, inactive: who.inactive, lastCommit: who.last, soleFiles: soleCount, files: evidence.fileCount, filesDropped: evidence.filesDropped || 0,
       startedAt: new Date(started).toISOString(), ms: now() - started, models: [...used], ...stats, usage, checks,
-      brief: final.brief, rejected: final.rejected.map(({ citations, ...rest }) => rest), tally, read, steps, traceId, conversationId,
+      brief: final.brief, rejected: final.rejected.map(({ citations, kinds, ...rest }) => rest), tally, read, steps, traceId, conversationId,
       ...(follow ? { follow: follow.id, question: follow.question } : {}),
     };
   };
