@@ -8,20 +8,21 @@ and replace the ID in the browser's address with the one you want.
 The exact query syntax for your own numbers is not spelled out in Sentry's docs, so steps 12 and 18 say what to pick
 rather than what to type. Sentry's agent pages are under **Explore → Agents** (tabs: Conversations, Traces, LLM Calls).
 
-Captions are drafts. Change them if the screenshot shows something else. Claude has seen numbers 7, 10, 11, 12 and 13 in Sentry;
+Captions are drafts. Change them if the screenshot shows something else. Claude has seen numbers 1, 2, 7, 8, 10, 11, 12 and 13 in Sentry;
 the others not yet. Set the time range to 7D or more. Website runs before 09:53 on 23 December have no click span (AGENT_LOG 37).
 
 If a view shows a dollar cost, Sentry has calculated it from the models' list prices. The key is on the free tier with no
 billing, so nothing was charged: say so under any screenshot that shows a cost.
 
-**If you only take seven, take 1, 2, 7, 8, 10, 11 and 13.**
+**If you only take seven, take 1, 2, 7, 8, 10, 11 and 13.** Claude took these seven on 23 December and sent them to you
+(copies on the laptop in `C:\Users\HP\Pictures\fault-line-sentry`).
 
 ## Before
 
 1. **The first version's trace.** Trace `630e95c66b554b7baac01252d51fb96d` (click, v1), the whole waterfall.
    *"v1, one run: model calls, tool calls, and a check that rejected 6 of 8 claims."*
 2. **The check span, before.** Same trace, the first `verify citations` span, its attributes.
-   *"claims_total 8, claims_unsupported 6, and why for each one."*
+   *"claims_total 8, claims_with_evidence 2, claims_unsupported 6."*
 3. **Waiting on the free tier.** Trace `d12146de700f45559a608c5e70ea4ef8` (cobra, v1), the `wait:` span.
    *"19 of 33 seconds was the rate limit, not the model. A span for every wait makes that visible."*
 4. **It only read the tops of files.** Trace `9c602a5911a94d9aa6203ecb0a105786` (the very first run), a `read_file`
@@ -53,8 +54,8 @@ billing, so nothing was charged: say so under any screenshot that shows a cost.
     check on `v1` and 0.39 on `v39`. The runs cover different repositories and the check's rules changed between
     versions, so do not call it a controlled comparison.
     *"Refused claims per check, by version of the agent."*
-13. **Agents dashboard.** Dashboards, filter "agents": Overview, then Tools.
-    *"Model calls, tokens, latency and tool errors across all runs."*
+13. **Agents view.** Explore → Agents: the three charts at the top.
+    *"Estimated cost at list prices (nothing billed on the free tier), agent runs and tool calls."*
 
 ## Things that went wrong, each visible in a trace
 
