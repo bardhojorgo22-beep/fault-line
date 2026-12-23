@@ -5,6 +5,8 @@ docs/SENTRY-SCREENSHOTS.md, check every sentence, and rewrite anything that does
 
 # What leaves with them? A handover agent that has to prove every line
 
+*This is a submission for the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02).*
+
 ## What I Built
 
 When one person leaves a project, the code stays and the reasons go. **Fault Line** already maps which files only one
@@ -41,6 +43,10 @@ what was thrown out.
 [LINK: https://fault-line-alpha.vercel.app/agent] — saved runs open by themselves, no sign-in and no quota. Each one shows its steps, the brief with the
 evidence under every claim, two recorded follow-up answers, and **the spans Sentry received for it**, so you can read the
 instrumentation without access to my Sentry project.
+
+To run it yourself, pick a repository under the examples and then a contributor. Live runs share a free quota, are
+limited to four an hour per visitor, and are not offered from the EU, UK or Switzerland (Google's terms for the free
+tier). The saved runs work everywhere.
 
 ## Code
 
@@ -97,8 +103,8 @@ finally { await Sentry.flush(4000); res.end(); }
 
 ## What the Traces Showed
 
-Short of time? Read 1 (every citation was real, and many showed nothing), 6 (the trace itself was lying to me) and 10
-(two lines of code, eight model calls).
+Short of time? Read 1 (every citation was real, and many showed nothing), 5 (the trace itself was lying to me) and 9
+(two lines of code, eight model calls). Each finding names the trace it came from.
 
 A fixed set of three repositories (click, express, cobra at fixed commits), one run each per version, totals:
 
@@ -106,7 +112,7 @@ A fixed set of three repositories (click, express, cobra at fixed commits), one 
 |---|---|---|---|---|---|
 | v1 | first traced run | 19 | 5 of 24 | 0 of 3 | 77,521 |
 | v5 | quotes copied from JSON accepted | 30 | 0 of 30 | 3 of 3 | 57,403 |
-| v16 | second reader in the loop | 27 | 0 of 27 | 3 of 3 | 44,314 |
+| v16 | second reader in the loop; a retry can only add | 27 | 0 of 27 | 3 of 3 | 44,314 |
 
 "Claims kept" moving by a few is run-to-run noise (the same version run twice gave 28 and 30). Passing the first check
 turned out to be the easy part, so a third model that the agent never uses graded claim against quote:
@@ -118,33 +124,36 @@ turned out to be the easy part, so a third model that the agent never uses grade
 | test set, v12 (second reader added) | 14 | 9 | 5 | 0 |
 | saved briefs, v13 | 20 | 13 | 6 | 1 |
 
-1. **Every citation was real, and many showed nothing.** `claims_unsupported` was 0 on all five saved runs. Reading them,
-   a claim about a request size limit cited the line `@property`. A second model judging claim against quote found about
-   half were not fully shown. Asking the writer for better quotes changed nothing measurable; putting the second reader
-   in the loop did.
-2. **The links pointed to the wrong lines.** A test for a repair hint failed and showed that the check reported where its
-   search began, not where the quote was: up to 11 lines early, in every version until then.
-3. **A retry could erase good work.** One run's first filing had 8 claims accepted. On the retry the model turned every
-   citation into the same commit, and that filing replaced the first.
-4. **Lines it had not seen counted as seen.** A live run read two files and filed its brief in the same turn. The reads
-   finished first, so the check accepted lines the model never saw before writing.
-5. **It only read the tops of files.** 0 of 29 file citations pointed below line 60. An outline tool fixed the depth.
-6. **The trace itself was lying.** Tool arguments showed only `[attribution line removed]`: my name remover ran over the
-   JSON, and a `"contributor":` key looked like an author line.
-7. **One tool was a quarter of a run.** The `caveats` span was 2.1 s of 9.9 s: eight files fetched one after another.
-   Fetched together, the same output arrives in 0.3 to 0.7 s on a cold cache, against 0.4 to 2.2 s before (five
-   repositories, timed outside the agent).
-8. **Some questions have no quote.** Asked what had been changed most recently, the agent filed seven claims and none
+1. **Every citation was real, and many showed nothing.** The `verify citations` span said `claims_unsupported: 0` on
+   all five saved runs. Reading them, a claim about a request size limit cited the line `@property`, and a second model
+   judging claim against quote found about half were not fully shown. Asking the writer for better quotes changed
+   nothing measurable; putting the second reader in the loop did. (A passing brief that cited no code:
+   `dd21649302fb4ba3a8e4e00e3f0e9139`.)
+2. **A retry could erase good work.** Two `submit_brief` spans told the story: the first filing had 8 claims accepted,
+   then the model turned every citation into the same commit and that filing replaced it
+   (`10b35e2fa9014c15a176457fd676e507`).
+3. **Lines it had not seen counted as seen.** One turn's spans showed `read_file`, `read_file` and `submit_brief`
+   together. The reads finished first, so the check accepted lines the model never saw before writing
+   (`814a626ac8a64236aa3a8e09200cf366`).
+4. **It only read the tops of files.** Every `read_file` span returned lines 1 to 50
+   (`9c602a5911a94d9aa6203ecb0a105786`). Later, 0 of 29 file citations pointed below line 60. An outline tool fixed it.
+5. **The trace itself was lying.** `gen_ai.tool.call.arguments` showed only `[attribution line removed]`: my name
+   remover ran over the JSON, and a `"contributor":` key looked like an author line. Arguments are readable from
+   `947ea46d2e6d490eac4668a5b60ae484` on.
+6. **One tool was a quarter of a run.** The `caveats` span was 2.1 s of 9.9 s: eight files fetched one after another
+   (`b7035301fafe436fa37227edbd1e871d`). Fetched together, the same output arrives in 0.3 to 0.7 s on a cold cache,
+   against 0.4 to 2.2 s before (five repositories, timed outside the agent).
+7. **Some questions have no quote.** Asked what had been changed most recently, the agent filed seven claims and none
    passed (`fab357ecf6c44129adc4871ebfb00722`). Cause-and-effect questions did little better. The two follow-ups offered
    are the ones whose answers are written in the code and its history.
-9. **Half a sentence proves half a claim.** Many "partly" verdicts quoted a comment's first line, cut mid-sentence. The
-   check now completes the sentence from lines the agent was shown (never code). On the same 10 claims, judged three
-   times each by the same model, verdicts went from 25 shown / 3 partly / 2 not to 30 / 0 / 0. Tornado's quote now ends
-   where the author meant it to: "I don't really understand why. This deadlock happens every time in CI".
-10. **Two lines of code, eight model calls.** On a one-file repository the trace showed the agent asking who knows the
-    file, its history, then the file again. When a person wrote only a few short files, they are now read first and the
-    first turn must be the brief: 46.1 s and 20,432 tokens became 9.6 s and 7,987 (same model, one run each,
-    `712867e21c934409b87d285c2ede97d5` then `df74c1875d59494b9938d1d6150c75f0`).
+8. **Half a sentence proves half a claim.** Many "partly" verdicts in the second reader's spans quoted a comment's first
+   line, cut mid-sentence (`4d115dd2228444b8891c6036189977e8`). The check now completes the sentence from lines the
+   agent was shown (never code). On the same 10 claims, judged three times each by the same model, verdicts went from
+   25 shown / 3 partly / 2 not to 30 / 0 / 0.
+9. **Two lines of code, eight model calls.** On a one-file repository the trace showed the agent asking who knows the
+   file, its history, then the file again. When a person wrote only a few short files, they are now read first and the
+   first turn must be the brief: 46.1 s and 20,432 tokens became 9.6 s and 7,987 (same model, one run each,
+   `712867e21c934409b87d285c2ede97d5` then `df74c1875d59494b9938d1d6150c75f0`).
 
 ## Traces and Screenshots
 
@@ -157,7 +166,7 @@ turned out to be the easy part, so a third model that the agent never uses grade
 - **Broken tool calls:** `submit_brief` arriving with quoted lines labelled `"authorship"`, visible in the span's
   arguments (`cc069865943f46f9ba81730bcf104eb7`); the check refused correct quotes until a quoted citation was checked
   as a quote. [SCREENSHOT]
-- **Wasted tokens found and cut:** small handovers, from 20,432 tokens to 7,987 (finding 10). On the three-repository
+- **Wasted tokens found and cut:** small handovers, from 20,432 tokens to 7,987 (finding 9). On the three-repository
   set I cannot claim a saving: input tokens ran from 44,000 to 114,000 between versions with one run each, mostly noise.
   About half of the input was served from Gemini's cache (`gen_ai.usage.cache_read.input_tokens`).
 
@@ -165,6 +174,9 @@ turned out to be the easy part, so a third model that the agent never uses grade
 
 A second script that shares no code with the agent takes every citation of the saved runs and asks GitHub: 74 of 74 file
 quotes are in the file at that line and 18 of 18 commit subjects match (`scripts/agent-verify-saved.mjs`).
+
+The checker had its own bug, found by a test rather than a trace: it reported where its search began, not where the
+quote was, so links pointed up to 11 lines early in every version until then.
 
 ## A repository that talks to the agent
 
@@ -182,7 +194,10 @@ a file and never in the history can still get through, and the page says so.
 ## Credit and honesty
 
 The Jira app and the website existed before the agent; the agent and its tracing are the new work. Built with AI coding
-tools (Claude Code wrote most of the code). The model of who wrote what is a heuristic from commit history (Avelino,
+tools (Claude Code wrote most of the code). Libraries: `@sentry/node` and `@sentry/browser` (MIT), Vite (MIT) and
+fonts from Fontsource (SIL OFL); the Gemini API is called over plain HTTP. The saved runs quote short lines from
+pallets/click and pallets/flask (BSD-3-Clause), psf/requests and tornadoweb/tornado (Apache-2.0) and fastify/fastify
+(MIT). The model of who wrote what is a heuristic from commit history (Avelino,
 Passos, Hora and Valente). The program proves the evidence is real and was read; the second reader is a model judging a model and
 can be wrong. Claude Code graded nothing by hand that is reported as a number: the numbers come from the two checks and
 from a third model used only for grading.
