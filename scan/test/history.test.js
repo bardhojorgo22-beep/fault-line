@@ -97,6 +97,11 @@ test('a commit an AI tool signs as itself is not a person\'s, and a person calle
   assert.ok(!isBot('Ada', 'ada@anthropic.com'));
 });
 
+test('release notes are left out, and a program that happens to be called history or news is not', () => {
+  for (const kept of ['scan/history.js', 'src/history.ts', 'app/news.py', 'lib/changes.go', 'db/changelog.sql']) assert.equal(classifyPath(kept)?.kind, 'code', kept);
+  for (const left of ['CHANGELOG.md', 'History.md', 'CHANGES.rst', 'docs/changes.md', 'NEWS', 'release-notes.txt', 'CHANGES.json', 'changelog.html']) assert.equal(classifyPath(left), null, left);
+});
+
 test('under bin/, source files count and everything else does not', () => {
   for (const kept of ['src/bin/tool/app.rs', 'bin/cli.js', 'packages/cli/bin/run.ts']) assert.equal(classifyPath(kept)?.kind, 'code', kept);
   for (const left of ['bin/rails', 'app/bin/Debug/app.json', 'bin/tool.exe', 'bin/README.md', 'bin/npm']) assert.equal(classifyPath(left), null, left);

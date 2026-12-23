@@ -110,6 +110,8 @@ leave, and download a plan for handing it over.
 - Small ones: "1 of 1 files"; a checklist line starting with a small letter; a truck factor axis reading 0, 2, 3; a "not
   hit" key in one colour although unhit files keep three; "Could not map a/undefined" for a half-written address; "Try
   again" after a repository was refused as too large.
+- A source file named `history`, `news`, `changes` or `changelog` (`history.js`, `news.py`) was left out as if it were
+  release notes. Programs by those names now count. The five saved examples have no such file.
 
 In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_LOG.md)):
 - A claim could pass with a real quote that showed nothing; the second reader was added for this.
