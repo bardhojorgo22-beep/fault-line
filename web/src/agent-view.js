@@ -194,7 +194,7 @@ function followUps(run, follow) {
   } }, FOLLOW_UPS[id]));
   run.answers = [];
   return h('section', { class: 'ag-follow' }, h('h3', null, 'Ask the agent one more thing'),
-    h('p', { class: 'muted' }, 'Three fixed questions. Each answer is another turn of the same conversation, checked the same way.'),
+    h('p', { class: 'muted' }, 'Fixed questions, whose answers are written down in the code and its history. Each answer is another turn of the same conversation, checked the same way.'),
     h('div', { class: 'ag-follow-q' }, buttons), status, error, answers);
 }
 

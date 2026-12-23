@@ -1,6 +1,7 @@
-// The only follow-up questions there are. Shared with the page, so this file imports nothing.
+// The only follow-up questions there are. Shared with the page, so this file imports nothing. Each can be answered with
+// words that are in the repository, because that is what the checks accept: a question about cause and effect got
+// nearly nothing through them.
 export const FOLLOW_UPS = {
-  breaks: 'If someone changes this code without them, what breaks first, and which files lean on it?',
   fixed: 'What has had to be put right in this code before, and what should nobody undo?',
-  first_week: 'For whoever takes over: what should they read first, and why?',
+  careful: 'What do the comments in their code tell a maintainer to be careful about?',
 };

@@ -401,7 +401,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       ...(follow ? [
         `The brief has already been filed. Its claims: ${JSON.stringify(follow.claims)}`,
         `The reader now asks: "${follow.question}"`,
-        'Investigate as far as that needs, then answer with submit_brief: 1 to 4 claims that answer the question in how_it_works, each cited; leave at_risk and questions empty; successor contributor "none" with an empty reason. Do not repeat what the brief already says.',
+        'You have been shown nothing yet in this turn: read_file or file_history before quoting what they did not already return above. Then answer with submit_brief: 1 to 4 claims that answer the question in how_it_works, each cited; leave at_risk and questions empty; successor contributor "none" with an empty reason. Do not repeat what the brief already says.',
       ] : ['Investigate, then file the brief with submit_brief.']),
     ].join('\n'))];
 

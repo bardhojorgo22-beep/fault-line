@@ -47,8 +47,8 @@ for (const [name, send, status] of [
   ['bad contributor id', () => post({ repo: 'a/b', person: '1 OR 1=1' }), 400],
   ['no ticket', () => post(good), 403],
   ['forged ticket', () => post({ ...good, ticket: `${Date.now() + 60_000}.abc.def`, solution: '1' }), 403],
-  ['follow-up without a token', () => post({ follow: 'breaks' }), 400],
-  ['forged follow-up token', () => post({ follow: 'breaks', token: `${Buffer.from('{"r":"a/b","p":"c1","t":9e15}').toString('base64url')}.abc` }), 400],
+  ['follow-up without a token', () => post({ follow: 'careful' }), 400],
+  ['forged follow-up token', () => post({ follow: 'careful', token: `${Buffer.from('{"r":"a/b","p":"c1","t":9e15}').toString('base64url')}.abc` }), 400],
 ]) {
   const r = await send();
   check(name, status === 'refused' ? r.status >= 400 && r.status < 500 : r.status === status, r.status);
