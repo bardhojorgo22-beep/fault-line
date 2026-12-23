@@ -88,3 +88,4 @@
   .ag-people li { grid-template-columns: minmax(0, 1fr) auto; }
   .ag-people li .muted { grid-column: 1 / -1; grid-row: 2; font-size: 0.84rem; }
 }
+#try { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }

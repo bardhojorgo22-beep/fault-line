@@ -23,7 +23,7 @@ const KIND = { model: 'model', tool: 'tool', check: 'check', wait: 'wait', switc
 /** The run's steps against its own clock. Returns { el, add(step), doing(text), finish(totalMs) }. */
 export function timeline() {
   const list = h('ol', { class: 'ag-steps' });
-  const pending = h('p', { class: 'ag-doing', hidden: true });
+  const pending = h('p', { class: 'ag-doing', hidden: true, role: 'status' });
   const el = h('div', { class: 'ag-timeline' },
     h('h3', null, 'How it got there'),
     h('ul', { class: 'ag-key', 'aria-label': 'Step kinds' },

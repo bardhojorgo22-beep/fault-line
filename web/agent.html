@@ -27,17 +27,19 @@
     <nav id="runs" class="chips" aria-label="Saved runs"></nav>
   </section>
 
-  <main id="stage" class="ag-stage" tabindex="-1" aria-live="polite">
+  <main id="stage" class="ag-stage" tabindex="-1">
     <p class="muted">Opening a saved run…</p>
   </main>
 
   <section class="ag-live" aria-labelledby="live-h">
     <h2 id="live-h">Run it on a repository yourself</h2>
+    <p id="live-closed" class="banner" role="status" hidden></p>
     <form id="find" class="scan" novalidate>
       <label for="repo" class="sr">Public GitHub repository</label>
       <input id="repo" name="repo" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/repository (public)" />
       <button type="submit" class="primary">Find its people</button>
     </form>
+    <p id="try" class="chips" hidden><span class="chips-label">Or try:</span></p>
     <p id="live-note" class="muted ag-note">Public repositories only. A live run sends the files and commit subjects the agent reads to Google’s Gemini free tier, which Google may use to improve its products, and records them in Sentry. Names and email addresses are removed first.</p>
     <p id="live-error" class="form-error" role="alert"></p>
     <div id="people" class="ag-people"></div>
