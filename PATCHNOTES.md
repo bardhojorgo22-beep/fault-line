@@ -76,6 +76,8 @@ In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_L
 - The page could say a second model had read claims that the writer had read itself.
 - A successor could be named on the strength of one file; the page now counts how much of the code they have changed.
 - The agent saw at most three of a file's non-authors, so counts could be too low.
+- The endpoint that forwards the page's trace span filtered attribute names but not their values, so a forged request
+  could have put stray text into Sentry. Found by reading the code.
 
 ## Known limits
 - An estimate from commits: it cannot see reviews, pairing or conversations, and a moved file looks new.

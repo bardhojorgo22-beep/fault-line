@@ -3234,3 +3234,10 @@ assigned secret: 9, all in scan/test/*.test.js and invented (a test DSN off sent
 ```
 
 This covers what is in git. The GitHub App secret and SESSION_SECRET that were pasted into a chat still need replacing.
+
+### The tunnel passes only short, plain values (2026-12-23)
+
+Tried with the real browser SDK: a second local copy of the site, a made-up Gemini key (no quota) and a stand-in for
+Sentry on 127.0.0.1. The page's span arrived with `name, trace_id, span_id, start_timestamp, end_timestamp, is_segment,
+status, attributes`, and the attributes `fault_line.repo`, `fault_line.person`, `sentry.op`, `sentry.origin`,
+`sentry.sample_rate`, `sentry.environment`, `sentry.sdk.name`, `sentry.sdk.version`, `sentry.segment.id` and `.name`.

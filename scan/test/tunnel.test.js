@@ -39,6 +39,20 @@ test('anything else is dropped: other names, errors, attachments, extra spans', 
   assert.throws(() => rewrite(Buffer.from('not an envelope'), DSN));
 });
 
+test('a forged span cannot carry text into Sentry in a field, an attribute or an extra key', () => {
+  const long = 'spam '.repeat(100);
+  const span = [{ type: 'span', item_count: 1, content_type: 'application/vnd.sentry.items.span.v2+json', note: long }, { items: [
+    { name: 'Investigate a handover', trace_id: 't', span_id: 's', status: long, note: long, attributes: {
+      'fault_line.repo': { type: 'string', value: 'octo/open', note: long }, 'fault_line.person': { type: 'string', value: long }, 'fault_line.x': long, 'sentry.op': { value: { deep: long } } } },
+  ] }];
+  const out = rewrite(envelope(span), DSN);
+  assert.ok(!out.includes('spam'));
+  assert.deepEqual(items(out)[0].items[0].attributes, { 'fault_line.repo': { type: 'string', value: 'octo/open' } });
+  const tx = rewrite(envelope(transaction('Investigate a handover', { release: long, platform: { a: long }, sdk: { name: 'sdk', version: '1', extra: long } })), DSN);
+  assert.ok(!tx.includes('spam'));
+  assert.deepEqual(items(tx)[0].sdk, { name: 'sdk', version: '1' });
+});
+
 async function call(opts) {
   const res = { statusCode: 200, headers: {}, body: '', setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(s = '') { this.body += s; } };
   await handler({ method: 'POST', socket: {}, ...opts, headers: { host: 'site.test', ...opts.headers } }, res);
