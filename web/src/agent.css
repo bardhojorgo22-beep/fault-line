@@ -44,7 +44,7 @@
 .ag-stats dd { font: 700 1.55rem/1.15 var(--display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .ag-stats dt { font-size: 0.78rem; color: var(--ink-2); }
 .ag-narrow.ag-see { display: none; }
-.ag-see { display: block; margin-top: 2px; padding: 0; background: none; border: 0; font: inherit; color: var(--link); text-decoration: underline; cursor: pointer; }
+.ag-see { display: block; margin-top: 2px; padding: 0; background: none; border: 0; font: inherit; color: var(--link); text-decoration: underline; text-align: left; cursor: pointer; }
 .ag-trace { margin-top: 6px; font-size: 0.74rem; }
 .ag-spans { margin-top: 8px; font-size: 0.84rem; }
 .ag-spans > summary { cursor: pointer; color: var(--link); font-weight: 600; }
@@ -147,3 +147,32 @@
   .ag-brief h3 { break-after: avoid; }
 }
 .ag-more summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
+
+/* For the person taking over: a ranked list, then one fold for each day. */
+.ag-takeover h4 { font-size: 1rem; margin: 16px 0 4px; }
+.ag-takeover p { max-width: 74ch; overflow-wrap: anywhere; }
+.ag-rank { list-style-position: outside; padding-left: 2em; margin-top: 8px; border-top: 2px solid var(--ink); }
+.ag-rank li { padding: 7px 0; border-bottom: 1px solid var(--line); }
+.ag-rank li::marker { font-family: var(--display); font-weight: 700; }
+.ag-path { font-family: var(--mono); font-size: 0.82rem; overflow-wrap: anywhere; }
+.ag-why { display: block; font-size: 0.82rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.ag-rest { margin-top: 6px; }
+.ag-rest > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; padding: 4px 0; }
+.ag-rest .ag-rank { border-top-width: 1px; }
+.ag-day { border-bottom: 1px solid var(--line); }
+.ag-day:first-of-type { border-top: 2px solid var(--ink); }
+.ag-day > summary { cursor: pointer; padding: 9px 0; }
+.ag-day ul { padding-left: 18px; margin-bottom: 8px; font-size: 0.92rem; }
+.ag-day li { margin-bottom: 5px; max-width: 74ch; overflow-wrap: anywhere; }
+.ag-day > p { margin-bottom: 8px; }
+.ag-label { font-size: 0.8rem; font-weight: 700; color: var(--ink-2); margin: 4px 0 3px; }
+.ag-cites { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.ag-cites a { font-family: var(--mono); font-size: 0.72rem; overflow-wrap: anywhere; }
+.ag-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 22px; }
+/* The path stays inline: as a block of its own, the rank number would sit beside its last line. */
+@media (max-width: 560px) { .ag-rest > summary, .ag-cites a, .ag-path { padding-block: 6px; } .ag-export button { min-height: 40px; } }
+@media print {
+  .ag-day, .ag-rank li { break-inside: avoid; }
+  .ag-takeover h3, .ag-takeover h4 { break-after: avoid; }
+  .ag-export, .ag-takeover .ag-rest:not(:has(.ag-rank)) > summary { display: none; }
+}
