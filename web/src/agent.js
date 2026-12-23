@@ -21,6 +21,11 @@ const peopleBox = document.getElementById('people');
 
 let turn = 0; // bumps whenever the stage is taken over, so a late answer is dropped
 let running = false;
+/** While the agent works, nothing that would take its place can be pressed. */
+function busy(on) {
+  running = on;
+  for (const b of [...chips.querySelectorAll('button'), ...peopleBox.querySelectorAll('button')]) b.disabled = on;
+}
 
 /* Saved runs */
 
@@ -126,22 +131,21 @@ const CACHED = 'Someone asked this exact question a moment ago, so this is that 
 /** A follow-up on a live brief: the same conversation, with its own small trace under the first one. */
 const followLive = (run, under) => async id => {
   if (running) throw new ApiError('busy', 'The agent is already working.');
-  running = true;
+  busy(true);
   const trace = timeline('The follow-up', { key: false });
   under.append(trace.el);
   try {
     const answer = await request({ follow: id, token: run.followToken }, { 'fault_line.repo': run.repo, 'fault_line.follow_up': id }, trace);
     return { run: answer, note: answer.cached ? CACHED : null };
-  } catch (e) { trace.finish(); throw reachable(e); } finally { running = false; }
+  } catch (e) { trace.finish(); throw reachable(e); } finally { busy(false); }
 };
 
 async function investigate(repo, person) {
   if (running) return;
-  running = true;
+  busy(true);
   const mine = ++turn;
   current(null);
   errorLine.textContent = '';
-  for (const b of peopleBox.querySelectorAll('button')) b.disabled = true;
   const trace = timeline();
   const right = h('div', { class: 'ag-right' }, h('h2', null, `${person.label} of ${repo}`), h('p', { class: 'muted' }, 'The brief appears here once it has passed the check. A run usually takes under a minute.'));
   layout(stage, trace.el, right);
@@ -158,8 +162,7 @@ async function investigate(repo, person) {
     trace.finish();
     replace(right, h('h2', null, 'The run did not finish'), h('p', null, reachable(e).message), h('p', { class: 'muted' }, 'The saved runs above work without the model.'));
   } finally {
-    running = false;
-    for (const b of peopleBox.querySelectorAll('button')) b.disabled = false;
+    busy(false);
   }
 }
 
@@ -193,6 +196,7 @@ findForm.addEventListener('submit', async event => {
         h('span', { class: 'muted' }, `${plural(p.files, 'file')} only they wrote, last commit ${p.last}`),
         h('button', { type: 'button', class: 'quiet', onClick: () => investigate(repo, p) }, 'Investigate')))),
       h('p', { class: 'muted' }, `${plural(result.files.length, 'file')} analysed.${result.stats.filesDropped ? ` This repository is very large: ${num(result.stats.filesDropped)} of its least active files were left out.` : ''}`));
+    if (running) busy(true); // a scan finished while the agent was still working
   } catch (e) {
     replace(peopleBox);
     errorLine.textContent = e instanceof ApiError ? e.message : 'Something went wrong while reading that repository.';

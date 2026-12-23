@@ -6,6 +6,7 @@
 .ag-ask .pitch { max-width: 72ch; }
 .ag-jump { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; font-size: 0.92rem; }
 .chips button.chip { font: inherit; cursor: pointer; }
+.chips button.chip:disabled { cursor: not-allowed; }
 .chips button.chip[aria-current] { background: var(--ink); border-color: var(--ink); color: #fff; }
 
 .ag-stage { padding-block: 18px 36px; border-top: 2px solid var(--ink); min-height: 60vh; scroll-margin-top: 8px; }
