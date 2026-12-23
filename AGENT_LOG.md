@@ -479,6 +479,12 @@ scrubbing, which stays on. It did this to custom attributes: the same word insid
 attribute (`claim_01`, ...) and the claim text is not reworded to get past the filter. Live run
 `93d0e6108cb146febea8a05c4efc5c6f`: 9 claims, 2 unsupported, 8 attributes readable, 1 blanked.
 
+## 39. Every quoted trace ID, looked up in Sentry (10:15)
+
+Explore → Traces, `trace:[…]` grouped by trace, over 7 days, in three queries: all 103 trace IDs quoted in this log, the
+post and the screenshot list are there. The 104th, `7be7f8fec1db5c1bc3193a0afb9b40a6`, is the probe of section 37 that
+was sent without its trace context and never stored.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a

@@ -205,6 +205,8 @@ of quota part way, and its replacement wrote the retry and then read it, while t
 
 ## Checks on the checks
 
+- **The trace IDs:** on 23 December I asked Sentry for every trace ID quoted in this post, the log and the screenshot
+  list. All 103 were there. The one other ID in the log is the test span that was never stored (finding 2).
 - **The citations.** A second script that shares no code with the agent asks GitHub about the file and commit citations
   in the saved runs: 95 of 95 quotes are in the file at that line, 16 of 16 commit subjects match. It does not check the
   12 citations of who wrote what.
