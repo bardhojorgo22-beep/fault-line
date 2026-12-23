@@ -8,7 +8,8 @@ and replace the ID in the browser's address with the one you want.
 The exact query syntax for your own numbers is not spelled out in Sentry's docs, so steps 12 and 18 say what to pick
 rather than what to type. Sentry's agent pages are under **Explore → Agents** (tabs: Conversations, Traces, LLM Calls).
 
-Captions are drafts. Change them if the screenshot shows something else. Nobody has looked at these in Sentry yet.
+Captions are drafts. Change them if the screenshot shows something else. Claude has seen numbers 10, 11 and 13 in Sentry;
+the others not yet. Website runs before 09:53 on 23 December have no click span (AGENT_LOG 37).
 
 If a view shows a dollar cost, Sentry has calculated it from the models' list prices. The key is on the free tier with no
 billing, so nothing was charged: say so under any screenshot that shows a cost.
@@ -39,11 +40,11 @@ billing, so nothing was charged: say so under any screenshot that shows a cost.
    *"A second agent reads each claim beside its quotes: one question per claim in, one verdict per question out."*
 9. **The slow tool, fixed.** The `execute_tool caveats` span of the same trace (0.6 s here; or compare by release,
    number 12). *"The same tool, its files fetched together."*
-10. **One trace from the click.** Trace `73c2e91e56094322bb4960690987bf28` (live, from the website, pallets/markupsafe): `Investigate a
+10. **One trace from the click.** Trace `bd9648e038f14c24835bedb01eb813d4` (live, from the website, pallets/markupsafe): `Investigate a
     handover` (`ui.action.click`), `POST /api/agent`, the scan and the agent.
     *"From the button to the brief in one trace, across browser and server."*
 11. **Conversations.** Explore → Agents → Conversations, the conversation holding the trace in number 10 and the
-    follow-up `9c1aa1aa87d64f54b7a7a5b583733977`.
+    follow-up `ce50d8129cfb45ec8a8c3d19e43ccab1`.
     *"Two turns, two traces, one conversation: the brief and the question asked about it."*
 12. **Versions side by side.** Explore → Traces. Search `span.description:"verify citations"` (if nothing matches,
     `span.name:"verify citations"`). Under Visualize choose the average of `claims_unsupported` from the list, under

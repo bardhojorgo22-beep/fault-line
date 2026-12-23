@@ -108,8 +108,9 @@ three:
 | v38 | decision spans; a slow second reader is asked again | 23 | 4 of 27 | 82,281 | 5,242 | 38.9 s | 16 / 25 |
 | v39 | a slow writing model is asked again too | 32 | 0 of 32 | 117,181 | 5,957 | 55.3 s | 17 / 32 |
 
-**Cost: nothing billed**, because the key is on Gemini's free tier. Where Sentry shows a dollar figure, it has worked it
-out from list prices.
+**Cost: nothing billed**, because the key is on Gemini's free tier. Sentry's Agents view works out from list prices
+what it would have been: about $2.15 for the 24 hours holding this week's runs, and $0.0127 for one brief with its
+follow-up.
 
 **Do not read the last three rows as progress.** v36, v38 and v39 ask the writing model the same thing for a first
 brief, yet input tokens went 46,000, 82,000, 117,000 and time 121, 39, 55 seconds. One run per repository is a small
@@ -143,9 +144,11 @@ saved runs, yet a claim about a request size limit cited the line `@property`
 (`a780867ee0f94089b37f1f6a2f2962f1`). More than half of the graded claims were less than fully shown. Asking the writer
 for better quotes changed nothing measurable; putting a second reader in the loop did. [SCREENSHOT 8]
 
-**2. The trace itself was lying to me.** Tool arguments showed only `[attribution line removed]`: my name remover ran
-over the whole JSON, and a `"contributor":` key looked like an author line. It now cleans each value instead, and the
-arguments show again from trace `947ea46d2e6d490eac4668a5b60ae484` on.
+**2. A span that was accepted and never existed.** Sentry's ingest answered 200, my server logged "forwarded", and the
+run's trace in Sentry still started at the server: searching the project for click spans found 0 of 5,100. My tunnel
+rebuilt the envelope header and left out the trace context. Two test spans, one with it and one without, proved it: both
+got 200 and only one arrived (`19764b03629a7ffc55f4219991e23379`). Now a run is one trace from click to brief
+(`bd9648e038f14c24835bedb01eb813d4`). [SCREENSHOT 10]
 
 **3. A silent model was asked twice.** A live run failed after about 67 s: one model out of quota, the next silent for
 30 s and asked again for 30 more, the third overloaded (`a3bdb31151dc4208ace9203d4f11534d`). A model that stalls is now
@@ -163,6 +166,9 @@ of quota part way, and its replacement wrote the retry and then read it, while t
 
 ### Smaller things the traces caught
 
+- **The trace itself was lying to me:** tool arguments showed only `[attribution line removed]`, because my name
+  remover ran over the whole JSON and a `"contributor":` key looked like an author line. Arguments show again from
+  `947ea46d2e6d490eac4668a5b60ae484` on.
 - **A retry could erase good work:** 8 claims accepted, then every citation turned into the same commit, and that filing
   replaced the first (`10b35e2fa9014c15a176457fd676e507`).
 - **Lines it had not seen counted as seen:** `read_file`, `read_file` and `submit_brief` in one turn, so a claim could

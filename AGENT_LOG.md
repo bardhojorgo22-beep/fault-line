@@ -457,6 +457,17 @@ the run was recorded again (`7634c117fa9a473e9d9c3356fa43fb2a`).
 Two bugs, each reproduced by a test that failed first: a claim the second reader had taken out came back when the
 reader could not be asked about a later filing; and a file starting with a byte-order mark lost its first import.
 
+## 37. The click span never existed, and every answer said it did (09:50, seen in Sentry)
+
+Ingest answered 200 to the tunnel and the server logged `forwarded trace … -> 200`. In Sentry, the run's trace started
+at `POST /api/agent`, and a search of the project for `span.op:ui.action.click` found **0 of 5.1K spans**: no click span
+had ever arrived. Cause: the tunnel rebuilt the envelope header as `{sent_at, dsn}` and dropped the trace context
+(dynamic sampling context) the browser SDK puts there. Tested with two spans sent the same way: without it (trace
+`7be7f8fec1db5c1bc3193a0afb9b40a6`) ingest said 200 and nothing appeared; with it (`19764b03629a7ffc55f4219991e23379`)
+the span arrived. The tunnel now builds that context from the span it keeps. After the fix, a run from the website is
+one trace of 28 spans from click to brief (`bd9648e038f14c24835bedb01eb813d4`), and its follow-up
+(`ce50d8129cfb45ec8a8c3d19e43ccab1`) is in the same conversation. Lesson: an accepted envelope is not a stored span.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
