@@ -45,7 +45,7 @@ async function checkCitation(c, evidence, seen) {
     if (!/^[0-9a-f]{7}$/.test(sha) || !commit) return { ok: false, reason: `commit ${cut(c.sha, 12) || '(none)'} was never retrieved` };
     if (path && !evidence.commitTouches(sha, path)) return { ok: false, reason: `commit ${sha} did not change ${cut(path, 100)}` };
     const quote = squash(c.quote);
-    if (quote && !squash(commit.subject).includes(quote)) return { ok: false, reason: `that is not the subject of commit ${sha}: "${cut(quote, 80)}"` };
+    if (quote && !squash(commit.subject).includes(quote)) return { ok: false, reason: `that is not the subject of commit ${sha}, which is "${cut(commit.subject, 60)}". A commit citation quotes the subject; to quote what a file says, use a "file" citation with its path` };
     return { ok: true, citation: { type: 'commit', sha, subject: commit.subject, ...(path ? { path } : {}) } };
   }
   return { ok: false, reason: `unknown citation type: ${cut(c.type, 20)}` };

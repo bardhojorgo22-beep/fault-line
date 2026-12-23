@@ -30,7 +30,11 @@ The brief: a two or three sentence summary; at_risk (2 to 5 things that could be
 const str = description => ({ type: 'string', description });
 const citation = {
   type: 'object',
-  properties: { type: { type: 'string', enum: ['file', 'commit', 'authorship'] }, path: str('File path'), quote: str('Exact text'), sha: str('7-character commit id'), contributor: str('Contributor label') },
+  properties: {
+    type: { type: 'string', enum: ['file', 'commit', 'authorship'] }, path: str('File path'),
+    quote: str('file citation: text copied from read_file. commit citation: words from that commit’s subject in file_history'),
+    sha: str('commit citation only: a 7-character id listed by file_history'), contributor: str('authorship citation only: a contributor label'),
+  },
   required: ['type'],
 };
 const claims = (key, description) => ({
@@ -252,7 +256,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     const heirs = await runTool({ name: 'successor_candidates', arguments: {} });
     stats.toolCalls += 2;
     const input = [userStep([
-      `Repository: ${repo} (commit ${evidence.head.slice(0, 7)}), ${evidence.fileCount} files analysed.`,
+      `Repository: ${repo}, ${evidence.fileCount} files analysed.`,
       `The contributor who might leave: ${who.label} (last commit ${who.last}${who.inactive ? ', inactive: no commit for a year' : ''}).`,
       `list_sole_files already returned: ${JSON.stringify(facts.result)}`,
       `successor_candidates already returned: ${JSON.stringify(heirs.result)}`,
