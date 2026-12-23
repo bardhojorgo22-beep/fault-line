@@ -32,10 +32,14 @@ existed; the website runs that engine.
 - A map before and after a departure, with the failure travelling along import links
 - A handover plan you can download: who is flagged and why, what to write down first, and a successor where someone is close enough
 - Truck factor and one-author share year by year
+- A handover agent at [/agent](https://fault-line-alpha.vercel.app/agent): it reads what only one person wrote and drafts
+  a brief in which every claim cites a file or commit, checked by a program and then by a second model, and traced with
+  Sentry
 - Works on a phone
 
 **How it was checked** The history reader matched real `git log` with 0 mismatches on five repositories (up to 35,210
 commits). The truck factor matches developer-reported values on 3 of 6 repositories and is too low on the other 3.
+A separate script found every file quote in the agent's saved runs in the file on GitHub.
 Details: docs/VALIDATION.md.
 
 **What it cannot see** It is an estimate from commits: no reviews, pairing or conversations. A moved file looks new.
