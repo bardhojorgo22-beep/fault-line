@@ -48,6 +48,8 @@ export function group(records) {
   for (const [key] of METRICS) out[key] = stats(ok.map(m => m[key]));
   const claims = out.gradedClaims.total || 0;
   out.pooledShareFullyShown = claims ? (100 * (out.fullyShown.total || 0)) / claims : null;
+  const total = key => ok.reduce((n, m) => n + (m[key] || 0), 0);
+  out.ownReader = { same: total('sameAsOwnReader'), compared: total('comparedWithOwnReader') };
   out.writerSwitched = records.filter(switchedWriter).length;
   return out;
 }
@@ -75,8 +77,9 @@ const num = (x, d) => (x === null || x === undefined ? '-' : Number(x).toLocaleS
 const range = (s, d) => (s.n ? `${num(s.min, d)} to ${num(s.max, d)}` : '-');
 const cell = (s, d) => (s.n ? `${num(s.mean, d)} / ${num(s.median, d)} / ${range(s, d)}` : '-');
 
-export function markdown(version, records, notRun = null, ledger = []) {
+export function markdown(version, records, notRun = null, ledger = [], code = null) {
   const lines = [`# Evaluation of agent ${version}`, ''];
+  if (code) lines.push(`**The code these runs ran on:** commit \`${code.commit}\` of branch \`${code.branch}\`: ${code.what}`, ...code.notes.map(n => `- ${n}`), '');
   const days = [...new Set(records.map(r => r.quotaDay))].sort();
   const requests = sent(ledger).filter(e => days.includes(quotaDay(e.t)));
   lines.push(`Written by \`node eval/summary.mjs\` from the raw files beside it. Runs started on quota day(s) ${days.join(', ') || '-'}. Gemini requests the evaluation sent on those days: ${requests.length}, of which ${requests.filter(countsAsWriter).length} counted as writer requests (all versions together).`, '');
@@ -92,7 +95,8 @@ export function markdown(version, records, notRun = null, ledger = []) {
     const errors = Object.entries(all.errors).map(([k, n]) => `${k} ${n}`).join(', ');
     lines.push(`## ${title}`, '',
       `${repos.length} repositories, ${all.finished} runs finished with a brief, ${all.failed} failed${errors ? ` (${errors})` : ''}, ${all.graded} graded. Successor named in ${all.successorNamed} of ${all.finished}. The writing model was switched in ${all.writerSwitched} of ${all.attempted} runs.`,
-      `**Claims fully shown by their quotes: ${num(all.fullyShown.total, 0)} of ${num(all.gradedClaims.total, 0)} (${num(all.pooledShareFullyShown, 1)}%)**, by the frozen grader.`, '',
+      `**Claims fully shown by their quotes: ${num(all.fullyShown.total, 0)} of ${num(all.gradedClaims.total, 0)} (${num(all.pooledShareFullyShown, 1)}%)**, by the frozen grader.`,
+      `The agent's own second reader (the grader's model and prompt) had given the same verdict on ${all.ownReader.same} of ${all.ownReader.compared} of these claims (${num((100 * all.ownReader.same) / all.ownReader.compared, 0)}%): one reading differs from the next by about that much.`, '',
       '| Per run | Mean | Median | Range | Runs |', '|---|---|---|---|---|',
       ...METRICS.map(([key, label, d]) => `| ${label} | ${num(all[key].mean, d)} | ${num(all[key].median, d)} | ${range(all[key], d)} | ${all[key].n} |`), '',
       'Per repository, each cell mean / median / range over its finished runs:', '',
@@ -113,7 +117,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
     const records = loadRuns(version);
     if (!records.length) { console.error(`no runs for ${version}`); continue; }
     const notRunFile = `${RESULTS}${version}/not-run.json`;
-    const { text, summary } = markdown(version, records, existsSync(notRunFile) ? JSON.parse(readFileSync(notRunFile, 'utf8')) : null, readLedger());
+    const optional = f => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null);
+    const { text, summary } = markdown(version, records, optional(notRunFile), readLedger(), optional(`${RESULTS}${version}/code.json`));
     writeFileSync(`${RESULTS}${version}/summary.md`, text);
     writeFileSync(`${RESULTS}${version}/summary.json`, `${JSON.stringify(summary, null, 1)}\n`);
     console.log(text);

@@ -82,23 +82,26 @@ for (const job of jobs) {
   rmSync(out);
   if (got.stopped) { stopped = `${got.stopped} (during ${job.id}, which is not counted as a run)`; break; }
 
-  let grade = null;
+  const record = {
+    schema: 1, agentVersion: VERSION, set: job.set, repo: job.repo, commit: job.commit, person: job.person, language: job.language, n: job.n,
+    startedAt, quotaDay: quotaDay(Date.parse(startedAt)),
+    metrics: metricsOf({ run: got.run, failed: got.failed, grade: null, totalMs: got.totalMs }),
+    requests: got.requests, pacedMs: got.pacedMs, sentry: got.sentry,
+    failed: got.failed, grade: null, run: got.run,
+  };
+  const save = () => writeFileSync(job.file, `${JSON.stringify(record, null, 1)}\n`);
+  mkdirSync(`${RESULTS}${VERSION}/${job.set}`, { recursive: true });
+  save(); // before grading, so that a stop during the grading cannot lose the run
+
   let graderStopped = null;
   if (got.run && !args['no-grade']) {
     const at = Date.now();
     const fetchImpl = meteredFetch({ run: `grade:${job.id}`, onStop: reason => { graderStopped = reason; } });
-    grade = await gradeBrief(got.run.brief, { key: process.env.GEMINI_API_KEY, fetchImpl });
+    record.grade = await gradeBrief(got.run.brief, { key: process.env.GEMINI_API_KEY, fetchImpl, timeoutMs: 30_000, waitMs: 10_000 });
+    record.metrics = metricsOf({ run: got.run, failed: got.failed, grade: record.grade, totalMs: got.totalMs });
+    save();
     used += writerSince(at);
   }
-  const record = {
-    schema: 1, agentVersion: VERSION, set: job.set, repo: job.repo, commit: job.commit, person: job.person, language: job.language, n: job.n,
-    startedAt, quotaDay: quotaDay(Date.parse(startedAt)),
-    metrics: metricsOf({ run: got.run, failed: got.failed, grade, totalMs: got.totalMs }),
-    requests: got.requests, pacedMs: got.pacedMs, sentry: got.sentry,
-    failed: got.failed, grade, run: got.run,
-  };
-  mkdirSync(`${RESULTS}${VERSION}/${job.set}`, { recursive: true });
-  writeFileSync(job.file, `${JSON.stringify(record, null, 1)}\n`);
   const m = record.metrics;
   console.log(m.ok
     ? `${job.id}: claims ${m.claimsKept}/${m.claimsTotal} kept; graded ${m.gradedClaims ?? '-'}: ${m.fullyShown ?? '-'} shown, ${m.partlyShown ?? '-'} partly; ${m.inputTokens} in; ${m.agentSeconds.toFixed(1)} s; writer requests ${used}/${maxWriter} (day ${today()}/${dayCap}); spans ${got.sentry.spansSent}; ${m.models.join(',')}`

@@ -570,5 +570,37 @@
   ],
   "traceId": "009dca13e8304e9381b5daa7ffc8081a",
   "conversationId": "run_1fd731b3f5f466468b"
+ },
+ "independent": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.6-flash",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T16:25:18.715Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "The stream handler needs to handle refused connections gracefully without relying on a timeout if the address is immediately refused.",
+    "verdict": "shown",
+    "why": "Commit subject directly matches the claim about fixing stream handler after refused address without a timeout."
+   },
+   {
+    "section": "at_risk",
+    "text": "cURL error 65 handling is specific to certain libcurl versions (8.14/8.15) and may require future adjustments as libcurl evolves.",
+    "verdict": "partly",
+    "why": "Commit subject mentions libcurl 8.14 and 8.15 and error 65, but not future adjustments/evolution."
+   },
+   {
+    "section": "questions",
+    "text": "What specific edge cases are covered by the 'best-effort' connection release that are critical to avoid masking rejection errors?",
+    "verdict": "shown",
+    "why": "The quote contains the exact comment about best-effort release not masking the rejection."
+   },
+   {
+    "section": "questions",
+    "text": "How should we handle situations where an externally provided cURL handle causes conflicts with the internal factory cache that we cannot inspect?",
+    "verdict": "shown",
+    "why": "The quote contains the exact comment about externally supplied handles and connection cache inspection."
+   }
+  ]
  }
 }

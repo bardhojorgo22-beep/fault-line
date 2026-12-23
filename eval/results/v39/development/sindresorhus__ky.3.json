@@ -1,0 +1,529 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "development",
+ "repo": "sindresorhus/ky",
+ "commit": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a",
+ "person": "c1",
+ "language": "TypeScript",
+ "n": 3,
+ "startedAt": "2026-12-23T16:19:26.081Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 13,
+  "claimsKept": 13,
+  "claimsLeftOut": 0,
+  "gradedClaims": 9,
+  "fullyShown": 8,
+  "partlyShown": 1,
+  "notShown": 0,
+  "shareFullyShown": 88.88888888888889,
+  "questionsGraded": 3,
+  "questionsShown": 3,
+  "ownReaderShown": 8,
+  "ownReaderPartly": 1,
+  "unsupportedFirst": 5,
+  "unsupportedFirstByGit": 5,
+  "unsupportedFirstByReader": 0,
+  "claimsFirst": 13,
+  "successorNamed": 1,
+  "inputTokens": 21998,
+  "outputTokens": 2866,
+  "modelCalls": 5,
+  "toolCalls": 5,
+  "agentSeconds": 48.409,
+  "waitSeconds": 0,
+  "totalSeconds": 50.868,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "3849d0b422194e46b45625d0997cd0cf"
+ },
+ "requests": {
+  "requests": 7,
+  "writerRequests": 5,
+  "pacedMs": 0,
+  "failures": {},
+  "byModel": {
+   "gemini-3.5-flash-lite": 5,
+   "gemini-3.1-flash-lite": 2
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 26,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T16:20:17.331Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "The replaceOption helper uses a global Symbol.for registry key so that replaced options are recognized even when a duplicated dependency brings in a second copy of Ky.",
+    "verdict": "shown",
+    "why": "The evidence explicitly links the use of Symbol.for to the specific problem of duplicated dependencies."
+   },
+   {
+    "section": "at_risk",
+    "text": "Array entries during object merging are handled carefully to prevent stale items when updating JSON objects.",
+    "verdict": "shown",
+    "why": "The commit subject directly confirms the fix for stale array entries during JSON merging."
+   },
+   {
+    "section": "at_risk",
+    "text": "Errors during request setup or init hooks reject the returned promise instead of throwing synchronously so callers only have one error channel to handle.",
+    "verdict": "shown",
+    "why": "The quotes explain the decision to reject rather than throw and show the implementation using Promise.reject."
+   },
+   {
+    "section": "at_risk",
+    "text": "When extend receives a callback function for new defaults, it passes a deep clone of the parent defaults to prevent mutations from leaking.",
+    "verdict": "shown",
+    "why": "The quote states the intent to pass a copy to prevent mutation leaks and justifies why it is a deep clone."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Creates a Ky instance supporting direct calls with an input and optional configuration options.",
+    "verdict": "shown",
+    "why": "The code shows a function definition where input and options are taken as arguments."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Attaches HTTP method helper functions to the Ky instance that automatically inject the corresponding request method into options.",
+    "verdict": "partly",
+    "why": "The quote shows the iteration over methods, but not the explicit logic that injects the method into the options."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Provides .create and .extend methods to spawn new instances with default options or extended base configurations.",
+    "verdict": "shown",
+    "why": "The code demonstrates the assignment of the .create and .extend methods to the ky instance."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Exports the replaceOption helper which marks values to override rather than merge during option extension.",
+    "verdict": "shown",
+    "why": "The code exports the helper and uses the symbol key for marking values."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Validates sources and delegates to deepMerge to combine multiple option objects safely.",
+    "verdict": "shown",
+    "why": "The code shows validation of sources followed by a call to deepMerge (implied context)."
+   },
+   {
+    "section": "questions",
+    "text": "What edge cases led to registering replaceSymbol globally via Symbol.for rather than using a local symbol?",
+    "verdict": "shown",
+    "why": "The comment in the quote explicitly states the edge case of duplicated dependencies."
+   },
+   {
+    "section": "questions",
+    "text": "Why was it decided to reject the promise instead of throwing synchronously during request setup errors, and are all async callers prepared for this?",
+    "verdict": "shown",
+    "why": "The quote explains the rationale (mimicking fetch) for the design decision."
+   },
+   {
+    "section": "questions",
+    "text": "Why does extend with a callback require a deep clone of defaults while normal extend merges shallowly or deeply in specific parts?",
+    "verdict": "shown",
+    "why": "The comment explicitly explains the need for a deep clone to prevent mutation leaks in nested values."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "sindresorhus/ky",
+  "head": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a",
+  "person": "Contributor 1",
+  "inactive": false,
+  "lastCommit": "2026-12-09",
+  "soleFiles": 89,
+  "files": 113,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T16:19:28.771Z",
+  "ms": 48409,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 5,
+  "turns": 3,
+  "waitMs": 0,
+  "retries": 0,
+  "usage": {
+   "calls": 5,
+   "input": 21998,
+   "cached": 0,
+   "output": 2866,
+   "thought": 232,
+   "total": 24864
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 13,
+    "citations": 14,
+    "citationsFailed": 5,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 1,
+    "accepted": 8,
+    "rejected": 5,
+    "support": {
+     "shown": 7,
+     "partly": 0,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": [
+     "at_risk: the quoted text is not in the lines read from source/index.ts: \"// Errors while setting up the request, such as invalid options or a throwing `i\"",
+     "at_risk: the quoted text is not in the lines read from source/index.ts: \"// Pass a copy so mutations inside the callback cannot leak into this instance's\"",
+     "questions: the quoted text is not in the lines read from source/index.ts: \"// Errors while setting up the request, such as invalid options or a throwing `i\"",
+     "questions: the quoted text is not in the lines read from source/index.ts: \"// Pass a copy so mutations inside the callback cannot leak into this instance's\"",
+     "successor: none of the cited files shows that Contributor 3 has worked on them",
+     "successor: Contributor 3 never changed source/index.ts"
+    ]
+   },
+   {
+    "attempt": 2,
+    "claims": 5,
+    "citations": 6,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 5,
+    "rejected": 0,
+    "support": {
+     "shown": 1,
+     "partly": 1,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": []
+   }
+  ],
+  "brief": {
+   "summary": "Contributor 1 maintains core request instantiation, option management, and merging utilities for Ky. Their code implements the main entry point, instance creation, and deep merging logic with option replacement support.",
+   "successor": {
+    "contributor": "Contributor 3",
+    "reason": "Contributor 3 has made changes to files solely authored by Contributor 1.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "source/core/Ky.ts",
+      "contributor": "Contributor 3"
+     }
+    ],
+    "overlap": {
+     "files": 19,
+     "of": 89
+    }
+   },
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/utils/merge.ts",
+       "quote": "// Registered globally so that a wrapper created by a second copy of Ky, which happens with a duplicated dependency, is still recognised. const replaceSymbol: unique symbol = Symbol.for('ky.replaceOpt",
+       "line": 6
+      }
+     ],
+     "claim": "The replaceOption helper uses a global Symbol.for registry key so that replaced options are recognized even when a duplicated dependency brings in a second copy of Ky.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "commit",
+       "sha": "8cf26e0",
+       "subject": "Fix stale array entries when merging JSON objects"
+      }
+     ],
+     "claim": "Array entries during object merging are handled carefully to prevent stale items when updating JSON objects.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "// Errors while setting up the request, such as invalid options or a throwing `init` hook, reject the returned promise instead of throwing, the same way `fetch()` reports them, so callers only have on",
+       "line": 16
+      },
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- A hook can throw any value, and it must be preserved exactly. const result = Promise.reject(error) as ResponsePromise;",
+       "line": 21
+      }
+     ],
+     "claim": "Errors during request setup or init hooks reject the returned promise instead of throwing synchronously so callers only have one error channel to handle.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "// Pass a copy so mutations inside the callback cannot leak into this instance's defaults. Deep, because options like `context` are merged shallowly, so a nested value would still point at the parent'",
+       "line": 45
+      }
+     ],
+     "claim": "When extend receives a callback function for new defaults, it passes a deep clone of the parent defaults to prevent mutations from leaking.",
+     "support": "partly"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "const createInstance = (defaults?: Partial<Options>): KyInstance => { // eslint-disable-next-line @typescript-eslint/promise-function-async const ky: Partial<Mutable<KyInstance>> = (input: Input, opti",
+       "line": 33
+      }
+     ],
+     "claim": "Creates a Ky instance supporting direct calls with an input and optional configuration options.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "for (const method of requestMethods) { // eslint-disable-next-line @typescript-eslint/promise-function-async ky[method] = (input: Input, options?: Options) => createRequest(input, () => validateAndMer",
+       "line": 37
+      }
+     ],
+     "claim": "Attaches HTTP method helper functions to the Ky instance that automatically inject the corresponding request method into options.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "ky.create = (newDefaults?: Partial<Options>) => createInstance(validateAndMerge(newDefaults)); ky.extend = (newDefaults?: Partial<Options> | ((parentDefaults: Partial<Options>) => Partial<Options>)) =",
+       "line": 42
+      }
+     ],
+     "claim": "Provides .create and .extend methods to spawn new instances with default options or extended base configurations.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/utils/merge.ts",
+       "quote": "export const replaceOption = <T>(value: T): T => { const markedValue: ReplaceMarked<T> = { [replaceSymbol]: true, value, // The leftover pass below skips `json`, so a wrapper there with nothing to rep",
+       "line": 53
+      }
+     ],
+     "claim": "Exports the replaceOption helper which marks values to override rather than merge during option extension.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/utils/merge.ts",
+       "quote": "export const validateAndMerge = (...sources: Array<Partial<Options> | undefined>): Partial<Options> => { for (const source of sources) { if (source !== undefined && !isNonArrayObject(source)) { throw ",
+       "line": 63
+      }
+     ],
+     "claim": "Validates sources and delegates to deepMerge to combine multiple option objects safely.",
+     "support": "shown"
+    }
+   ],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/utils/merge.ts",
+       "quote": "// Registered globally so that a wrapper created by a second copy of Ky, which happens with a duplicated dependency, is still recognised. const replaceSymbol: unique symbol = Symbol.for('ky.replaceOpt",
+       "line": 6
+      }
+     ],
+     "question": "What edge cases led to registering replaceSymbol globally via Symbol.for rather than using a local symbol?",
+     "why": "Knowing how duplicated dependency instances interact with option replacement prevents regressions in monorepos or package bundles."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "// Errors while setting up the request, such as invalid options or a throwing `init` hook, reject the returned promise instead of throwing, the same way `fetch()` reports them, so callers only have on",
+       "line": 16
+      }
+     ],
+     "question": "Why was it decided to reject the promise instead of throwing synchronously during request setup errors, and are all async callers prepared for this?",
+     "why": "Understanding error channel uniformity decisions helps prevent breaking consumers who expect synchronous throws for invalid configurations."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "// Pass a copy so mutations inside the callback cannot leak into this instance's defaults. Deep, because options like `context` are merged shallowly, so a nested value would still point at the parent'",
+       "line": 45
+      }
+     ],
+     "question": "Why does extend with a callback require a deep clone of defaults while normal extend merges shallowly or deeply in specific parts?",
+     "why": "Clarifies performance vs mutation safety trade-offs when users pass callback functions to extend."
+    }
+   ]
+  },
+  "rejected": [],
+  "tally": {
+   "kept": 13,
+   "thrownOut": 0,
+   "shown": 8,
+   "partly": 1
+  },
+  "read": {
+   "why": 8,
+   "files": 4,
+   "lines": 190,
+   "fileCitations": 12,
+   "belowLine60": 1
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 3,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "89 files only they wrote",
+    "ms": 1
+   },
+   {
+    "n": 2,
+    "at": 4,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "4 active people have changed these files",
+    "ms": 0
+   },
+   {
+    "n": 3,
+    "at": 514,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "14 comments that explain or warn, 8 fix commits",
+    "ms": 509
+   },
+   {
+    "n": 4,
+    "at": 15974,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, read_file",
+    "ms": 3455,
+    "tokens": {
+     "input": 4551,
+     "output": 68
+    }
+   },
+   {
+    "n": 5,
+    "at": 15977,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file source/index.ts",
+    "detail": "lines 1-80 of 115",
+    "ms": 1
+   },
+   {
+    "n": 6,
+    "at": 15977,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file source/utils/merge.ts",
+    "detail": "lines 1-80 of 500",
+    "ms": 0
+   },
+   {
+    "n": 7,
+    "at": 38443,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 22465,
+    "tokens": {
+     "input": 6930,
+     "output": 1554
+    }
+   },
+   {
+    "n": 8,
+    "at": 38546,
+    "status": "error",
+    "kind": "check",
+    "label": "Checked 13 claims",
+    "detail": "8 hold up, 5 do not",
+    "ms": 101
+   },
+   {
+    "n": 9,
+    "at": 40166,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 7 claims",
+    "detail": "7 shown by their quotes, 0 partly, 0 not",
+    "ms": 1619
+   },
+   {
+    "n": 10,
+    "at": 45650,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 5483,
+    "tokens": {
+     "input": 8896,
+     "output": 698
+    }
+   },
+   {
+    "n": 11,
+    "at": 45671,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 5 claims",
+    "detail": "every citation holds up",
+    "ms": 21
+   },
+   {
+    "n": 12,
+    "at": 48408,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 2 claims",
+    "detail": "1 shown by their quotes, 1 partly, 0 not",
+    "ms": 2737
+   }
+  ],
+  "traceId": "3849d0b422194e46b45625d0997cd0cf",
+  "conversationId": "run_2c059a51d685abd507"
+ }
+}

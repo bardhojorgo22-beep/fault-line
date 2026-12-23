@@ -95,6 +95,9 @@ export function metricsOf({ run, failed, grade, totalMs }) {
   const graded = claimsOnly.length > 0 && !grade.failed;
   const count = (list, v) => list.filter(i => i.verdict === v).length;
   const gradedClaims = claimsOnly.filter(i => i.verdict);
+  // The agent's own second reader left its verdict on each claim it kept. Items are graded in this same order.
+  const own = ['at_risk', 'how_it_works'].flatMap(s => run.brief[s] || []);
+  const compared = graded ? own.map((c, i) => [c.support, claimsOnly[i]?.verdict]).filter(([a, b]) => a && b) : [];
   return {
     ok: true,
     claimsTotal: run.tally.kept + run.tally.thrownOut,
@@ -107,6 +110,8 @@ export function metricsOf({ run, failed, grade, totalMs }) {
     shareFullyShown: graded && gradedClaims.length ? (100 * count(gradedClaims, 'shown')) / gradedClaims.length : null,
     questionsGraded: graded ? questions.filter(i => i.verdict).length : null,
     questionsShown: graded ? count(questions, 'shown') : null,
+    sameAsOwnReader: graded ? compared.filter(([a, b]) => a === b).length : null,
+    comparedWithOwnReader: graded ? compared.length : null,
     ownReaderShown: run.tally.shown,
     ownReaderPartly: run.tally.partly,
     unsupportedFirst: first ? first.rejected + (first.support?.notShown ?? 0) : null,

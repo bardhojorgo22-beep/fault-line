@@ -69,9 +69,12 @@ node eval/grade.mjs --independent                    # a second model reads the 
 ## Stated limits
 
 - **The grader is not independent of the agent.** It is a copy of v39's own second reader: the same model
-  (`gemini-3.1-flash-lite`) and the same prompt. v39 removes what that reader calls "not shown", so for v39 the
-  "not shown" count is close to zero by construction and "fully shown" is judged by the same eye that filtered. It is
-  frozen so that later versions are all measured with one ruler, not because the ruler is neutral.
+  (`gemini-3.1-flash-lite`) and the same prompt. v39 removes what that reader calls "not shown", so "fully shown" is
+  judged by much the same eye that filtered. It is frozen so that later versions are all measured with one ruler, not
+  because the ruler is neutral.
+- **One reading is noisy.** The same model and prompt, reading the same claim a second time beside different
+  neighbours, gives a different verdict often enough to matter: the summary states how often, set by set. That includes
+  claims the agent kept which the grader then calls "not shown".
 - The writer and both graders are Gemini models. A blind spot shared by the family is invisible here.
 - No person has labelled a sample, so how often the grader is right is unknown. The independent check says only how
   far two Gemini models agree, on a small sample.
