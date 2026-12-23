@@ -3177,3 +3177,15 @@ The owner signed in and scanned a private repository on https://fault-line-alpha
 worked. Vercel's request records for the same hour: `GET /api/repos` 200 twice, `POST /api/private-scan` 200 twice,
 and no scan errors. Sign-out has not been tried against real GitHub (no `/api/auth/logout` request in those records);
 it is covered by the tests with a faked GitHub.
+
+## 23 December: live site walked through against the video shot list
+
+Checked in Chrome on https://fault-line-alpha.vercel.app before recording. flask opens first ("113 files stall and 33
+slow down"); hovering `src/flask/app.py` says it is slowed because it imports `cli.py`, which is stalled; a live scan of
+expressjs/express reads "79 of 193 files", stopped committing 2014-02-19; a handover folder opens and Download produces
+`handover-expressjs-express.md` (read from the page, no file saved); "After the handover" shows 0 stalled, 0 slowed;
+"How it got this way" draws both charts; the demo company opens. In a 390 px frame: home, express and demo have no
+horizontal overflow. Not checked: a real phone, the file arriving in Downloads.
+
+Also checked: `npx uselineage --since 2026-12-21T19:00+07:00 --until 2026-12-27T19:00+07:00 --dry-run` (with
+`CLAUDE_CONFIG_DIR`) exits 0 and finds 10 linked sessions. Nothing uploaded.
