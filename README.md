@@ -21,6 +21,8 @@ drafts the handover.
 
 ## The handover agent, traced with Sentry
 
+![What leaves with them? A handover agent that has to prove every line: a cited claim, a claim thrown out, and the steps of a run](docs/evidence/dev-cover.png)
+
 Pick a public repository and one contributor. An agent (Google Gemini, free tier) reads the files only they wrote,
 their history, what imports them and who else has touched them, and writes a handover brief: what is at risk, what the
 code does, what to ask before they go and who should take over. **A program then checks every citation** against the
