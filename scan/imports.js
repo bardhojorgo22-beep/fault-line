@@ -160,7 +160,7 @@ export function workspacePackages(extras) {
     if (basename(path) !== 'package.json') continue;
     try {
       const j = JSON.parse(content);
-      if (typeof j.name === 'string' && j.name) map.set(j.name, { dir: dirname(path), json: j });
+      if (typeof j.name === 'string' && j.name) map.set(j.name, { dir: dirname(path) }); // not the file: parsed, it is large
     } catch { /* not JSON: ignore */ }
   }
   return map;

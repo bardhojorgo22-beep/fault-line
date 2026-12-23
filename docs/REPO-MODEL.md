@@ -92,6 +92,8 @@ Ruby), not by compiling, so some links are missed.
 
 ## 8. Limits of the live scan
 
-History download up to 60 MB; 52 seconds in total; two scans at a time per server instance. Measured on the hosted site
+History download up to 60 MB, unpacking to at most 600 MB and 1 million objects, none over 16 MB; at most 3 million
+file changes and 2 million pairs of files over the whole history; 52 seconds in total; two scans at a time per server
+instance. A repository past one of these is told it is too large. Measured on the hosted site
 on 2026-12-22: express 1.9 s, vite 6.0 s, react 17.6 s, django 24.8 s (django also reaches the 6,000-file and import
 limits).
