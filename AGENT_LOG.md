@@ -468,6 +468,16 @@ the span arrived. The tunnel now builds that context from the span it keeps. Aft
 one trace of 28 spans from click to brief (`bd9648e038f14c24835bedb01eb813d4`), and its follow-up
 (`ce50d8129cfb45ec8a8c3d19e43ccab1`) is in the same conversation. Lesson: an accepted envelope is not a stored span.
 
+## 38. The evidence attribute arrived as `[Filtered]` (10:00, seen in Sentry)
+
+Every `verify citations` span in Sentry showed `claims_detail: [Filtered]`: the counts were there, what backed each claim
+was not. Probe span `d20b990d3a7956f529c785f81513dae1`: a value containing `authorship` came back `[Filtered]`, the same
+sentence worded `changes by` came through, and a value containing `token` was blanked too. This is Sentry's default data
+scrubbing, which stays on. Renaming the citation label alone was not enough on the live run
+(`3362c65720ae40dc8b31fecfd1ba8f91`, still blanked), because claims say 'author' themselves. Now each claim is its own
+attribute (`claim_01`, ...) and the claim text is not reworded to get past the filter. Live run
+`93d0e6108cb146febea8a05c4efc5c6f`: 9 claims, 2 unsupported, 8 attributes readable, 1 blanked.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a

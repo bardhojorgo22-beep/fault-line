@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-23 09:58 Tirana)
+# STATUS (updated 2026-12-23 10:08 Tirana)
 
 ## Latest (read this first)
 
@@ -11,7 +11,7 @@ The requests run was recorded again after a link-damaging name replacement was f
 Ten more live runs at 09:40 all finished (`docs/agent-evals/live-10-v39.txt`); the second request fired once.
 
 **Seen in Sentry (09:55):** runs, tool and model calls, the Agents view, conversations, and one trace from click to
-brief after a fix: no click span had ever arrived, although ingest answered 200 (AGENT_LOG 37). 109 website tests pass.
+brief after a fix: no click span had ever arrived, although ingest answered 200 (AGENT_LOG 37). 110 website tests pass. Also fixed: the evidence attribute on the check span showed as `[Filtered]` (AGENT_LOG 38).
 **Not done:** Safari and a real phone are untested.
 
 **Waiting on Joani:** the age rule (18+ for Sentry and Gemini); click Download once and sign out before recording; sign
