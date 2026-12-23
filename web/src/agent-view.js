@@ -6,7 +6,7 @@ import { week, whyRanked, ownerPath, METHOD, READ } from './week.js';
 import { doubtsSection, doubtsMarkdown, attribution, doubtPlace } from './doubts-view.js';
 import { traceView, spanTree, readingList } from './trace-view.js';
 import { readerReasons, seconds } from './trace-rows.js';
-import { struck, score, firstDoubt, keySentence, askedAbout, forReader, breakable } from './story.js';
+import { struck, score, firstDoubt, keySentence, askedAbout, forReader, breakable, refused, isBlank, lostAt } from './story.js';
 
 export { reading } from './trace-rows.js';
 
@@ -104,9 +104,10 @@ export function traceCard(run, spans = null) {
     opened.set(id, box);
     return box;
   }
+  // The same count as under the turn's answer: everything either check threw out.
   const outcome = turn => {
-    const out = turn.rejected.filter(r => r.by === 'second reader').length;
-    return h('span', { class: 'ag-turn-note' }, ` · ${seconds(turn.ms)}${out ? ` · ${plural(out, 'claim')} struck out` : ''}`);
+    const out = refused(turn).length;
+    return h('span', { class: 'ag-turn-note' }, ` · ${seconds(turn.ms)}${out ? ` · ${plural(out, 'claim')} thrown out` : ''}`);
   };
   function addTurn(turn) {
     const view = traceView({ label: 'The follow-up turn' });
@@ -173,9 +174,9 @@ function struckPick(run, show, showTurn, reasons) {
     h('p', { class: 'ag-said' }, out.why),
     h('p', { class: 'ag-src' },
       out.turn ? 'In a follow-up turn of the same conversation. ' : null,
-      out.twin ? 'The brief did keep a claim like it, where its quotes show it.' : null),
+      out.twin ? 'The brief kept a claim worded like it, with its own quotes. The reader passed that one; it is a model and can be wrong.' : null),
     out.turn ? h('button', { type: 'button', class: 'ag-see', onClick: () => showTurn(out.turn.follow) }, 'See that turn’s trace')
-      : run.rejected.length > 1 ? h('button', { type: 'button', class: 'ag-see', onClick: () => show('out') }, `All ${run.rejected.length} thrown out`) : null);
+      : refused(run).length > 1 ? h('button', { type: 'button', class: 'ag-see', onClick: () => show('out') }, `All ${refused(run).length} thrown out`) : null);
 }
 
 /** The column beside the trace. show(part) goes to a part of the brief; showTurn(id) to a follow-up's trace. */
@@ -224,15 +225,16 @@ function thrownOut(run) {
   const first = run.checks[0];
   const retried = run.checks.length > 1;
   const list = items => h('ul', { class: 'ag-rejected' }, items);
-  if (run.rejected.length) {
-    return h('section', { class: 'ag-thrown' }, h('h3', null, `Thrown out by the check (${run.rejected.length})`),
-      list(run.rejected.map(r => h('li', null, h('s', null, ...prose(r.text || '(no text)')), h('span', null, ...prose(r.reasons.map(forReader).join(' ')))))));
+  const out = refused(run);
+  if (out.length) {
+    return h('section', { class: 'ag-thrown' }, h('h3', null, `Thrown out by the check (${out.length})`),
+      list(out.map(r => h('li', null, h('s', null, ...prose(r.text)), h('span', null, ...prose(r.reasons.map(forReader).join(' ')))))));
   }
-  const firstCount = first.rejected + (first.support?.notShown || 0);
+  const firstCount = lostAt(first);
   if (retried && firstCount) {
     return h('section', { class: 'ag-thrown' }, h('h3', null, `The checks rejected ${plural(firstCount, 'claim')} on the first try`),
       h('p', { class: 'muted' }, 'The agent was told why and filed again. The reasons it was given:'),
-      list(first.reasons.map(r => h('li', null, h('span', null, ...prose(forReader(r)))))));
+      list(first.reasons.filter(r => !isBlank(r)).map(r => h('li', null, h('span', null, ...prose(forReader(r)))))));
   }
   return h('section', { class: 'ag-thrown' }, h('h3', null, 'Nothing was thrown out'), h('p', { class: 'muted' }, 'Every citation held up on the first try.'));
 }
@@ -395,7 +397,7 @@ function answerView(answer, note, showTurn) {
     h('h4', null, answer.question),
     note ? h('p', { class: 'muted' }, note) : null,
     claims.length ? h('ul', { class: 'ag-claims' }, claims.map(x => claim(answer, x.claim, x.citations, x.why, x.support, reasons.get(x.claim)))) : h('p', { class: 'muted' }, 'Nothing that passed the check.'),
-    answer.rejected.length ? h('p', { class: 'muted' }, `${plural(answer.rejected.length, 'claim')} thrown out by the checks.`) : null,
+    refused(answer).length ? h('p', { class: 'muted' }, `${plural(refused(answer).length, 'claim')} thrown out by the checks.`) : null,
     h('p', { class: 'mono muted ag-trace' }, `Sentry trace ${answer.traceId}, the same conversation as the brief`),
     showTurn ? h('button', { type: 'button', class: 'ag-see', onClick: () => showTurn(answer.follow) }, 'See this turn’s trace') : null);
 }
