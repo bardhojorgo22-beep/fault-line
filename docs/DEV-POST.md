@@ -85,7 +85,8 @@ await Sentry.startSpan({ op: 'fault_line.verify', name: 'verify citations', attr
     claims_total: c.counts.claims,
     claims_with_evidence: c.counts.accepted,
     claims_unsupported: c.counts.rejected,
-    claims_detail: clip(claimsDetail(c), 8000), // what backs each claim, or why nothing does
+    // one attribute per claim, with what backs it or why nothing does
+    ...Object.fromEntries(claimsDetail(c).map((d, i) => [`claim_${String(i + 1).padStart(2, '0')}`, clip(d, 600)])),
   });
   if (c.counts.rejected) verify.setStatus({ code: 2, message: 'invalid_argument' });
   return c;
@@ -169,6 +170,9 @@ of quota part way, and its replacement wrote the retry and then read it, while t
 - **The trace itself was lying to me:** tool arguments showed only `[attribution line removed]`, because my name
   remover ran over the whole JSON and a `"contributor":` key looked like an author line. Arguments show again from
   `947ea46d2e6d490eac4668a5b60ae484` on.
+- **`[Filtered]` where the evidence should be:** Sentry's default scrubbing blanks a whole value that mentions 'auth'
+  or a token, and my one claim list always said 'authorship'. Each claim is now its own attribute, so a match hides
+  one claim, not all of them (`93d0e6108cb146febea8a05c4efc5c6f`: 8 of 9 readable).
 - **A retry could erase good work:** 8 claims accepted, then every citation turned into the same commit, and that filing
   replaced the first (`10b35e2fa9014c15a176457fd676e507`).
 - **Lines it had not seen counted as seen:** `read_file`, `read_file` and `submit_brief` in one turn, so a claim could

@@ -34,8 +34,10 @@ billing, so nothing was charged: say so under any screenshot that shows a cost.
 6. **The current agent's trace.** Trace `77a2c0893875457ea827ad9463b2a7f7` (requests, v38), the whole waterfall.
    *"Facts are fetched before the first model call, a program checks every citation and a second agent reads every
    claim. One model call failed and was tried again."*
-7. **The check span, after.** Same trace, the first `verify citations` span, its attributes.
-   *"claims_total, claims_with_evidence and claims_unsupported, with claims_detail showing what backs each claim."*
+7. **The check span, after.** Trace `93d0e6108cb146febea8a05c4efc5c6f` (markupsafe, from the website), the first
+   `verify citations` span, its attributes (type `claim` in the attribute search). Seen: 9 claims, 7 backed, 2 refused,
+   one of the nine blanked by Sentry's scrubbing.
+   *"claims_total, claims_with_evidence and claims_unsupported, and one attribute per claim with what backs it."*
 8. **The second reader.** Same trace, the first `decide` span under `invoke_agent support-judge`, its input and output.
    *"A second agent reads each claim beside its quotes: one question per claim in, one verdict per question out."*
 9. **The slow tool, fixed.** The `execute_tool caveats` span of the same trace (0.6 s here; or compare by release,
