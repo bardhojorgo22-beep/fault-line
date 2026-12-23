@@ -470,6 +470,16 @@ test('the spans shown on the page: one run only, only what the agent wrote, long
   assert.ok(out[1].attributes['gen_ai.input.messages'].endsWith('(7 more characters)'));
 });
 
+test('the check: a brief with fields of the wrong shape is rejected, not crashed on', async () => {
+  const evidence = { labelToIndex: new Map([['Contributor 2', 1]]), has: () => true, isAuthorOrToucher: () => true, person: () => ({ inactive: false }), scrub: x => String(x ?? ''), text: async () => '', commitTouches: () => true };
+  const seen = { files: new Map(), commits: new Map(), authorship: new Set() };
+  for (const citations of [{ path: 'a.js' }, 'a.js', 7, [null], undefined]) {
+    const out = await checkBrief({ at_risk: 'all of it', questions: [7, null, 'why'], successor: { contributor: 'Contributor 2', reason: 'knows it', citations } }, evidence, seen, { leaving: 0 });
+    assert.equal(out.brief.successor, null);
+    assert.equal(out.rejected.length, 1);
+  }
+});
+
 test('a busy model is retried once, then the next one takes over with the facts found so far', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing();
   const fx = fixtureWithPeople();

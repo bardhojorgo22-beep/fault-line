@@ -124,7 +124,7 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
     if (label && who === undefined) extra.push(`no such contributor: ${cut(label, 40)}`);
     else if (label && who === leaving) extra.push('the suggested successor is the person who is leaving');
     else if (label && evidence.person(who).inactive) extra.push(`${label} is inactive (no commit for a year), so cannot take over`);
-    if (label && who !== undefined && !(s.citations || []).some(c => c?.path && evidence.isAuthorOrToucher(String(c.path).replace(/^\.?\//, ''), who))) {
+    if (label && who !== undefined && !(Array.isArray(s.citations) ? s.citations : []).some(c => c?.path && evidence.isAuthorOrToucher(String(c.path).replace(/^\.?\//, ''), who))) {
       extra.push(`none of the cited files shows that ${label} has worked on them`);
     }
     if (label) {
