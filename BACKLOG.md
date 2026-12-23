@@ -10,8 +10,8 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 
 ## From reviewing the live site as a judge (23 December, 05:00)
 
-3. Some "at risk" claims describe history rather than risk ("Colorama is no longer used"). Sharpen the instruction and
-   measure it with the outside grader before keeping it.
+3. Some "at risk" claims describe history rather than risk ("Colorama is no longer used"). The instruction is now in
+   the prompt; check it in the re-recorded briefs and with the outside grader (items 1 and 2).
 4. Done: a tiny repository took 46 s and 8 model calls; now 9.6 s and 4 (AGENT_LOG 25).
 5. Claims about code often cite only a `def` line, which the second reader rightly marks "partly".
 6. The click saved run still shows the provider's raw quota message: fixed by re-recording.
@@ -54,9 +54,9 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 ## Fifth pass, as a judge (06:50)
 
 - Done: the page claimed a second model for claims the writer had read itself (AGENT_LOG 31).
-- The agent's unchecked summary called someone "the most frequent successor" before anyone is chosen: tell the writer not
-  to use that word in the summary. Needs quota to measure.
-- "What is at risk" can open with history ("Colorama is no longer used"): sharpen and measure (item 3).
+- The agent's unchecked summary called someone "the most frequent successor" before anyone is chosen: v35 tells the
+  writer to say nothing there about who takes over. Check it in the re-recorded briefs.
+- "What is at risk" can open with history ("Colorama is no longer used"): see item 3.
 - The saved click run shows the provider's raw quota message in its steps: goes with the re-record.
 - Not worth it: completing quotes of bare `def` lines (1 of 12 doubted claims in the saved runs quotes one).
 - Not worth it: the replay of a saved run takes at most 2.2 s before the brief shows.
