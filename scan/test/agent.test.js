@@ -391,7 +391,7 @@ test('the second reader: a claim its quote does not show is sent back with the c
   assert.equal(bodies.at(-1).generation_config.tool_choice, undefined, 'too few claims are left, so it may read before filing again');
 
   // A claim about a file that was never opened cannot be put right without opening it.
-  const unread = goodBrief('nobody'); unread.how_it_works.push({ claim: 'The page shell loads styles lazily.', citations: [{ type: 'file', path: 'src/app.js', quote: 'something in there' }] });
+  const unread = goodBrief('nobody'); unread.how_it_works.push({ claim: 'The page shell loads styles lazily.', citations: [{ type: 'file', path: 'src/a.js', quote: 'export const a = b;' }] });
   const again = [];
   await runAgent({ ...base, evidence: evidence(), fetchImpl: model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', unread]], [['submit_brief', goodBrief('nobody')]]], again) });
   assert.equal(again.at(-1).generation_config.tool_choice, undefined, 'it may read before filing again');
