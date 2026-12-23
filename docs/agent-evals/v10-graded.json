@@ -1,0 +1,176 @@
+{
+ "version": "v10",
+ "ranAt": "2026-12-23T02:18:46.469Z",
+ "rows": [
+  {
+   "repo": "pallets/click",
+   "commit": "656c391",
+   "traceId": "952690193f8646938656bdb5e05f67dd",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 24064,
+   "agentMs": 20709,
+   "waitMs": 1500,
+   "modelCalls": 3,
+   "toolCalls": 7,
+   "inputTokens": 18278,
+   "outputTokens": 991,
+   "claimsFirst": 12,
+   "unsupportedFirst": 0,
+   "claims": 12,
+   "unsupported": 0,
+   "successor": "Contributor 3",
+   "filesRead": 4,
+   "linesRead": 184,
+   "fileCitations": 13,
+   "belowLine60": 13,
+   "whyCitations": 8,
+   "atRisk": 4,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [],
+   "graded": {
+    "grader": "gemini-3.6-flash",
+    "failed": "timeout"
+   }
+  },
+  {
+   "repo": "expressjs/express",
+   "commit": "43fca52",
+   "traceId": "1f0273fefe6a4830861b9272718b7b83",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 16565,
+   "agentMs": 12171,
+   "waitMs": 0,
+   "modelCalls": 2,
+   "toolCalls": 7,
+   "inputTokens": 10983,
+   "outputTokens": 761,
+   "claimsFirst": 9,
+   "unsupportedFirst": 0,
+   "claims": 9,
+   "unsupported": 0,
+   "successor": "Contributor 25",
+   "filesRead": 3,
+   "linesRead": 267,
+   "fileCitations": 8,
+   "belowLine60": 8,
+   "whyCitations": 1,
+   "atRisk": 2,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [],
+   "graded": {
+    "grader": "gemini-3.6-flash",
+    "failed": "timeout"
+   }
+  },
+  {
+   "repo": "spf13/cobra",
+   "commit": "7e34714",
+   "traceId": "0ba270dc082d4a9a9af5f1bde78c3fc8",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 17018,
+   "agentMs": 15288,
+   "waitMs": 1500,
+   "modelCalls": 3,
+   "toolCalls": 7,
+   "inputTokens": 18437,
+   "outputTokens": 1400,
+   "claimsFirst": 8,
+   "unsupportedFirst": 2,
+   "claims": 8,
+   "unsupported": 0,
+   "successor": "Contributor 2",
+   "filesRead": 4,
+   "linesRead": 184,
+   "fileCitations": 7,
+   "belowLine60": 2,
+   "whyCitations": 4,
+   "atRisk": 2,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: how_it_works: the quote from .golangci.yml is missing or too short to check",
+    "attempt 1: questions: unknown citation type: question"
+   ],
+   "graded": {
+    "grader": "gemini-3.6-flash",
+    "shown": 4,
+    "partly": 3,
+    "notShown": 0,
+    "notGraded": 0,
+    "items": [
+     {
+      "section": "at_risk",
+      "text": "Some Go/staticcheck versions in the test matrix don't trigger staticcheck warnings on type assertions in test files.",
+      "quotes": [
+       "# Some Go/staticcheck versions in the test matrix don't trigger staticcheck warnings"
+      ],
+      "verdict": "partly",
+      "why": "Quote omits mention of type assertions in test files."
+     },
+     {
+      "section": "at_risk",
+      "text": "The buildtag check is disabled in govet to allow dual build tag syntax for Go 1.15 compatibility.",
+      "quotes": [
+       "# This is necessary for Go 1.15 compatibility since //go:build was introduced in Go 1.17."
+      ],
+      "verdict": "partly",
+      "why": "Quote mentions Go 1.15/1.17 compatibility but does not mention buildtag check or govet."
+     },
+     {
+      "section": "how_it_works",
+      "text": "The linter configuration enables specific linters like errcheck.",
+      "quotes": [
+       "- errcheck"
+      ],
+      "verdict": "shown",
+      "why": "Quote explicitly shows enabling errcheck linter."
+     },
+     {
+      "section": "how_it_works",
+      "text": "Test files have specific exclusion rules for goconst and unused staticcheck nolint directives.",
+      "quotes": [
+       "- path: '_test\\.go'"
+      ],
+      "verdict": "partly",
+      "why": "Quote only shows the path regex for test files, not the specific rules."
+     },
+     {
+      "section": "how_it_works",
+      "text": "The project uses golangci-lint version 2 settings format.",
+      "quotes": [
+       "version: \"2\""
+      ],
+      "verdict": "shown",
+      "why": "Quote directly shows version: \"2\" in configuration file."
+     },
+     {
+      "section": "questions",
+      "text": "When will the minimum Go version be raised so the govet buildtag compatibility workaround can be removed?",
+      "quotes": [
+       "# This can be removed once Cobra requires Go 1.17 or higher."
+      ],
+      "verdict": "shown",
+      "why": "Quote explicitly states it can be removed once Cobra requires Go 1.17 or higher."
+     },
+     {
+      "section": "questions",
+      "text": "Are there other staticcheck version discrepancies across the CI test matrix that need special linter handling?",
+      "quotes": [
+       "# To avoid build failures on both sides, we allow unused staticcheck nolints in test files."
+      ],
+      "verdict": "shown",
+      "why": "Quote directly explains allowing unused staticcheck nolints in test files for matrix compatibility."
+     }
+    ]
+   }
+  }
+ ]
+}

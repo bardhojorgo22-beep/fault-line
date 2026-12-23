@@ -10,7 +10,7 @@ import { checkBrief } from '../../api/_lib/agent/check.js';
 import { classify } from '../../api/_lib/agent/gemini.js';
 import { makeGuard, makeTicket, visitor, regionBlocked, zeroBits } from '../../api/_lib/agent/guard.js';
 import { runAgent, resetPacing, scrubDeep, forModel, fitMessages } from '../../api/_lib/agent/run.js';
-import { makeEvidence } from '../../api/_lib/agent/evidence.js';
+import { makeEvidence, linesUnder } from '../../api/_lib/agent/evidence.js';
 import { startSentry, flushSentry, Sentry } from '../../api/_lib/agent/sentry.js';
 import handler, { runFor, traced } from '../../api/agent.js';
 import { analyzeRepo } from '../analyze.js';
@@ -100,6 +100,16 @@ test('the check: a citation must be real, shown to the agent, and quoted word fo
   }
 });
 
+test('the check: a citation names the line the quote begins on, not where the search began', async () => {
+  const source = ['import os', '', '# first', 'def save(self):', '    retry(', '        3)', '    return True'].join('\n');
+  const ev = { ...fakeEvidence(), text: async () => source };
+  const seen = { ...seenAll(), files: new Map([['a.py', new Set([1, 2, 3, 4, 5, 6, 7])]]) };
+  for (const [quote, line] of [['return True', 7], ['def save(self):', 4], ['retry( 3)', 5], ['import os', 1]]) {
+    const { brief } = await checkBrief({ how_it_works: [{ claim: 'c', citations: [file(quote)] }] }, ev, seen, { leaving: 0 });
+    assert.equal(brief.how_it_works[0]?.citations[0].line, line, quote);
+  }
+});
+
 test('the check: a signature spread over lines may be quoted on one, but it must still be that code', async () => {
   const source = 'def echo(\n    message,\n    nl=True,\n):\n    pass\n';
   const ev = { ...fakeEvidence(), text: async () => source };
@@ -107,6 +117,13 @@ test('the check: a signature spread over lines may be quoted on one, but it must
   const check = quote => checkBrief({ how_it_works: [{ claim: 'c', citations: [file(quote)] }] }, ev, seen(), { leaving: 0 });
   assert.equal((await check('def echo(message, nl=True):')).counts.rejected, 0);
   assert.equal((await check('def echo(message, nl=False):')).counts.rejected, 1);
+});
+
+test('the code under a definition: the docstring and blank lines are passed over', () => {
+  const lines = ['def echo(', '    message):', '    """Print it.', '    .. versionchanged:: 8', '    """', '', '    r"""one line"""', '    write(message)', '    flush()'];
+  assert.deepEqual(linesUnder(lines, 2), [[8, '    write(message)'], [9, '    flush()']]);
+  assert.equal(linesUnder(lines, 2, 1).length, 1);
+  assert.deepEqual(linesUnder(lines, 9), []);
 });
 
 test('the check: a successor must exist, not be the leaver, be active and have touched a cited file', async () => {
@@ -237,10 +254,17 @@ function github(fx, asked) {
 }
 
 /** A model that follows a script: each turn is a list of tool calls, or an HTTP status to fail with. */
-function model(script, seen) {
+function model(script, seen, { verdict = () => 'shown', judged = [] } = {}) {
   let turn = 0;
   return async (url, init) => {
     const body = JSON.parse(init.body);
+    if (body.tools[0].name === 'report') { // the second reader, not the agent
+      judged.push(body);
+      const items = body.input[0].content[0].text.split('\n\n');
+      const verdicts = items.map((text, i) => ({ item: i + 1, verdict: verdict(text, judged.length), why: 'because' }));
+      if (verdicts.some(v => typeof v.verdict === 'number')) return Response.json({ error: { message: 'high demand' } }, { status: 503 });
+      return Response.json({ status: 'requires_action', usage: { total_input_tokens: 200, total_output_tokens: 50 }, steps: [{ type: 'function_call', id: 'j', name: 'report', arguments: { verdicts } }] });
+    }
     seen.push(body);
     const next = script[Math.min(turn++, script.length - 1)];
     if (typeof next === 'number') return Response.json({ error: { message: 'high demand' } }, { status: next });
@@ -296,8 +320,8 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
 
   assert.equal(run.brief.how_it_works.length, 1);
   assert.deepEqual(run.checks.map(c => [c.claims, c.rejected]), [[4, 1], [3, 0]]);
-  assert.equal(run.usage.calls, 3);
-  assert.equal(run.usage.input, 3000);
+  assert.equal(run.usage.calls, 5); // three turns of the agent, and the second reader after each filing
+  assert.equal(run.usage.input, 3400);
   assert.ok(events.some(e => e.type === 'step' && e.step.status === 'error'), 'the missing file shows as a failed step');
   assert.match(bodies[1].input.at(-1).result[0].text, /no file/); // the model was told why the tool failed
   assert.match(JSON.stringify(bodies[2].input), /rejected_claims/);
@@ -315,6 +339,8 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   assert.ok(all.every(s => s.trace_id === request.trace_id), 'one request, one trace');
   assert.equal(agent.parent_span_id, request.span_id);
   assert.equal(byName('chat gemini-3.5-flash-lite').length, 3);
+  assert.equal(byName('chat gemini-3.1-flash-lite').length, 2);
+  assert.equal(byName('invoke_agent support-judge').length, 2);
   assert.equal(byName('scan repository').length, 1);
   const gen = all.filter(s => String(attr(s, 'sentry.op')).startsWith('gen_ai.'));
   assert.ok(gen.length >= 10);
@@ -325,6 +351,38 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   const submit = byName('execute_tool submit_brief')[0];
   assert.match(attr(submit, 'gen_ai.tool.call.arguments'), /"contributor":"none"/); // readable, not "[attribution line removed]"
   assert.equal(attr(byName('execute_tool read_file').find(s => attr(s, 'error.type')), 'error.type'), 'no_such_file');
+});
+
+test('the second reader: a claim its quote does not show is sent back with the code under it, then left out', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing(); SENT.length = 0;
+  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  const fx = fixtureWithPeople();
+  const gh = github(fx, []);
+  let seenByScan = null;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
+  const evidence = () => makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
+  const base = { person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_judge', sleep: async () => {} };
+  const script = [[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]];
+  const verdict = text => (/readiness/.test(text) ? 'not_shown' : /ordering rule/.test(text) ? 'partly' : 'shown');
+
+  const bodies = []; const judged = [];
+  const run = await runAgent({ ...base, evidence: evidence(), fetchImpl: model(script, bodies, { verdict, judged }) });
+  assert.equal(judged.length, 2);
+  assert.equal(judged[0].model, 'gemini-3.1-flash-lite'); // not the model that wrote the brief
+  assert.match(JSON.stringify(bodies.at(-1).input), /second reader says/);
+  assert.match(bodies.at(-1).input.at(-1).result[0].text, /Under src\/core\.js line 4:\n5\| \}/, 'the code under the weak quote is handed back');
+  assert.ok(bodies.at(-1).generation_config.tool_choice, 'so the retry goes straight to filing');
+  assert.equal(run.brief.how_it_works.length, 0);
+  assert.equal(run.brief.at_risk[0].support, 'partly');
+  assert.equal(run.brief.questions[0].support, 'shown');
+  assert.deepEqual(run.checks.map(c => [c.rejected, c.support.notShown]), [[0, 1], [0, 1]]);
+  await Sentry.flush(1000);
+  assert.ok(spans().some(s => s.name === 'invoke_agent support-judge' && attr(s, 'claims_not_shown') === 1));
+
+  const down = await runAgent({ ...base, evidence: evidence(), fetchImpl: model(script, [], { verdict: () => 503 }) });
+  assert.equal(down.brief.how_it_works.length, 1, 'if the second reader cannot be asked, the git check stands alone');
+  assert.equal(down.checks.at(-1).support, null);
+  assert.ok(down.steps.some(s => s.label === 'Second reader unavailable'));
 });
 
 test('a busy model is retried once, then the next one takes over with the facts found so far', { skip: !hasGit() && 'git is not available' }, async () => {

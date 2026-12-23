@@ -1,0 +1,390 @@
+{
+ "label": "v13-saved",
+ "gradedAt": "2026-12-23T02:31:04.014Z",
+ "runs": [
+  {
+   "file": "pallets-click.json",
+   "repo": "pallets/click",
+   "agentVersion": "v13",
+   "traceId": "fe27d0ac107142d48c2c0457e80f5c21",
+   "grader": "gemini-3.6-flash",
+   "shown": 5,
+   "partly": 2,
+   "notShown": 0,
+   "notGraded": 0,
+   "items": [
+    {
+     "section": "at_risk",
+     "text": "Compatibility code handles streams detached per official docs to return binary readers or writers explicitly.",
+     "quotes": [
+      "# We need to figure out if the given stream is already binary.",
+      "# This can happen because the official docs recommend detaching",
+      "# the streams to get binary streams. Some code might do this, so",
+      "# we need to deal with this case explicitly."
+     ],
+     "verdict": "shown",
+     "why": "Quotes explicitly state handling streams detached per official docs to deal with binary streams explicitly."
+    },
+    {
+     "section": "at_risk",
+     "text": "ParamType handles custom class_getitem handling for Python versions below 3.13 where PEP 696 is unavailable.",
+     "quotes": [
+      "# ``_InputT_contra`` carries its ``Any`` default only for type",
+      "# checkers: ``TypeVar(default=...)`` (PEP 696) is unavailable at",
+      "# runtime before Python 3.13. Fill in the omitted input type",
+      "# parameter by hand so ``ParamType[int]`` keeps working."
+     ],
+     "verdict": "shown",
+     "why": "Quotes explain filling omitted input type parameter by hand because PEP 696 is unavailable before Python 3.13."
+    },
+    {
+     "section": "at_risk",
+     "text": "Progress bar iteration relies on a re-entry safe generator function and iter(self) consumption.",
+     "quotes": [
+      "# Iteration is defined in terms of a generator function,",
+      "# returned by iter(self); use that to define next(). This works",
+      "# because `self.iter` is an iterable consumed by that generator,",
+      "# so it is re-entry safe. Calling `next(self.generator())`",
+      "# twice works and does \"what you want\"."
+     ],
+     "verdict": "shown",
+     "why": "Quotes state iteration is defined via generator returned by iter(self) and that self.iter makes it re-entry safe."
+    },
+    {
+     "section": "at_risk",
+     "text": "Click echo handles raw bytes output by manually resolving the underlying binary stream and writing directly.",
+     "quotes": [
+      "if isinstance(out, (bytes, bytearray)):",
+      "binary_file = _find_binary_writer(file)",
+      "if binary_file is not None:",
+      "binary_file.write(out)"
+     ],
+     "verdict": "shown",
+     "why": "Code shows checking for bytes/bytearray, getting binary writer, and writing directly."
+    },
+    {
+     "section": "how_it_works",
+     "text": "Compatibility helpers check whether text streams are misconfigured with an ASCII encoding.",
+     "quotes": [
+      "return is_ascii_encoding(getattr(stream, \"encoding\", None) or \"ascii\")"
+     ],
+     "verdict": "shown",
+     "why": "Code shows calling is_ascii_encoding on the stream's encoding (or defaulting to ascii)."
+    },
+    {
+     "section": "how_it_works",
+     "text": "Parameter types provide metadata via to_info_dict to support documentation generation tools.",
+     "quotes": [
+      "return {\"param_type\": param_type, \"name\": name}"
+     ],
+     "verdict": "partly",
+     "why": "Quote shows returning a dict with metadata, but does not mention documentation generation tools."
+    },
+    {
+     "section": "how_it_works",
+     "text": "Utility functions provide underlying binary streams for stdin, stdout, and stderr.",
+     "quotes": [
+      "opener = binary_streams.get(name)"
+     ],
+     "verdict": "partly",
+     "why": "Quote shows getting a stream opener by name, but doesn't show stdin/stdout/stderr specifically."
+    }
+   ]
+  },
+  {
+   "file": "expressjs-express.json",
+   "repo": "expressjs/express",
+   "agentVersion": "v13",
+   "traceId": "aacc2a033d12418e89d0211abfb08f9b",
+   "grader": "gemini-3.6-flash",
+   "shown": 7,
+   "partly": 2,
+   "notShown": 0,
+   "notGraded": 0,
+   "items": [
+    {
+     "section": "at_risk",
+     "text": "Content-Length is conditionally added only when no Transfer-Encoding header is present to prevent header conflicts.",
+     "quotes": [
+      "// Because Content-Length and Transfer-Encoding can't be present in the response headers together,",
+      "if (!this.get('Transfer-Encoding')) {"
+     ],
+     "verdict": "shown",
+     "why": "Quotes explicitly state the reason and show the conditional check for Transfer-Encoding."
+    },
+    {
+     "section": "at_risk",
+     "text": "Trust proxy inheritance preserves backwards compatibility via a custom symbol property on settings.",
+     "quotes": [
+      "// trust proxy inherit back-compat",
+      "Object.defineProperty(this.settings, trustProxyDefaultSymbol, {"
+     ],
+     "verdict": "shown",
+     "why": "Quotes explicitly comment about trust proxy back-compat and define property using trustProxyDefaultSymbol."
+    },
+    {
+     "section": "at_risk",
+     "text": "Utility module provides both strong and weak ETag generator functions.",
+     "quotes": [
+      "exports.etag = createETagGenerator({ weak: false })",
+      "exports.wetag = createETagGenerator({ weak: true })"
+     ],
+     "verdict": "shown",
+     "why": "Quotes show exports.etag with weak: false and exports.wetag with weak: true."
+    },
+    {
+     "section": "how_it_works",
+     "text": "Exposes lowercased supported Node.js HTTP methods.",
+     "quotes": [
+      "exports.methods = METHODS.map((method) => method.toLowerCase());"
+     ],
+     "verdict": "shown",
+     "why": "Quote shows mapping METHODS array to lowercased string values on exports.methods."
+    },
+    {
+     "section": "how_it_works",
+     "text": "Normalizes a mime type string or defaults to application/octet-stream.",
+     "quotes": [
+      "exports.normalizeType = function(type){",
+      ": { value: (mime.lookup(type) || 'application/octet-stream'), params: {} }"
+     ],
+     "verdict": "shown",
+     "why": "Quotes show function normalizeType returning mime lookup or default 'application/octet-stream'."
+    },
+    {
+     "section": "how_it_works",
+     "text": "Handles JSON responses by serializing the body and ensuring application/json content type.",
+     "quotes": [
+      "res.json = function json(obj) {",
+      "if (!this.get('Content-Type')) {"
+     ],
+     "verdict": "partly",
+     "why": "Quotes show res.json definition and Content-Type check, but do not show body serialization."
+    },
+    {
+     "section": "questions",
+     "text": "How should new HTTP method additions or deprecations in Node.js be reflected in methods list?",
+     "quotes": [
+      "exports.methods = METHODS.map((method) => method.toLowerCase());"
+     ],
+     "verdict": "shown",
+     "why": "Quote shows the methods list definition using node's METHODS array mapped to lower case."
+    },
+    {
+     "section": "questions",
+     "text": "Are there any cases where Transfer-Encoding could interfere with Content-Length calculation?",
+     "quotes": [
+      "if (!this.get('Transfer-Encoding')) {"
+     ],
+     "verdict": "shown",
+     "why": "Quote shows the conditional check where Transfer-Encoding presence is evaluated."
+    },
+    {
+     "section": "questions",
+     "text": "How does parent mounting handle prototype delegation for settings and request/response objects?",
+     "quotes": [
+      "this.on('mount', function onmount(parent) {"
+     ],
+     "verdict": "partly",
+     "why": "Quote shows the mount listener setup, but does not show prototype delegation handling."
+    }
+   ]
+  },
+  {
+   "file": "pallets-flask.json",
+   "repo": "pallets/flask",
+   "agentVersion": "v13",
+   "traceId": "18f77d24f1de49538ffcfb330362ec32",
+   "grader": "gemini-3.6-flash",
+   "shown": 3,
+   "partly": 3,
+   "notShown": 1,
+   "notGraded": 0,
+   "items": [
+    {
+     "section": "at_risk",
+     "text": "Headers cannot be sent after the body has begun when streaming with context",
+     "quotes": [
+      "More headers cannot be sent after the body has begun. Therefore, you must"
+     ],
+     "verdict": "shown",
+     "why": "Quote directly states headers cannot be sent after the body has begun."
+    },
+    {
+     "section": "at_risk",
+     "text": "If the generator accesses session, it must be done in the view so Vary: cookie is set",
+     "quotes": [
+      "if the generator will access ``session``, be sure to do so in the view as"
+     ],
+     "verdict": "shown",
+     "why": "Quote explicitly instructs doing so in the view if generator accesses session."
+    },
+    {
+     "section": "at_risk",
+     "text": "Session transactions raise a TypeError if cookies are disabled on the test client",
+     "quotes": [
+      "raise TypeError("
+     ],
+     "verdict": "not_shown",
+     "why": "Quote is just 'raise TypeError(' which is too generic."
+    },
+    {
+     "section": "at_risk",
+     "text": "Session backend failing to open a session inside a session transaction raises RuntimeError",
+     "quotes": [
+      "raise RuntimeError(\"Session backend did not open a session.\")"
+     ],
+     "verdict": "shown",
+     "why": "Quote directly raises RuntimeError with the exact message."
+    },
+    {
+     "section": "how_it_works",
+     "text": "stream_with_context generator checks for an active app context and raises RuntimeError if none is active",
+     "quotes": [
+      "if (ctx := _cv_app.get(None)) is None:"
+     ],
+     "verdict": "partly",
+     "why": "Quote checks if context is None, but doesn't show raising RuntimeError."
+    },
+    {
+     "section": "how_it_works",
+     "text": "FlaskClient session_transaction opens a test request context and yields a session for manipulation inside a with block",
+     "quotes": [
+      "ctx = app.test_request_context(*args, **kwargs)"
+     ],
+     "verdict": "partly",
+     "why": "Quote only shows test_request_context call, not session yielding or with block."
+    },
+    {
+     "section": "how_it_works",
+     "text": "FlaskClient session_transaction saves the session back after the yield if it is not a null session",
+     "quotes": [
+      "app.session_interface.save_session(app, sess, resp)"
+     ],
+     "verdict": "partly",
+     "why": "Quote shows save_session call, but not the yield or null session check."
+    }
+   ]
+  },
+  {
+   "file": "psf-requests.json",
+   "repo": "psf/requests",
+   "agentVersion": "v13",
+   "traceId": "08784b6fe00e40a5b4f885b341635a4f",
+   "grader": "gemini-3.6-flash",
+   "failed": "daily_quota",
+   "items": [
+    {
+     "section": "at_risk",
+     "text": "Encoding modules like encodings.idna are imported upfront in models.py to prevent LookupError within threads when the standard library is zipped, such as in Embedded Python.",
+     "quotes": [
+      "# Import encoding now, to avoid implicit import later.",
+      "# Implicit import within threads may cause LookupError when standard library is in a ZIP,"
+     ]
+    },
+    {
+     "section": "at_risk",
+     "text": "Bytestrings are explicitly guarded against calling str() during parameter encoding in Python 3.",
+     "quotes": [
+      "# Don't call str() on bytestrings: in Py3 it all goes wrong."
+     ]
+    },
+    {
+     "section": "at_risk",
+     "text": "Request preparation strictly orders prepare_auth last so that authentication schemes can operate on a fully prepared request, and hooks preparation follows it.",
+     "quotes": [
+      "# Note that prepare_auth must be last to enable authentication schemes",
+      "# This MUST go after prepare_auth. Authenticators could add a hook"
+     ]
+    },
+    {
+     "section": "how_it_works",
+     "text": "RequestEncodingMixin provides a path_url property that joins path and query parts from the request url.",
+     "quotes": [
+      "return \"\".join(url)"
+     ]
+    },
+    {
+     "section": "how_it_works",
+     "text": "_encode_params uses urlencode with doseq=True on key-value lists during data parameter encoding.",
+     "quotes": [
+      "return urlencode(result, doseq=True)"
+     ]
+    },
+    {
+     "section": "how_it_works",
+     "text": "Multi-part body and content type are generated using encode_multipart_formdata on encoded fields.",
+     "quotes": [
+      "body, content_type = encode_multipart_formdata(new_fields)"
+     ]
+    },
+    {
+     "section": "how_it_works",
+     "text": "RequestHooksMixin appends valid callables directly to the event hooks list during registration.",
+     "quotes": [
+      "self.hooks[event].append(hook)"
+     ]
+    },
+    {
+     "section": "questions",
+     "text": "How should tuples and lists be handled for explicit filename, file pointer, and header parsing?",
+     "quotes": [
+      "if isinstance(v, (tuple, list)):"
+     ]
+    },
+    {
+     "section": "questions",
+     "text": "What fallback behavior occurs if an unsupported event name is specified when registering a hook?",
+     "quotes": [
+      "if event not in self.hooks:"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "spf13-cobra.json",
+   "repo": "spf13/cobra",
+   "agentVersion": "v13",
+   "traceId": "5ee983c8357648aa8f5acb493c51ad5e",
+   "grader": "gemini-3.6-flash",
+   "failed": "daily_quota",
+   "items": [
+    {
+     "section": "at_risk",
+     "text": "Fix linter (#2327)",
+     "quotes": [
+      "Fix linter (#2327)"
+     ]
+    },
+    {
+     "section": "how_it_works",
+     "text": "Configures static analysis linters and formatters like gofmt, goimports, errcheck, gosec, and staticcheck.",
+     "quotes": [
+      "- errcheck"
+     ]
+    },
+    {
+     "section": "how_it_works",
+     "text": "Defines specific exclusion rules for test files, string literals, and unused directives to handle version discrepancies in the test matrix.",
+     "quotes": [
+      "- path: '_test\\.go'"
+     ]
+    },
+    {
+     "section": "how_it_works",
+     "text": "Documents configuration binding caveats and required flag behaviors for users.",
+     "quotes": [
+      "**Note**: the variable `author` will not be set to the value from config,"
+     ]
+    },
+    {
+     "section": "questions",
+     "text": "Can the govet buildtag check be re-enabled now that older Go versions are deprecated?",
+     "quotes": [
+      "disable:"
+     ]
+    }
+   ]
+  }
+ ]
+}

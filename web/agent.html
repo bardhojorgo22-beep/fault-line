@@ -23,7 +23,7 @@
 
   <section class="ag-ask">
     <h1>What leaves with them?</h1>
-    <p class="pitch">Pick a public repository and one person who might go. An agent reads their code and its history and writes the handover brief. Then a program checks every citation against git and throws out what it cannot verify.</p>
+    <p class="pitch">Pick a public repository and one person who might go. An agent reads their code and its history and writes the handover brief. Then a program checks every citation against git, a second model reads whether each quote shows its claim, and what fails is thrown out.</p>
     <nav id="runs" class="chips" aria-label="Saved runs"></nav>
   </section>
 
@@ -45,8 +45,8 @@
 
   <section class="ag-how">
     <h2>What Sentry records about every run</h2>
-    <p>Each live run is one trace: this page’s request, the repository scan, every model call with its tokens and latency, every tool call with its arguments and result, every wait for the free tier’s rate limit, and the check, with <code>claims_total</code>, <code>claims_with_evidence</code> and <code>claims_unsupported</code>. Those traces are how the agent was improved: <a href="https://github.com/bardhojorgo22-beep/fault-line/blob/main/AGENT_LOG.md" target="_blank" rel="noreferrer">the log of what they showed</a>.</p>
-    <p class="muted">The check proves that the evidence is real and was read. It cannot prove that the conclusion follows from it. Summaries are the model’s own words. Citations link to the public repository on GitHub, where authors are named; Fault Line itself only numbers them.</p>
+    <p>Each live run is one trace: this page’s request, the repository scan, every model call with its tokens and latency, every tool call with its arguments and result, every wait for the free tier’s rate limit, the check, with <code>claims_total</code>, <code>claims_with_evidence</code> and <code>claims_unsupported</code>, and the second reader, as an agent of its own, with <code>claims_shown</code> and <code>claims_not_shown</code>. Those traces are how the agent was improved: <a href="https://github.com/bardhojorgo22-beep/fault-line/blob/main/AGENT_LOG.md" target="_blank" rel="noreferrer">the log of what they showed</a>.</p>
+    <p class="muted">The check proves that the evidence is real and was read. The second reader removes claims their quotes do not show and marks those shown only in part; it is a model judging a model, and can be wrong. Summaries are the model’s own words. Citations link to the public repository on GitHub, where authors are named; Fault Line itself only numbers them.</p>
   </section>
 
   <footer class="foot">

@@ -44,12 +44,15 @@ async function checkCitation(c, evidence, seen) {
     if (fromJson.length < MIN_QUOTE) return { ok: false, reason: `the quote from ${path} is missing or too short to check` };
     const lines = (await evidence.text(path)).split('\n');
     // The quote may span a few lines; find where it starts among the lines that were actually shown.
+    const span = (from, to) => compact(lines.slice(from - 1, to).map(l => l.slice(0, 200)).join(' '));
     for (const n of [...shown].sort((a, b) => a - b)) {
-      let joined = '';
       for (let k = n; k < n + QUOTE_LINES && shown.has(k); k++) {
-        joined = squash(`${joined} ${(lines[k - 1] ?? '').slice(0, 200)}`);
-        const found = [plain, fromJson].find(q => q && compact(joined).includes(compact(q)));
-        if (found) return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: cut(found, 200), line: n } };
+        const found = [plain, fromJson].find(q => q && span(n, k).includes(compact(q)));
+        if (!found) continue;
+        // The search window opened on line n; the quote begins on the last line from which it can still be read whole.
+        let line = n;
+        while (line < k && span(line + 1, k).includes(compact(found))) line++;
+        return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: cut(found, 200), line } };
       }
     }
     return { ok: false, reason: `the quoted text is not in the lines read from ${path}: "${cut(plain, 80)}"` };

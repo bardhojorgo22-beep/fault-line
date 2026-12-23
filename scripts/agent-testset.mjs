@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { runFor, agentConfig, traced } from '../api/agent.js';
 import { startSentry, flushSentry } from '../api/_lib/agent/sentry.js';
 import { VERSION } from '../api/_lib/agent/version.js';
+import { grade } from './agent-grade.mjs';
 
 export const TEST_SET = [
   { repo: 'pallets/click', at: '656c391b60c93f2cb052967f7e9c66a8d678900d', person: 'c1' },
@@ -38,9 +39,10 @@ for (const { repo, at, person } of TEST_SET) {
     renamedFields: run.checks.reduce((n, c) => n + (c.renamedFields || 0), 0),
     escapedQuotes: run.checks.reduce((n, c) => n + (c.escapedQuotes || 0), 0),
     reasons: run.checks.flatMap(c => c.reasons.map(r => `attempt ${c.attempt}: ${r}`)),
+    graded: process.env.NO_GRADE ? undefined : await grade(run.brief), // does each quote show its claim? read by a model outside the agent
   } : { repo, commit: at.slice(0, 7), failed };
   rows.push(row);
-  console.log(JSON.stringify(row));
+  console.log(JSON.stringify({ ...row, reasons: row.reasons?.length, graded: row.graded && { ...row.graded, items: undefined } }));
 }
 const dir = fileURLToPath(new URL('../docs/agent-evals/', import.meta.url));
 const name = [VERSION, process.argv[2]].filter(Boolean).join('-'); // a suffix, to keep a second set of rows for one version
