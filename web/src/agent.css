@@ -45,9 +45,10 @@ button.quiet.ag-replay { padding: 2px 10px; font-size: 0.82rem; }
 .ag-row summary::-webkit-details-marker { display: none; }
 .ag-row summary:hover .ag-title { text-decoration: underline; }
 .ag-row summary:focus-visible { outline-offset: -2px; }
-.ag-row .ag-line { align-items: center; min-height: 23px; font-size: 0.8rem; line-height: 1.3; }
+.ag-row .ag-line { position: relative; align-items: center; min-height: 23px; font-size: 0.8rem; line-height: 1.3; }
 .ag-n { font: 0.66rem var(--mono); color: var(--ink-2); text-align: right; }
-.ag-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 2px; }
+/* The words are the explanation: they wrap, and are never cut off. */
+.ag-what { min-width: 0; overflow-wrap: anywhere; padding-block: 2px; }
 .ag-title { font-weight: 600; }
 .ag-note-in { color: var(--ink-2); font-size: 0.74rem; }
 .ag-row.d1 .ag-what { padding-left: 10px; }
@@ -142,7 +143,6 @@ button.quiet.ag-replay { padding: 2px 10px; font-size: 0.82rem; }
 .ag-src { margin-top: 4px; font-size: 0.8rem; color: var(--ink-2); }
 .ag-src a { font-family: var(--mono); font-size: 0.94em; }
 .ag-then { margin-top: 6px; font-size: 0.92rem; }
-.ag-ask-first { margin-top: 5px; font-size: 1.05rem; }
 .ag-claimtext { margin-top: 5px; font-size: 1rem; }
 .ag-claimtext s { text-decoration: line-through 2px var(--slowed); }
 .ag-said { margin-top: 4px; font-size: 0.92rem; }
@@ -204,7 +204,7 @@ button.quiet.ag-read { margin-top: 14px; padding: 7px 14px; border: 2px solid va
 .ag-day > p { margin-bottom: 8px; }
 .ag-label { font-size: 0.8rem; font-weight: 700; color: var(--ink-2); margin: 4px 0 3px; }
 .ag-cites { display: flex; flex-wrap: wrap; gap: 0 12px; }
-.ag-cites a { font-family: var(--mono); font-size: 0.72rem; overflow-wrap: anywhere; }
+.ag-cites a { font-family: var(--mono); font-size: 0.72rem; padding-block: 4px; overflow-wrap: anywhere; }
 
 /* Below the run */
 .ag-live { padding-block: 26px 30px; border-top: 2px solid var(--ink); }
@@ -245,6 +245,9 @@ button.quiet.ag-read { margin-top: 14px; padding: 7px 14px; border: 2px solid va
   .chips-label { flex-basis: auto; }
 }
 @media (max-width: 360px) {
+  /* The name and the links keep a clear space between them. */
+  .top { gap: 14px; }
+  .top-links { gap: 6px 12px; font-size: 0.82rem; }
   .ag-ask h1 { font-size: 1.62rem; }
   .ag-ask .pitch { font-size: 0.89rem; }
   .ag-run-head h2 { font-size: 1.15rem; }
@@ -254,7 +257,6 @@ button.quiet.ag-read { margin-top: 14px; padding: 7px 14px; border: 2px solid va
   .ag-wf { --cols: 1.1rem minmax(0, 1.75fr) minmax(0, 1fr) 2.9rem; }
   .ag-axis, .ag-row .ag-line { column-gap: 6px; }
   .ag-mark:nth-child(even) { display: none; } /* a narrow track has room for every other mark */
-  .ag-what { white-space: normal; }
   .ag-note-in { display: none; }
   .ag-row .ag-line { min-height: 25px; font-size: 0.78rem; }
   .ag-row.d1 .ag-what { padding-left: 4px; }
@@ -268,6 +270,12 @@ button.quiet.ag-read { margin-top: 14px; padding: 7px 14px; border: 2px solid va
   .ag-see, .ag-spans > summary, .ag-proof a, .ag-rest > summary, .ag-cites a, .ag-path, .ag-src a { padding-block: 6px; }
   .ag-export button { min-height: 40px; }
   .ag-figure img { width: 760px; max-width: none; }
+}
+@media (max-width: 360px) {
+  .ag-mark { display: none; } /* the narrowest track holds only its two ends */
+  .ag-mark:first-child, .ag-mark:last-child { display: block; }
+  .ag-live .scan { flex-wrap: wrap; }
+  .ag-live .scan input { flex-basis: 100%; }
 }
 
 /* As in style.css: the waterfall is colour, so it keeps its own, and the bars keep a light ground. */

@@ -49,9 +49,12 @@ function chart(years, { value, max, ticks, format, color, step, label, onTip }) 
 /** Returns { el, destroy } or null when there is too little history to show a trend. */
 export function yearsSection(years, onTip) {
   if (!years || years.length < 3) return null;
-  const top = Math.max(3, ...years.map(p => p.truckFactor));
+  // Ticks are whole numbers, evenly spaced: every number up to 4, above that the top is made even to halve it.
+  const most = Math.max(3, ...years.map(p => p.truckFactor));
+  const top = most <= 4 ? most : most + (most % 2);
+  const factorTicks = most <= 4 ? Array.from({ length: top + 1 }, (_, i) => i) : [0, top / 2, top];
   const share = chart(years, { value: p => p.soleShare * 100, max: 100, ticks: [0, 50, 100], format: v => `${Math.round(v)}%`, color: '#c8860a', step: false, label: 'Files with one author', onTip });
-  const factor = chart(years, { value: p => p.truckFactor, max: top, ticks: [0, Math.round(top / 2), top], format: v => String(v), color: '#15212b', step: true, label: 'Truck factor', onTip });
+  const factor = chart(years, { value: p => p.truckFactor, max: top, ticks: factorTicks, format: v => String(v), color: '#15212b', step: true, label: 'Truck factor', onTip });
   const el = h('section', { class: 'years' },
     h('h3', null, 'How it got this way'),
     h('p', { class: 'muted' }, 'Measured at the end of each year with the same rules as today.'),

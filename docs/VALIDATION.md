@@ -56,3 +56,7 @@ Differences from the paper's setup that could matter (**not tested**, so none is
   `.mailmap`, and the same full name of two or more words.
 - We read history with `--no-renames`: a moved file counts as created by whoever moved it.
 - We measure today's default branch as it was at the cutoff.
+
+**Looked into on 23 December, with nothing changed in the product:** neither our file filters nor the 50% rule explains
+all three misses, and following moved files changes only chef (3 becomes 5, past the developers' 4). The measurements
+are in [TRUCK-FACTOR-INVESTIGATION.md](TRUCK-FACTOR-INVESTIGATION.md).

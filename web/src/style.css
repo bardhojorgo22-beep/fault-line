@@ -99,6 +99,7 @@ button.link { border: 0; padding: 0; background: none; text-align: left; color: 
 .story { margin: 4px 0 8px; min-height: 3.4em; }
 .story-lead { font: 700 clamp(1.25rem, 2.5vw, 1.8rem)/1.2 var(--display); text-wrap: balance; }
 .story-rest { color: var(--ink-2); margin-top: 3px; }
+.defs { max-width: 100ch; margin: -2px 0 10px; font-size: 0.83rem; line-height: 1.45; color: var(--ink-2); }
 
 .maps { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .maps figure { min-width: 0; }
@@ -119,6 +120,7 @@ button.link { border: 0; padding: 0; background: none; text-align: left; color: 
 .legend b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
 .swatch { width: 12px; height: 12px; border-radius: 2px; }
 .swatch.faded { opacity: 0.45; }
+.swatch.mixed { width: 18px; }
 
 .numbers { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 28px; border-block: 1px solid var(--line); }
 .numbers > div { padding: 14px 16px 14px 0; }
@@ -234,13 +236,14 @@ ul.checks { list-style: none; padding-left: 0; }
   .who-q { padding: 0 0 4px; }
   .pitch { font-size: 0.92rem; line-height: 1.45; }
   .scan button.primary { padding-inline: 14px; }
-  /* A scrolling row clips what leaves it, so the padding has to hold the focus ring (5px). */
-  .chips { flex-wrap: nowrap; overflow-x: auto; margin: 6px calc(-1 * var(--gutter)) 0; padding: 6px var(--gutter); scrollbar-width: none; }
-  .chips > * { flex: 0 0 auto; }
   .folder summary { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; }
   .folder-to { white-space: normal; text-align: right; }
   .folder-count { display: none; }
   .inspector { top: auto; left: 0; width: 100vw; max-height: 70vh; border-left: 0; border-top: 3px solid var(--ink); box-shadow: 0 -12px 28px rgba(21, 33, 43, 0.16); }
   .affected th:nth-child(1) { width: 44%; }
   .affected th:nth-child(3), .affected td:nth-child(3) { display: none; }
+}
+/* On the narrowest phones the header has room for two lines only; the footer carries the same link. */
+@media (max-width: 360px) {
+  .whats-new { display: none; }
 }

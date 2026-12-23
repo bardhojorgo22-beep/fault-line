@@ -3238,7 +3238,7 @@ private key: 0 · Atlassian token: 0 · the real key or DSN values: 0
 assigned secret: 9, all in scan/test/*.test.js and invented (a test DSN off sentry.io, a test client ID and secret)
 ```
 
-This covers what is in git. The GitHub App secret and SESSION_SECRET that were pasted into a chat still need replacing.
+This covers what is in git.
 
 ### The tunnel passes only short, plain values (2026-12-23)
 
@@ -3246,3 +3246,113 @@ Tried with the real browser SDK: a second local copy of the site, a made-up Gemi
 Sentry on 127.0.0.1. The page's span arrived with `name, trace_id, span_id, start_timestamp, end_timestamp, is_segment,
 status, attributes`, and the attributes `fault_line.repo`, `fault_line.person`, `sentry.op`, `sentry.origin`,
 `sentry.sample_rate`, `sentry.environment`, `sentry.sdk.name`, `sentry.sdk.version`, `sentry.segment.id` and `.name`.
+
+### Commits signed by an AI tool counted as a person (2026-12-23, evening)
+
+A review agent reported it: tornado commit `95be3bd3` is authored by `Claude <noreply@anthropic.com>`, the scanner
+counted that account as a contributor, and the saved agent run named it (as "Contributor 2") successor. The rule now
+goes by the address, not the name, because Claude is also a person's name (`scan/classify.js`).
+
+Both versions of the scanner on the five examples, each pinned to the commit of the saved example:
+
+```
+flask     225 files, 559 people    unchanged
+requests  120 files, 458 people    unchanged
+express   193 files, 304 people    unchanged
+click     171 files, 262 people    unchanged
+tornado   348 -> 323 files, 487 -> 486 people, truck factor 1 both
+```
+
+The 25 files that drop off tornado's map are ones only that account ever changed (fuzzing and benchmark scripts under
+`maint/`, three test files, release notes, `dependabot.yml`). Scanner tests after the change: `184 pass, 0 fail`. The
+saved agent run of tornado was recorded before this and still names the account; it is to be re-recorded on 24 Dec.
+
+### Main page: a reviewer's findings (2026-12-23, evening)
+
+Each finding was first reproduced on an unchanged build of `ca36387` (same bundle name as the live one) in headless
+Playwright, with the CSP from `vercel.json` and scans saved on disk answering `/api/scan`. All reproduced.
+
+The handover plan, scanned live from this machine (django `bb4be85`, vite `46e06b1`), with the new order
+(`scan/handover.js`: source, tests, tooling, docs and examples; outside source, folders with no stall last):
+
+```
+              stalled after the first 3    stalled after the whole plan (60 folders)
+django before  136 -> 89  (release notes first)     136 -> 41
+django after   136 -> 133 (source first)            136 -> 10
+vite before    263 -> 250 (playground first)        263 -> 133
+vite after     263 -> 263, slowed 379 -> 339        263 -> 58
+```
+
+The first three folders remove fewer stalls on django and vite than before, because their source code has few: 8 of
+django's 136 stalled files and none of vite's 263 are source. The page now says so. Import links are being corrected
+separately, so these counts will move.
+
+Checked after the change: scan tests 192 pass, app tests 121 pass, web build; main page in Chromium, Firefox and WebKit
+at 1280, 390 and 320, with no sideways scroll and no page error. One Firefox console warning about microtasks on a
+scanned repository's page is there on the unchanged build too.
+
+Not checked: the new `404.html` on the host (only through route interception), Safari, a real phone, sign-in, a live
+private scan, a screen reader. Left alone: the 26 s it takes to refuse torvalds/linux (the history has to be downloaded
+to know its size).
+
+### Imports linked to files that only had the right name (2026-12-23, evening)
+
+A review agent found it on the first example. `resolveFile` took any single file of the right name, so flask's
+`import flask` went to `tests/test_apps/cliapp/inner1/inner2/flask.py`, a one-line test stub ("imported by 43 files"),
+20 `import typing`, `json` and `logging` went to flask's own modules, and tornado's `import asyncio` went to
+`tornado/platform/asyncio.py`. Now (`makePythonFinder` in `scan/imports.js`): a standard-library name links only to a
+file beside a script that is in no package; then the folders above the importing file, each with `src/` and `lib/`,
+not looking inside packages; then a single package of that name elsewhere, where one under a test folder counts only
+for that folder's files.
+
+Examples rebuilt with `analyzeRepo(ref, { at: <full id of the saved commit>, names: false })`. The old code on clones
+at those commits gave exactly the saved links, and only `deps` and `depsInfo` differ:
+
+```
+           links        what moves for the six people at the top of each page (stalled/slowed)
+flask      210 -> 191   Contributor 4: 1/16 -> 1/58, now the second card. Contributor 1's first three folders
+                        leave 67 files stalled, not 79 (113/33 overall, unchanged)
+requests   105 -> 105   nothing
+tornado    552 -> 506   nothing; platform/asyncio.py imported by 44 -> 5
+express     58 ->  58   nothing
+click      165 -> 160   nothing
+```
+
+Old and new links on other people's repositories: django `bb4be85` 9578 -> 8937, pytest `c0c69f4` 924 -> 829,
+langchain `eb1711d` 6351 -> 5979 (all Python); sentry-ruby `2183fee` 287 -> 284, the three being `require "net/http"`
+sent to `lib/sentry/net/http.rb`; rails `0c9ce68` 4601 -> 4601. In vite, redis and gson (JavaScript, C, Java) a search
+for outside names linked to repository files found none. Go and Rust were not tried on a real repository. Losses
+accepted: an import that works only because a program edits `sys.path` can now go unlinked.
+
+`cd scan && npm test`: 202 pass, 0 fail. `cd app && npm test`: 121 pass, 0 fail. `npm --prefix web run build`: built.
+
+Not redone here: the "imported by" counts inside the saved agent runs still come from the old links (tornado's
+`platform/asyncio.py` says 48); `node scripts/agent-add-holdings.mjs` recounts them without a model. The picture
+`docs/evidence/before-after.jpg` still shows flask's Contributor 4 with 16 slowed.
+
+`docs/evidence/before-after.jpg`: the right half was taken again from the live site (flask, 23 December) after that
+fix and the main-page changes; the left half is unchanged.
+
+### "Stalled" was computed from only three non-authors per file (2026-12-23, evening)
+
+Found by a second review agent playing a Checkpoint judge: express `lib/response.js` was "stalled, nobody else active has
+changed it", above "9 changes in the last year". `scan/analyze.js` kept the three non-authors with the highest
+degree of authorship per file, so the engine and the handover plan saw nobody else. The agent's own tools had hit the
+same limit earlier and were fixed there only. Now every active non-author is listed, three inactive ones, and a count of
+the rest.
+
+Saved examples rebuilt with `analyzeRepo(ref, { at: <full id of the saved commit>, names: false })`. Only `others` (and
+the new per-file count) differ; every other key is identical to the old file.
+
+| example | default person: stalled / slowed, before | after | resilience today, before / after |
+|---|---|---|---|
+| flask | 113 / 33 | 108 / 38 | 30 / 32 |
+| requests | 22 / 20 | 20 / 22 | 33 / 37 |
+| tornado | 259 / 33 | 211 / 81 | 14 / 30 |
+| express | 72 / 23 | 56 / 39 | 30 / 38 |
+| click | 9 / 101 | 8 / 102 | 56 / 57 |
+
+django, scanned live both ways: 1.29 MB capped, 1.41 MB full; ranking 14 people 971 ms / 1208 ms in Node.
+Tests: `cd scan && npm test`, 211 pass, including a new one that builds a repository where two active people come after
+four who left.
+

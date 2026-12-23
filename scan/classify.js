@@ -56,8 +56,11 @@ export function isGeneratedContent(source) {
 }
 
 const BOT_RE =/\[bot\]|^dependabot|^renovate|^github-actions|^greenkeeper|^snyk-bot|^semantic-release|^allcontributors|^web-flow$|^copilot$|^pre-commit-ci|^imgbot|^mergify|^codecov|\bbot$/i;
+// Commits an AI agent signs as itself: nobody can be asked about them or take the files over. The address decides, not
+// the name, because Claude is also a person's name.
+const AI_ADDRESS = /^(noreply@anthropic\.com|cursoragent@cursor\.com)$/i;
 export function isBot(name, email) {
-  return BOT_RE.test(name || '') || BOT_RE.test((email || '').split('@')[0]) || /noreply@github\.com$/i.test(email || '') && /^GitHub$/i.test(name || '');
+  return AI_ADDRESS.test(String(email || '').trim()) || BOT_RE.test(name || '') || BOT_RE.test((email || '').split('@')[0]) || /noreply@github\.com$/i.test(email || '') && /^GitHub$/i.test(name || '');
 }
 
 /**

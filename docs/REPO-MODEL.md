@@ -59,6 +59,9 @@ An inactive person is never offered as a backup or successor.
 - A file that imports a stalled file is slowed (6 days, 2 fewer at each further step), not stopped: the code is still
   there, it just has nobody who knows it (`REPO_CONFIG` in `scan/repograph.js`).
 - A file with no author (knowledge is spread) is shared among those who changed it, so no single person holds it.
+- The scan result lists every non-author who is still active, plus three who have left, and counts the rest
+  (`files[i].u`). Until 23 December it listed only the three with the highest DOA, often people long gone, so files
+  that others were still changing were shown as stalled.
 - There are no due dates, so nothing is ever "late". The formulas are in [ENGINE.md](ENGINE.md#engine-model).
 
 ## The year-by-year view (`scan/timeline.js`)
@@ -70,17 +73,23 @@ about that history, not what anyone measured at the time.
 
 ## 6. The handover plan (`scan/handover.js`)
 
-Folders are ranked by the activity of the files one person holds alone. For each:
+Folders come in four tiers, by the best file one person holds alone in them: source code, then tests, then tooling and
+settings (dot folders, script folders, top-level tool folders, `*.config.*`, migrations), then docs, examples, playgrounds,
+demos and benchmarks. Tiers go by path, so they are a heuristic. Source code folders come first; after them, folders
+where something would stall without the person come before folders where nothing would, each lot in tier order. Within a
+tier: most files stalling, then slowing down, then activity. The website lists at most 60 folders.
+The "first 3 folders" sentence is what the engine gives when only those three are handed over. For each folder:
 
 - **Flagged person and why:** how many files only they author, how many they created, their share of counted changes,
   and whether they are inactive.
 - **Successor:** active people only, scored `3 x their changes to those files + 2 x other files they author in the folder
   + files they author that are linked by imports or co-changes`. If nobody scores, the plan says so.
   If the top person made at most two changes to those files and authors nothing else in the folder, the plan calls
-  them the closest active person, not a successor, and says they barely know the files.
+  them the closest active person, not a successor, says they barely know the files, and the checklist and the
+  "after the handover" map give the files to a new owner.
 - **Write down first:** the three files most imported, then most recently changed.
 - The "after the handover" map assumes every listed file gets a second author: the successor, or a new owner where
-  nobody fits. It brings stalled files to zero by construction when every folder is included; the more useful number is
+  nobody is ready. It brings stalled files to zero by construction when every folder is included; the more useful number is
   what the first three folders alone achieve.
 
 ## 7. What it cannot see
@@ -92,6 +101,8 @@ Ruby), not by compiling, so some links are missed.
 
 ## 8. Limits of the live scan
 
-History download up to 60 MB; 52 seconds in total; two scans at a time per server instance. Measured on the hosted site
+History download up to 60 MB, unpacking to at most 600 MB and 1 million objects, none over 16 MB; at most 3 million
+file changes and 2 million pairs of files over the whole history; 52 seconds in total; two scans at a time per server
+instance. A repository past one of these is told it is too large. Measured on the hosted site
 on 2026-12-22: express 1.9 s, vite 6.0 s, react 17.6 s, django 24.8 s (django also reaches the 6,000-file and import
 limits).

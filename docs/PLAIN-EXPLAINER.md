@@ -21,15 +21,17 @@ An AI chatbot can guess at them, but you cannot easily tell when it is wrong.
 
 ## What a visitor sees
 
-On <https://fault-line-alpha.vercel.app/agent> (this page is being redesigned):
+On <https://fault-line-alpha.vercel.app/agent>:
 
-1. Five **saved runs**, recorded earlier. They cost nothing and need no sign-in.
-2. One opens by itself. Its steps replay, then the **brief** (the handover document) appears, with quoted lines or
-   commits under each item, linked to GitHub.
-3. What the checks threw out, and what was sent to Sentry.
-4. Extras made by plain code, with no AI: written doubts ("TODO", "I don't understand why"), files ranked by risk and
-   a first-week plan.
+1. Five **saved runs**, recorded earlier. They cost nothing and need no sign-in. The tornado one is already open.
+2. On the left, **what the agent did, step by step**: one row per step with its time, failures marked. A row opens to
+   show what went in and came out. These are the records sent to Sentry.
+3. On the right, how many claims and questions passed both checks, a **doubt left in the code** with the question to
+   ask about it (written by plain code, with no AI), and a claim the second reader **struck out** or passed only in part, with its reason.
+4. Lower down, the **brief** (the handover document) with quoted lines or commits linked to GitHub, files ranked by
+   risk, a first-week plan, more questions you can ask the agent, and a download.
 5. A live run on a public repository you type in.
+6. A short account of what the traces showed and what changed.
 
 The main page is the older part: a map of what stalls if a person leaves, a handover plan and, after a GitHub
 sign-in, private repositories.
@@ -43,7 +45,8 @@ git on five large projects, with no mismatches.
 It leaves out copied third-party code, build output, lock files, images, generated files, test data and changelogs.
 
 Two commits count as the same person if the repository says so (in a file called `.mailmap`), if the email is the
-same, or if a full name of two or more words is the same. Bots and merge commits are not counted. People appear as
+same, or if a full name of two or more words is the same. Bots, merge commits and commits an AI tool signs as itself
+(nobody can be asked about them) are not counted. People appear as
 "Contributor 1", "Contributor 2" and so on.
 
 ### Who counts as an author
@@ -75,6 +78,19 @@ file has two authors and no longer depends on one person.
 
 "Only author" does **not** mean nobody else touched the file. In the click run, Contributor 1 is the only author of 42
 files, but only 8 of those were never changed by anyone else.
+
+### What "stalls" and "slows down" mean
+
+These are the map's words for what happens to a file when you take a person away. Both come from a model, not from
+watching a real team.
+
+- **Stalled:** they are the file's only author, and nobody else still active has changed it or is an author of a file
+  linked to it.
+- **Slowed:** someone else could take it over with some learning, or it imports a stalled or slowed file closely
+  enough for the delay to reach it.
+
+The handover plan lists folders of source code first, then tests, tooling and docs. Among those later folders, the
+ones where nothing would stall come last.
 
 Someone is **inactive** if they made no commit in the year before the project's newest one. The **truck factor** is
 how many of the biggest authors must leave before fewer than half the files have an author. Ours matched what
@@ -161,7 +177,7 @@ tables) with nine panels, and a **monitor** (an alert) that fires when a day's f
 
 ### How to read one trace
 
-Open the requests saved run, then "See the 23 spans sent to Sentry". A longer time means a slower step. An indented
+Open the psf/requests saved run and read "What the agent did, step by step". A longer time means a slower step. An indented
 step happened inside the one above. "error" means something failed or was refused.
 
 1. The whole request took 21.7 seconds. The scan took 2.0, mostly downloading history. The agent took 19.4.
@@ -221,7 +237,7 @@ two prove little.
 - The documents show no newcomer trying a brief or the first-week plan on real work.
 - Only commits count. Review, design talk and pair work are invisible. A moved file looks new. A squash merge (many
   commits folded into one) credits one person. Some imports are missed.
-- A live scan refuses a history over 60 MB, or more than about 300,000 files and folders, and gives up after 52
+- A live scan refuses a history over 60 MB, more than about 300,000 files and folders, or one that would unpack to more than 600 MB, and gives up after 52
   seconds. Beyond 6,000 files, the least active are left out.
 - Live agent runs can fail when the free quota is spent. They are closed in the EU, EEA, UK and Switzerland. Each
   visitor gets 4 an hour and 10 a day, with 60 a day in all, one at a time.
@@ -308,7 +324,6 @@ newer version. Say only the ones you mean.
 
 ## Check these again after the next merges
 
-- The agent page redesign: "What a visitor sees", button names, "How to read one trace".
 - A newer version than 39 has not been through the evaluation (`eval/` holds the harness and the raw runs).
 - New saved runs: every number from them, including `format_eta`.
 - Open the dashboard, the monitor's Issue and one conversation in Sentry yourself before saying you saw them.

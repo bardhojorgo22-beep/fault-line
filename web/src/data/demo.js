@@ -50,8 +50,15 @@ export function demoDataset() {
   };
 
   const base = resilience(idx, crit).score;
-  const stats = key => {
-    const s = key ? scenario(key).summary : null;
+  /** The departure simulated again, once each suggested backup has learned their listed items. */
+  const afterCache = new Map();
+  const after = (key, p) => {
+    if (!afterCache.has(key)) afterCache.set(key, simulate(applyHealing(graph, p.assignments), { remove: removeOf(key) }));
+    return afterCache.get(key);
+  };
+  /** thePlan: given while the page shows the departure after the handover, so that the tiles agree with the map. */
+  const stats = (key, thePlan = null) => {
+    const s = !key ? null : thePlan?.assignments.length ? after(key, thePlan).summary : scenario(key).summary;
     return [
       { value: s ? num(s.stalled) : '0', label: 'Work items stalled', help: 'Nobody else has touched them or anything next to them.' },
       { value: s ? num(s.delayed) : '0', label: 'Delayed', help: 'A backup has to ramp up, or they wait on something that does.' },
@@ -70,13 +77,26 @@ export function demoDataset() {
   };
 
   const hopsAfterPlan = (key, p) => {
-    const healedGraph = applyHealing(graph, p.assignments);
     const out = new Map();
-    for (const a of simulate(healedGraph, { remove: removeOf(key) }).affected) {
+    for (const a of after(key, p).affected) {
       if (a.state === 'weakened') continue;
       out.set(a.id, { from: (a.reasons[0]?.path.length ?? 2) > 2 ? a.reasons[0].path[1] : null, state: a.state === 'delayed' ? 'delayed' : 'stalled', hop: Math.max(0, (a.reasons[0]?.path.length ?? 2) - 2), rank: a.criticality });
     }
+    for (const a of p.assignments) if (!out.has(a.itemId)) out.set(a.itemId, { from: null, state: 'handed', hop: 0, rank: 0 });
     return out;
+  };
+  const handedTo = (id, p) => idx.people.get(p?.assignments.find(a => a.itemId === id)?.backupId)?.name ?? null;
+  const afterStory = (key, p) => {
+    const s = after(key, p).summary;
+    const uncovered = p.folders.filter(f => !f.successor).reduce((n, f) => n + f.fileCount, 0);
+    return {
+      lead: `After the handover, ${plural(s.stalled, 'work item')} ${s.stalled === 1 ? 'stalls' : 'stall'}, ${num(s.delayed)} ${s.delayed === 1 ? 'is' : 'are'} delayed and ${num(s.atRisk)} ${s.atRisk === 1 ? 'misses its' : 'miss their'} due date.`,
+      rest: [
+        `The price: each suggested backup has to learn their listed items, ${plural(p.assignments.length, 'item')} in all.`,
+        uncovered ? `${plural(uncovered, 'listed item')} with no obvious backup ${uncovered === 1 ? 'is' : 'are'} left as ${uncovered === 1 ? 'it is' : 'they are'}.` : null,
+        s.orphanedDocs ? `${plural(s.orphanedDocs, 'page')} would still be left with no author.` : null,
+      ].filter(Boolean).join(' '),
+    };
   };
   const pathOf = id => (idx.work.get(id) ? `${idx.work.get(id).key} ${idx.work.get(id).title}` : idx.docs.get(id)?.title ?? id);
 
@@ -134,7 +154,9 @@ export function demoDataset() {
   const markdown = p => [`# Handover plan (SYNTHETIC demo company ${ORG_NAME})`, '', ...p.folders.flatMap(f => [`## ${f.folder}`, ...f.files.map(t => `- ${t}`), '', ...f.checklist.map(c => `- [ ] ${c}`), ''])].join('\n');
 
   return {
-    pathOf, hopsAfterPlan, kind: 'demo', key: 'demo', title: ORG_NAME, subtitle: 'A fictional software company · runs in your browser, no Atlassian account', synthetic: true, example: null,
+    pathOf, hopsAfterPlan, handedTo, afterStory, isPage: id => idx.docs.has(id), definitions: null, kind: 'demo', key: 'demo', title: ORG_NAME,
+    // Its dates are its own: without this line, "the first on ..." reads as a date already past.
+    subtitle: `A fictional software company, as of ${graph.meta.asOf} · runs in your browser, no Atlassian account`, synthetic: true, example: null,
     notes: [`SYNTHETIC data: ${graph.people.length} people, ${graph.workItems.length} work items and ${graph.docs.length} pages, all invented, dated as of ${graph.meta.asOf}.`, 'This is the demo company of the original Jira app, with the same engine and the same numbers.'],
     groups, people: rows, allPeople: graph.people.map(p => ({ key: `person:${p.id}`, label: p.name, inactive: false })),
     rankStep: () => false, sortRows: () => rows, defaultKey: () => rows[0].key, scenario, story, stats, overview, hops, detail, plan, impact, markdown,

@@ -1192,8 +1192,9 @@ test("each claim is its own attribute, so scrubbing one leaves the others", { sk
 // ---- what Sentry is told besides the trace ----------------------------------------------------------------------
 
 const items = type => SENT.filter(s => s.type === type).flatMap(s => s.payload.items ?? [s.payload]);
-const counted = name => items('trace_metric').filter(m => m.name === name).map(m => ({ value: m.value, ...Object.fromEntries(Object.entries(m.attributes).map(([k, v]) => [k, v.value ?? v])) }));
-const total = (name, where) => counted(name).filter(m => Object.entries(where).every(([k, v]) => m[k] === v)).reduce((n, m) => n + m.value, 0);
+// Given a trace, only its own counts: under load an earlier test's run can still be reporting when the next one starts.
+const counted = (name, trace) => items('trace_metric').filter(m => m.name === name && (!trace || m.trace_id === trace)).map(m => ({ value: m.value, ...Object.fromEntries(Object.entries(m.attributes).map(([k, v]) => [k, v.value ?? v])) }));
+const total = (name, where, trace) => counted(name, trace).filter(m => Object.entries(where).every(([k, v]) => m[k] === v)).reduce((n, m) => n + m.value, 0);
 
 /** One run through the endpoint's own path, with a scripted model; -> the finished run, or what it threw. */
 async function reported(script, { verdict, models = ['gemini-3.5-flash-lite'], marker }) {
@@ -1241,11 +1242,11 @@ test('a refused claim is a warning grouped by the kind of refusal, linked to the
   assert.deepEqual([found.contexts.trace.trace_id, found.contexts.trace.span_id], [submit.trace_id, submit.span_id]);
 
   // Every refusal is counted, both filings; the claims of the finished brief and the run once each.
-  assert.equal(total('fault_line.refusals', { reason: 'quote_not_found', checker: 'program' }), 4);
-  assert.ok(total('fault_line.refusals', { reason: 'quote_does_not_show', checker: 'second reader' }) >= 1);
-  assert.equal(total('fault_line.claims', { verdict: 'shown' }), run.tally.shown);
-  assert.equal(total('fault_line.claims', { verdict: 'partly' }), run.tally.partly);
-  assert.equal(total('fault_line.claims', { verdict: 'refused' }), run.tally.thrownOut);
+  assert.equal(total('fault_line.refusals', { reason: 'quote_not_found', checker: 'program' }, run.traceId), 4);
+  assert.ok(total('fault_line.refusals', { reason: 'quote_does_not_show', checker: 'second reader' }, run.traceId) >= 1);
+  assert.equal(total('fault_line.claims', { verdict: 'shown' }, run.traceId), run.tally.shown);
+  assert.equal(total('fault_line.claims', { verdict: 'partly' }, run.traceId), run.tally.partly);
+  assert.equal(total('fault_line.claims', { verdict: 'refused' }, run.traceId), run.tally.thrownOut);
   assert.deepEqual(counted('fault_line.runs').map(m => [m.value, m.outcome, m.kind, m['sentry.environment'], m['sentry.release']]), [[1, 'ok', 'brief', 'development', `fault-line-agent@${VERSION}`]]);
   assert.equal(counted('fault_line.quota_refusals').length, 0);
 });
@@ -1271,7 +1272,7 @@ test('warnings for refusals are capped, per run and per hour, and counting is no
   for (let i = 0; i < 20; i++) reporter()(all, 1);
   await flushSentry(1000);
   assert.equal(items('event').length, CAPS.perHour);
-  assert.equal(total('fault_line.refusals', {}), 21 * all.length);
+  assert.equal(total('fault_line.refusals', {}, items('event')[0].contexts.trace.trace_id), 21 * all.length);
   resetPacing();
 });
 

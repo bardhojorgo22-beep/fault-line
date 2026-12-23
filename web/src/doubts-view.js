@@ -33,8 +33,8 @@ export function attribution(d) {
 }
 
 /** The question without the place, where the place is already shown above it. */
-const asked = d => { const q = d.question.slice(d.question.lastIndexOf(': ') + 2); return q[0].toUpperCase() + q.slice(1); };
-const askThem = run => (run.inactive ? 'If they can still be reached, ask' : 'Ask them');
+export const shortQuestion = d => { const q = d.question.slice(d.question.lastIndexOf(': ') + 2); return q[0].toUpperCase() + q.slice(1); };
+export const askThem = run => (run.inactive ? 'If they can still be reached, ask' : 'Ask them');
 
 // A long path wraps after a folder or before the line number.
 const breakable = text => text.split(/(?<=\/)|(?=:\d+$)/).flatMap((part, i) => (i ? [h('wbr'), part] : [part]));
@@ -48,7 +48,7 @@ export function doubtsSection(run, { link }) {
       h('a', { href: link(run, d), target: '_blank', rel: 'noreferrer' }, ...breakable(where(d)))),
     h('blockquote', null, d.quote),
     h('p', { class: 'ag-doubt-who' }, attribution(d)),
-    h('p', { class: 'ag-doubt-ask' }, h('strong', null, `${askThem(run)}: `), asked(d)));
+    h('p', { class: 'ag-doubt-ask' }, h('strong', null, `${askThem(run)}: `), shortQuestion(d)));
   const list = items => h('ul', { class: 'ag-doubt-list' }, items.map(item));
   const shown = doubts.items.slice(0, SHOWN);
   const rest = doubts.items.slice(SHOWN);
@@ -69,7 +69,7 @@ export function doubtsMarkdown(run, { plain, code, link }) {
   if (!doubts) return [];
   const item = d => [
     `- [ ] **${LABEL[d.kind]}**, [${plain(where(d))}](${link(run, d)}): ${code(d.quote)}`,
-    `  - ${askThem(run)}: ${plain(asked(d))} _(a question written by the program)_`,
+    `  - ${askThem(run)}: ${plain(shortQuestion(d))} _(a question written by the program)_`,
     `  - ${plain(attribution(d))}`,
   ];
   const rest = doubts.items.slice(SHOWN);

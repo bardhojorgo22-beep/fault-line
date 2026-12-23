@@ -4,7 +4,7 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 
 ## Judge round 1 (23 December): tracing use / clarity of traces / originality, out of 10
 
-| Judge | Fault Line | wst2002rk | malbolged | kakeroth |
+| Judge | Fault Line | rival A | rival B | rival C |
 |---|---|---|---|---|
 | Sentry engineer | 7.5 / 5.5 / 8 | 8.5 / 9 / 7 | 9.5 / 8.5 / 8 | 8 / 8.5 / 9.5 |
 | Writing | 7 / 4 / 7.5 | 8.5 / 9 / 7 | 9.5 / 8.5 / 8 | 8 / 8.5 / 9.5 |
@@ -19,7 +19,7 @@ Clarity is the widest gap. Rival scores rest mostly on research summaries, not f
 
 ## Judge round 2 (23 December, evening): use of tracing / traces explained / originality
 
-| Judge | Fault Line | wst2002rk | malbolged | kakeroth |
+| Judge | Fault Line | rival A | rival B | rival C |
 |---|---|---|---|---|
 | Sentry engineer | 8.5 / 7.5 / 8 (round 1: 7.5 / 5.5 / 8) | 8.5 / 9 / 7.5 | 9.5 / 8.5 / 8 | 8 / 9 / 9.5 |
 | First-time visitor | 8 / 8 / 8.5 (7 / 7 / 8.5) | 8.5 / 9 / 7 | 9.5 / 8.5 / 7.5 | 8 / 8.5 / 9.5 |
@@ -39,6 +39,35 @@ tornado question, which is backwards; wrong or unclear sentences and unreadable 
 5. [S] Two refusal-counter tests failed once each under load.
 6. [S, low] Fetched history may still unpack to 1.2 GB (`gitclient.js`).
 7. [S, optional] No picture of claims compared across releases; a failed model call repeats the user turn in Conversations.
+
+## Judge round 3 (23 December, about 18:45): use of tracing / traces explained / originality
+
+| Judge | Fault Line | rival A | rival B | rival C |
+|---|---|---|---|---|
+| Sentry engineer | 8 / 7 / 8.5 | 8.5 / 9 / 7 | 9.5 / 8.5 / 8 | 7.5 / 8.5 / 9 |
+| Writing | 8 / 7.5 / 8 | 8.5 / 9 / 6.5 | 9 / 8.5 / 8 | 7.5 / 9 / 9 |
+| Phone visitor | 7.5 / 7 / 9 | 9 / 9 / 7 | 10 / 8 / 8 | 7 / 9 / 10 |
+
+**Fixed and live the same evening:** commits signed by an AI tool counted as a person's (the demo's successor was one);
+a struck claim featured above a brief that keeps the same claim; crowded axis and repository box at 320 px; the article
+(result up front, the same claim before and after, a custom metric, broken tool calls and wasted tokens, two counts that
+did not add up, a code sample that never ended its span).
+
+**Left, needs model requests (after 09:00 on 24 Dec), in this order:**
+1. Grade `feat/substance` (quotes that show more); merge if "fully shown" is not worse.
+2. Measure `feat/first-week` (the brief covers the first-week files).
+3. Re-record the five saved runs: the tornado run still suggests the AI account, and all five cut the second reader's
+   verdicts short ("this recording's copy of the span is cut short"). Then redo the article's saved-run table, the
+   tornado figures and the cover.
+4. A fourth round of judges.
+
+## Checkpoint review of the main page (23 December, evening): about 73 of 100
+
+**Fixed and live:** import links to same-named files; contradictory numbers in the demo company; plan starting with
+release notes; "after the handover" looking like nothing; stalled/slowed undefined; animation playing off screen; the
+names switch changing the person; wrong "files left out"; examples hidden on phones; unknown addresses; small items.
+**Left:** demo video and Lineage report (not code); a very large repository is refused only after about 26 s; the patch
+notes' wording is still technical.
 
 ## Ranked
 
@@ -124,7 +153,7 @@ accepted-but-never-stored story, and the one trace from click to brief.
 
 ## Needs Joani
 
-- Confirm the age rule (18+) before submitting; post the DEV draft in your own words; check the screenshots in Sentry.
+- Post the DEV draft in your own words; check the screenshots in Sentry.
 - After both contests: `npm audit` findings in `app/`.
 
 ## Done before round 1

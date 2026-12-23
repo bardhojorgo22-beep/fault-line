@@ -111,7 +111,7 @@ test('the lines above a run’s spans are counted from the spans', async () => {
     span(10, 'fault_line.wait', 'wait', 1500, 1),
   ]);
   assert.deepEqual(lines, [
-    'Writing took 6.3 s of the agent’s 10.0 s, in 3 model calls; the slowest took 4.0 s. 1 tool call took 5 ms in all.',
+    '3 calls to the writing model took 6.3 s of the agent’s 10.0 s; the slowest took 4.0 s. 1 tool call took 5 ms in all.',
     'The program’s check rejected 2 claims and the second reader 1, which took 800 ms to read.',
     '1 model call failed (out of free requests for the day), and the run carried on.',
     'It waited 1.5 s for the free tier’s limits.',

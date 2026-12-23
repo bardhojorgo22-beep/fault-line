@@ -507,6 +507,16 @@ answered, 10.2 s from the click (this entry first said a brief was filed; the sp
 Issue `FAULT-LINE-7` and the project's high-priority alert was triggered. The day's requests had gone on the evaluation
 (236 to the writing model) and on live checks. No model calls from testing after this until the reset.
 
+## 43. The suggested successor was an AI (found by a review agent, not in a trace)
+
+The saved tornado brief suggested "Contributor 2" to take over, with 93 of the 271 files changed. A review agent looked
+the account up: it signs its commits as an AI coding tool (`95be3bd3`, `Claude <noreply@anthropic.com>`), so there is
+nobody to ask. Both checks passed the entry, rightly by their own rules: the file counts were real. The fault was in
+who the scanner counts as a person, and it now leaves such commits out like bot commits (numbers in `DEVLOG.md`).
+The saved run is from before the fix and is to be re-recorded.
+
+A check that compares claims with the repository's data cannot catch data that is wrong in itself.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
