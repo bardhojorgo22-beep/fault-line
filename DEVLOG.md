@@ -3266,3 +3266,38 @@ tornado   348 -> 323 files, 487 -> 486 people, truck factor 1 both
 The 25 files that drop off tornado's map are ones only that account ever changed (fuzzing and benchmark scripts under
 `maint/`, three test files, release notes, `dependabot.yml`). Scanner tests after the change: `184 pass, 0 fail`. The
 saved agent run of tornado was recorded before this and still names the account; it is to be re-recorded on 24 Dec.
+
+### Imports linked to files that only had the right name (2026-12-23, evening)
+
+A review agent found it on the first example. `resolveFile` took any single file of the right name, so flask's
+`import flask` went to `tests/test_apps/cliapp/inner1/inner2/flask.py`, a one-line test stub ("imported by 43 files"),
+20 `import typing`, `json` and `logging` went to flask's own modules, and tornado's `import asyncio` went to
+`tornado/platform/asyncio.py`. Now (`makePythonFinder` in `scan/imports.js`): a standard-library name links only to a
+file beside a script that is in no package; then the folders above the importing file, each with `src/` and `lib/`,
+not looking inside packages; then a single package of that name elsewhere, where one under a test folder counts only
+for that folder's files.
+
+Examples rebuilt with `analyzeRepo(ref, { at: <full id of the saved commit>, names: false })`. The old code on clones
+at those commits gave exactly the saved links, and only `deps` and `depsInfo` differ:
+
+```
+           links        what moves for the six people at the top of each page (stalled/slowed)
+flask      210 -> 191   Contributor 4: 1/16 -> 1/58, now the second card. Contributor 1's first three folders
+                        leave 67 files stalled, not 79 (113/33 overall, unchanged)
+requests   105 -> 105   nothing
+tornado    552 -> 506   nothing; platform/asyncio.py imported by 44 -> 5
+express     58 ->  58   nothing
+click      165 -> 160   nothing
+```
+
+Old and new links on other people's repositories: django `bb4be85` 9578 -> 8937, pytest `c0c69f4` 924 -> 829,
+langchain `eb1711d` 6351 -> 5979 (all Python); sentry-ruby `2183fee` 287 -> 284, the three being `require "net/http"`
+sent to `lib/sentry/net/http.rb`; rails `0c9ce68` 4601 -> 4601. In vite, redis and gson (JavaScript, C, Java) a search
+for outside names linked to repository files found none. Go and Rust were not tried on a real repository. Losses
+accepted: an import that works only because a program edits `sys.path` can now go unlinked.
+
+`cd scan && npm test`: 202 pass, 0 fail. `cd app && npm test`: 121 pass, 0 fail. `npm --prefix web run build`: built.
+
+Not redone here: the "imported by" counts inside the saved agent runs still come from the old links (tornado's
+`platform/asyncio.py` says 48); `node scripts/agent-add-holdings.mjs` recounts them without a model. The picture
+`docs/evidence/before-after.jpg` still shows flask's Contributor 4 with 16 slowed.
