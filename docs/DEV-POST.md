@@ -35,6 +35,14 @@ the program counts: how much of that code the suggested successor has ever chang
   another when it is out of quota or capacity, and the page says when one model did both).
 - **Harness:** no framework. My own tool-calling loop over Gemini's Interactions API, in plain Node on Vercel.
 
+**In short, what tracing showed me** (details under *What the Traces Showed*):
+
+- Every citation can be real and still not show its claim. That led to the second reader.
+- An envelope Sentry accepts is not a span Sentry stores: my click spans had never arrived.
+- A silent model is better asked twice at once than waited for.
+- A repository with two lines of code cost eight model calls: 20,432 tokens, now 7,987.
+- My own page claimed a second model had checked a run when the writer had read its own work.
+
 ## Demo
 
 [LINK: https://fault-line-alpha.vercel.app/agent]
