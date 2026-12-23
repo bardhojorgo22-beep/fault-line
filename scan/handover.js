@@ -5,11 +5,29 @@ import { fileIndex, folderOf, importanceOf } from './repograph.js';
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+// What a team would cover first: source code (0), then tests (1), tooling and settings (2), then docs, examples and
+// playgrounds (3). Going by the path is a HEURISTIC, like the file kinds themselves.
+const EXTRA_DIRS = /(^|\/)(docs?|docs[_-]src|examples?|samples?|demos?|playgrounds?|benchmarks?|bench)\//i;
+const PACKAGE_NAME = /(^|\/)(com|org|net|io)\/examples?(?=\/)/gi; // com/example/ is a Java package, not a folder of examples
+// Tool folders count only at the top: deeper down, "tools" is often the product itself.
+const TOOLING = /^(scripts?|tools?|tooling|maint|ci|hack)\/|(^|\/)(\.[^/]+|migrations)(\/|$)|\.config\.[cm]?[jt]s$/i;
+export function tierOf(f) {
+  if (f.k === 'docs' || EXTRA_DIRS.test(f.p.replace(PACKAGE_NAME, '$1$2'))) return 3;
+  if (TOOLING.test(f.p)) return 2;
+  if (f.k === 'test') return 1;
+  return f.k === 'code' ? 0 : 2;
+}
+
 /**
  * personId: plan only for that person's sole files; otherwise for whoever holds most in each folder.
  * label(i): how to name person index i (anonymised label or display name).
+ * effects: file index -> 'stalled' | 'delayed' when that person leaves, if the caller has simulated it.
+ *
+ * A folder has the tier of the best file held alone in it. Source code folders come first. After them, the folders
+ * where something would stall come before those where nothing would, and each lot is in tier order. Within a tier:
+ * most files of that tier stalling, then slowing down, then activity.
  */
-export function handoverPlan(scan, { personId = null, maxFolders = 8, label = i => scan.people[i].label } = {}) {
+export function handoverPlan(scan, { personId = null, maxFolders = 8, label = i => scan.people[i].label, effects = null } = {}) {
   const { authors, touched } = fileIndex(scan);
   const only = personId === null ? null : scan.people.findIndex(p => p.id === personId);
   if (personId !== null && only < 0) throw new Error(`Unknown person ${personId}`);
@@ -34,11 +52,19 @@ export function handoverPlan(scan, { personId = null, maxFolders = 8, label = i 
     if (!held.size) continue;
     const weigh = fs => fs.reduce((s, i) => s + importanceOf(scan.files[i]), 0);
     const [flagged, soleFiles] = [...held].sort((a, b) => weigh(b[1]) - weigh(a[1]) || b[1].length - a[1].length || a[0] - b[0])[0];
-    folders.push({ folder, list, flagged, soleFiles, risk: weigh(soleFiles) });
+    const tier = Math.min(...soleFiles.map(i => tierOf(scan.files[i])));
+    const core = soleFiles.filter(i => tierOf(scan.files[i]) === tier);
+    const count = (fs, state) => fs.filter(i => effects?.get(i) === state).length;
+    folders.push({
+      folder, list, flagged, soleFiles, tier, risk: weigh(core), coreStalls: count(core, 'stalled'), coreSlows: count(core, 'delayed'),
+      stalls: count(soleFiles, 'stalled'), slows: count(soleFiles, 'delayed'),
+    });
   }
-  folders.sort((a, b) => b.risk - a.risk || b.soleFiles.length - a.soleFiles.length || (a.folder < b.folder ? -1 : 1));
+  const lot = f => (f.tier === 0 ? 0 : f.stalls ? 1 : 2);
+  folders.sort((a, b) => lot(a) - lot(b) || a.tier - b.tier || b.coreStalls - a.coreStalls || b.coreSlows - a.coreSlows || b.risk - a.risk
+    || b.soleFiles.length - a.soleFiles.length || (a.folder < b.folder ? -1 : 1));
 
-  const items = folders.slice(0, maxFolders).map(x => describe(x, { scan, authors, touched, importers, neighbours, label }));
+  const items = folders.slice(0, maxFolders).map(x => describe(x, { scan, authors, touched, importers, neighbours, label, effects }));
   return {
     heuristic: true, personId, totalFolders: folders.length, soleFiles: folders.reduce((s, f) => s + f.soleFiles.length, 0), folders: items,
     // What the plan assumes happens: every listed file gets a second author, the suggested successor, or (to: null)
@@ -47,7 +73,14 @@ export function handoverPlan(scan, { personId = null, maxFolders = 8, label = i 
   };
 }
 
-function describe({ folder, list, flagged, soleFiles }, { scan, authors, touched, importers, neighbours, label }) {
+/** What the folder's files held alone would do without that person, in words. */
+function outlook(stalls, slows) {
+  const down = `${slows} ${slows === 1 ? 'slows' : 'slow'} down`;
+  if (!stalls) return slows ? `Without them, none of these would stall; ${down}` : null;
+  return `Without them, ${stalls} of these ${stalls === 1 ? 'stalls' : 'stall'}${slows ? ` and ${down}` : ''}`;
+}
+
+function describe({ folder, list, flagged, soleFiles, stalls, slows }, { scan, authors, touched, importers, neighbours, label, effects }) {
   const person = scan.people[flagged];
   let mine = 0; let all = 0;
   for (const i of list) {
@@ -57,6 +90,7 @@ function describe({ folder, list, flagged, soleFiles }, { scan, authors, touched
   const created = soleFiles.filter(i => scan.files[i].c === flagged).length;
   const why = [
     `Only author of ${soleFiles.length} of ${plural(list.length, 'file')} here (degree-of-authorship)`,
+    effects ? outlook(stalls, slows) : null,
     created ? `Created ${created} of them` : null,
     all ? `Made ${Math.round((100 * mine) / all)}% of the counted changes in this folder` : null,
     person.inactive ? `Inactive: no commit since ${person.last}` : null,
@@ -86,7 +120,7 @@ function describe({ folder, list, flagged, soleFiles }, { scan, authors, touched
   const successor = describeCandidate(rank[0]) || null;
   const second = describeCandidate(rank[1]) || null;
 
-  const ranked = [...soleFiles].sort((a, b) => (importers.get(b)?.length || 0) - (importers.get(a)?.length || 0) || scan.files[b].r - scan.files[a].r || scan.files[b].t - scan.files[a].t || a - b);
+  const ranked = [...soleFiles].sort((a, b) => tierOf(scan.files[a]) - tierOf(scan.files[b]) || (importers.get(b)?.length || 0) - (importers.get(a)?.length || 0) || scan.files[b].r - scan.files[a].r || scan.files[b].t - scan.files[a].t || a - b);
   const filesFirst = ranked.slice(0, 3).map(i => {
     const f = scan.files[i];
     const n = importers.get(i)?.length || 0;
@@ -96,16 +130,17 @@ function describe({ folder, list, flagged, soleFiles }, { scan, authors, touched
   const who = successor ? successor.label : 'the new owner';
   const holder = label(flagged);
   const where = folder === '(root)' ? 'the repository root' : `${folder}/`;
+  const subject = successor ? successor.label : 'The new owner'; // at the start of a sentence; a name is left as it is
   const checklist = [
     person.inactive
       ? `Ask ${holder} for a one-off walkthrough if they can still be reached; if not, ${who} reads ${first} and writes down what is unclear.`
       : `${holder} walks ${who} through ${first} (record the call or write notes).`,
     `Write a short note in ${where} saying what these files do and what goes wrong with them.`,
-    `${who} makes one real change to ${first}${person.inactive ? '' : `, reviewed by ${holder}`}.`,
+    `${subject} makes one real change to ${first}${person.inactive ? '' : `, reviewed by ${holder}`}.`,
     `Add ${who} as a reviewer for ${where} (a CODEOWNERS line).`,
   ];
   return {
-    folder, fileCount: list.length, fileIds: ranked, files: ranked.map(i => scan.files[i].p),
+    folder, fileCount: list.length, fileIds: ranked, files: ranked.map(i => scan.files[i].p), stalls, slows,
     flagged: { index: flagged, id: person.id, label: label(flagged), inactive: person.inactive, why },
     successor, second, noSuccessorReason: successor ? null : 'No other active person has worked on these files or anything near them. Choose an owner and pair them with the flagged person.',
     filesFirst, checklist,
@@ -122,7 +157,7 @@ function code(s) {
 }
 
 export function planToMarkdown(plan, { repo = 'repository', asOf = '' } = {}) {
-  const out = [`# Handover plan: ${prose(repo)}`, '', `Based on git history up to ${asOf}. Heuristic suggestions, not instructions.`, ''];
+  const out = [`# Handover plan: ${prose(repo)}`, '', `Based on git history up to ${asOf}. Heuristic suggestions, not instructions.`, 'Folders with source code come first, then tests, tooling and settings, docs and examples. Outside source code, folders where nothing would stall come last.', ''];
   for (const f of plan.folders) {
     out.push(`## ${f.folder === '(root)' ? '(repository root)' : `${prose(f.folder)}/`}`, '');
     out.push(`**Flagged:** ${f.flagged.label}${f.flagged.inactive ? ' (inactive)' : ''}`, ...f.flagged.why.map(w => `- ${prose(w)}`), '');
