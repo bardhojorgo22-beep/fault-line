@@ -253,6 +253,7 @@ button.quiet.ag-read { margin-top: 14px; padding: 7px 14px; border: 2px solid va
   .ag-card { padding-inline: 8px; }
   .ag-wf { --cols: 1.1rem minmax(0, 1.75fr) minmax(0, 1fr) 2.9rem; }
   .ag-axis, .ag-row .ag-line { column-gap: 6px; }
+  .ag-mark:nth-child(even) { display: none; } /* a narrow track has room for every other mark */
   .ag-what { white-space: normal; }
   .ag-note-in { display: none; }
   .ag-row .ag-line { min-height: 25px; font-size: 0.78rem; }
