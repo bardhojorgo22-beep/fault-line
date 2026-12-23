@@ -83,7 +83,7 @@ In order, from the repository root, after `set -a; . ~/.config/fault-line/agent.
   list of lessons now has the two the post had and it lacked (the trace itself was wrong; the page overstated its check).
 - Done on the branch, for after the video: keyboard focus on the person row, "1 files", placeholder, folder names.
 - At 320 px the live main page is 2 px wider than the screen (the plan's owner column). The branch fixes it (checked
-  locally at 07:44). `/agent` and the demo fit. The branch has this morning's `main` merged in and passes 96 tests.
+  locally at 07:44). `/agent` and the demo fit. The branch has this morning's `main` merged in (as of 07:50) and passes 97 tests.
 - Idea for Joani: a "this claim is wrong" button sending Sentry user feedback tied to the trace. Not built: it lets any
   visitor write into the Sentry project.
 
