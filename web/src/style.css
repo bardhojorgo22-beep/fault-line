@@ -216,7 +216,8 @@ ul.checks { list-style: none; padding-left: 0; }
   .scan button.primary { padding-inline: 14px; }
   .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--gutter)); padding: 2px var(--gutter); scrollbar-width: none; }
   .chips > * { flex: 0 0 auto; }
-  .folder summary { grid-template-columns: minmax(0, 1fr) auto; }
+  .folder summary { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; }
+  .folder-to { white-space: normal; text-align: right; }
   .folder-count { display: none; }
   .inspector { top: auto; left: 0; width: 100vw; max-height: 70vh; border-left: 0; border-top: 3px solid var(--ink); box-shadow: 0 -12px 28px rgba(21, 33, 43, 0.16); }
   .affected th:nth-child(1) { width: 44%; }

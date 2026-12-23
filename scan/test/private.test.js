@@ -279,3 +279,22 @@ test('failures are logged without tokens, codes or secrets', async () => {
   assert.equal(logged.length, 2);
   for (const line of logged) for (const hidden of [TOKEN, 'one-time-code', 'the-verifier', APP.GITHUB_APP_CLIENT_SECRET]) assert.ok(!line.includes(hidden), line);
 });
+
+test('a public scan takes the name in the body, so it is not in the address the host logs', async () => {
+  const scanHandler = (await import('../../api/scan.js')).default;
+  const send = async (method, { url = '/api/scan', body, type = 'application/json' } = {}) => {
+    const out = { status: 0, body: '' };
+    const res = { setHeader: () => {}, writeHead: s => { out.status = s; }, write: c => { out.body += c; }, end: (c = '') => { out.body += c; }, set statusCode(s) { out.status = s; }, get statusCode() { return out.status; }, on: () => {} };
+    await scanHandler({ method, url, headers: { 'content-type': type }, body }, res);
+    return out;
+  };
+  for (const [name, got] of [
+    ['not JSON', await send('POST', { body: 'repo=a/b', type: 'text/plain' })],
+    ['broken JSON', await send('POST', { body: '{' })],
+    ['no repository', await send('POST', { body: {} })],
+    ['another host', await send('POST', { body: { repo: 'https://gitlab.com/a/b' } })],
+    ['the address is ignored on a POST', await send('POST', { url: '/api/scan?repo=a/b', body: {} })],
+    ['bad GET', await send('GET', { url: '/api/scan?repo=..' })],
+  ]) assert.equal(got.status, 400, name);
+  assert.equal((await send('PUT')).status, 405);
+});

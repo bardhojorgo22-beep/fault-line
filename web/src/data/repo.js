@@ -9,6 +9,16 @@ import { num, plural, pct } from '../dom.js';
 
 const CANDIDATES = 14;
 const short = p => p.slice(p.lastIndexOf('/') + 1);
+
+/** "113 files stall and 33 slow down", with the verbs agreeing for one file. */
+export function effectsText(stalled, delayed) {
+  const effects = [
+    stalled ? `${plural(stalled, 'file')} ${stalled === 1 ? 'stalls' : 'stall'}` : null,
+    delayed ? `${stalled ? num(delayed) : plural(delayed, 'file')} ${delayed === 1 ? 'slows' : 'slow'} down` : null,
+  ].filter(Boolean);
+  return effects.length ? effects.join(' and ') : 'no file stalls or slows';
+}
+
 /** Treemap groups: the first two folder levels. */
 const groupOf = path => { const d = folderOf(path); return d === '(root)' ? '(root)' : d.split('/').slice(0, 2).join('/'); };
 
@@ -72,8 +82,7 @@ export function repoDataset(scan, { showNames = false, example = null } = {}) {
     const p = scan.people[i];
     const s = scenario(key).summary;
     const sole = summary.soleByPerson[i].length;
-    const effects = [s.stalled ? `${plural(s.stalled, 'file')} ${s.stalled === 1 ? 'stalls' : 'stall'}` : null, s.delayed ? `${num(s.delayed)} ${s.stalled ? '' : 'files '}slow down`.replace('  ', ' ') : null].filter(Boolean);
-    const what = effects.length ? effects.join(' and ') : 'no file stalls or slows';
+    const what = effectsText(s.stalled, s.delayed);
     const lead = p.inactive ? `${label(i)} stopped committing on ${p.last}. Without them, ${what}.` : `If ${label(i)} leaves, ${what}.`;
     const rest = sole ? `${p.inactive ? 'That risk is already here: they are' : 'They are'} the only author of ${num(sole)} of ${plural(summary.files, 'file')}.` : 'Every file they author has another author.';
     return { lead, rest };

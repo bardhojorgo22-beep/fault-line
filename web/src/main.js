@@ -285,6 +285,8 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
     const rows = ds.sortRows();
     const max = Math.max(1, ...rows.map(r => (r.stalled ?? r.sole ?? 0) + (r.slowed ?? 0)));
     const extra = ds.allPeople.filter(p => !rows.some(r => r.key === p.key));
+    // The row is drawn again after every choice; a keyboard user keeps their place in it.
+    const hadFocus = people.contains(document.activeElement);
     replace(people,
       rows.map(r => {
         const meta = r.stalled === null
@@ -299,6 +301,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
       extra.length ? h('select', { class: 'someone', 'aria-label': 'Choose someone else', onchange: e => e.target.value && select(e.target.value) },
         h('option', { value: '' }, 'Someone else'),
         extra.map(p => h('option', { value: p.key, selected: p.key === state.key }, `${p.label}${p.inactive ? ' (inactive)' : ''}`))) : null);
+    if (hadFocus) (people.querySelector('button[aria-pressed="true"]') || people.querySelector('select'))?.focus({ preventScroll: true });
   }
 
   function drawStory() {

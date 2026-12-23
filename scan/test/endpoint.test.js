@@ -22,7 +22,7 @@ test('bad input is refused before anything is fetched', async () => {
     assert.equal((await call('/api/scan?repo=nonsense')).statusCode, 400);
     assert.equal((await call('/api/scan?repo=https://gitlab.com/a/b')).statusCode, 400);
     assert.equal((await call('/api/scan')).statusCode, 400);
-    assert.equal((await call('/api/scan?repo=a/b', 'POST')).statusCode, 405);
+    assert.equal((await call('/api/scan?repo=a/b', 'PUT')).statusCode, 405);
   });
 });
 
@@ -51,6 +51,15 @@ test('.mailmap forms', () => {
   assert.deepEqual(map('whoever', 'OLD@x.test'), { name: 'Proper Name', email: 'new@x.test' });
   assert.deepEqual(map('nn', 'n@x.test'), { name: 'Only Name', email: 'n@x.test' });
   assert.deepEqual(map('Same', 'gone@x.test'), { name: 'Same', email: 'kept@x.test' });
+});
+
+test('the story sentence agrees with its numbers', async () => {
+  const { effectsText } = await import('../../web/src/data/repo.js');
+  assert.equal(effectsText(113, 33), '113 files stall and 33 slow down');
+  assert.equal(effectsText(0, 1), '1 file slows down');
+  assert.equal(effectsText(1, 1), '1 file stalls and 1 slows down');
+  assert.equal(effectsText(0, 5), '5 files slow down');
+  assert.equal(effectsText(0, 0), 'no file stalls or slows');
 });
 
 test('an SSH remote names the same repository, and only GitHub’s', async () => {

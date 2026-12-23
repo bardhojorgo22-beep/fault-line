@@ -65,6 +65,10 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
 - People who had not committed for over a year were suggested as successors.
 - The handover plan named people who had barely touched the files as "suggested successor". It now calls them the
   closest active person and says so.
+- A signed-out visit to a private repository's link left its name in the server's request logs.
+- Choosing a person with the keyboard threw focus back to the top of the page.
+- "1 files slow down".
+- On a phone, the input's placeholder was cut off and folder names in the handover plan broke in two.
 
 In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_LOG.md)):
 - A claim could pass with a real quote that showed nothing; the second reader was added for this.
