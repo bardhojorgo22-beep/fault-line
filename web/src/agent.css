@@ -126,7 +126,8 @@
   .ag-people li { grid-template-columns: minmax(0, 1fr) auto; }
   .ag-people li .muted { grid-column: 1 / -1; grid-row: 2; font-size: 0.84rem; }
 }
-#try, #runs { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
+/* These two wrap instead of scrolling, so nothing needs clipping, a focus ring least of all. */
+#try, #runs { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; overflow: visible; }
 @media (max-width: 900px) { .ag-narrow.ag-see { display: block; } }
 /* On a narrow screen the steps are below the brief: anchored to them, the page would jump past an answer added above. */
 .ag-timeline { overflow-anchor: none; }

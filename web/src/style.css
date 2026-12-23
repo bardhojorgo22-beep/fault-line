@@ -105,8 +105,12 @@ button.link { border: 0; padding: 0; background: none; text-align: left; color: 
 .map-head h3 { margin-right: auto; }
 .mapbox { height: clamp(330px, 56vh, 560px); background: var(--sheet); border: 1px solid var(--line); padding: 0; overflow: hidden; position: relative; }
 .mapbox canvas { display: block; position: absolute; inset: 0; touch-action: manipulation; cursor: pointer; }
-.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 4px; overflow: hidden; font-size: 0.82rem; }
-.seg button { border: 0; background: var(--sheet); padding: 5px 10px; }
+/* The buttons round their own corners: clipping the group would cut off their focus ring. */
+.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 4px; font-size: 0.82rem; }
+.seg button { position: relative; border: 0; background: var(--sheet); padding: 5px 10px; }
+.seg button:first-child { border-radius: 3px 0 0 3px; }
+.seg button:last-child { border-radius: 0 3px 3px 0; }
+.seg button:focus-visible { z-index: 1; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .map-head .quiet { font-size: 0.82rem; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin-top: 8px; font-size: 0.83rem; color: var(--ink-2); }
@@ -229,7 +233,8 @@ ul.checks { list-style: none; padding-left: 0; }
   .who-q { padding: 0 0 4px; }
   .pitch { font-size: 0.92rem; line-height: 1.45; }
   .scan button.primary { padding-inline: 14px; }
-  .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--gutter)); padding: 2px var(--gutter); scrollbar-width: none; }
+  /* A scrolling row clips what leaves it, so the padding has to hold the focus ring (5px). */
+  .chips { flex-wrap: nowrap; overflow-x: auto; margin: 6px calc(-1 * var(--gutter)) 0; padding: 6px var(--gutter); scrollbar-width: none; }
   .chips > * { flex: 0 0 auto; }
   .folder summary { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; }
   .folder-to { white-space: normal; text-align: right; }
