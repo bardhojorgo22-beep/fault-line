@@ -29,7 +29,7 @@ function current(slug) {
   for (const b of chips.querySelectorAll('button')) b.toggleAttribute('aria-current', b.dataset.slug === slug);
 }
 
-async function openSaved(slug, { scroll = false } = {}) {
+async function openSaved(slug, { scroll = false, spans = 0 } = {}) {
   if (!/^[a-z0-9-]+$/.test(slug) || running) return;
   const mine = ++turn;
   current(slug);
@@ -48,16 +48,17 @@ async function openSaved(slug, { scroll = false } = {}) {
     if (mine !== turn) return;
   }
   trace.finish(run.ms);
-  replace(right, briefView(run, `A saved run, recorded ${run.startedAt.slice(0, 10)} with the live agent. Its steps replay faster than they happened.`));
+  replace(right, briefView(run, `A saved run, recorded ${run.startedAt.slice(0, 10)} with the live agent. Its steps replay faster than they happened.`, spans ? { url: `/agent-runs/${slug}.trace.json`, count: spans } : null));
 }
 
 async function savedRuns() {
   let index;
   try { index = await getJson('/agent-runs/index.json'); } catch { replace(stage, h('p', { class: 'muted' }, 'No saved runs are available. You can still run the agent below.')); return; }
   replace(chips, h('span', { class: 'chips-label' }, 'Saved runs:'),
-    index.map(r => h('button', { type: 'button', class: 'chip', dataset: { slug: r.slug }, onClick: () => { history.replaceState(null, '', `#${r.slug}`); openSaved(r.slug, { scroll: true }); } }, r.repo)));
+    index.map(r => h('button', { type: 'button', class: 'chip', dataset: { slug: r.slug }, onClick: () => { history.replaceState(null, '', `#${r.slug}`); openSaved(r.slug, { scroll: true, spans: r.spans }); } }, r.repo)));
   const asked = location.hash.slice(1);
-  openSaved(index.some(r => r.slug === asked) ? asked : index[0].slug);
+  const first = index.find(r => r.slug === asked) || index[0];
+  openSaved(first.slug, { spans: first.spans });
 }
 
 /* Live runs */
