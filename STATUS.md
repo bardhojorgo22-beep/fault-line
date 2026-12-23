@@ -35,6 +35,9 @@
 2. Sign in to Sentry and take the screenshots in docs/SENTRY-SCREENSHOTS.md.
 3. Rewrite docs/DEV-POST.md in your own words and post it before 28 December 08:59 Tirana.
 4. After the Checkpoint video: say "video done", so that the main page can link to the agent.
+5. The GitHub repository's "About" line still says "Atlassian Forge app (Codegeist 2026)", and judges land there. It is
+   your setting, so I have not touched it. Suggested: "What breaks if one person leaves? A map of who holds what in a
+   repository, and a traced agent that writes the handover." Website: https://fault-line-alpha.vercel.app/agent
 
 Live agent runs are refused for visitors in the EU (Google's free-tier terms), so from Austria use the saved runs.
 
