@@ -161,6 +161,11 @@ turned out to be the easy part, so a third model that the agent never uses grade
   set I cannot claim a saving: input tokens ran from 44,000 to 114,000 between versions with one run each, mostly noise.
   About half of the input was served from Gemini's cache (`gen_ai.usage.cache_read.input_tokens`).
 
+## Don't trust my checker
+
+A second script that shares no code with the agent takes every citation of the saved runs and asks GitHub: 74 of 74 file
+quotes are in the file at that line and 18 of 18 commit subjects match (`scripts/agent-verify-saved.mjs`).
+
 ## Keeping people out of it
 
 Contributors are numbers, to the model and to Sentry. This is checked rather than assumed: on 8 real repositories (4,067
