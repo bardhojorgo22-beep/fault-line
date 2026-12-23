@@ -1,0 +1,5 @@
+v7 pallets/click: citations giving a reason 0 of 8; at-risk items resting on authorship alone 2 of 2; trace 5bd67904451d4251b3af6f2821ada08f
+v7 expressjs/express: citations giving a reason 0 of 9; at-risk items resting on authorship alone 0 of 2; trace 6af247bf6158464c942d08966e86d80d
+v7 pallets/flask: citations giving a reason 1 of 8; at-risk items resting on authorship alone 0 of 2; trace db975921852543be937cc3a62b9507ef
+v7 psf/requests: citations giving a reason 1 of 11; at-risk items resting on authorship alone 1 of 4; trace 6d2700e923424deda5f2946a394b6b2f
+v7 spf13/cobra: citations giving a reason 2 of 4; at-risk items resting on authorship alone 0 of 2; trace 7475b5c6e9c240c3a168ede40d422839
