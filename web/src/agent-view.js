@@ -3,10 +3,10 @@
 import { h, replace, num, plural, reducedMotion, focusOn } from './dom.js';
 import { FOLLOW_UPS } from '../../api/_lib/agent/questions.js';
 import { week, whyRanked, ownerPath, METHOD, READ } from './week.js';
-import { doubtsSection, doubtsMarkdown, attribution, doubtPlace } from './doubts-view.js';
+import { doubtsSection, doubtsMarkdown, attribution, doubtPlace, shortQuestion, askThem } from './doubts-view.js';
 import { traceView, spanTree, readingList } from './trace-view.js';
 import { readerReasons, seconds } from './trace-rows.js';
-import { struck, score, firstDoubt, keySentence, askedAbout, forReader, breakable } from './story.js';
+import { struck, score, firstDoubt, keySentence, forReader, breakable, refused, isBlank, lostAt } from './story.js';
 
 export { reading } from './trace-rows.js';
 
@@ -52,6 +52,8 @@ export const goTo = part => {
 /** Prose as the agent writes it, with `code` in backticks: those parts become code elements, as text, never as markup. */
 export const proseParts = text => String(text ?? '').split(/`([^`\n]+)`/);
 const prose = text => proseParts(text).map((part, i) => (i % 2 ? h('code', { class: 'ag-tick' }, part) : part));
+// A quoted comment on screen: Python ones often double their backticks.
+const quoted = text => prose(String(text).replace(/``([^`\n]+)``/g, '`$1`'));
 
 /* Who is leaving */
 
@@ -62,7 +64,7 @@ export function runHead(run) {
   return h('header', { class: 'ag-run-head' },
     h('h2', null, `${run.person} of ${run.repo}`),
     // On a narrow screen the result is below the trace: its two main points are said here first.
-    h('p', { class: 'ag-gist ag-narrow' }, h('strong', null, kept), ` ${rest}.`, key && key.length <= 90 ? [' Found in their files: ', h('q', null, key.replace(/^[#/*\s]+/, ''))] : null),
+    h('p', { class: 'ag-gist ag-narrow' }, h('strong', null, kept), ` ${rest}.`, key && key.length <= 90 ? [' Found in their files: ', h('q', null, ...quoted(key.replace(/^[#/*\s]+/, '')))] : null),
     h('p', { class: 'ag-run-facts' }, `If they leave: by the git history they alone count as author of ${plural(run.soleFiles, 'file')} out of ${num(run.files)}${run.filesDropped ? ` analysed (the most active; ${num(run.filesDropped)} others were left out)` : ''}. Last commit ${run.lastCommit}${run.inactive ? ', over a year before the newest one' : ''}.`));
 }
 
@@ -104,9 +106,10 @@ export function traceCard(run, spans = null) {
     opened.set(id, box);
     return box;
   }
+  // The same count as under the turn's answer: everything either check threw out.
   const outcome = turn => {
-    const out = turn.rejected.filter(r => r.by === 'second reader').length;
-    return h('span', { class: 'ag-turn-note' }, ` · ${seconds(turn.ms)}${out ? ` · ${plural(out, 'claim')} struck out` : ''}`);
+    const out = refused(turn).length;
+    return h('span', { class: 'ag-turn-note' }, ` · ${seconds(turn.ms)}${out ? ` · ${plural(out, 'claim')} thrown out` : ''}`);
   };
   function addTurn(turn) {
     const view = traceView({ label: 'The follow-up turn' });
@@ -137,23 +140,24 @@ export function traceCard(run, spans = null) {
 
 /* What came of it */
 
+// What to ask is the program's question about a doubt it found, never one of the model's: those are not judged, and one
+// can have the sense of its own quote backwards.
 function doubtPick(run, show) {
   const d = firstDoubt(run);
   if (!d) {
-    const q = run.brief.questions?.[0];
+    if (!run.doubts) return null;
+    const asked = run.brief.questions?.length;
     return h('section', { class: 'ag-pick ag-pick-doubt' },
-      h('h3', null, q ? 'The first thing to ask them' : 'No doubts found'),
-      q ? h('p', { class: 'ag-ask-first' }, ...prose(q.question)) : null,
-      q ? h('p', { class: 'ag-src' }, links(run, q.citations)) : null,
-      run.doubts ? h('p', { class: 'ag-src' }, 'The program found no admitted doubt in their comments or commit messages. That does not prove there is none: it looks for set words.') : null);
+      h('h3', null, 'No doubt found in their files'),
+      h('p', { class: 'ag-src' }, 'The program found no admitted doubt in their comments or commit messages. That does not prove there is none: it looks for set words.'),
+      asked ? h('button', { type: 'button', class: 'ag-see', onClick: () => show('ask') }, `${plural(asked, 'question')} from the agent, in the brief`) : null);
   }
   const [before, key, after] = keySentence(d.quote);
-  const asked = askedAbout(run, d);
   return h('section', { class: 'ag-pick ag-pick-doubt' },
     h('h3', null, 'A doubt left in the code'),
-    h('blockquote', null, before, h('mark', null, key), after),
+    h('blockquote', null, ...quoted(before), h('mark', null, ...quoted(key)), ...quoted(after)),
     h('p', { class: 'ag-src' }, outside(doubtLink(run, d), ...breakable(doubtPlace(d))), ' ', attribution(d)),
-    h('p', { class: 'ag-then' }, h('strong', null, asked ? 'The agent asks them: ' : 'Ask them: '), ...prose(asked ? asked.question : d.question)),
+    h('p', { class: 'ag-then' }, h('strong', null, `${askThem(run)}: `), shortQuestion(d)),
     run.doubts.found > 1 ? h('button', { type: 'button', class: 'ag-see', onClick: () => show('doubts') }, `All ${num(run.doubts.found)} doubts found`) : null);
 }
 
@@ -163,19 +167,17 @@ function struckPick(run, show, showTurn, reasons) {
     const [claim, why] = reasons.size ? [...reasons][0] : [];
     const partly = score(run).detail;
     return h('section', { class: 'ag-pick ag-pick-struck calm' },
-      h('h3', null, 'Nothing was struck out'),
-      claim ? [h('p', { class: 'ag-claimtext' }, ...prose(claim)), h('p', { class: 'ag-said' }, h('strong', null, 'Second reader, shown only in part: '), why)]
+      h('h3', null, claim ? 'Shown only in part' : [run, ...(run.follows || [])].some(t => refused(t).length) ? 'Checked twice' : 'Nothing was struck out'),
+      claim ? [h('p', { class: 'ag-claimtext' }, ...prose(claim)), h('p', { class: 'ag-said' }, h('strong', null, 'Second reader: '), why)]
         : h('p', { class: 'ag-src' }, partly || 'Every citation held up.'));
   }
   return h('section', { class: 'ag-pick ag-pick-struck' },
     h('h3', null, out.by === 'reader' ? 'Struck out by the second reader' : 'Thrown out by the git check'),
     h('p', { class: 'ag-claimtext' }, h('s', null, ...prose(out.text))),
     h('p', { class: 'ag-said' }, out.why),
-    h('p', { class: 'ag-src' },
-      out.turn ? 'In a follow-up turn of the same conversation. ' : null,
-      out.twin ? 'The brief did keep a claim like it, where its quotes show it.' : null),
+    h('p', { class: 'ag-src' }, out.turn ? 'In a follow-up turn of the same conversation.' : null),
     out.turn ? h('button', { type: 'button', class: 'ag-see', onClick: () => showTurn(out.turn.follow) }, 'See that turn’s trace')
-      : run.rejected.length > 1 ? h('button', { type: 'button', class: 'ag-see', onClick: () => show('out') }, `All ${run.rejected.length} thrown out`) : null);
+      : refused(run).length > 1 ? h('button', { type: 'button', class: 'ag-see', onClick: () => show('out') }, `All ${refused(run).length} thrown out`) : null);
 }
 
 /** The column beside the trace. show(part) goes to a part of the brief; showTurn(id) to a follow-up's trace. */
@@ -224,15 +226,16 @@ function thrownOut(run) {
   const first = run.checks[0];
   const retried = run.checks.length > 1;
   const list = items => h('ul', { class: 'ag-rejected' }, items);
-  if (run.rejected.length) {
-    return h('section', { class: 'ag-thrown' }, h('h3', null, `Thrown out by the check (${run.rejected.length})`),
-      list(run.rejected.map(r => h('li', null, h('s', null, ...prose(r.text || '(no text)')), h('span', null, ...prose(r.reasons.map(forReader).join(' ')))))));
+  const out = refused(run);
+  if (out.length) {
+    return h('section', { class: 'ag-thrown' }, h('h3', null, `Thrown out by the check (${out.length})`),
+      list(out.map(r => h('li', null, h('s', null, ...prose(r.text)), h('span', null, ...prose(r.reasons.map(forReader).join(' ')))))));
   }
-  const firstCount = first.rejected + (first.support?.notShown || 0);
+  const firstCount = lostAt(first);
   if (retried && firstCount) {
     return h('section', { class: 'ag-thrown' }, h('h3', null, `The checks rejected ${plural(firstCount, 'claim')} on the first try`),
       h('p', { class: 'muted' }, 'The agent was told why and filed again. The reasons it was given:'),
-      list(first.reasons.map(r => h('li', null, h('span', null, ...prose(forReader(r)))))));
+      list(first.reasons.filter(r => !isBlank(r)).map(r => h('li', null, h('span', null, ...prose(forReader(r)))))));
   }
   return h('section', { class: 'ag-thrown' }, h('h3', null, 'Nothing was thrown out'), h('p', { class: 'muted' }, 'Every citation held up on the first try.'));
 }
@@ -395,7 +398,7 @@ function answerView(answer, note, showTurn) {
     h('h4', null, answer.question),
     note ? h('p', { class: 'muted' }, note) : null,
     claims.length ? h('ul', { class: 'ag-claims' }, claims.map(x => claim(answer, x.claim, x.citations, x.why, x.support, reasons.get(x.claim)))) : h('p', { class: 'muted' }, 'Nothing that passed the check.'),
-    answer.rejected.length ? h('p', { class: 'muted' }, `${plural(answer.rejected.length, 'claim')} thrown out by the checks.`) : null,
+    refused(answer).length ? h('p', { class: 'muted' }, `${plural(refused(answer).length, 'claim')} thrown out by the checks.`) : null,
     h('p', { class: 'mono muted ag-trace' }, `Sentry trace ${answer.traceId}, the same conversation as the brief`),
     showTurn ? h('button', { type: 'button', class: 'ag-see', onClick: () => showTurn(answer.follow) }, 'See this turn’s trace') : null);
 }

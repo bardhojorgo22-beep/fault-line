@@ -13,7 +13,7 @@ import { parseRepo } from '../../scan/repo-url.js';
 const SOURCE = 'https://github.com/bardhojorgo22-beep/fault-line';
 const COLORS = {
   sole: '#e39b12', gone: '#7a4fd0', shared: '#aecbcf', none: '#dde4e3', done: '#dde4e3',
-  stalled: '#15212b', slowed: '#e0523a', sheet: '#ffffff', ink: '#15212b', ink2: '#4c5a66',
+  stalled: '#15212b', slowed: '#e0523a', handed: '#5bb98c', sheet: '#ffffff', ink: '#15212b', ink2: '#4c5a66',
 };
 const EXAMPLE_ORDER = ['flask', 'requests', 'tornado', 'express', 'click'];
 const FOLDERS_SHOWN = 8;
@@ -23,6 +23,12 @@ const chips = document.getElementById('chips');
 const form = document.getElementById('scan-form');
 const input = document.getElementById('scan-input');
 const formError = document.getElementById('scan-error');
+// The longer hint is cut off in the box on the narrowest phones.
+const narrow = window.matchMedia('(max-width: 420px)');
+const fullHint = input.placeholder;
+const fitHint = () => { input.placeholder = narrow.matches ? 'owner/repository' : fullHint; };
+narrow.addEventListener('change', fitHint);
+fitHint();
 const tip = h('div', { class: 'tip', role: 'status', hidden: true });
 const inspector = h('aside', { class: 'inspector', hidden: true, 'aria-label': 'About this file' });
 document.body.append(tip, inspector);
@@ -186,6 +192,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
   const lead = h('p', { class: 'story-lead' });
   const rest = h('p', { class: 'story-rest' });
   const story = h('div', { class: 'story', 'aria-live': 'polite' }, lead, rest);
+  const definitions = ds.definitions ? h('p', { class: 'defs' }, ds.definitions) : null;
   const numbers = h('dl', { class: 'numbers' });
   const planBox = h('section', { class: 'plan', 'aria-labelledby': 'plan-h' });
   const affectedBody = h('div');
@@ -197,12 +204,18 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
   const afterTitle = h('h3');
   const modeGone = h('button', { type: 'button', 'aria-pressed': 'true', onclick: () => setMode('gone') }, 'Without them');
   const modePlan = h('button', { type: 'button', 'aria-pressed': 'false', onclick: () => setMode('plan') }, 'After the handover');
-  const replay = h('button', { class: 'quiet', type: 'button', onclick: () => playAfter(true) }, 'Play again');
+  const replay = h('button', { class: 'quiet', type: 'button', onclick: () => { watched(); playAfter(true); } }, 'Play again');
 
   const counts = {};
   for (const g of ds.groups) for (const item of g.items) { const k = ds.overview(item.id); counts[k] = (counts[k] || 0) + 1; }
   const swatch = (color, label, count, extra = '') => h('li', null, h('span', { class: `swatch ${extra}`, style: `background:${color}` }), label, count !== undefined ? h('b', null, num(count)) : null);
   const afterLegend = h('ul', { class: 'legend' });
+  // Tiles that are not hit keep their own colour, washed out, so the key shows each of them.
+  const colours = ds.legend.map(([k]) => k).filter(k => counts[k]).map(k => COLORS[k]);
+  const share = i => `${Math.round((100 * i) / colours.length)}%`;
+  const notHit = () => h('li', null,
+    h('span', { class: 'swatch mixed faded', style: `background:linear-gradient(90deg, ${colours.map((c, i) => `${c} ${share(i)} ${share(i + 1)}`).join(', ')})` }),
+    'not hit (faded)');
 
   const beforeBox = h('div', { class: 'mapbox' }, beforeCanvas);
   const afterBox = h('div', { class: 'mapbox' }, afterCanvas);
@@ -217,7 +230,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
       afterLegend));
 
   const namesToggle = onNames ? h('label', { class: 'names' },
-    h('input', { type: 'checkbox', checked: namesOn, onchange: e => onNames(e.target.checked) }), ds.private ? 'Show names from commits' : 'Show names from public commits') : null;
+    h('input', { type: 'checkbox', checked: namesOn, onchange: e => onNames(e.target.checked, state.key) }), ds.private ? 'Show names from commits' : 'Show names from public commits') : null;
 
   replace(stage,
     h('div', { class: 'title-row' },
@@ -226,6 +239,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
     ds.synthetic ? h('p', { class: 'banner' }, 'Everyone and everything in this example is invented.') : null,
     h('div', { class: 'who' }, h('p', { class: 'who-q' }, 'Who leaves?'), people),
     story,
+    definitions,
     view,
     numbers,
     trend?.el,
@@ -246,7 +260,9 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
   const hover = (tile, x, y, hit = false) => {
     if (!tile) return showTip(null);
     const d = ds.detail(tile.id, state.key);
-    const effect = hit && state.mode === 'gone' && (d.state === 'stalled' || d.state === 'delayed') ? h('span', { class: 'tip-effect' }, `${d.state === 'stalled' ? ds.words.stalled : ds.words.delayed}. ${d.why}`) : null;
+    const to = hit && state.mode === 'plan' ? ds.handedTo(tile.id, state.plan) : null;
+    const effect = to ? h('span', { class: 'tip-effect' }, `In the plan, handed to ${to}.`)
+      : hit && state.mode === 'gone' && (d.state === 'stalled' || d.state === 'delayed') ? h('span', { class: 'tip-effect' }, `${d.state === 'stalled' ? ds.words.stalled : ds.words.delayed}. ${d.why}`) : null;
     showTip([h('strong', null, d.path), h('span', null, `${d.rows[0][0]}: ${d.rows[0][1].slice(0, 2).join('; ')}`), effect], x, y);
   };
   const before = new MapView(beforeCanvas, { colors: COLORS, onHover: hover, onPick: t => inspect(t.id) });
@@ -262,7 +278,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
     replace(inspector,
       h('div', { class: 'inspector-head' }, h('h3', null, d.title), close),
       h('p', { class: 'path' }, d.path),
-      d.why ? h('p', { class: `why ${d.state}` }, h('strong', null, d.state === 'stalled' ? `${ds.words.stalled}. ` : d.state === 'delayed' ? `${ds.words.delayed}. ` : 'Weakened. '), d.why) : null,
+      d.why ? h('p', { class: `why ${d.state}` }, h('strong', null, state.mode === 'plan' ? 'Without the handover: ' : '', d.state === 'stalled' ? `${ds.words.stalled}. ` : d.state === 'delayed' ? `${ds.words.delayed}. ` : 'Weakened. '), d.why) : null,
       d.chain && d.chain.length > 2 ? h('p', { class: 'chain' }, 'The path: ', d.chain.join(' ← ')) : null,
       h('dl', null, d.rows.map(([k, v]) => [h('dt', null, k), h('dd', null, v.map(line => h('div', null, line)))])),
       d.link ? h('p', null, h('a', { href: d.link, rel: 'noreferrer', target: '_blank' }, 'Open on GitHub')) : null);
@@ -278,16 +294,30 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
     if (!state.key) return;
     const steps = stepsNow();
     after.play(steps, { animate: animate && !reducedMotion() });
-    const n = { stalled: 0, delayed: 0 };
-    for (const s of steps.values()) if (n[s.state] !== undefined) n[s.state]++;
-    replace(afterLegend, swatch(COLORS.stalled, ds.words.stalled.toLowerCase(), n.stalled), swatch(COLORS.slowed, ds.words.delayed.toLowerCase(), n.delayed), swatch(COLORS.sole, 'not hit', undefined, 'faded'));
+    // The demo company's map has pages as well as work items, and its headline counts work items: say which is which.
+    const n = { handed: [0, 0], stalled: [0, 0], delayed: [0, 0] };
+    for (const [id, s] of steps) if (n[s.state]) n[s.state][ds.isPage?.(id) ? 1 : 0]++;
+    const key = (colour, label, [items, pages]) => (pages
+      ? h('li', null, h('span', { class: 'swatch', style: `background:${colour}` }), label, h('b', null, num(items)), 'work items +', h('b', null, num(pages)), pages === 1 ? 'page' : 'pages')
+      : swatch(colour, label, items));
+    replace(afterLegend,
+      state.mode === 'plan' ? key(COLORS.handed, 'handed over', n.handed) : null,
+      key(COLORS.stalled, ds.words.stalled.toLowerCase(), n.stalled), key(COLORS.slowed, ds.words.delayed.toLowerCase(), n.delayed), notHit());
+  }
+  /** Someone who has pressed a button on the map has seen it: it must not play again by itself. */
+  function watched() {
+    state.seen = true;
+    observer?.disconnect();
   }
   function setMode(mode) {
     if (mode === 'plan' && !state.plan?.assignments.length) return;
+    watched();
     state.mode = mode;
     modeGone.setAttribute('aria-pressed', String(mode === 'gone'));
     modePlan.setAttribute('aria-pressed', String(mode === 'plan'));
-    afterTitle.textContent = mode === 'plan' ? 'After the handover' : `Without ${ds.nameFor(state.key)}`;
+    // The headline, the tiles and the list all say what the map now shows.
+    drawStory(); drawNumbers();
+    if (affected.open) drawAffected();
     playAfter(true);
   }
 
@@ -295,7 +325,10 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
   function drawPeople() {
     const rows = ds.sortRows();
     const max = Math.max(1, ...rows.map(r => (r.stalled ?? r.sole ?? 0) + (r.slowed ?? 0)));
-    const extra = ds.allPeople.filter(p => !rows.some(r => r.key === p.key));
+    // On a large repository thousands of people hold nothing alone, and picking one of them changes nothing.
+    const others = ds.allPeople.filter(p => !rows.some(r => r.key === p.key));
+    const extra = others.filter(p => p.holds !== 0 || p.key === state.key);
+    const nothing = others.length - extra.length;
     // The row is drawn again after every choice; a keyboard user keeps their place in it.
     const hadFocus = people.contains(document.activeElement);
     replace(people,
@@ -311,20 +344,22 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
       }),
       extra.length ? h('select', { class: 'someone', 'aria-label': 'Choose someone else', onchange: e => e.target.value && select(e.target.value) },
         h('option', { value: '' }, 'Someone else'),
-        extra.map(p => h('option', { value: p.key, selected: p.key === state.key }, `${p.label}${p.inactive ? ' (inactive)' : ''}`))) : null);
+        extra.map(p => h('option', { value: p.key, selected: p.key === state.key }, `${p.label}${p.inactive ? ' (inactive)' : ''}`)),
+        nothing ? h('option', { disabled: true }, `${num(nothing)} more hold nothing alone`) : null) : null);
     if (hadFocus) (people.querySelector('button[aria-pressed="true"]') || people.querySelector('select'))?.focus({ preventScroll: true });
   }
 
   function drawStory() {
     if (!state.key) { lead.textContent = 'No one holds anything here alone.'; rest.textContent = ''; return; }
-    const s = ds.story(state.key);
+    const planned = state.mode === 'plan';
+    const s = planned ? ds.afterStory(state.key, state.plan) : ds.story(state.key);
     lead.textContent = s.lead;
     rest.textContent = s.rest;
-    afterTitle.textContent = `Without ${ds.nameFor(state.key)}`;
+    afterTitle.textContent = planned ? 'After the handover' : `Without ${ds.nameFor(state.key)}`;
   }
 
   function drawNumbers() {
-    replace(numbers, ds.stats(state.key).map(s => h('div', null,
+    replace(numbers, ds.stats(state.key, state.mode === 'plan' ? state.plan : null).map(s => h('div', null,
       h('dt', null, s.label),
       h('dd', { class: 'value' }, String(s.value), s.after !== undefined ? h('span', { class: 'to' }, ` → ${s.after}`) : null),
       h('dd', { class: 'help' }, s.help))));
@@ -345,17 +380,57 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
       return;
     }
     const impact = ds.impact(state.key, plan);
-    const change = ([a, b]) => `${num(a)} → ${num(b)}`;
+    const ordered = ds.kind === 'repo' && plan.folders.length > 1;
+    const count = plan.totalFolders > plan.folders.length ? `${num(plan.folders.length)} of ${plural(plan.totalFolders, 'folder')}` : plural(plan.folders.length, ds.kind === 'demo' ? 'hand-over group' : 'folder');
     replace(planBox,
       h('div', { class: 'plan-head' },
         h('h3', { id: 'plan-h' }, 'Handover plan'),
         h('button', { type: 'button', class: 'primary', onclick: download }, 'Download the plan')),
-      h('p', { class: 'plan-intro' }, `${plural(plan.folders.length, ds.kind === 'demo' ? 'hand-over group' : 'folder')}${plan.totalFolders > plan.folders.length ? ` (the riskiest of ${num(plan.totalFolders)})` : ''}. These are suggestions to start from, not instructions.`),
-      impact?.first ? h('p', { class: 'impact' }, 'Do the first ', num(impact.first.folders), ' folders and stalled files go from ', h('strong', null, `${num(impact.stalled[0])} to ${num(impact.first.stalled)}`), '.') : null,
-      impact?.stalled ? h('p', { class: impact.first ? 'plan-intro' : 'impact' },
-        ds.kind === 'repo' ? 'If every file in the plan gets a second person who knows it (the suggested successor, or a new owner where nobody fits): ' : 'If each suggested backup learns the listed items: ',
-        `stalled ${change(impact.stalled)}, ${ds.words.delayed.toLowerCase()} ${change(impact.slowed)}.`) : null,
+      h('p', { class: 'plan-intro' }, `${count}${ordered ? ', source code first, then tests, tooling and docs (where nothing would stall, last)' : ''}. These are suggestions to start from, not instructions.`),
+      firstSentence(impact),
+      sourceSentence(impact),
+      planSentence(impact),
       folderList(plan));
+  }
+
+  /** "Do the first 3 folders (a/, b/ and c/) and stalled files go from 113 to 79", with what really changes. */
+  function firstSentence(impact) {
+    if (!impact?.first) return null;
+    const { folders, names } = impact.first;
+    const moves = [['stalled', impact.stalled[0], impact.first.stalled], [ds.words.delayed.toLowerCase(), impact.slowed[0], impact.first.slowed]]
+      .filter(([, from, to]) => from !== to);
+    if (!moves.length) return null;
+    const name = folder => h('span', { class: 'mono' }, folder === '(root)' ? 'the repository root' : `${folder}/`);
+    // More files slowed than before reads as a setback: they are stalled files that someone can now work on.
+    const eased = impact.first.slowed > impact.slowed[0] && impact.first.stalled < impact.stalled[0];
+    return h('p', { class: 'impact' }, `Do the first ${num(folders)} folders (`,
+      names.map((folder, i) => [i === 0 ? '' : i === names.length - 1 ? ' and ' : ', ', name(folder)]),
+      ') and ',
+      moves.map(([word, from, to], i) => [i === 0 ? `${word} files go from ` : `, ${word} from `, h('strong', null, `${num(from)} to ${num(to)}`)]),
+      eased ? ' (stalled files that now only slow down).' : '.');
+  }
+
+  /** How many of the stalls are in source code, which is why the plan's order may not be the order of the stalls. */
+  function sourceSentence(impact) {
+    const all = ds.kind === 'repo' ? impact?.stalled?.[0] : 0;
+    if (!all) return null;
+    const source = impact.sourceStalled;
+    const rest = 'tests, tooling, docs or examples';
+    const text = all === 1 ? `The one stalled file is ${source ? '' : 'not '}source code.`
+      : source === all ? `All ${num(all)} stalled files are source code.`
+        : source === 0 ? `None of the ${num(all)} stalled files is source code: they are ${rest}.`
+          : `Of the ${num(all)} stalled files, ${num(source)} ${source === 1 ? 'is' : 'are'} source code; the rest are ${rest}.`;
+    return h('p', { class: 'plan-intro' }, text);
+  }
+
+  function planSentence(impact) {
+    if (!impact?.stalled) return null;
+    const moves = [['stalled', impact.stalled], [ds.words.delayed.toLowerCase(), impact.slowed]]
+      .filter(([, pair]) => pair.some(Boolean)).map(([word, [from, to]]) => `${word} ${num(from)} → ${num(to)}`);
+    if (!moves.length) return null;
+    return h('p', { class: impact.first ? 'plan-intro' : 'impact' },
+      ds.kind === 'repo' ? 'If every file in the plan gets a second person who knows it (the suggested successor, or a new owner where nobody fits): ' : 'If each suggested backup learns the listed items: ',
+      `${moves.join(', ')}.`);
   }
 
   function folderList(plan) {
@@ -373,7 +448,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
     return h('details', { class: 'folder', open },
       h('summary', null,
         h('span', { class: `folder-name ${ds.kind === 'repo' ? 'mono' : ''}` }, name),
-        h('span', { class: 'folder-count' }, plural(f.fileCount, ds.words.item)),
+        h('span', { class: 'folder-count' }, plural(f.fileCount, ds.words.item), f.stalls ? `, ${num(f.stalls)} would stall` : null),
         h('span', { class: 'folder-to' }, !f.successor ? 'needs an owner' : f.successor.thin ? `needs an owner, closest is ${f.successor.label}` : `to ${f.successor.label}`)),
       h('div', { class: 'folder-body' },
         h('div', null,
@@ -396,6 +471,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
       .sort((a, b) => a[1].hop - b[1].hop || b[1].rank - a[1].rank);
     if (!list.length) { replace(affectedBody, h('p', null, 'Nothing stalls or slows.')); return; }
     replace(affectedBody,
+      state.mode === 'plan' ? h('p', { class: 'muted' }, 'This list is the departure without the handover.') : null,
       h('table', null,
         h('thead', null, h('tr', null, h('th', null, ds.words.item), h('th', null, 'Effect'), h('th', null, 'Why'))),
         h('tbody', null, list.slice(0, 150).map(([id, s]) => h('tr', null,
@@ -419,13 +495,14 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
   }
 
   drawPeople(); drawStory(); drawNumbers(); drawPlan();
-  // Play the first departure when the second map is on screen, after a moment to take in "Today".
+  // Play the first departure when most of the second map is on screen, after a moment to take in "Today". The ratio is
+  // checked here because the observer also reports once at the start, however little is showing.
+  const MOSTLY = 0.75;
   observer = new IntersectionObserver(entries => {
-    if (!entries.some(e => e.isIntersecting) || state.seen) return;
-    state.seen = true;
-    observer.disconnect();
+    if (state.seen || !entries.some(e => e.intersectionRatio >= MOSTLY - 0.01 || e.intersectionRect.height >= MOSTLY * window.innerHeight)) return;
+    watched();
     timers.push(setTimeout(() => playAfter(true), 900));
-  }, { threshold: 0.3 });
+  }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }); // often enough for a map taller than the screen
   observer.observe(afterBox);
 
   // Rank the candidates in the background, a step at a time, so the page stays responsive.
@@ -457,13 +534,19 @@ function openDemo(who) {
   show(demoDataset(), { base: '#/demo', who });
 }
 
-async function openRepo(repo, names = false, who = null) {
+async function openRepo(repo, names = false, who = null, fromSwitch = false) {
   const mine = ++turn;
   setCurrent('');
   scanAbort?.abort();
   const key = `${repo.toLowerCase()}|${names}`;
-  const draw = scan => show(repoDataset(scan, { showNames: names }), { namesOn: names, onNames: on => openRepo(repo, on), base: `#/repo/${repo}`, who });
-  if (scans.has(key)) { draw(scans.get(key)); return; }
+  const draw = scan => {
+    // The names switch redraws the page: the same person stays chosen, and the keyboard stays on the switch.
+    show(repoDataset(scan, { showNames: names }), { namesOn: names, onNames: (on, person) => openRepo(repo, on, person, true), base: `#/repo/${repo}`, who });
+    if (fromSwitch) stage.querySelector('.names input')?.focus({ preventScroll: true });
+  };
+  // A result that came with names can be shown without them; only asking for names the first time reads it again.
+  const cached = scans.get(key) ?? (names ? undefined : scans.get(`${repo.toLowerCase()}|true`));
+  if (cached) { draw(cached); return; }
   const onProgress = progress(repo);
   scanAbort = new AbortController();
   const { signal } = scanAbort;
@@ -482,7 +565,8 @@ async function openRepo(repo, names = false, who = null) {
     notice(`Could not map ${repo}`, e.message + more,
       offer ? signInLink('Sign in with GitHub', 'chip') : null,
       e.code === 'no_access' ? h('a', { class: 'chip', href: account.installUrl }, 'Choose repositories on GitHub') : null,
-      h('button', { type: 'button', class: 'primary', onclick: () => openRepo(repo, names) }, 'Try again'),
+      // Asking again cannot make a repository smaller or give it commits.
+      e.code === 'too_large' || e.code === 'empty' ? null : h('button', { type: 'button', class: 'primary', onclick: () => openRepo(repo, names, who, fromSwitch) }, 'Try again'),
       h('a', { class: 'chip', href: '#/example/flask' }, 'Open an example instead'));
   }
 }
@@ -504,8 +588,13 @@ function route() {
       signInLink('Sign in with GitHub', 'chip'), h('a', { class: 'chip', href: '#/example/flask' }, 'Open an example instead'));
   }
   if (parts[0] === 'repo') {
-    const ref = parseRepo(`${parts[1]}/${parts[2]}`);
+    const ref = parts[1] && parts[2] ? parseRepo(`${parts[1]}/${parts[2]}`) : null;
     if (ref && parts.length <= 4) return openRepo(`${ref.owner}/${ref.repo}`, false, who(3));
+    turn++;
+    scanAbort?.abort();
+    setCurrent('');
+    return notice('That is not a repository’s address', 'A repository is written as owner/name, like pallets/flask. Type one in the box above.',
+      h('a', { class: 'chip', href: '#/example/flask' }, 'Open an example instead'));
   }
   const known = parts[0] === 'example' && EXAMPLE_ORDER.includes(parts[1]);
   return openExample(known ? parts[1] : 'flask', known ? who(2) : null);

@@ -40,43 +40,60 @@ export function judgedTexts(span) {
   return out;
 }
 
-/**
- * Why the second reader marked a claim "partly": claim text -> its reason. A saved run's spans are cut, so the words of
- * later items may be missing. Then the items are the brief's own claims in order (at risk, then what the code does),
- * less those a later reading added, and that is only trusted when the counts and every verdict agree with it.
- */
-export function readerReasons(spans, brief) {
-  const found = new Map();
-  if (!spans?.length || !brief) return found;
-  const claims = [...(brief.at_risk || []), ...(brief.how_it_works || [])];
-  const byText = new Map(claims.map(c => [c.claim, c]));
-  const take = (claim, v) => { if (claim?.support === 'partly' && v?.choice === 'partly') found.set(claim.claim, v.reason); };
-  const decides = spans.filter(s => s.op === 'gen_ai.decide' && s.ok && !attr(s, 'fault_line.request.cancelled')).sort((a, b) => a.at - b.at);
-  for (const d of decides) { const v = verdicts(d); for (const [k, text] of judgedTexts(d)) take(byText.get(text), v.get(k)); }
+/** The readings that answered, in the order they were asked. */
+const readings = spans => spans.filter(s => s.op === 'gen_ai.decide' && s.ok && !attr(s, 'fault_line.request.cancelled')).sort((a, b) => a.at - b.at);
 
-  const [first, ...later] = decides;
-  const judged = Number(attr(spans.find(s => s.id === first?.parent), 'claims_judged'));
-  if (!judged) return found;
+/**
+ * A saved run's spans are cut, so the words of the later items in the first reading may be missing. The items are then the
+ * brief's own claims in order (at risk, then what the code does), less those a later reading added, and that is only
+ * trusted when the counts and every verdict agree with it. -> { span, claims: Map item number -> claim }, or null.
+ */
+function firstReading(spans, brief) {
+  const claims = [...(brief.at_risk || []), ...(brief.how_it_works || [])];
+  const [first, ...later] = readings(spans);
+  const judge = spans.find(s => s.id === first?.parent);
+  const judged = Number(attr(judge, 'claims_judged'));
+  if (!judged) return null;
   const added = new Set();
   for (const d of later) {
     const texts = judgedTexts(d);
     // A later reading whose words are cut may have added claims that cannot be told apart from the first ones.
-    if (texts.size !== Number(attr(spans.find(s => s.id === d.parent), 'claims_judged'))) return found;
+    if (texts.size !== Number(attr(spans.find(s => s.id === d.parent), 'claims_judged'))) return null;
     for (const t of texts.values()) added.add(t);
   }
   const queue = claims.filter(c => !added.has(c.claim));
-  const struck = judged - queue.length;
+  // Exactly the struck ones are missing from the brief. One dropped for any other reason would shift the places.
+  if (judged - queue.length !== Number(attr(judge, 'claims_not_shown'))) return null;
   const v = verdicts(first);
   const texts = judgedTexts(first);
-  const pairs = [];
-  let at = 0; let seen = 0;
+  const found = new Map();
+  let at = 0;
   for (let k = 1; k <= judged && v.has(k); k++) {
-    if (v.get(k).choice === 'not_shown') { seen++; continue; }
+    if (v.get(k).choice === 'not_shown') continue;
     const claim = queue[at++];
-    if (!claim || (claim.support && claim.support !== v.get(k).choice) || (texts.has(k) && texts.get(k) !== claim.claim)) return found;
-    pairs.push([claim, v.get(k)]);
+    if (!claim || (claim.support && claim.support !== v.get(k).choice) || (texts.has(k) && texts.get(k) !== claim.claim)) return null;
+    found.set(k, claim);
   }
-  if (struck >= seen) for (const [claim, verdict] of pairs) take(claim, verdict);
+  return { span: first, claims: found };
+}
+
+/** The words of each item a reading was asked about: from the span, and where that is cut, from the brief. */
+export function itemTexts(decide, spans, brief) {
+  const texts = judgedTexts(decide);
+  const first = spans?.length && brief ? firstReading(spans, brief) : null;
+  if (first?.span.id === decide.id) for (const [k, claim] of first.claims) if (!texts.has(k)) texts.set(k, claim.claim);
+  return texts;
+}
+
+/** Why the second reader marked a claim "partly": claim text -> its reason. */
+export function readerReasons(spans, brief) {
+  const found = new Map();
+  if (!spans?.length || !brief) return found;
+  const byText = new Map([...(brief.at_risk || []), ...(brief.how_it_works || [])].map(c => [c.claim, c]));
+  const take = (claim, v) => { if (claim?.support === 'partly' && v?.choice === 'partly') found.set(claim.claim, v.reason); };
+  for (const d of readings(spans)) { const v = verdicts(d); for (const [k, text] of judgedTexts(d)) take(byText.get(text), v.get(k)); }
+  const first = firstReading(spans, brief);
+  for (const [k, claim] of first?.claims || []) take(claim, verdicts(first.span).get(k));
   return found;
 }
 
@@ -266,7 +283,7 @@ export function reading(spans) {
   const ms = list => list.reduce((n, s) => n + s.ms, 0);
   const total = (list, key) => list.reduce((n, s) => n + (Number(s.attributes[key]) || 0), 0);
   const lines = [];
-  if (agent && writes.length) lines.push(`Writing took ${seconds(ms(writes))} of the agent’s ${seconds(agent.ms)}, in ${plural(writes.length, 'model call')}; the slowest took ${seconds(Math.max(...writes.map(s => s.ms)))}. ${plural(tools.length, 'tool call')} took ${seconds(ms(tools))} in all.`);
+  if (agent && writes.length) lines.push(`${plural(writes.length, 'call')} to the writing model took ${seconds(ms(writes))} of the agent’s ${seconds(agent.ms)}; the slowest took ${seconds(Math.max(...writes.map(s => s.ms)))}. ${plural(tools.length, 'tool call')} took ${seconds(ms(tools))} in all.`);
   if (checks.length) {
     const rejected = total(checks, 'claims_unsupported');
     const struck = total(judges, 'claims_not_shown');

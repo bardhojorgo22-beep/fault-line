@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { parsePack } from '../pack.js';
+import { isBot } from '../classify.js';
 import { walkHistory, parseCommit, parseTree, makeTreeReader, diffTrees } from '../history.js';
 import { analyzeHistory } from '../analyze.js';
 import { classifyPath } from '../classify.js';
@@ -86,4 +87,12 @@ test('a commit dated 1970 does not become the start of the history', () => {
   const objects = new Map([[tree, { type: 'tree', data: Buffer.alloc(0) }], ['b'.repeat(40), commit(0)], ['c'.repeat(40), commit(1600000000, 'b'.repeat(40))]]);
   const w = walkHistory({ objects, head: 'c'.repeat(40), identify: () => 0, keepPath: () => true });
   assert.equal(w.first, 1600000000);
+});
+
+test('a commit an AI tool signs as itself is not a person\'s, and a person called Claude still is', () => {
+  assert.ok(isBot('Claude', 'noreply@anthropic.com'));
+  assert.ok(isBot('Cursor Agent', 'cursoragent@cursor.com'));
+  assert.ok(!isBot('Claude', 'claude@example.com'));
+  assert.ok(!isBot('Claude Shannon', 'shannon@example.com'));
+  assert.ok(!isBot('Ada', 'ada@anthropic.com'));
 });

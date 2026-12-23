@@ -40,10 +40,15 @@ const clamp = x => Math.max(0, Math.min(1, x));
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const mix = (a, b, t) => { const x = hex(a); const y = hex(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',')})`; };
 const ease = t => 1 - (1 - t) ** 3;
+/** How dark a fill is, to choose dark or white lettering on it. Takes "#rrggbb" or "rgb(r,g,b)". */
+const isDark = c => {
+  const [r, g, b] = c.startsWith('#') ? hex(c) : c.match(/\d+/g).map(Number);
+  return 0.299 * r + 0.587 * g + 0.114 * b < 115;
+};
 
 export class MapView {
   /**
-   * colors: { sole, gone, shared, none, done, stalled, slowed, sheet, ink, ink2 }
+   * colors: { sole, gone, shared, none, done, stalled, slowed, handed, sheet, ink, ink2 }
    * onHover(tile|null, clientX, clientY), onPick(tile)
    */
   constructor(canvas, { colors, onHover, onPick }) {
@@ -103,7 +108,7 @@ export class MapView {
   mark(id) { if (id !== this.marked) { this.marked = id; if (!this.frame) this.draw(); } }
 
   /**
-   * Show a failure over the base colours. steps: Map id -> { state: 'stalled'|'delayed'|'weakened', hop, rank }.
+   * Show a failure over the base colours. steps: Map id -> { state: 'stalled'|'delayed'|'weakened'|'handed', hop, rank }.
    * Files change in hop order: the person's own files first, then what imports them.
    */
   play(steps, { animate = true, hopMs = 650, spreadMs = 520 } = {}) {
@@ -172,17 +177,16 @@ export class MapView {
       const gap = t.w > 4 && t.h > 4 ? 1 : 0.25;
       const x = t.x + gap / 2; const y = t.y + gap / 2; const w = Math.max(0.5, t.w - gap); const h = Math.max(0.5, t.h - gap);
       let color = this.base(t.id);
-      let dark = false;
       if (this.over) {
         // Everything not hit steps back, so the damage is what reads.
         const faded = mix(color, colors.sheet, 0.55);
         const o = this.over.get(t.id);
         const k = o ? Math.max(0, Math.min(1, (this.t - o.delay) / 320)) : 0;
         if (o && o.state !== 'weakened' && k > 0) {
-          const target = o.state === 'stalled' ? colors.stalled : colors.slowed;
+          const handed = o.state === 'handed';
+          const target = o.state === 'stalled' ? colors.stalled : handed ? colors.handed : colors.slowed;
           // Start from a mix with the sheet, so the change reads as a flash.
-          color = mix(k < 0.35 ? colors.sheet : colors.slowed, target, ease(k));
-          dark = o.state === 'stalled' && k > 0.6;
+          color = mix(k < 0.35 || handed ? colors.sheet : colors.slowed, target, ease(k));
         } else {
           const fade = Math.min(1, this.t / 250);
           color = fade >= 1 ? faded : mix(color, faded, fade);
@@ -190,10 +194,11 @@ export class MapView {
       }
       ctx.fillStyle = color;
       ctx.fillRect(x, y, w, h);
-      if (w > 58 && h > 18) {
-        ctx.fillStyle = dark ? '#ffffff' : colors.ink;
-        ctx.font = '500 10.5px "JetBrains Mono Variable", ui-monospace, monospace';
-        this.text(t.label, x + 4, y + 10, w - 8);
+      if (w > 34 && h > 15) {
+        ctx.fillStyle = isDark(color) ? '#ffffff' : colors.ink;
+        ctx.font = '500 10px "JetBrains Mono Variable", ui-monospace, monospace';
+        // A name cut to one or two letters says nothing: at least three, or none.
+        this.text(t.label, x + 3, y + 9, w - 6, 3);
       }
       if (this.marked === t.id) {
         ctx.strokeStyle = colors.ink; ctx.lineWidth = 2;
@@ -212,11 +217,11 @@ export class MapView {
     }
   }
 
-  text(s, x, y, max) {
+  text(s, x, y, max, least = 2) {
     const { ctx } = this;
     if (ctx.measureText(s).width <= max) { ctx.fillText(s, x, y); return; }
     let lo = 0; let hi = s.length;
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (ctx.measureText(`${s.slice(0, mid)}…`).width <= max) lo = mid; else hi = mid - 1; }
-    if (lo > 1) ctx.fillText(`${s.slice(0, lo)}…`, x, y);
+    if (lo >= least) ctx.fillText(`${s.slice(0, lo)}…`, x, y);
   }
 }

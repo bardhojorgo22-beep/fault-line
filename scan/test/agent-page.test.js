@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { rowsFromSpans, rowsFromSteps, readerReasons, seconds } from '../../web/src/trace-rows.js';
-import { struck, score, firstDoubt, keySentence, forReader } from '../../web/src/story.js';
+import { rowsFromSpans, rowsFromSteps, readerReasons, itemTexts, verdicts, seconds } from '../../web/src/trace-rows.js';
+import { struck, score, firstDoubt, keySentence, forReader, refused, sentBack } from '../../web/src/story.js';
 import { markdown } from '../../web/src/agent-view.js';
 
 const saved = name => JSON.parse(readFileSync(new URL(`../../web/public/agent-runs/${name}`, import.meta.url), 'utf8'));
@@ -27,15 +27,22 @@ test('a span still running draws before it has any attributes', () => {
   assert.deepEqual(rows.map(r => [r.kind, r.open, r.title]), [['model', true, 'Model is thinking']]);
 });
 
-test('the first run on the page shows a doubt from the code and a claim the second reader struck out', () => {
+test('the first run on the page shows a doubt from the code, and no struck claim that the brief also keeps', () => {
   const { run } = runs[0];
   const doubt = firstDoubt(run);
   assert.equal(keySentence(doubt.quote)[1], 'I don\'t really understand why.');
   assert.equal(keySentence(doubt.quote).join(''), doubt.quote);
-  const out = struck(run);
-  assert.equal(out.by, 'reader');
-  assert.ok(out.turn, 'the refusal happened in a follow-up turn, and the page says so');
-  assert.ok(run.follows.some(f => f.rejected.some(r => r.text === out.text)));
+  // Both claims this recording's follow-up struck have a near twin kept as shown, so neither is featured.
+  assert.ok(run.follows.some(f => f.rejected.some(r => r.by === 'second reader' && r.text)));
+  assert.equal(struck(run), null);
+});
+
+test('a struck claim is featured when the brief keeps nothing like it', () => {
+  const reason = 'at_risk: a second reader says the quoted text does not show this (it is only a def line). Quote the line that does.';
+  const run = kept => ({ brief: { at_risk: kept, how_it_works: [] }, rejected: [{ by: 'second reader', text: 'The loop closes every socket on exit', reasons: [reason] }] });
+  assert.equal(struck(run([])).by, 'reader');
+  assert.equal(struck(run([{ support: 'partly', claim: 'The loop closes every socket on exit' }])).by, 'reader');
+  assert.equal(struck(run([{ support: 'shown', claim: 'The loop closes every socket on exit' }])), null);
 });
 
 test('what was struck out, and why, is the run\'s own', () => {
@@ -43,7 +50,7 @@ test('what was struck out, and why, is the run\'s own', () => {
     const out = struck(run);
     const all = [run, ...(run.follows || [])].flatMap(t => t.rejected.map(r => r.text));
     if (!all.length) assert.equal(out, null, slug);
-    else {
+    else if (out) {
       assert.ok(all.includes(out.text), `${slug}: ${out.text}`);
       assert.ok(out.why && !/^(at_risk|how_it_works|questions):/.test(out.why), `${slug}: ${out.why}`);
     }
@@ -66,6 +73,29 @@ test('a reason is put under a "partly" claim only when it is that claim\'s', () 
   }
   assert.ok(found >= 3, `only ${found} reasons recovered`);
   assert.equal(readerReasons(null, runs[0].run.brief).size, 0);
+});
+
+test('an entry the model filed with no sentence is not counted as a claim thrown out', () => {
+  const careful = runs[0].run.follows.find(f => f.follow === 'careful');
+  assert.equal(careful.rejected.length, 3);
+  assert.equal(refused(careful).length, 2);
+  const blank = 'claim: there is no text: put one sentence in the "claim" field';
+  const run = { rejected: [{ text: '', reasons: [blank] }], tally: { kept: 3, thrownOut: 1, shown: 3, partly: 0 }, checks: [{ claims: 4, accepted: 3, rejected: 1, reasons: [blank] }, { claims: 0, accepted: 0, rejected: 0, support: { notShown: 0 } }] };
+  assert.equal(score(run).kept[0], '3 of 3');
+  assert.equal(sentBack(run), 0);
+});
+
+test('every verdict the second reader row shows has the claim it is about', () => {
+  for (const { slug, run, spans } of runs) {
+    for (const d of spans.filter(s => s.op === 'gen_ai.decide' && s.ok)) {
+      const texts = itemTexts(d, spans, run.brief);
+      for (const k of verdicts(d).keys()) assert.ok(texts.get(k)?.length > 10, `${slug}: claim ${k} has no words`);
+    }
+  }
+  // On tornado the third item is the first claim about what the code does, not the third claim of the brief.
+  const [tornado] = runs;
+  const first = tornado.spans.find(s => s.op === 'gen_ai.decide' && s.ok);
+  assert.equal(itemTexts(first, tornado.spans, tornado.run.brief).get(3), tornado.run.brief.how_it_works[0].claim);
 });
 
 test('the download prints each place a claim cites once', () => {

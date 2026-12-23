@@ -11,6 +11,9 @@ import { timeline } from './timeline.js';
 
 export const SCAN_VERSION = 2;
 export const INACTIVE_DAYS = 365; // no commit for a year (counted back from the newest commit) = "inactive"
+// .mailmap, package.json and go.mod are read whole: a real one is a few kilobytes, a made-up one can be gigabytes once parsed.
+const MAX_EXTRA = 1e6;
+const GONE_LISTED = 3; // inactive non-authors listed per file
 const DAY = 86400;
 const isoDay = ts => new Date(ts * 1000).toISOString().slice(0, 10);
 const r3 = x => Math.round(x * 1000) / 1000;
@@ -66,17 +69,23 @@ export function summarise(walk, identifier, { head, repo, branch = null, names =
   });
 
   const authors = []; // [file, person, doa, changes]
-  const others = []; // [file, person, changes]  (up to 3 per file: they know it without being authors)
+  // [file, person, changes]: changed it without being an author. Everyone still active is listed, because each of them
+  // could take it over. Those who have left cannot, so only a few are kept (to be shown) and the rest are counted.
+  const others = [];
+  const gone = old => { const s = walk.people.get(old); return s ? (asOf - s.last) / DAY > INACTIVE_DAYS : false; };
   const files = kept.map((r, i) => {
-    let o = 0;
+    let listed = 0; let unlisted = 0;
     for (const x of perFile[i]) {
       if (x.author) authors.push([i, newIdx.get(x.person), r3(x.doa), x.dl]);
-      else if (o < 3) { others.push([i, newIdx.get(x.person), x.dl]); o++; }
+      else if (!gone(x.person)) others.push([i, newIdx.get(x.person), x.dl]);
+      else if (listed < GONE_LISTED) { others.push([i, newIdx.get(x.person), x.dl]); listed++; }
+      else unlisted++;
     }
     const c = classes.get(r.path);
     return {
       p: r.path, k: c.kind, ...(c.lang ? { l: c.lang } : {}), t: r.f.total, r: r.f.recent,
       d: Math.max(0, Math.round((asOf - r.f.last) / DAY)), c: r.f.creator >= 0 && newIdx.has(r.f.creator) ? newIdx.get(r.f.creator) : -1,
+      ...(unlisted ? { u: unlisted } : {}),
     };
   });
 
@@ -144,7 +153,7 @@ const utf8 = decodeSource;
 function withinLimits(read) {
   try { return read(); } catch (e) {
     if (!(e instanceof TreeTooLarge)) throw e;
-    throw new ScanError('too_large', 'This repository has more files and folders than the live scan reads. Try a smaller one, or an example.');
+    throw new ScanError('too_large', `This repository has more ${e.what} than the live scan reads. Try a smaller one, or an example.`);
   }
 }
 
@@ -163,7 +172,7 @@ export async function analyzeRepo(ref, { at = null, names = false, imports = tru
   onProgress({ stage: 'download', message: 'Downloading the full history (commits and folder listings, no file contents)' });
   let h;
   try { h = await fetchHistory(ref, head, { maxBytes, ...net }); } catch (e) {
-    if (e.code === 'too_large') throw new ScanError('too_large', `This repository's history is larger than the live scan allows (${Math.round(maxBytes / 1e6)} MB). Try one of the examples, or a smaller repository.`);
+    if (e.code === 'too_large' && !e.unpacked) throw new ScanError('too_large', `This repository's history is larger than the live scan allows (${Math.round(maxBytes / 1e6)} MB). Try one of the examples, or a smaller repository.`);
     throw e;
   }
   onProgress({ stage: 'analyse', message: `Reading ${h.objectCount.toLocaleString('en')} git objects (${(h.packBytes / 1e6).toFixed(1)} MB)` });
@@ -177,8 +186,8 @@ export async function analyzeRepo(ref, { at = null, names = false, imports = tru
   const extras = new Map();
   let mailmap = '';
   if (extraPaths.length) {
-    const { blobs } = await fetchBlobs(ref, [...new Set(extraPaths.map(p => shaOf.get(p)))], { maxBytes: 2e6, ...net });
-    for (const p of extraPaths) { const b = blobs.get(shaOf.get(p)); if (b) extras.set(p, utf8(b)); }
+    const { blobs } = await fetchBlobs(ref, [...new Set(extraPaths.map(p => shaOf.get(p)))], { maxBytes: 2e6, maxUnpacked: 20e6, ...net });
+    for (const p of extraPaths) { const b = blobs.get(shaOf.get(p)); if (b && b.length <= MAX_EXTRA) extras.set(p, utf8(b)); }
     mailmap = extras.get('.mailmap') || '';
   }
 
