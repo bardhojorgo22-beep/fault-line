@@ -107,6 +107,10 @@ turned out to be the easy part, so a third model that the agent never uses grade
    check now completes the sentence from lines the agent was shown (never code). On the same 10 claims, judged three
    times each by the same model, verdicts went from 25 shown / 3 partly / 2 not to 30 / 0 / 0. Tornado's quote now ends
    where the author meant it to: "I don't really understand why. This deadlock happens every time in CI".
+10. **Two lines of code, eight model calls.** On a one-file repository the trace showed the agent asking who knows the
+    file, its history, then the file again. When a person wrote only a few short files, they are now read first and the
+    first turn must be the brief: 46.1 s and 20,432 tokens became 9.6 s and 7,987 (same model, one run each,
+    `712867e21c934409b87d285c2ede97d5` then `df74c1875d59494b9938d1d6150c75f0`).
 
 ## Traces and Screenshots
 
@@ -119,9 +123,9 @@ turned out to be the easy part, so a third model that the agent never uses grade
 - **Broken tool calls:** `submit_brief` arriving with quoted lines labelled `"authorship"`, visible in the span's
   arguments (`cc069865943f46f9ba81730bcf104eb7`); the check refused correct quotes until a quoted citation was checked
   as a quote. [SCREENSHOT]
-- **Wasted tokens:** no saving I can honestly claim. Over the same three repositories, input tokens ran from 44,000 to
-  114,000 between versions with one run each, which is mostly noise. About half of the input was served from Gemini's
-  cache (`gen_ai.usage.cache_read.input_tokens`).
+- **Wasted tokens found and cut:** small handovers, from 20,432 tokens to 7,987 (finding 10). On the three-repository
+  set I cannot claim a saving: input tokens ran from 44,000 to 114,000 between versions with one run each, mostly noise.
+  About half of the input was served from Gemini's cache (`gen_ai.usage.cache_read.input_tokens`).
 
 ## Credit and honesty
 
