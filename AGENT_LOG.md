@@ -280,6 +280,9 @@ Model calls include the second reader's. The second run's release label is v25: 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
 list would have crashed the run. It was not seen in a real run.
 
+Reading the run loop found that two `submit_brief` calls in one turn would let the second replace an accepted first
+one. Fixed, with a test that fails without the fix. It was not seen in a real run either.
+
 One run lost 6 spans to a network error between this laptop and Sentry. Nothing in the run said so; only the SDK's
 drop report did, which the server now logs.
 

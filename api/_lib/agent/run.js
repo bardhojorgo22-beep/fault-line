@@ -444,7 +444,9 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       if (!calls.length) { input.push(userStep('Use a tool, or call submit_brief with your findings.')); continue; }
       const run1 = async call => {
         let out;
-        if (call.name === 'submit_brief') {
+        // Filed twice in one turn: once a brief stands, a later one in the same turn cannot take its place.
+        if (call.name === 'submit_brief' && final) out = { result: { accepted: true, note: 'A brief has already been accepted.' } };
+        else if (call.name === 'submit_brief') {
           const canRetry = retries < limits.checkRetries && turn < limits.turns;
           const { checked, again, thin } = await submit(call.arguments, canRetry);
           if (again) {

@@ -417,6 +417,30 @@ test('someone who wrote only a few short files has them read before the model is
   assert.ok(few.forced, 'with everything in front of it, the first turn files the brief');
 });
 
+test('two briefs in one turn: the accepted one stands', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing();
+  const fx = fixtureWithPeople();
+  // One more commit, so that no earlier test's cached result answers for this repository.
+  writeFileSync(`${fx.dir}/src/extra.js`, 'export const extra = 1;\n');
+  fx.git(['add', '-A']);
+  fx.git(['commit', '-q', '-m', 'one more file']);
+  fx.head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir }).toString().trim();
+  fx.pack = fx.git(['pack-objects', '-q', '--stdout', '--revs', '--delta-base-offset', '--filter=blob:none'], 'ada', `${fx.head}\n`);
+  const gh = github(fx, []);
+  const scanned = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh });
+  const first = goodBrief('nobody else has changed these files');
+  const second = JSON.parse(JSON.stringify(first));
+  for (const c of [...second.at_risk, ...second.how_it_works]) c.claim = `Replaced. ${c.claim}`;
+  const events = [];
+  await runFor({
+    cfg: { key: 'test-key-not-real', models: ['gemini-3.5-flash-lite'] }, ref: { owner: 'octo', repo: 'open' }, personId: scanned.people[0].id,
+    fetchImpl: withModel(gh, model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', first], ['submit_brief', second]]], [])), write: m => events.push(m),
+  });
+  const run = events.find(e => e.type === 'result').run;
+  assert.equal(run.checks.length, 1, 'the second filing is not even checked');
+  assert.ok(run.brief.how_it_works.length && !JSON.stringify(run.brief).includes('Replaced.'));
+});
+
 test('the second reader: a claim its quote does not show is sent back with the code under it, then left out', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
   startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
