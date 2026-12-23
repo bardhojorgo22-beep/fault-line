@@ -83,6 +83,10 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 
 ## Needs Joani
 
+- Optional, after both contests: `npm audit --omit=dev` in `app/` reports 12 findings (3 moderate, 9 high) in packages
+  the Jira app pulls in indirectly. They date from before this week and the Jira app is not being redeployed now. The
+  website and its API report none.
+
 12. Confirm traces, Conversations and dashboards in Sentry's interface and take the screenshots.
 13. Age rule (18+), then post the DEV draft in your own words.
 
