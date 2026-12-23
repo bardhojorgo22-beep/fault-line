@@ -52,3 +52,9 @@ test('.mailmap forms', () => {
   assert.deepEqual(map('nn', 'n@x.test'), { name: 'Only Name', email: 'n@x.test' });
   assert.deepEqual(map('Same', 'gone@x.test'), { name: 'Same', email: 'kept@x.test' });
 });
+
+test('an SSH remote names the same repository, and only GitHub’s', async () => {
+  const { parseRepo } = await import('../repo-url.js');
+  for (const s of ['git@github.com:octo/open.git', 'git@github.com:octo/open', 'ssh://git@github.com/octo/open.git']) assert.deepEqual(parseRepo(s), { owner: 'octo', repo: 'open' }, s);
+  for (const s of ['git@gitlab.com:octo/open.git', 'git@github.com.evil.test:octo/open', 'someone@github.com:octo/open', 'git@github.com:../x']) assert.equal(parseRepo(s), null, s);
+});
