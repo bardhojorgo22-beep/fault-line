@@ -125,3 +125,13 @@
 }
 #try { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
 @media (max-width: 900px) { .ag-narrow.ag-see { display: block; } }
+
+/* Printed, a brief is something to go through with the person who is leaving: the brief alone, at full width. */
+@media print {
+  .top-links, .ag-ask, .ag-live, .ag-how, .ag-timeline, .ag-spans, .ag-brief button, .ag-brief .ag-see, .ag-follow > h3, .ag-follow > p { display: none; }
+  body { background: #fff; }
+  .ag-grid { display: block; }
+  .ag-stage { border-top: 0; min-height: 0; padding-block: 0; }
+  .ag-claims li, .ag-brief h3 { break-inside: avoid; }
+  .ag-brief h3 { break-after: avoid; }
+}
