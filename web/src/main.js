@@ -401,11 +401,13 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
       .filter(([, from, to]) => from !== to);
     if (!moves.length) return null;
     const name = folder => h('span', { class: 'mono' }, folder === '(root)' ? 'the repository root' : `${folder}/`);
+    // More files slowed than before reads as a setback: they are stalled files that someone can now work on.
+    const eased = impact.first.slowed > impact.slowed[0] && impact.first.stalled < impact.stalled[0];
     return h('p', { class: 'impact' }, `Do the first ${num(folders)} folders (`,
       names.map((folder, i) => [i === 0 ? '' : i === names.length - 1 ? ' and ' : ', ', name(folder)]),
       ') and ',
       moves.map(([word, from, to], i) => [i === 0 ? `${word} files go from ` : `, ${word} from `, h('strong', null, `${num(from)} to ${num(to)}`)]),
-      '.');
+      eased ? ' (stalled files that now only slow down).' : '.');
   }
 
   /** How many of the stalls are in source code, which is why the plan's order may not be the order of the stalls. */

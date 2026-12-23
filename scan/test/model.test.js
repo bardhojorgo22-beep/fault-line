@@ -61,8 +61,15 @@ test('handover: a successor with a change or two is labelled as barely knowing t
   assert.equal(folder.successor.label, 'Contributor 2');
   assert.equal(folder.successor.thin, true);
   assert.match(planToMarkdown(handoverPlan(thinScan, { personId: 'c1' })), /Closest active person, but they barely know these files:\*\* Contributor 2/);
+  // Named as closest, but neither the checklist nor the "after" simulation appoints them.
+  assert.ok(folder.checklist.every(line => !line.includes('Contributor 2')), folder.checklist.join('|'));
+  assert.ok(folder.checklist.some(line => line.includes('the new owner')));
+  assert.ok(handoverPlan(thinScan, { personId: 'c1' }).assignments.every(a => a.to === null));
   thinScan.others = [[0, 1, 3]];
-  assert.equal(handoverPlan(thinScan, { personId: 'c1' }).folders[0].successor.thin, false);
+  const ready = handoverPlan(thinScan, { personId: 'c1' });
+  assert.equal(ready.folders[0].successor.thin, false);
+  assert.ok(ready.folders[0].checklist.some(line => line.includes('Contributor 2')));
+  assert.ok(ready.assignments.every(a => a.to === 1));
 });
 
 test('names from the repository cannot change the layout of the downloaded plan', () => {

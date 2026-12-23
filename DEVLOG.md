@@ -3332,3 +3332,27 @@ Not redone here: the "imported by" counts inside the saved agent runs still come
 
 `docs/evidence/before-after.jpg`: the right half was taken again from the live site (flask, 23 December) after that
 fix and the main-page changes; the left half is unchanged.
+
+### "Stalled" was computed from only three non-authors per file (2026-12-23, evening)
+
+Found by a second review agent playing a Checkpoint judge: express `lib/response.js` was "stalled, nobody else active has
+changed it", above "9 changes in the last year". `scan/analyze.js` kept the three non-authors with the highest
+degree of authorship per file, so the engine and the handover plan saw nobody else. The agent's own tools had hit the
+same limit earlier and were fixed there only. Now every active non-author is listed, three inactive ones, and a count of
+the rest.
+
+Saved examples rebuilt with `analyzeRepo(ref, { at: <full id of the saved commit>, names: false })`. Only `others` (and
+the new per-file count) differ; every other key is identical to the old file.
+
+| example | default person: stalled / slowed, before | after | resilience today, before / after |
+|---|---|---|---|
+| flask | 113 / 33 | 108 / 38 | 30 / 32 |
+| requests | 22 / 20 | 20 / 22 | 33 / 37 |
+| tornado | 259 / 33 | 211 / 81 | 14 / 30 |
+| express | 72 / 23 | 56 / 39 | 30 / 38 |
+| click | 9 / 101 | 8 / 102 | 56 / 57 |
+
+django, scanned live both ways: 1.29 MB capped, 1.41 MB full; ranking 14 people 971 ms / 1208 ms in Node.
+Tests: `cd scan && npm test`, 211 pass, including a new one that builds a repository where two active people come after
+four who left.
+

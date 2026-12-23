@@ -86,7 +86,8 @@ watching a real team.
 
 - **Stalled:** they are the file's only author, and nobody else still active has changed it or is an author of a file
   linked to it.
-- **Slowed:** someone else could take it over with some learning, or it imports a file that is stalled or slowed.
+- **Slowed:** someone else could take it over with some learning, or it imports a stalled or slowed file closely
+  enough for the delay to reach it.
 
 The handover plan lists folders of source code first, then tests, tooling and docs. Among those later folders, the
 ones where nothing would stall come last.
