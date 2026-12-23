@@ -64,6 +64,36 @@ Two choices that mattered on a serverless host: flush before ending the response
 a small tunnel on my own domain, so the Content-Security-Policy stays `default-src 'self'` and the DSN stays on the
 server.
 
+The span the whole project is about, trimmed from `api/_lib/agent/run.js`:
+
+```js
+await Sentry.startSpan({ op: 'fault_line.verify', name: 'verify citations', attributes: agentAttributes }, async verify => {
+  const c = await checkBrief(args, evidence, seen, { leaving: person });
+  verify.setAttributes({
+    claims_total: c.counts.claims,
+    claims_with_evidence: c.counts.accepted,
+    claims_unsupported: c.counts.rejected,
+    claims_detail: clip(claimsDetail(c), 8000), // what backs each claim, or why nothing does
+  });
+  if (c.counts.rejected) verify.setStatus({ code: 2, message: 'invalid_argument' });
+  return c;
+});
+```
+
+And what Sentry is allowed to collect by itself, which is nothing but what those spans say:
+
+```js
+Sentry.init({
+  dsn, tracesSampleRate: 1,
+  defaultIntegrations: false,
+  release: `fault-line-agent@${VERSION}`,
+  dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false,
+    stackFrameVariables: false, genAI: { inputs: true, outputs: true } }, // public repositories only, people removed
+});
+// in the handler: a serverless function is frozen once it has answered
+finally { await Sentry.flush(4000); res.end(); }
+```
+
 ## What the Traces Showed
 
 A fixed set of three repositories (click, express, cobra at fixed commits), one run each per version, totals:
