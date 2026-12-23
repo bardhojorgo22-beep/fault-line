@@ -2,9 +2,11 @@
 // check recorded as a Sentry Agent Tracing span (gen_ai.invoke_agent > gen_ai.chat / gen_ai.execute_tool).
 import { Sentry } from './sentry.js';
 import { interact, usageOf, ModelError, RPM, DEFAULT_MODELS } from './gemini.js';
-import { checkBrief } from './check.js';
+import { checkBrief, SECTIONS } from './check.js';
+import { VERSION } from './version.js';
 
 export const AGENT = 'handover-agent';
+export { VERSION };
 export const LIMITS = { turns: 7, toolCalls: 16, outputTokens: 4000, inputBudget: 90000, checkRetries: 1, longestWait: 45000, callTimeout: 30000 };
 
 export class AgentError extends Error {
@@ -216,7 +218,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     const checked = await Sentry.startSpan({ op: 'fault_line.verify', name: 'verify citations', attributes: agentAttributes }, async verify => {
       const c = await checkBrief(args, evidence, seen, { leaving: person });
       verify.setAttributes({
-        'fault_line.verify.claims': c.counts.claims, 'fault_line.verify.claims_rejected': c.counts.rejected,
+        claims_total: c.counts.claims, claims_with_evidence: c.counts.accepted, claims_unsupported: c.counts.rejected,
+        claims_detail: clip(claimsDetail(c), 8000),
         'fault_line.verify.citations': c.counts.citations, 'fault_line.verify.citations_failed': c.counts.citationsFailed,
         'fault_line.verify.reasons': clip(c.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`))),
       });
@@ -272,20 +275,23 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
 
     root.setAttributes({
       'fault_line.turns': stats.turns, 'fault_line.tool_calls': stats.toolCalls, 'fault_line.input_tokens': usage.input, 'fault_line.output_tokens': usage.output,
-      'fault_line.wait_ms': Math.round(stats.waitMs), 'fault_line.claims_accepted': final.counts.accepted, 'fault_line.claims_rejected': final.counts.rejected,
+      'fault_line.wait_ms': Math.round(stats.waitMs),
+      claims_total: final.counts.claims, claims_with_evidence: final.counts.accepted, claims_unsupported: final.counts.rejected,
     });
     return {
-      v: 1, repo, head: evidence.head, person: who.label, inactive: who.inactive, lastCommit: who.last, soleFiles: soleCount, files: evidence.fileCount,
+      v: 1, agentVersion: VERSION, repo, head: evidence.head, person: who.label, inactive: who.inactive, lastCommit: who.last, soleFiles: soleCount, files: evidence.fileCount,
       startedAt: new Date(started).toISOString(), ms: now() - started, models: [...used], ...stats, usage, checks,
       brief: final.brief, rejected: final.rejected, steps, traceId, conversationId,
     };
   };
 
-  return Sentry.withIsolationScope(() => Sentry.startNewTrace(() => {
+  const inRequest = !!Sentry.getActiveSpan(); // started by the website's request: stay in its trace
+  const own = fn => (inRequest ? fn() : Sentry.startNewTrace(fn));
+  return Sentry.withIsolationScope(() => own(() => {
     Sentry.setConversationId(conversationId);
     return Sentry.startSpan({
-      op: 'gen_ai.invoke_agent', name: `invoke_agent ${AGENT}`, forceTransaction: true,
-      attributes: { ...agentAttributes, 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.request.model': model, 'fault_line.repo': repo, 'fault_line.commit': evidence.head.slice(0, 7), 'fault_line.person': who.label },
+      op: 'gen_ai.invoke_agent', name: `invoke_agent ${AGENT}`,
+      attributes: { ...agentAttributes, 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.request.model': model, 'fault_line.repo': repo, 'fault_line.commit': evidence.head.slice(0, 7), 'fault_line.person': who.label, 'fault_line.agent_version': VERSION },
     }, async root => {
       try { return await loop(root); } catch (e) {
         const code = e.code || 'internal_error';
@@ -299,6 +305,14 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       }
     });
   }));
+}
+
+/** Every claim of one submission, with the git data behind it or the reason it has none. */
+function claimsDetail({ brief, rejected }) {
+  const cited = c => (c.type === 'file' ? `file ${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : `authorship ${c.contributor} ${c.path}`);
+  const backed = [...SECTIONS, 'successor'].flatMap(section => [brief[section]].flat().filter(x => x?.citations?.length)
+    .map(x => ({ section, claim: String(x.claim || x.question || x.reason || '').slice(0, 120), backed_by: x.citations.map(cited) })));
+  return [...rejected.map(r => ({ section: r.section, claim: r.text.slice(0, 120), unsupported_because: r.reasons })), ...backed];
 }
 
 /** One line for the live view, from a tool's result. */

@@ -1,0 +1,44 @@
+// The handover agent's fixed test set: three well-known public repositories at fixed commits, the same contributor
+// each time, so that a change to the agent can be compared with the version before it. Real model calls, real traces.
+//
+//   set -a; . ~/.config/fault-line/agent.env; set +a
+//   npm --prefix api ci && node scripts/agent-testset.mjs
+//
+// Writes docs/agent-evals/<version>.json. A run that cannot happen (quota, outage) is recorded as such, not skipped.
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { runFor, agentConfig, traced } from '../api/agent.js';
+import { startSentry, flushSentry } from '../api/_lib/agent/sentry.js';
+import { VERSION } from '../api/_lib/agent/version.js';
+
+export const TEST_SET = [
+  { repo: 'pallets/click', at: '656c391b60c93f2cb052967f7e9c66a8d678900d', person: 'c1' },
+  { repo: 'expressjs/express', at: '43fca52d28a422c8be48fd489cbd4f2d6152bab6', person: 'c1' },
+  { repo: 'spf13/cobra', at: '7e347144575b042e329f09a3d14110197f6d293a', person: 'c1' },
+];
+
+startSentry();
+const rows = [];
+for (const { repo, at, person } of TEST_SET) {
+  const [owner, name] = repo.split('/');
+  const started = Date.now();
+  let run = null;
+  let failed = null;
+  try {
+    await traced({}, () => runFor({ cfg: agentConfig(), ref: { owner, repo: name }, personId: person, at, signal: AbortSignal.timeout(280_000), write: m => { if (m.type === 'result') run = m.run; } }));
+  } catch (e) { failed = { code: e.code || e.name, message: e.message, traceId: e.traceId ?? null }; }
+  await flushSentry(8000);
+  const row = run ? {
+    repo, commit: at.slice(0, 7), traceId: run.traceId, models: run.models, totalMs: Date.now() - started, agentMs: run.ms, waitMs: Math.round(run.waitMs),
+    modelCalls: run.usage.calls, toolCalls: run.toolCalls, inputTokens: run.usage.input, outputTokens: run.usage.output,
+    claimsFirst: run.checks[0].claims, unsupportedFirst: run.checks[0].rejected, claims: run.checks.at(-1).claims, unsupported: run.checks.at(-1).rejected,
+    successor: run.brief.successor?.contributor ?? null,
+  } : { repo, commit: at.slice(0, 7), failed };
+  rows.push(row);
+  console.log(JSON.stringify(row));
+}
+const dir = fileURLToPath(new URL('../docs/agent-evals/', import.meta.url));
+mkdirSync(dir, { recursive: true });
+writeFileSync(`${dir}${VERSION}.json`, `${JSON.stringify({ version: VERSION, ranAt: new Date().toISOString(), rows }, null, 1)}\n`);
+console.log(`wrote docs/agent-evals/${VERSION}.json`);
+process.exit(0);

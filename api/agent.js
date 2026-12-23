@@ -56,8 +56,9 @@ export default async function handler(req, res) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(new AgentError('timeout', 'The run took too long. Try a smaller repository, or a saved run.')), RUN_MS);
   res.on('close', () => abort.abort(new AgentError('left', 'The visitor left.')));
+  startSentry();
   try {
-    await runFor({ cfg, ref, personId, write, signal: abort.signal });
+    await traced(req.headers, () => runFor({ cfg, ref, personId, write, signal: abort.signal }));
   } catch (e) {
     const known = e instanceof AgentError || e instanceof ScanError;
     if (!known) { console.error('agent failed:', e?.name, e?.stack?.split('\n')[1]?.trim()); Sentry.captureException(e, { tags: { agent_error: 'server' } }); }
@@ -70,25 +71,34 @@ export default async function handler(req, res) {
   }
 }
 
-/** Scan the repository anonymously, then run the agent on it. */
-export async function runFor({ cfg, ref, personId, write, signal, fetchImpl }) {
+/**
+ * One request = one trace: the website's span (when the browser sent its trace headers) -> this request -> the scan,
+ * the agent, its model calls, tool calls and check.
+ */
+export function traced(headers, fn) {
+  return Sentry.withIsolationScope(() => Sentry.continueTrace(
+    { sentryTrace: headers['sentry-trace'], baggage: headers.baggage },
+    () => Sentry.startSpan({ op: 'http.server', name: 'POST /api/agent', forceTransaction: true, attributes: { 'http.request.method': 'POST', 'http.route': '/api/agent' } }, fn)));
+}
+
+/** Scan the repository anonymously, then run the agent on it. at: a fixed commit, used by the test set only. */
+export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at = null }) {
   write({ type: 'progress', message: 'Reading the public repository' });
   const net = { fetchImpl, signal };
-  const { head } = await lsRefs(ref, net); // anonymous: a private repository is "not found" here and nothing follows
+  const head = at || (await lsRefs(ref, net)).head; // anonymous: a private repository is "not found" here and nothing follows
   const cacheKey = `${ref.owner}/${ref.repo}@${head}#${personId}`.toLowerCase();
   if (finished.has(cacheKey)) { write({ type: 'result', run: { ...finished.get(cacheKey), cached: true } }); return; }
 
   let seenByScan = null;
-  const result = await analyzeRepo(ref, {
+  const result = await Sentry.startSpan({ op: 'fault_line.scan', name: 'scan repository', attributes: { 'fault_line.repo': `${ref.owner}/${ref.repo}` } }, () => analyzeRepo(ref, {
     at: head, fetchImpl, signal, maxBytes: MAX_BYTES,
     onProgress: p => write({ type: 'progress', message: p.message }),
     inspect: x => { seenByScan = x; },
-  });
+  }));
   const person = result.people.findIndex(p => p.id === personId);
   if (person < 0) throw new AgentError('bad_person', 'That contributor is not in this repository.');
   const evidence = makeEvidence({ ref, result, ...seenByScan, fetchImpl, signal });
 
-  startSentry();
   const run = await runAgent({
     evidence, person, key: cfg.key, models: cfg.models, repo: `${ref.owner}/${ref.repo}`, signal, fetchImpl,
     conversationId: `run_${randomBytes(9).toString('hex')}`,

@@ -1,6 +1,7 @@
 // Sentry for the agent endpoint only. Automatic capture is switched off (no integrations, no headers, cookies, IPs or
 // request bodies): Sentry receives exactly the spans and errors written in run.js, and nothing from other endpoints.
 import * as Sentry from '@sentry/node';
+import { VERSION } from './version.js';
 
 let started = false;
 
@@ -25,7 +26,7 @@ export function startSentry(env = process.env, { transport = logged, force = fal
     tracesSampleRate: 1,
     defaultIntegrations: false,
     environment: env.VERCEL_ENV || 'development',
-    release: env.FAULT_LINE_RELEASE || 'fault-line@agent-1',
+    release: env.FAULT_LINE_RELEASE || `fault-line-agent@${VERSION}`,
     serverName: 'fault-line', // not the machine's host name
     transport,
     dataCollection: {
