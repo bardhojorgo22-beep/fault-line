@@ -521,6 +521,10 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         ? `The agent named no one, although ${n} active ${n === 1 ? 'person has' : 'people have'} changed some of the files only ${who.label} wrote.`
         : `No active contributor has changed any of the files only ${who.label} wrote.` };
     }
+    // How much of the leaving person's own code the suggested successor has ever touched: the program states it, so that a
+    // name picked on the strength of one file cannot read as someone who knows the code.
+    const heir = final.brief.successor?.contributor;
+    if (heir) final.brief.successor = { ...final.brief.successor, overlap: evidence.overlap(person, heir) };
     // How much of the code the agent actually saw, and how much of the brief rests on more than the top of a file.
     const fileCites = SECTIONS.flatMap(s => final.brief[s]).flatMap(x => x.citations).filter(c => c.type === 'file');
     const reasoned = SECTIONS.flatMap(s => final.brief[s]).flatMap(x => x.citations).filter(saysWhy).length;

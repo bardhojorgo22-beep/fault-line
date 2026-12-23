@@ -109,11 +109,18 @@ function section(run, title, items, key) {
   return h('section', null, h('h3', null, title), h('ul', { class: 'ag-claims' }, items.map(x => claim(run, x[key], x.citations, x.why, x.support))));
 }
 
+/** What the program itself counted about the suggested successor, in words. */
+function overlapText(run, s) {
+  const o = s?.overlap;
+  if (!o) return '';
+  return `Counted by the program: ${s.contributor} has changed ${o.files} of the ${o.of} ${o.of === 1 ? 'file' : 'files'} only ${run.person} wrote.${o.files * 4 < o.of ? ' Most of this code would be new to them.' : ''}`;
+}
+
 function successor(run) {
   const s = run.brief.successor;
   if (!s) return h('p', { class: 'muted' }, 'The agent’s suggestion did not pass the check, so there is none.');
   if (!s.contributor) return h('p', null, h('strong', null, 'Nobody yet. '), s.reason);
-  return h('ul', { class: 'ag-claims' }, h('li', { class: 'ag-claim' }, h('p', null, h('strong', null, `${s.contributor}. `), s.reason), h('ul', { class: 'ag-proofs', 'aria-label': 'Evidence' }, s.citations.map(c => evidence(run, c)))));
+  return h('ul', { class: 'ag-claims' }, h('li', { class: 'ag-claim' }, h('p', null, h('strong', null, `${s.contributor}. `), s.reason), h('ul', { class: 'ag-proofs', 'aria-label': 'Evidence' }, s.citations.map(c => evidence(run, c))), s.overlap ? h('p', { class: 'muted ag-overlap' }, overlapText(run, s)) : null));
 }
 
 // The reasons were written for the agent. A reader needs what was wrong, not how it was told to repair it.
@@ -154,7 +161,7 @@ export function markdown(run) {
     run.brief.summary, '',
     ...part('At risk', run.brief.at_risk, 'claim'), ...part('What the code does', run.brief.how_it_works, 'claim'), ...part('Ask before they leave', run.brief.questions, 'question'),
     ...(run.answers || []).flatMap(a => part(a.question, [...a.brief.how_it_works, ...a.brief.at_risk], 'claim')),
-    '## Who takes over', s?.contributor ? `- ${s.contributor}: ${s.reason}` : `- Nobody yet. ${s?.reason || ''}`, ...(s?.citations || []).map(cite), '',
+    '## Who takes over', s?.contributor ? `- ${s.contributor}: ${s.reason}${s.overlap ? ` ${overlapText(run, s)}` : ''}` : `- Nobody yet. ${s?.reason || ''}`, ...(s?.citations || []).map(cite), '',
     `Each citation was checked against the repository by a program, which shows that the evidence is real.${run.checks.at(-1).support ? ` ${READERS[secondReading(run)].plan} then removed claims their quotes do not show; it can be wrong.` : ''} Written by an agent (${run.models.join(', ')}); Sentry trace ${run.traceId}.`, '',
   ].join('\n');
 }
