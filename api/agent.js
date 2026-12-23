@@ -92,7 +92,7 @@ export function traced(headers, fn) {
 }
 
 /** Scan the repository anonymously, then run the agent on it. at: a fixed commit, used by the test set only. */
-export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at = null, follow = null }) {
+export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at = null, follow = null, limits }) {
   write({ type: 'progress', message: 'Reading the public repository' });
   const net = { fetchImpl, signal };
   // Anonymous: a private repository is "not found" here and nothing follows. A follow-up asks again, then reads the
@@ -118,7 +118,7 @@ export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at 
   const evidence = makeEvidence({ ref, result, ...seenByScan, fetchImpl, signal });
 
   const run = await runAgent({
-    evidence, person, key: cfg.key, models: cfg.models, repo: `${ref.owner}/${ref.repo}`, signal, fetchImpl,
+    evidence, person, key: cfg.key, models: cfg.models, repo: `${ref.owner}/${ref.repo}`, signal, fetchImpl, limits,
     conversationId: follow?.conversationId || `run_${randomBytes(9).toString('hex')}`, follow,
     emit: step => write(step.doing ? { type: 'doing', message: step.doing } : { type: 'step', step }),
   });

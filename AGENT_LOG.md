@@ -340,6 +340,24 @@ nothing sent to Sentry, all finished with a brief. In the first, the steps said 
 used up, "so claims are kept on the git check alone", while another model was available: only the writer fell back. v31
 hands the second reading to the next model, the writer's own if that is the only one left, with a test.
 
+## 29. v32: a silent model was asked twice
+
+A live run on the deployed site failed at about 06:09 Tirana on 23 December (trace `a3bdb31151dc4208ace9203d4f11534d`,
+pallets/markupsafe). Its steps, each one a span in that trace:
+
+| Model call | Took | Result |
+|---|---|---|
+| gemini-3.5-flash-lite | 98 ms | free requests for today used up |
+| gemini-3.1-flash-lite | 30.0 s | no answer in time |
+| gemini-3.1-flash-lite, again | 30.0 s | no answer in time |
+| gemini-3.6-flash | 2.5 s | overloaded |
+| gemini-3.6-flash, again | 2.9 s | overloaded |
+
+About 67 s with its pauses, then "the free model is not available right now". Half of it was asking a silent model a
+second time. v32 leaves a model that did not answer for a whole timeout as soon as another is available (a quick refusal
+is still tried once more). Checked with a test; no production timing is claimed, because the free tier cannot be made to
+stall on demand. The same repository run from this laptop two minutes later on 3.1 finished in 14 s.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
