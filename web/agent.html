@@ -47,7 +47,7 @@
       <button type="submit" class="primary">Find its people</button>
     </form>
     <p id="try" class="chips" hidden><span class="chips-label">Or try:</span></p>
-    <p id="live-note" class="muted ag-note">Public repositories only. A live run sends the files and commit subjects the agent reads to Google’s Gemini free tier, which Google may use to improve its products, and records them in Sentry. Email addresses, and the names found in the history, are removed first; a very short name, or one that appears only inside a file, can slip through.</p>
+    <p id="live-note" class="muted ag-note">Public repositories only. A live run sends the files and commit subjects the agent reads to Google’s Gemini free tier, which Google may use to improve its products, and records them in Sentry. Email addresses, and the names found in the history, are removed first (from file paths, only full names and GitHub handles). The repository’s owner and name are sent as they are, and a very short name, or one that appears only inside a file, can slip through.</p>
     <p id="live-error" class="form-error" role="alert"></p>
     <div id="people" class="ag-people"></div>
   </section>
