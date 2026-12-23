@@ -156,6 +156,7 @@ export function withoutRepeats(brief) {
 }
 
 const recent = new Map(); // model -> start times in the last minute, for this server instance
+const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 const spent = new Map(); // model -> do not try again before this time (daily quota)
 const WHY = {
   daily_quota: 'its free requests for today are used up', rate_limit: 'too many requests this minute for the free tier',
@@ -361,7 +362,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       });
       for (const section of SECTIONS) checked.brief[section] = checked.brief[section].filter(c => !dropped.has(c));
       outer.setAttributes({ claims_judged: items.length, claims_shown: tally.shown, claims_partly_shown: tally.partly, claims_not_shown: tally.notShown });
-      step({ kind: 'check', label: `Second reader: ${items.length} claims`, detail: `${tally.shown} shown by their quotes, ${tally.partly} partly, ${tally.notShown} not`, ms: now() - t0, status: tally.notShown ? 'error' : 'ok' });
+      step({ kind: 'check', label: `Second reader: ${many(items.length, 'claim')}`, detail: `${tally.shown} shown by their quotes, ${tally.partly} partly, ${tally.notShown} not`, ms: now() - t0, status: tally.notShown ? 'error' : 'ok' });
       return tally;
     });
   };
@@ -383,7 +384,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       return c;
     });
     const { claims: total, accepted, rejected } = checked.counts;
-    step({ kind: 'check', label: `Checked ${total} claims`, detail: rejected ? `${accepted} hold up, ${rejected} do not` : 'every citation holds up', ms: now() - t0, status: rejected ? 'error' : 'ok' });
+    step({ kind: 'check', label: `Checked ${many(total, 'claim')}`, detail: rejected ? `${accepted} hold up, ${rejected} do not` : 'every citation holds up', ms: now() - t0, status: rejected ? 'error' : 'ok' });
     const support = await secondRead(checked);
     checks.push({ attempt: checks.length + 1, ...checked.counts, support, reasons: checked.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`)) });
     const thin = wanted.filter(s => checked.brief[s].length < atLeast);
@@ -523,12 +524,12 @@ function claimsDetail({ brief, rejected }) {
 
 /** One line for the live view, from a tool's result. */
 function summarise(name, r) {
-  if (name === 'list_sole_files') return `${r.total} files only they wrote`;
+  if (name === 'list_sole_files') return `${many(r.total, 'file')} only they wrote`;
   if (name === 'read_file') return `lines ${r.lines}`;
-  if (name === 'caveats') return `${r.comments_that_explain_or_warn.length} comments that explain or warn, ${r.commits_that_put_something_right.length} fix commits`;
-  if (name === 'outline') return `${r.matching_lines} definitions and notes in ${r.total_lines} lines`;
+  if (name === 'caveats') return `${many(r.comments_that_explain_or_warn.length, 'comment')} that ${r.comments_that_explain_or_warn.length === 1 ? 'explains or warns' : 'explain or warn'}, ${many(r.commits_that_put_something_right.length, 'fix commit')}`;
+  if (name === 'outline') return `${many(r.matching_lines, 'definition or note', 'definitions and notes')} in ${many(r.total_lines, 'line')}`;
   if (name === 'successor_candidates') return r.candidates.length ? `${r.candidates.length} active ${r.candidates.length === 1 ? 'person has' : 'people have'} changed these files` : 'nobody active has changed these files';
-  if (name === 'file_history') return `${r.commits_in_total} commits`;
+  if (name === 'file_history') return many(r.commits_in_total, 'commit');
   if (name === 'file_links') return `imports ${r.imports.length}, imported by ${r.imported_by_count}`;
   if (name === 'who_knows') return `${r.people.length} ${r.people.length === 1 ? 'person has' : 'people have'} changed it`;
   return '';
