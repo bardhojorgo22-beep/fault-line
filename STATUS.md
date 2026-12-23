@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-23 10:22 Tirana)
+# STATUS (updated 2026-12-23 10:11 Tirana)
 
 ## The handover agent (Sentry Agent Tracing challenge)
 
@@ -33,6 +33,11 @@
 4. **By 28 December, 08:59 Tirana:** write the DEV article in your own words from `docs/DEV-POST.md`, add the seven
    screenshots you were sent, and post it. Live runs are blocked in the EU, so use the saved runs from Austria.
 5. **After the Lineage report:** make a new GitHub App client secret and `SESSION_SECRET`, update Vercel, redeploy.
+6. **Your call:** the patch notes and submission text for Checkpoint include the agent. Cut it if you want the two
+   entries kept apart.
+7. **Your GitHub setting:** the repository's "About" line still describes the Jira app, and judges land there. Suggested:
+   "What breaks if one person leaves? A map of who holds what in a repository, and a traced agent that writes the
+   handover." Website: https://fault-line-alpha.vercel.app/agent
 
 ## UPDATE 2026-12-13 19:55: PRODUCTION 2.5.0 SHIPPED (visual upgrade); feature freeze for the app code
 - **Release:** production 2.5.0 from tag `v1.3.0` (`9650953`), `feat/visual` merged into main. Fresh clone: 121/121 tests, build ok, `forge lint` "No issues found.", 12 scopes, eligible, no-outbound check clean (no web font, CDN script or remote image in the bundle).
