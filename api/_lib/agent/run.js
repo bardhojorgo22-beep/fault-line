@@ -421,7 +421,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         `The brief has already been filed. Its claims: ${JSON.stringify(follow.claims)}`,
         `The reader now asks: "${follow.question}"`,
         'You have been shown nothing yet in this turn: read_file or file_history before quoting what they did not already return above. Then answer with submit_brief: 1 to 4 claims that answer the question in how_it_works, each cited; leave at_risk and questions empty; successor contributor "none" with an empty reason. Do not repeat what the brief already says.',
-      ] : ['Investigate, then file the brief with submit_brief.']),
+      ] : [short.length ? 'Those are all the files only they wrote, in full: there is nothing more to find. File the brief with submit_brief.' : 'Investigate, then file the brief with submit_brief.']),
     ].join('\n'))];
 
     let final = null;
@@ -431,7 +431,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     for (let turn = 1; turn <= limits.turns && !final; turn++) {
       stats.turns = turn;
       // Out of turns, tools or tokens: the model may only file the brief now.
-      const force = turn >= limits.turns - 1 || stats.toolCalls >= limits.toolCalls || usage.input > limits.inputBudget || turn > fileBy;
+      const force = (turn === 1 && short.length > 0) || turn >= limits.turns - 1 || stats.toolCalls >= limits.toolCalls || usage.input > limits.inputBudget || turn > fileBy;
       let res;
       try { res = await ask(input, force); } catch (e) {
         // What has already passed both checks is worth more than an error: if it cannot be improved, it stands.

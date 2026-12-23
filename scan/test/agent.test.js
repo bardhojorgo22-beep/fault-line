@@ -409,11 +409,12 @@ test('someone who wrote only a few short files has them read before the model is
       cfg: { key: 'test-key-not-real', models: ['gemini-3.5-flash-lite'] }, ref: { owner: 'octo', repo: 'open' }, personId,
       fetchImpl: withModel(gh, model([[['submit_brief', goodBrief('nobody')]]], bodies)), write: m => events.push(m),
     });
-    return { first: bodies[0].input[0].content[0].text, tools: events.filter(e => e.type === 'step' && e.step.kind === 'tool').map(e => e.step.label.split(' ')[0]) };
+    return { forced: Boolean(bodies[0].generation_config.tool_choice), first: bodies[0].input[0].content[0].text, tools: events.filter(e => e.type === 'step' && e.step.kind === 'tool').map(e => e.step.label.split(' ')[0]) };
   };
   const few = await ask('c2'); // two files of their own
   assert.equal(few.first.match(/read_file already returned/g).length, 2);
   assert.equal(few.tools.filter(t => t === 'read_file').length, 2);
+  assert.ok(few.forced, 'with everything in front of it, the first turn files the brief');
 });
 
 test('the second reader: a claim its quote does not show is sent back with the code under it, then left out', { skip: !hasGit() && 'git is not available' }, async () => {
