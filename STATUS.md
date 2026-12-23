@@ -1,6 +1,18 @@
-# STATUS (updated 2026-12-23 07:53 Tirana)
+# STATUS (updated 2026-12-23 09:20 Tirana)
 
-## Now: Sentry Agent Tracing Challenge (the handover agent)
+## Latest (read this first)
+
+- **In git, not yet deployed** (branch `feature/handover-agent`): fixes from four reviews of the live site. Crafted
+  repositories can no longer hang or fill the server; failed runs no longer use up the day; phone layout; the tunnel
+  cannot be used to forge traces; agent v38 (decision spans, the follow-up question kept in the trace, the second reader
+  asked again when slow); the DEV post corrected. 104 website tests pass.
+- **Running:** the test set on v38, then the five saved runs recorded again.
+- **Then:** add the v38 row to AGENT_LOG and the post, redraw the trace figure, update the screenshot list, deploy,
+  check the live site. Until then the live site is v36.
+- **Stop at 11:00.**
+
+
+## Earlier this morning: Sentry Agent Tracing Challenge (the handover agent)
 
 **Live:** <https://fault-line-alpha.vercel.app/agent> (agent v36, deployed with the Vercel CLI from this computer).
 
