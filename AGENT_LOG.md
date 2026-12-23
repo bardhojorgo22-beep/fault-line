@@ -502,7 +502,8 @@ next live run showed 11 of 11 (`586753d5d16e410e866aa34273363f0f`, another repos
 ## 42. The quota monitor fired for the first time, on my own testing (about 17:39)
 
 Trace `5dd09327573041a9aab0ef6904401987`: one request to 3.5 Flash-Lite answered in 802 ms, the next was refused in
-86 ms with `daily_quota`, 3.1 Flash-Lite took over (5.87 s) and the brief was filed, 10.2 s from the click. Sentry raised
+86 ms with `daily_quota`, 3.1 Flash-Lite took over (5.87 s) and the follow-up question was
+answered, 10.2 s from the click (this entry first said a brief was filed; the span is marked as a follow-up). Sentry raised
 Issue `FAULT-LINE-7` and the project's high-priority alert was triggered. The day's requests had gone on the evaluation
 (236 to the writing model) and on live checks. No model calls from testing after this until the reset.
 

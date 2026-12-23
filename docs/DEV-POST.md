@@ -326,7 +326,7 @@ I built this with Claude Code, and it did most of the work you can see: the code
 My part was to choose the project and the challenge, set the goals and the rules, and create the accounts and keys.
 
 <!-- CONFIRM -->
-I did not grade any claim by hand either: every "fully shown" here is a model's verdict.
+I did not grade any claim by hand: every "fully shown" here is a model's verdict.
 
 <!-- CONFIRM -->
 I checked this post against the live site and Sentry, and rewrote it in my own words.
