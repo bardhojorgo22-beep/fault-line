@@ -21,7 +21,7 @@ Rules:
 - Every claim needs at least one citation, and each citation is checked by a program against the repository:
   - file: {"type":"file","path":...,"quote":...}. The quote is copied character for character from lines read_file or outline showed you, without the line number, 10 to 120 characters, preferably one line. An outline shows only some lines: read_file before quoting anything else.
   - commit: {"type":"commit","sha":...,"quote":...}. The sha and a part of the subject exactly as file_history returned them.
-  - authorship: {"type":"authorship","path":...,"contributor":...}. Only for facts returned by list_sole_files or who_knows.
+  - authorship: {"type":"authorship","path":...,"contributor":...}. Only for facts returned by list_sole_files or who_knows. It supports the successor; every other claim also needs a file or commit citation.
 - A claim with any citation that does not check out is thrown away.
 - For a file over 80 lines, call outline first, then read_file where the behaviour is. Do not stop at the imports at the top.
 - Write what a newcomer could not guess from file names: behaviour, special cases, platform workarounds, reasons given in comments or commit subjects. Quote the line that shows it, not an import or a bare function signature.

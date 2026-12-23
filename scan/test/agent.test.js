@@ -61,7 +61,7 @@ test('the check: a citation must be real, shown to the agent, and quoted word fo
   const ok = [
     { claim: 'from a file', citations: [file('class A:')] },
     { claim: 'from a commit', citations: [{ type: 'commit', sha: 'abc1234', quote: 'run loop' }] },
-    { claim: 'from history', citations: [{ type: 'authorship', path: 'a.py', contributor: 'Contributor 2' }] },
+    { claim: 'from history and a line', citations: [{ type: 'authorship', path: 'a.py', contributor: 'Contributor 2' }, file('class A:')] },
     { claim: 'quote copied from JSON', citations: [file('class A:\\n \\"\\"\\"Wraps')] },
     { claim: 'quote with line numbers', citations: [file('1| class A:\n2|     """Wraps')] },
     { claim: 'type left out', citations: [{ path: 'a.py', quote: 'class A:' }] },
@@ -79,6 +79,7 @@ test('the check: a citation must be real, shown to the agent, and quoted word fo
     [{ claim: 'file text as a commit subject', citations: [{ type: 'commit', sha: 'abc1234', quote: 'class A:' }] }, /quotes the subject/],
     [{ claim: 'one good and one bad', citations: [file('class A:'), file('nothing like it')] }, /not in the lines read/],
     [{ claim: 'Contributor 77 knows this', citations: [file('class A:')] }, /does not exist/],
+    [{ claim: 'who wrote it is not what it does', citations: [{ type: 'authorship', path: 'a.py', contributor: 'Contributor 2' }] }, /not what is in it/],
   ];
   for (const [claim, why] of bad) {
     const r = await judge([claim]);

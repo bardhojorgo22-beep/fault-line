@@ -86,7 +86,8 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
       const r = await checkCitation(c, evidence, seen);
       if (r.ok) { good.push(r.citation); if (r.escaped) counts.escapedQuotes++; } else { counts.citationsFailed++; reasons.push(r.reason); }
     }
-    if (section === 'at_risk' && good.length && good.every(c => c.type === 'authorship')) reasons.push('authorship shows who wrote a file, not what would be lost: cite a line or a commit');
+    // Who wrote a file says nothing about what is in it. Only the successor can rest on authorship alone.
+    if (section !== 'successor' && good.length && good.every(c => c.type === 'authorship')) reasons.push('authorship shows who wrote a file, not what is in it: cite a line or a commit');
     const ghosts = unknownPeople(text, evidence);
     if (ghosts.length) reasons.push(`names a contributor that does not exist: ${ghosts[0]}`);
     if (reasons.length) { rejected.push({ section, text: cut(evidence.scrub(text), 400), reasons }); return null; }

@@ -1,0 +1,69 @@
+// The browser's span on its way to Sentry: only our own span gets through, and nothing about the visitor with it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import handler, { rewrite } from '../../api/tunnel.js';
+
+const DSN = 'https://realkey@o1.ingest.de.sentry.io/42';
+const envelope = (...items) => Buffer.from([JSON.stringify({ dsn: 'https://browser@o0.ingest.sentry.io/0', trace: { public_key: 'browser' } }),
+  ...items.flatMap(([header, payload]) => [JSON.stringify(header), JSON.stringify(payload)])].join('\n'));
+const transaction = (name, extra = {}) => [{ type: 'transaction' }, {
+  type: 'transaction', transaction: name, event_id: 'e', start_timestamp: 1, timestamp: 2, spans: [],
+  contexts: { trace: { trace_id: 't', span_id: 's', op: 'ui.action.click', data: { 'sentry.op': 'ui.action.click', 'fault_line.repo': 'octo/open', 'url.full': 'https://x/?a=b', 'user_agent.original': 'UA' } }, browser: { name: 'B' } },
+  request: { url: 'https://x', headers: { 'User-Agent': 'UA' } }, user: { ip_address: '203.0.113.7' }, ...extra,
+}];
+const items = text => text.trim().split('\n').slice(1).filter((_, i) => i % 2).map(line => JSON.parse(line));
+
+test('our span is rebuilt with the real DSN and without request, user or browser details', () => {
+  const out = rewrite(envelope(transaction('Investigate a handover')), DSN);
+  assert.equal(JSON.parse(out.split('\n')[0]).dsn, DSN);
+  assert.ok(!out.includes('203.0.113.7') && !out.includes('User-Agent') && !out.includes('url.full') && !out.includes('user_agent') && !out.includes('"browser":{'));
+  const [sent] = items(out);
+  assert.deepEqual(sent.contexts.trace.data, { 'sentry.op': 'ui.action.click', 'fault_line.repo': 'octo/open' });
+  assert.equal(sent.contexts.trace.trace_id, 't');
+});
+
+test('the streamed span format is handled the same way', () => {
+  const span = [{ type: 'span', item_count: 2, content_type: 'application/vnd.sentry.items.span.v2+json' }, { items: [
+    { name: 'Investigate a handover', trace_id: 't', span_id: 's', attributes: { 'sentry.op': { value: 'ui.action.click' }, 'url.full': { value: 'x' } } },
+    { name: 'something else', attributes: {} },
+  ] }];
+  const [sent] = items(rewrite(envelope(span), DSN));
+  assert.equal(sent.items.length, 1);
+  assert.deepEqual(Object.keys(sent.items[0].attributes), ['sentry.op']);
+});
+
+test('anything else is dropped: other names, errors, attachments, extra spans', () => {
+  for (const item of [transaction('GET /admin'), transaction('Investigate a handover', { spans: [{ op: 'x' }] }), [{ type: 'event' }, { message: 'spam' }], [{ type: 'attachment' }, { a: 1 }]]) {
+    assert.equal(rewrite(envelope(item), DSN), null);
+  }
+  assert.throws(() => rewrite(Buffer.from('not an envelope'), DSN));
+});
+
+async function call(opts) {
+  const res = { statusCode: 200, headers: {}, body: '', setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(s = '') { this.body += s; } };
+  await handler({ method: 'POST', socket: {}, ...opts, headers: { host: 'site.test', ...opts.headers } }, res);
+  return res;
+}
+
+test('the tunnel takes posts from this site only, of a limited size, and not too often', async () => {
+  const realFetch = globalThis.fetch; const sent = []; const log = console.log; console.log = () => {};
+  globalThis.fetch = async (url, init) => { sent.push({ url, init }); return new Response(null, { status: 200 }); };
+  const before = process.env.SENTRY_DSN; process.env.SENTRY_DSN = DSN;
+  try {
+    const good = { origin: 'https://site.test', 'x-real-ip': '198.51.100.9' };
+    const body = envelope(transaction('Investigate a handover')).toString();
+    assert.equal((await call({ method: 'GET', headers: good })).statusCode, 405);
+    assert.equal((await call({ headers: { origin: 'https://evil.test' }, body })).statusCode, 403);
+    assert.equal((await call({ headers: good, body: 'x'.repeat(40_000) })).statusCode, 400);
+    assert.equal(sent.length, 0);
+    assert.equal((await call({ headers: good, body })).statusCode, 200);
+    assert.equal(sent[0].url, 'https://o1.ingest.de.sentry.io/api/42/envelope/?sentry_version=7&sentry_key=realkey');
+    assert.ok(!('Authorization' in sent[0].init.headers) && !('Cookie' in sent[0].init.headers));
+    let refused = 0;
+    for (let i = 0; i < 45; i++) if ((await call({ headers: good, body })).statusCode === 429) refused++;
+    assert.ok(refused >= 5);
+  } finally {
+    globalThis.fetch = realFetch; console.log = log;
+    if (before === undefined) delete process.env.SENTRY_DSN; else process.env.SENTRY_DSN = before;
+  }
+});
