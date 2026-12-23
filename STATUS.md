@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-23 18:03 Tirana)
+# STATUS (updated 2026-12-23 18:40 Tirana)
 
 **Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>
 Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
@@ -17,9 +17,12 @@ Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older e
   (checked with one live run: 31 spans, 35 s).
 - The main page no longer makes Safari's engine report a loop; no overflow or axe findings at 320 and 1280 px in Chrome,
   Firefox and WebKit.
+- Live: round two's page fixes (the program's question on the first screen, waterfall text, new cover) and a wider
+  removal of names from the agent's sentences.
 
 ## In progress
-- Better evidence for claims, measured with the evaluation (`feat/substance`).
+- Better evidence for claims (`feat/substance`), to be graded after 09:00 on 24 Dec.
+- Having the brief cover the first-week files; a third round of judges.
 
 ## Broken or weak
 - The writing model's free requests for 23 Dec ran out at about 17:39 (my testing). Until 09:00 on 24 Dec live runs use
