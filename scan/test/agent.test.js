@@ -410,6 +410,20 @@ test('the second reader: a claim its quote does not show is sent back with the c
   assert.ok(down.steps.some(s => s.label === 'Second reader unavailable'));
 });
 
+test('lines that arrive in the same turn as the brief do not count as read when it was written', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing();
+  const fx = fixtureWithPeople();
+  const gh = github(fx, []);
+  let seenByScan = null;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
+  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
+  const script = [[['submit_brief', goodBrief('nobody')], ['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]];
+  const run = await runAgent({ evidence, person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_same_turn', fetchImpl: model(script, []), sleep: async () => {} });
+  assert.ok(run.checks[0].rejected > 0, 'the first filing had read nothing');
+  assert.match(run.checks[0].reasons.join(' '), /never read/);
+  assert.equal(run.checks[1].rejected, 0);
+});
+
 test('a busy model is retried once, then the next one takes over with the facts found so far', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing();
   const fx = fixtureWithPeople();
