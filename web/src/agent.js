@@ -41,9 +41,10 @@ function current(slug) {
 async function openSaved(slug, { scroll = false, spans = 0 } = {}) {
   if (!/^[a-z0-9-]+$/.test(slug) || running) return;
   const mine = ++turn;
+  const opener = document.activeElement;
   current(slug);
   let run;
-  try { run = await getJson(`/agent-runs/${slug}.json`); } catch { if (mine === turn) replace(stage, h('p', { class: 'form-error' }, 'That saved run could not be loaded.')); return; }
+  try { run = await getJson(`/agent-runs/${slug}.json`); } catch { if (mine === turn) replace(stage, h('p', { class: 'form-error', role: 'alert' }, 'That saved run could not be loaded.')); return; }
   if (mine !== turn) return;
   const trace = timeline();
   const right = h('div', { class: 'ag-right' }, h('p', { class: 'muted' }, 'Replaying the run…'));
@@ -58,10 +59,13 @@ async function openSaved(slug, { scroll = false, spans = 0 } = {}) {
   }
   trace.finish(run.ms);
   const recorded = new Map((run.follows || []).map(f => [f.follow, f]));
-  replace(right, briefView(run, `A saved run, recorded ${run.startedAt.slice(0, 10)} with the live agent. Its steps replay faster than they happened.`, {
+  const view = briefView(run, `A saved run, recorded ${run.startedAt.slice(0, 10)} with the live agent. Its steps replay faster than they happened.`, {
     spans: spans ? { url: `/agent-runs/${slug}.trace.json`, count: spans } : null,
     follow: { ids: [...recorded.keys()], ask: async id => ({ run: recorded.get(id), note: 'Recorded with the live agent, as the brief was.' }) },
-  }));
+  });
+  replace(right, view);
+  // Chosen by hand: take the keyboard to the brief, which also says which run this is, unless it has moved on since.
+  if (scroll && [opener, document.body].includes(document.activeElement)) focusOn(view.querySelector('h2'));
 }
 
 async function savedRuns() {
