@@ -363,6 +363,7 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   const run = events.find(e => e.type === 'result').run;
 
   assert.equal(run.brief.how_it_works.length, 1); // the other one stands on the same line as a risk
+  assert.doesNotMatch(bodies[0].input[0].content[0].text, /read_file already returned/); // dozens of files: nothing is chosen for the model
   assert.deepEqual(run.checks.map(c => [c.claims, c.rejected]), [[6, 1], [5, 0]]);
   assert.equal(run.usage.calls, 5); // three turns of the agent, and the second reader after each filing
   assert.equal(run.usage.input, 3400);
@@ -397,6 +398,22 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   const submit = byName('execute_tool submit_brief')[0];
   assert.match(attr(submit, 'gen_ai.tool.call.arguments'), /"contributor":"none"/); // readable, not "[attribution line removed]"
   assert.equal(attr(byName('execute_tool read_file').find(s => attr(s, 'error.type')), 'error.type'), 'no_such_file');
+});
+
+test('someone who wrote only a few short files has them read before the model is asked', { skip: !hasGit() && 'git is not available' }, async () => {
+  const ask = async personId => {
+    resetPacing();
+    const gh = github(fixtureWithPeople(), []);
+    const bodies = []; const events = [];
+    await runFor({
+      cfg: { key: 'test-key-not-real', models: ['gemini-3.5-flash-lite'] }, ref: { owner: 'octo', repo: 'open' }, personId,
+      fetchImpl: withModel(gh, model([[['submit_brief', goodBrief('nobody')]]], bodies)), write: m => events.push(m),
+    });
+    return { first: bodies[0].input[0].content[0].text, tools: events.filter(e => e.type === 'step' && e.step.kind === 'tool').map(e => e.step.label.split(' ')[0]) };
+  };
+  const few = await ask('c2'); // two files of their own
+  assert.equal(few.first.match(/read_file already returned/g).length, 2);
+  assert.equal(few.tools.filter(t => t === 'read_file').length, 2);
 });
 
 test('the second reader: a claim its quote does not show is sent back with the code under it, then left out', { skip: !hasGit() && 'git is not available' }, async () => {
