@@ -206,7 +206,7 @@ ul.checks { list-style: none; padding-left: 0; }
    what is chosen, the system's highlight does. */
 @media (forced-colors: active) {
   .swatch, .bar, .mapbox, .chart { forced-color-adjust: none; }
-  .swatch { box-shadow: 0 0 0 2px var(--sheet); }
+  .swatch, .bar { box-shadow: 0 0 0 2px var(--sheet); } /* a light rim, so that the dark ones show on a dark ground */
   .chart { background: var(--sheet); }
   .seg button[aria-pressed="true"], .chip[aria-current] { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
   .seg button:focus-visible, .chip:focus-visible { outline-color: CanvasText; }
