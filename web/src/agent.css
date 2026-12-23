@@ -30,6 +30,8 @@
 .ag-detail { grid-column: 1 / -1; color: var(--ink-2); font-size: 0.78rem; overflow-wrap: anywhere; }
 .ag-steps li.bad .ag-step-name { color: #a32d18; }
 .ag-doing { padding: 8px 0; font-size: 0.86rem; color: var(--ink-2); }
+.ag-doing:empty { padding: 0; }
+.ag-doing:empty::before { display: none; }
 .ag-doing::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--sole); animation: ag-pulse 1s ease-in-out infinite alternate; }
 @keyframes ag-pulse { to { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .ag-doing::before { animation: none; } }

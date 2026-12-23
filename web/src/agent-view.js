@@ -24,7 +24,7 @@ const KIND = { model: 'model', tool: 'tool', check: 'check', wait: 'wait', switc
 /** The run's steps against its own clock. Returns { el, add(step), doing(text), finish(totalMs) }. */
 export function timeline(title = 'How it got there', { key = true } = {}) {
   const list = h('ol', { class: 'ag-steps' });
-  const pending = h('p', { class: 'ag-doing', hidden: true, role: 'status' });
+  const pending = h('p', { class: 'ag-doing', role: 'status' }); // emptied, never hidden, so a screen reader hears what appears in it
   const el = h('div', { class: 'ag-timeline' },
     h('h2', null, title),
     !key ? null : h('ul', { class: 'ag-key', 'aria-label': 'Step kinds' },
@@ -41,7 +41,7 @@ export function timeline(title = 'How it got there', { key = true } = {}) {
   return {
     el,
     add(step) {
-      pending.hidden = true;
+      pending.textContent = '';
       total = Math.max(total, step.at || 0);
       const [title, detail] = stepText(step);
       const bar = h('i', { class: `ag-bar k-${step.status === 'error' ? 'bad' : KIND[step.kind] || 'tool'}` });
@@ -54,8 +54,8 @@ export function timeline(title = 'How it got there', { key = true } = {}) {
       rows.push({ step, bar });
       rows.forEach(place);
     },
-    doing(text) { pending.textContent = `${text}…`; pending.hidden = false; },
-    finish(ms) { pending.hidden = true; total = Math.max(total, ms || 0); rows.forEach(place); },
+    doing(text) { pending.textContent = `${text}…`; },
+    finish(ms) { pending.textContent = ''; total = Math.max(total, ms || 0); rows.forEach(place); },
   };
 }
 
@@ -194,7 +194,7 @@ function answerView(answer, note) {
  */
 function followUps(run, follow) {
   const answers = h('div', null);
-  const status = h('p', { class: 'ag-doing', hidden: true, role: 'status' });
+  const status = h('p', { class: 'ag-doing', role: 'status' });
   const error = h('p', { class: 'form-error', role: 'alert' });
   const buttons = follow.ids.filter(id => Object.hasOwn(FOLLOW_UPS, id)).map(id => h('button', { type: 'button', class: 'quiet', onClick: async event => {
     const chosen = event.currentTarget;
@@ -202,7 +202,6 @@ function followUps(run, follow) {
     for (const b of open) b.disabled = true;
     error.textContent = '';
     status.textContent = 'The agent is answering…';
-    status.hidden = false;
     try {
       const { run: answer, note } = await follow.ask(id);
       (run.answers ||= []).push(answer); // so that the download has it too
@@ -215,7 +214,7 @@ function followUps(run, follow) {
     } catch (e) {
       error.textContent = e.message;
       for (const b of open) b.disabled = false;
-    } finally { status.hidden = true; }
+    } finally { status.textContent = ''; }
   } }, FOLLOW_UPS[id]));
   run.answers = [];
   return h('section', { class: 'ag-follow' }, h('h3', null, 'Ask the agent one more thing'),
