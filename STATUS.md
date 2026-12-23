@@ -1,89 +1,38 @@
-# STATUS (updated 2026-12-23 10:18 Tirana)
+# STATUS (updated 2026-12-23 10:22 Tirana)
 
-## Latest (read this first)
+## The handover agent (Sentry Agent Tracing challenge)
 
-**Agent v39** (a slow writing model is asked again after 12 s) on top of the 09:28 deploy of v38: the fixes from four
-reviews, decision spans, five saved runs recorded again with v38 (86/86 quotes and 20/20 commit subjects match
-GitHub). Test set on v39: 0 of 32 claims left out, 3 of 3 successors, 117,181 input tokens (the most of any version;
-see AGENT_LOG). 108 website tests pass. A second review of the day’s changes found two bugs, both fixed (AGENT_LOG 36).
-Deployed about 09:38 and checked live: the main page, the express scan (193 files), one live run (11 of 12, 12.6 s).
-The requests run was recorded again after a link-damaging name replacement was fixed (95/95 quotes, 16/16 subjects).
-Ten more live runs at 09:40 all finished (`docs/agent-evals/live-10-v39.txt`); the second request fired once.
-
-**Seen in Sentry (09:55):** runs, tool and model calls, the Agents view, conversations, and one trace from click to
-brief after a fix: no click span had ever arrived, although ingest answered 200 (AGENT_LOG 37). 110 website tests pass. The seven main screenshots are taken and sent to you. Also fixed: the evidence attribute on the check span showed as `[Filtered]` (AGENT_LOG 38).
-**Not done:** Safari and a real phone are untested.
-
-**Waiting on Joani:** the age rule (18+ for Sentry and Gemini); click Download once and sign out before recording; sign
-in to Sentry in the open Chrome tab and say so (or take the screenshots in `docs/SENTRY-SCREENSHOTS.md`); post the DEV
-article in your own words by 28 December, 08:59; say "video done" after recording.
-
-## Earlier this morning: Sentry Agent Tracing Challenge (the handover agent)
-
-**Live:** <https://fault-line-alpha.vercel.app/agent> (agent v36, deployed with the Vercel CLI from this computer).
-
-**Main site, for the video:** its actions were clicked through on the live site at 07:46 (opening story, After the handover, demo company, a live Map it, the plan and its button); every element of the script is there and works. The demo company is dated 14 December (its data notes say so), so its "first on 2026-12-21" is in the past. The script's quoted details were checked at 07:52: pasting
-`expressjs/express` scans live (the API took about 2 s) and gives 79 of 193 files and 2014; in Flask, `app.py` is slowed and
-its tooltip names `cli.py`, which stalled. If asked why it does not stall when its only author leaves: others have
-changed it, so one of them can ramp up.
+**Live:** <https://fault-line-alpha.vercel.app/agent> (agent v39, deployed with the Vercel CLI from this computer).
 
 **Works:**
-- Five saved runs (click, flask, requests, tornado, fastify) with no sign-in or quota: the steps, the brief with
-  evidence, two recorded follow-up answers and the spans Sentry received.
-- Live runs on a public repository with the steps shown as they happen, and two follow-up questions (tried on the
-  deployed site, in Python, Java and JavaScript repositories from one file to `getsentry/sentry-javascript`).
-- Both checks (git, then a second model), and traces arriving from the laptop and from Vercel (ingest answers 200).
-- Above each run's spans, a few counted lines (writing time, what each check rejected, failed calls, waits), and a brief
-  prints as a document. The page shows one run's trace as a drawing, and lists twelve things the traces showed.
-- Both pages checked in headless Firefox at desktop and 390 px width (not sign-in, a live run or downloading there).
-- Measured: every file quote in the saved runs (74 of 74) is in the file on GitHub, and every commit subject (18 of 18).
-  On 8 repositories with 4,067 contributors, no name or email from their histories reached the agent's tool output.
-- A file that tells the agent what to write was not obeyed in 3 of 3 runs, before and after the line added against it.
-- A README run command that crashed on a fresh clone is fixed and was followed from a new clone.
-- The tests run on GitHub on every push (a badge in the README); both jobs pass on `main`.
-- 95 website tests; 20 hostile requests refused on the live site. The main page is unchanged, so the video script holds.
+- Live runs on public repositories with the steps shown, two follow-up questions, and both checks (git, then a second
+  model). Five saved runs need no sign-in or quota.
+- Seen inside Sentry: model and tool calls, both checks with their claim counts, the second reader's verdicts,
+  conversations, the Agents view, versions compared, and one trace from click to brief.
+- Fixed this morning, both found only by looking in Sentry: no click span had ever been stored (AGENT_LOG 37), and what
+  backs each claim showed as `[Filtered]` (AGENT_LOG 38).
+- 110 website tests pass. 95 of 95 quotes and 16 of 16 commit subjects in the saved requests run match GitHub. Ten live
+  runs on v39 all finished (`docs/agent-evals/live-10-v39.txt`).
+- The main site still has every element of the video script.
 
 **Weak or broken:**
-- The main model's free daily quota (both keys) is used up until 09:00. The saved runs, mostly written by the smaller
-  model and recorded before several fixes, are to be re-recorded then.
-- Agent v27 to v36 have not been run on the fixed test set yet (the same quota).
-- "Fully shown by their quotes" is often around half: the second reader is strict, and it is a model, so it can be wrong.
-- Briefs are short when a person's files are mostly configuration or documentation.
-- Until then live runs lean on the second model, which twice gave no answer for 30 s on the live site. One live run
-  failed after 67 s; since the fix (v32) the next one finished, in 93 s.
+- The newest version is not faster or cheaper than earlier ones: see the table and its caveats in `docs/DEV-POST.md`.
+- "Fully shown by their quotes" is often around half: the second reader is a strict model and can be wrong.
 - The free tier often answers "overloaded", which costs a retry. Run limits are counted per server instance.
+- Safari and a real phone are untested. The main page is 2 px wider than a 320 px screen (fix after the video).
 
-**Not verified:** how traces, Conversations and dashboards look inside Sentry (I am not signed in there).
+## Needed from Joani
 
-**Needed from Joani:**
-
-**Before you record at 2 pm:** click **Download the plan** once and check that a file appears in Downloads (its content is
-right, but I could not confirm that your browser saves it), then **Sign out**, which keeps private repositories off camera.
-
-**Before you leave today (2 minutes):** sign in to Sentry in the Chrome tab left open on this computer (the sentry.io
-login page). The DEV challenge requires screenshots from Sentry, and Claude cannot sign in. Once you have, send
-"Sentry is open" from your phone and Claude takes them and puts them in `docs/evidence/`. Skip this if you are under
-18 (item 1).
-
-1. **Age, before you submit anything.** The Checkpoint rules say entrants are 13 to 18. The Sentry challenge and Google's
-   Gemini API terms say 18 or older. Only an 18-year-old meets both. If you are under 18: do not enter the Sentry
-   challenge, and tell me, so that I turn the agent's live runs off (they use your Gemini key).
-2. The Sentry screenshots in docs/SENTRY-SCREENSHOTS.md (see above; or take them yourself).
-3. Rewrite docs/DEV-POST.md in your own words and post it before 28 December 08:59 Tirana.
-4. After the Checkpoint video: say "video done", so that the main page can link to the agent and the fix waiting on
-   `fix/private-name-in-logs` (a private repository's name in server logs) can go live.
-5. The patch notes and the submission text now include the agent (the video script is unchanged). Cut it if you want the
-   two entries kept apart.
-6. The GitHub repository's "About" line still says "Atlassian Forge app (Codegeist 2026)", and judges land there. It is
-   your setting, so I have not touched it. Suggested: "What breaks if one person leaves? A map of who holds what in a
-   repository, and a traced agent that writes the handover." Website: https://fault-line-alpha.vercel.app/agent
-
-Live agent runs are refused for visitors in the EU (Google's free-tier terms), so from Austria use the saved runs.
-
-**Correction:** at about midnight I told you this computer's clock was an hour slow. It is not, and this week's commit
-times are right. I had read Git Bash's UTC output as local time. Nothing needs doing.
-
----
+1. **Age, before you submit anything.** Checkpoint says entrants are 13 to 18; the Sentry challenge and Google's Gemini
+   terms say 18 or older. Only an 18-year-old meets both. If you are under 18, do not enter the Sentry one and tell me,
+   so that I turn the agent's live runs off (they use your Gemini key).
+2. **Before you record at 2 pm:** click **Download the plan** once and check a file appears in Downloads, then **Sign
+   out**, which keeps private repositories off camera.
+3. **After recording:** send "video done". Then the main page links to the agent and the waiting fix for private names in
+   server logs (`fix/private-name-in-logs`) goes live.
+4. **By 28 December, 08:59 Tirana:** write the DEV article in your own words from `docs/DEV-POST.md`, add the seven
+   screenshots you were sent, and post it. Live runs are blocked in the EU, so use the saved runs from Austria.
+5. **After the Lineage report:** make a new GitHub App client secret and `SESSION_SECRET`, update Vercel, redeploy.
 
 ## UPDATE 2026-12-13 19:55: PRODUCTION 2.5.0 SHIPPED (visual upgrade); feature freeze for the app code
 - **Release:** production 2.5.0 from tag `v1.3.0` (`9650953`), `feat/visual` merged into main. Fresh clone: 121/121 tests, build ok, `forge lint` "No issues found.", 12 scopes, eligible, no-outbound check clean (no web font, CDN script or remote image in the bundle).
