@@ -157,6 +157,11 @@ export function withoutRepeats(brief) {
 
 const recent = new Map(); // model -> start times in the last minute, for this server instance
 const spent = new Map(); // model -> do not try again before this time (daily quota)
+const WHY = {
+  daily_quota: 'its free requests for today are used up', rate_limit: 'too many requests this minute for the free tier',
+  overloaded: 'it was overloaded and refused', timeout: 'no answer in time', network: 'it could not be reached',
+  bad_request: 'it rejected the request', auth: 'it refused the server’s key', no_model: 'the model is not available',
+};
 export const resetPacing = () => { recent.clear(); spent.clear(); };
 
 /**
@@ -232,7 +237,9 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       span.setStatus({ code: 2, message: code });
       span.setAttribute('error.type', code);
       if (e instanceof ModelError) span.setAttribute('http.response.status_code', e.status);
-      step({ kind: 'model', label: name, detail: `${code}: ${e.message}`.slice(0, 200), ms: now() - t0, status: 'error' });
+      // The provider's own words go to the span; the reader gets a sentence.
+      span.setAttribute('error.message', String(e.message).slice(0, 300));
+      step({ kind: 'model', label: name, detail: `${name}: ${WHY[code] || 'the request failed'}`, ms: now() - t0, status: 'error' });
       throw e;
     }
   });
