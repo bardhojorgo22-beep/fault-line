@@ -111,7 +111,7 @@ export function markdown(run) {
     ...part('At risk', run.brief.at_risk, 'claim'), ...part('What the code does', run.brief.how_it_works, 'claim'), ...part('Ask before they leave', run.brief.questions, 'question'),
     ...(run.answers || []).flatMap(a => part(a.question, [...a.brief.how_it_works, ...a.brief.at_risk], 'claim')),
     '## Who takes over', s?.contributor ? `- ${s.contributor}: ${s.reason}` : `- Nobody yet. ${s?.reason || ''}`, ...(s?.citations || []).map(cite), '',
-    `Each citation was checked against the repository by a program, which shows that the evidence is real.${run.checks.at(-1).support ? ' A second model then removed claims their quotes do not show; it can be wrong.' : ''} Written by an agent (${run.models.join(', ')}); Sentry trace ${run.traceId}.`, '',
+    `Each citation was checked against the repository by a program, which shows that the evidence is real.${run.checks.at(-1).support ? ` ${run.models.length === 1 ? 'A second reading by the same model' : 'A second model'} then removed claims their quotes do not show; it can be wrong.` : ''} Written by an agent (${run.models.join(', ')}); Sentry trace ${run.traceId}.`, '',
   ].join('\n');
 }
 
@@ -216,6 +216,7 @@ export function briefView(run, note, { spans = null, follow = null } = {}) {
         ? [stat(`${run.tally?.shown ?? support.shown} of ${(run.tally?.shown ?? support.shown) + (run.tally?.partly ?? support.partly)}`, 'fully shown by their quotes'), time, stat(tokens, `tokens, in ${run.usage.calls} model and ${run.toolCalls} tool calls`)]
         : [time, stat(`${run.usage.calls} / ${run.toolCalls}`, 'model / tool calls'), stat(tokens, 'tokens')])),
     h('p', { class: 'mono muted ag-trace' }, `Sentry trace ${run.traceId}, ${run.models.join(', ')}`),
+    support && run.models.length === 1 ? h('p', { class: 'muted ag-trace' }, 'The second reading was done by the same model in a separate request: the other was not available on the free tier.') : null,
     spans ? spanTree(spans) : null,
     run.brief.summary ? h('p', { class: 'ag-summary' }, run.brief.summary, h('span', { class: 'muted' }, ' (The agent’s own summary, not checked.)')) : null,
     section(run, 'What is at risk', run.brief.at_risk, 'claim'),

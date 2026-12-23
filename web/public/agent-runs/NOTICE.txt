@@ -1,0 +1,9 @@
+The saved runs in this folder quote short lines and commit subjects from these public projects, under their licences:
+
+pallets/click    BSD-3-Clause, Copyright 2014 Pallets              https://github.com/pallets/click/blob/main/LICENSE.txt
+pallets/flask    BSD-3-Clause, Copyright 2010 Pallets              https://github.com/pallets/flask/blob/main/LICENSE.txt
+psf/requests     Apache-2.0                                        https://github.com/psf/requests/blob/main/NOTICE
+tornadoweb/tornado  Apache-2.0                                     https://github.com/tornadoweb/tornado/blob/master/LICENSE
+fastify/fastify  MIT, Copyright (c) 2016-present The Fastify team  https://github.com/fastify/fastify/blob/main/LICENSE
+
+Fault Line is not affiliated with these projects. Contributors are numbered, not named.

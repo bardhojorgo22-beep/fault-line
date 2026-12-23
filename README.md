@@ -28,7 +28,10 @@ repository: the file must have been read and the quote must be in it, the commit
 the successor must be an active person who changed a cited file. **A second model then reads each claim beside its
 quotes** and says whether they show it, because a real quote can still show nothing. What fails either check is sent
 back once, then thrown out, and the page shows what was thrown out. A second attempt can only add to what passed.
+When only one model is available on the free tier it does the second reading itself, and the page says so.
 
+- **Follow-up questions** (two fixed ones, so no typed text reaches the model) are further turns of the same
+  conversation, checked the same way. A saved run shows its recorded answers and the spans Sentry received.
 - **Every run is one Sentry trace:** the browser's request, the repository scan, each model call (tokens, latency,
   errors), each tool call (arguments, result, errors), each wait for the rate limit, and the check, with
   `claims_total`, `claims_with_evidence` and `claims_unsupported`, and the second reader as an agent of its own with
@@ -62,8 +65,8 @@ The agent builds on the website's scanner (who wrote what, imports, contributor 
 Public Sans and JetBrains Mono from [Fontsource](https://fontsource.org/) (SIL Open Font License), and the
 degree-of-authorship model of Avelino, Passos, Hora and Valente. The saved agent runs quote short lines from
 [pallets/click](https://github.com/pallets/click) and [pallets/flask](https://github.com/pallets/flask) (BSD-3-Clause),
-[expressjs/express](https://github.com/expressjs/express) (MIT), [psf/requests](https://github.com/psf/requests) and
-[spf13/cobra](https://github.com/spf13/cobra) (Apache-2.0). Written with AI coding tools (Claude Code for most code,
+[psf/requests](https://github.com/psf/requests) and [tornadoweb/tornado](https://github.com/tornadoweb/tornado)
+(Apache-2.0) and [fastify/fastify](https://github.com/fastify/fastify) (MIT). Written with AI coding tools (Claude Code for most code,
 Claude for planning and review).
 
 > **Honesty note:** this is a **heuristic** built from commit history, not a measurement of what anyone knows. How it
