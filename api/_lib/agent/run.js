@@ -10,7 +10,7 @@ export const AGENT = 'handover-agent';
 export const JUDGE_AGENT = 'support-judge';
 export { VERSION };
 export const MIN_CLAIMS = 2; // fewer than this in "at risk" or "how it works" is not yet a handover
-export const LIMITS = { turns: 7, toolCalls: 16, outputTokens: 4000, inputBudget: 90000, checkRetries: 1, longestWait: 45000, callTimeout: 30000 };
+export const LIMITS = { turns: 8, toolCalls: 16, outputTokens: 4000, inputBudget: 90000, checkRetries: 1, longestWait: 45000, callTimeout: 30000 };
 
 export class AgentError extends Error {
   constructor(code, message) { super(message); this.name = 'AgentError'; this.code = code; }
@@ -400,10 +400,11 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     let final = null;
     let firstFiling = null; // what passed the first time is kept, whatever comes back the second time
     let retries = 0;
+    let fileBy = Infinity; // after a rejection: the last turn that may still be spent reading
     for (let turn = 1; turn <= limits.turns && !final; turn++) {
       stats.turns = turn;
       // Out of turns, tools or tokens: the model may only file the brief now.
-      const force = turn >= limits.turns - 1 || stats.toolCalls >= limits.toolCalls || usage.input > limits.inputBudget || retries > 0;
+      const force = turn >= limits.turns - 1 || stats.toolCalls >= limits.toolCalls || usage.input > limits.inputBudget || turn > fileBy;
       const res = await ask(input, force);
       input.push(...res.steps);
       const calls = res.steps.filter(s => s.type === 'function_call');
@@ -416,6 +417,9 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
           if (again) {
             retries++;
             firstFiling = checked;
+            // Claims about code that was never opened, or too few claims, cannot be put right without reading: one turn for it.
+            const unread = thin.length > 0 || checked.rejected.some(r => r.reasons.some(why => /never (read|retrieved)/.test(why)));
+            fileBy = turn + (unread ? 1 : 0);
             // A weak quote is usually a definition: hand over the code under it, so that no extra turn is spent reading.
             const under = new Map();
             for (const c of checked.rejected.flatMap(r => r.citations || []).filter(c => c.type === 'file')) {
@@ -424,7 +428,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
               if (code) under.set(`${c.path}:${c.line}`, `Under ${c.path} line ${c.line}:\n${code}`);
             }
             out = { result: { accepted: false, rejected_claims: checked.rejected.map(r => ({ section: r.section, claim: r.text, reasons: r.reasons })),
-              instruction: `Call submit_brief again with ONLY corrected versions of the rejected claims${thin.length ? ' and new ones' : ''}, each in its own section; leave the other sections as empty lists. What was accepted is already kept.${thin.length ? ` Too little is left in ${thin.join(' and ')}: add 2 to 4 more claims there, each quoting a line from inside the code it describes.` : ''}${under.size ? ' The code under your weak quotes follows: quote a line that does what you claim.' : ''}`,
+              instruction: `Call submit_brief again with ONLY corrected versions of the rejected claims${thin.length ? ' and new ones' : ''}, each in its own section; leave the other sections as empty lists. What was accepted is already kept.${unread ? ' If you have not read the lines a claim needs, call read_file first.' : ''}${thin.length ? ` Too little is left in ${thin.join(' and ')}: add 2 to 4 more claims there, each quoting a line from inside the code it describes.` : ''}${under.size ? ' The code under your weak quotes follows: quote a line that does what you claim.' : ''}`,
               ...(under.size ? { content: [...under.values()].join('\n\n') } : {}) } };
           } else { final = firstFiling ? mergeFilings(firstFiling, checked) : { ...checked, brief: withoutRepeats(checked.brief) }; out = { result: { accepted: true } }; }
         } else if (stats.toolCalls >= limits.toolCalls) out = { result: { error: 'No tool calls left. Call submit_brief.' }, isError: true };

@@ -340,6 +340,7 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   assert.ok(events.some(e => e.type === 'step' && e.step.status === 'error'), 'the missing file shows as a failed step');
   assert.match(bodies[1].input.at(-1).result[0].text, /no file/); // the model was told why the tool failed
   assert.match(JSON.stringify(bodies[2].input), /rejected_claims/);
+  assert.ok(bodies[2].generation_config.tool_choice, 'a wrong quote alone is put right without another reading turn');
 
   // Nothing about a person reached the model or Sentry, and no credential was sent to GitHub.
   const out = JSON.stringify(bodies) + JSON.stringify(SENT) + JSON.stringify(events);
@@ -387,7 +388,14 @@ test('the second reader: a claim its quote does not show is sent back with the c
   assert.equal(judged[0].model, 'gemini-3.1-flash-lite'); // not the model that wrote the brief
   assert.match(JSON.stringify(bodies.at(-1).input), /second reader says/);
   assert.match(bodies.at(-1).input.at(-1).result[0].text, /Under src\/core\.js line 4:\n5\| \}/, 'the code under the weak quote is handed back');
-  assert.ok(bodies.at(-1).generation_config.tool_choice, 'so the retry goes straight to filing');
+  assert.equal(bodies.at(-1).generation_config.tool_choice, undefined, 'too few claims are left, so it may read before filing again');
+
+  // A claim about a file that was never opened cannot be put right without opening it.
+  const unread = goodBrief('nobody'); unread.how_it_works.push({ claim: 'The page shell loads styles lazily.', citations: [{ type: 'file', path: 'src/app.js', quote: 'something in there' }] });
+  const again = [];
+  await runAgent({ ...base, evidence: evidence(), fetchImpl: model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', unread]], [['submit_brief', goodBrief('nobody')]]], again) });
+  assert.equal(again.at(-1).generation_config.tool_choice, undefined, 'it may read before filing again');
+  assert.match(again.at(-1).input.at(-1).result[0].text, /call read_file first/);
   assert.equal(run.brief.how_it_works.length, 0);
   assert.equal(run.brief.at_risk[0].support, 'partly');
   assert.equal(run.brief.questions[0].support, undefined, 'questions are not claims and are not judged');
