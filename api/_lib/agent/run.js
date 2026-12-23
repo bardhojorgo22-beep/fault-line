@@ -395,7 +395,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         } else { tally[v.verdict]++; claim.support = v.verdict; }
       });
       for (const section of SECTIONS) checked.brief[section] = checked.brief[section].filter(c => !dropped.has(c));
-      outer.setAttributes({ claims_judged: items.length, claims_shown: tally.shown, claims_partly_shown: tally.partly, claims_not_shown: tally.notShown });
+      tally.sameModel = reader === model; // the writer read its own claims, in a separate request
+      outer.setAttributes({ claims_judged: items.length, claims_shown: tally.shown, claims_partly_shown: tally.partly, claims_not_shown: tally.notShown, 'fault_line.judge.same_model': tally.sameModel });
       step({ kind: 'check', label: `Second reader: ${many(items.length, 'claim')}`, detail: `${tally.shown} shown by their quotes, ${tally.partly} partly, ${tally.notShown} not`, ms: now() - t0, status: tally.notShown ? 'error' : 'ok' });
       return tally;
     });
