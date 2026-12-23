@@ -52,3 +52,12 @@ test('.mailmap forms', () => {
   assert.deepEqual(map('nn', 'n@x.test'), { name: 'Only Name', email: 'n@x.test' });
   assert.deepEqual(map('Same', 'gone@x.test'), { name: 'Same', email: 'kept@x.test' });
 });
+
+test('the story sentence agrees with its numbers', async () => {
+  const { effectsText } = await import('../../web/src/data/repo.js');
+  assert.equal(effectsText(113, 33), '113 files stall and 33 slow down');
+  assert.equal(effectsText(0, 1), '1 file slows down');
+  assert.equal(effectsText(1, 1), '1 file stalls and 1 slows down');
+  assert.equal(effectsText(0, 5), '5 files slow down');
+  assert.equal(effectsText(0, 0), 'no file stalls or slows');
+});
