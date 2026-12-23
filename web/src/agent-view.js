@@ -183,6 +183,33 @@ const AT_A_GLANCE = ['claims_total', 'claims_with_evidence', 'claims_unsupported
 const glance = s => AT_A_GLANCE.filter(k => s.attributes[k] !== undefined && (s.op !== 'gen_ai.invoke_agent' || k.startsWith('claims_')))
   .map(k => `${k.replace('gen_ai.usage.', '')} ${typeof s.attributes[k] === 'number' ? num(s.attributes[k]) : s.attributes[k]}`).join(', ');
 
+const FAILURE = { daily_quota: 'out of free requests for the day', rate_limit: 'too many requests that minute', overloaded: 'overloaded', timeout: 'no answer in time', network: 'unreachable' };
+
+/** The few things a reader looks for in a trace, counted from the run's own spans. */
+export function reading(spans) {
+  const byId = new Map(spans.map(s => [s.id, s]));
+  const chats = spans.filter(s => s.op === 'gen_ai.chat');
+  const reads = chats.filter(s => byId.get(s.parent)?.name?.includes('support-judge'));
+  const writes = chats.filter(s => !reads.includes(s));
+  const tools = spans.filter(s => s.op === 'gen_ai.execute_tool' && !s.name.endsWith('submit_brief'));
+  const checks = spans.filter(s => s.op === 'fault_line.verify');
+  const judges = spans.filter(s => s.op === 'gen_ai.invoke_agent' && s.name.includes('support-judge'));
+  const agent = spans.find(s => s.op === 'gen_ai.invoke_agent' && !s.name.includes('support-judge'));
+  const ms = list => list.reduce((n, s) => n + s.ms, 0);
+  const counted = (list, key) => list.reduce((n, s) => n + (Number(s.attributes[key]) || 0), 0);
+  const lines = [];
+  if (agent && writes.length) lines.push(`Writing took ${seconds(ms(writes))} of the agent’s ${seconds(agent.ms)}, in ${plural(writes.length, 'model call')}; the slowest took ${seconds(Math.max(...writes.map(s => s.ms)))}. ${plural(tools.length, 'tool call')} took ${seconds(ms(tools))} in all.`);
+  if (checks.length) {
+    const rejected = counted(checks, 'claims_unsupported');
+    lines.push(`${checks.length > 1 ? `Over ${checks.length} filings, the` : 'The'} program’s check rejected ${rejected ? plural(rejected, 'claim') : 'no claims'}${judges.length ? ` and the second reader ${num(counted(judges, 'claims_not_shown'))}, which took ${seconds(ms(reads))} to read` : ''}.`);
+  }
+  const failed = chats.filter(s => !s.ok);
+  if (failed.length) lines.push(`${plural(failed.length, 'model call')} failed (${[...new Set(failed.map(s => FAILURE[s.attributes['error.type']] || 'an error'))].join(', ')}), and the run carried on.`);
+  const waits = spans.filter(s => s.op === 'fault_line.wait');
+  if (waits.length) lines.push(`It waited ${seconds(ms(waits))} for the free tier’s limits.`);
+  return lines;
+}
+
 function spanTree({ url, count }) {
   const body = h('div', null, h('p', { class: 'muted' }, 'Loading…'));
   const el = h('details', { class: 'ag-spans' }, h('summary', null, `See the ${count} spans Sentry received for this run`), body);
@@ -204,6 +231,7 @@ function spanTree({ url, count }) {
         return h('span', { class: 'ag-track', 'aria-hidden': 'true' }, bar);
       };
       replace(body,
+        h('ul', { class: 'ag-reading', 'aria-label': 'What this trace shows' }, reading(spans).map(line => h('li', null, line))),
         h('p', { class: 'muted' }, `In the order they started, on one clock of ${seconds(total)}. Open a span to read its attributes; long values are cut here.`),
         h('ol', null, spans.map(s => {
           const head = [h('code', null, s.op), h('span', null, s.name), h('span', { class: 'ag-ms' }, seconds(s.ms)), s.ok ? null : h('span', { class: 'ag-failed' }, 'error'), glance(s) ? h('span', { class: 'ag-glance' }, glance(s)) : null, track(s)];

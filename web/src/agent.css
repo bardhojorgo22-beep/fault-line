@@ -49,6 +49,8 @@
 .ag-spans { margin-top: 8px; font-size: 0.84rem; }
 .ag-spans > summary { cursor: pointer; color: var(--link); font-weight: 600; }
 .ag-spans ol { list-style: none; margin-top: 6px; border-top: 1px solid var(--line); }
+.ag-spans .ag-reading { margin: 8px 0; padding-left: 18px; font-size: 0.9rem; }
+.ag-spans .ag-reading li { border: 0; padding: 1px 0; }
 .ag-spans li { border-bottom: 1px solid var(--line); padding: 4px 0; }
 .ag-spans li summary { cursor: pointer; }
 .ag-spans li summary > *, .ag-spans li p > * { margin-right: 8px; }
