@@ -122,9 +122,11 @@ export function traceView({ label, live = false }) {
   const el = h('div', { class: 'ag-wf' }, axis, list, pending);
 
   function item(key) {
+    const took = document.createTextNode('');
+    const where = h('span', { class: 'sr' });
     const parts = {
       n: h('span', { class: 'ag-n', 'aria-hidden': 'true' }), title: h('span', { class: 'ag-title' }), note: h('span', { class: 'ag-note-in' }),
-      bar: h('i', { class: 'ag-bar' }), ms: h('span', { class: 'ag-ms' }), body: h('div', { class: 'ag-inside' }),
+      bar: h('i', { class: 'ag-bar' }), ms: h('span', { class: 'ag-ms' }, took, where), body: h('div', { class: 'ag-inside' }), took, where,
     };
     parts.details = h('details', null,
       h('summary', null, h('span', { class: 'ag-line' }, parts.n, h('span', { class: 'ag-what' }, parts.title, ' ', parts.note), h('span', { class: 'ag-track', 'aria-hidden': 'true' }, parts.bar), parts.ms)),
@@ -167,7 +169,23 @@ export function traceView({ label, live = false }) {
   // A span still open has lasted since it was heard of, and at least as long as anything that ran inside it.
   const sofar = s => Math.max(0, performance.now() - s.seen, ...[...spans.values()].filter(c => c.parent === s.id && !c.open).map(c => c.at + c.ms - s.at));
 
-  function draw() {
+  /** Changes the rows without dropping the keyboard: it stays on its element, else on its step, else on the row the step joined. */
+  function keepingFocus(change) {
+    const active = list.contains(document.activeElement) ? document.activeElement : null;
+    const held = active && [...items.values()].find(it => it.li.contains(active));
+    const was = held?.row;
+    change();
+    if (!held || document.activeElement === active) return;
+    if (active.isConnected) { active.focus({ preventScroll: true }); return; }
+    const spanIds = new Set(was.spans.map(s => s.id));
+    const stepNumbers = new Set(was.steps.map(s => s.n));
+    const joined = () => rows.find(r => r.spans.some(s => spanIds.has(s.id))) || rows.find(r => r.steps.some(s => stepNumbers.has(s.n)));
+    const now = held.li.isConnected ? held : items.get(joined()?.key);
+    now?.details.firstChild.focus({ preventScroll: true });
+  }
+
+  const draw = () => keepingFocus(redraw);
+  function redraw() {
     const all = [...spans.values()].map(s => (s.open ? { ...s, ms: sofar(s) } : s));
     rows = all.length ? rowsFromSpans(all, steps) : rowsFromSteps(steps);
     total = Math.max(1, ...rows.map(r => r.at + r.ms));
@@ -189,7 +207,9 @@ export function traceView({ label, live = false }) {
         it.bar.className = `ag-bar k-${r.bar}`;
         if (it.details.open) fill(it);
       }
-      it.ms.textContent = r.kind === 'switch' ? '' : seconds(r.ms);
+      it.took.nodeValue = r.kind === 'switch' ? '' : seconds(r.ms);
+      const parent = rows.slice(0, i).findLast(x => x.depth < r.depth);
+      it.where.textContent = `${parent ? `, inside ${parent.title}` : ''}, from ${r.at < 1 ? 'the start' : seconds(r.at)}`;
       place(it, r);
       if (list.children[i] !== it.li) list.insertBefore(it.li, list.children[i] || null);
     });
@@ -258,8 +278,10 @@ export function traceView({ label, live = false }) {
       if (run.steps) steps = [...run.steps];
       checks = run.checks || checks;
       brief = run.brief || brief;
-      draw();
-      for (const it of items.values()) if (it.details.open) fill(it);
+      keepingFocus(() => {
+        redraw();
+        for (const it of items.values()) if (it.details.open) fill(it);
+      });
       replay.hidden = !rows.length || reducedMotion();
       return { rows: rows.length, spans: spans.size, total: spans.size ? Math.max(...[...spans.values()].map(s => s.at + s.ms)) : total, live };
     },
