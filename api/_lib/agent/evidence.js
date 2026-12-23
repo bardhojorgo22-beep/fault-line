@@ -12,6 +12,10 @@ const MIN_LINES = 80; // a narrower request still gets this much: a few lines ar
 // What is worth looking at in a long file: definitions, and comments that explain or warn.
 const DEFINITION = /^\s*(export\s+)?(default\s+)?((public|private|protected|static|abstract|async|final|pub)\s+)*(function\b|class\b|def\b|fn\b|func\b|interface\b|struct\b|enum\b|impl\b|trait\b|type\s+\w+\s+(struct|interface)\b)|^\s*(export\s+)?(const|let|var)\s+\w+\s*=\s*(async\s*)?(\([^)]*\)|\w+)\s*=>|^\s*(module\.)?[\w$]+(\.[\w$]+)+\s*=\s*(async\s+)?function\b/;
 const CAUTION = /(#|\/\/|\/\*|^\s*\*)\s?.*\b(note|warning|important|hack|workaround|xxx|fixme|todo|careful|beware|because|otherwise|legacy|compat|deprecated)\b/i;
+// The "why": comments that explain or warn, and commits that had to put something right. This is what leaves with a person.
+const REASON = /(#|\/\/|\/\*|^\s*\*)\s?.*\b(note|warning|important|hack|workaround|xxx|fixme|todo|careful|beware|because|otherwise|legacy|compat|deprecated|must|avoid|don'?t|cannot|needed|required|prevent|instead|unless)\b|^\s*\.\. (note|warning|deprecated|versionchanged)::/i;
+const PUT_RIGHT = /\b(fix|fixes|fixed|bugfix|revert|reverts|workaround|regression|security|crash|leak|race|deadlock|broken)\b/i;
+const NOTES = 14;
 const isoDay = ts => new Date(ts * 1000).toISOString().slice(0, 10);
 
 export class ToolError extends Error {
@@ -94,6 +98,42 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
       const page = all.slice(Math.max(0, offset | 0), Math.max(0, offset | 0) + 15);
       for (const i of page) sawAuthorship(seen, pathOf(i), who);
       return { only_author: person(who).label, total: all.length, shown: page.length, files: page.map(about) };
+    },
+    // Read for the model before its first turn: the explanations and the repairs in the files only the leaver wrote.
+    async caveats(seen, who) {
+      const sole = soleOf(who).slice(0, 8);
+      const notes = [];
+      for (const i of sole) {
+        if (notes.length >= NOTES) break;
+        const p = pathOf(i);
+        let lines;
+        try { lines = (await text(p)).split('\n'); } catch (e) { if (e instanceof ToolError) continue; throw e; }
+        let here = 0;
+        for (let n = 1; n <= lines.length && here < 4 && notes.length < NOTES; n++) {
+          if (!REASON.test(lines[n - 1])) continue;
+          if (!seen.files.has(p)) seen.files.set(p, new Set());
+          // With the two lines after it, so that a comment running over lines can be read and quoted whole.
+          const block = lines.slice(n - 1, n + 2).map(l => l.trim().slice(0, 160));
+          block.forEach((_, k) => seen.files.get(p).add(n + k));
+          notes.push({ path: p, line: n, text: block.join('\n') });
+          here++; n += 2;
+        }
+      }
+      const repairs = new Map();
+      for (const i of soleOf(who)) {
+        const p = pathOf(i);
+        for (const e of byPath.get(p) || []) {
+          const sha = e.sha.slice(0, 7);
+          if (repairs.has(sha)) continue;
+          const subject = subjectOf(e.sha);
+          if (PUT_RIGHT.test(subject)) repairs.set(sha, { ts: e.ts, sha, full: e.sha, date: isoDay(e.ts), path: p, subject });
+        }
+      }
+      const fix_commits = [...repairs.values()].sort((a, b) => b.ts - a.ts).slice(0, 8).map(({ full, ts, ...r }) => {
+        seen.commits.set(r.sha, { sha: full, subject: r.subject, paths: new Set([r.path]) });
+        return r;
+      });
+      return { comments_that_explain_or_warn: notes, commits_that_put_something_right: fix_commits };
     },
     // Active people who have changed the files only the leaver wrote: the only ones who could plausibly take over.
     successor_candidates(seen, who) {

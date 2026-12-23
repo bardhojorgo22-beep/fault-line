@@ -12,13 +12,13 @@ const or = (v, show = n) => (v === null ? 'not measured' : show(v));
 const ratio = (a, b) => (a === null || b === null ? 'not measured' : `${a} of ${b}`);
 
 console.log('Totals over the three repositories (one run each per row):\n');
-console.log('| Version | Input tokens | Output tokens | Agent time, s (waiting) | Model / tool calls | Unsupported, first try | Left out after retry | Successor named | Lines read | File citations below line 60 |');
-console.log('|---|---|---|---|---|---|---|---|---|---|');
+console.log('| Version | Input tokens | Output tokens | Agent time, s (waiting) | Model / tool calls | Unsupported, first try | Left out after retry | Successor named | Lines read | File citations below line 60 | Citations giving a reason |');
+console.log('|---|---|---|---|---|---|---|---|---|---|---|');
 for (const f of files) {
   const { rows } = JSON.parse(readFileSync(dir + f, 'utf8'));
   const ok = rows.filter(r => !r.failed);
   const s = key => sum(ok, key);
-  console.log(`| ${f.replace('.json', '')}${ok.length < rows.length ? ` (${rows.length - ok.length} failed)` : ''} | ${or(s('inputTokens'))} | ${or(s('outputTokens'))} | ${(s('agentMs') / 1000).toFixed(1)} (${(s('waitMs') / 1000).toFixed(1)}) | ${s('modelCalls')} / ${s('toolCalls')} | ${ratio(s('unsupportedFirst'), s('claimsFirst'))} | ${ratio(s('unsupported'), s('claims'))} | ${ok.filter(r => r.successor).length} of ${ok.length} | ${or(s('linesRead'))} | ${ratio(s('belowLine60'), s('fileCitations'))} |`);
+  console.log(`| ${f.replace('.json', '')}${ok.length < rows.length ? ` (${rows.length - ok.length} failed)` : ''} | ${or(s('inputTokens'))} | ${or(s('outputTokens'))} | ${(s('agentMs') / 1000).toFixed(1)} (${(s('waitMs') / 1000).toFixed(1)}) | ${s('modelCalls')} / ${s('toolCalls')} | ${ratio(s('unsupportedFirst'), s('claimsFirst'))} | ${ratio(s('unsupported'), s('claims'))} | ${ok.filter(r => r.successor).length} of ${ok.length} | ${or(s('linesRead'))} | ${ratio(s('belowLine60'), s('fileCitations'))} | ${or(s('whyCitations'))} |`);
 }
 console.log('\nTrace IDs (click, express, cobra):\n');
 for (const f of files) {

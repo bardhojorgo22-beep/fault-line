@@ -27,7 +27,7 @@ Rules:
 - Write what a newcomer could not guess from file names: behaviour, special cases, platform workarounds, reasons given in comments or commit subjects. Quote the line that shows it, not an import or a bare function signature.
 - Ask for several tools in one turn. You have at most ${LIMITS.turns} turns and ${LIMITS.toolCalls} tool calls, so read the most important files first.
 
-The brief: a two or three sentence summary; at_risk (2 to 5 things that could be lost); how_it_works (3 to 6 things the code in their files does, as a newcomer needs to hear them); questions (3 to 6 to ask them before they leave, each tied to something specific in the code or history); successor: one of the successor_candidates you were given, saying how many of the files they have changed, with authorship citations for one to three of the files listed for that person. Use "none" only if the candidates list is empty.`;
+The brief: a two or three sentence summary; at_risk (2 to 5 things a successor would not know and could break: start from the comments and fix commits you were given, which are why the code is the way it is; each cites a line or a commit, never authorship alone); how_it_works (3 to 6 things the code in their files does, as a newcomer needs to hear them); questions (3 to 6 to ask them before they leave, each tied to something specific in the code or history); successor: one of the successor_candidates you were given, saying how many of the files they have changed, with authorship citations for one to three of the files listed for that person. Use "none" only if the candidates list is empty.`;
 
 const str = description => ({ type: 'string', description });
 const citation = {
@@ -63,9 +63,15 @@ export const TOOLS = [
 ];
 
 // Tools run for the model before its first turn: it needs both answers every time, so asking would waste a turn.
-const GIVEN = { successor_candidates: 'Active contributors who have changed the files only the departing contributor wrote.' };
+const GIVEN = {
+  successor_candidates: 'Active contributors who have changed the files only the departing contributor wrote.',
+  caveats: 'Explanatory and warning comments, and fix commits, in the files only the departing contributor wrote.',
+};
 
 const userStep = text => ({ type: 'user_input', content: [{ type: 'text', text }] });
+/** A citation that says why: a commit, or a line that is a comment. */
+export const saysWhy = c => c.type === 'commit' || (c.type === 'file' && /^\s*(#|\/\/|\/\*|\*|\.\.)/.test(c.quote));
+
 const clip = (s, n = 4000) => { const t = typeof s === 'string' ? s : JSON.stringify(s); return t.length > n ? `${t.slice(0, n)}…[${t.length - n} more characters]` : t; };
 /** Scrubs the text inside a tool call's arguments, not their JSON: a key like "contributor": is not an attribution line. */
 export function scrubDeep(value, scrub) {
@@ -264,12 +270,14 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     const traceId = root.spanContext().traceId;
     const facts = await runTool({ name: 'list_sole_files', arguments: {} });
     const heirs = await runTool({ name: 'successor_candidates', arguments: {} });
-    stats.toolCalls += 2;
+    const why = await runTool({ name: 'caveats', arguments: {} });
+    stats.toolCalls += 3;
     const input = [userStep([
       `Repository: ${repo}, ${evidence.fileCount} files analysed.`,
       `The contributor who might leave: ${who.label} (last commit ${who.last}${who.inactive ? ', inactive: no commit for a year' : ''}).`,
       `list_sole_files already returned: ${JSON.stringify(facts.result)}`,
       `successor_candidates already returned: ${JSON.stringify(heirs.result)}`,
+      `caveats already returned: ${JSON.stringify(why.result)}`,
       'Investigate, then file the brief with submit_brief.',
     ].join('\n'))];
 
@@ -301,12 +309,13 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     if (!final) throw new AgentError('no_brief', 'The agent ran out of turns before filing a brief.');
     // How much of the code the agent actually saw, and how much of the brief rests on more than the top of a file.
     const fileCites = SECTIONS.flatMap(s => final.brief[s]).flatMap(x => x.citations).filter(c => c.type === 'file');
-    const read = { files: seen.files.size, lines: [...seen.files.values()].reduce((n, s) => n + s.size, 0), fileCitations: fileCites.length, belowLine60: fileCites.filter(c => c.line > 60).length };
+    const reasoned = SECTIONS.flatMap(s => final.brief[s]).flatMap(x => x.citations).filter(saysWhy).length;
+    const read = { why: reasoned, files: seen.files.size, lines: [...seen.files.values()].reduce((n, s) => n + s.size, 0), fileCitations: fileCites.length, belowLine60: fileCites.filter(c => c.line > 60).length };
 
     root.setAttributes({
       'fault_line.turns': stats.turns, 'fault_line.tool_calls': stats.toolCalls, 'fault_line.input_tokens': usage.input, 'fault_line.output_tokens': usage.output,
       'fault_line.wait_ms': Math.round(stats.waitMs),
-      'fault_line.lines_read': read.lines, 'fault_line.files_read': read.files, 'fault_line.citations_below_line_60': read.belowLine60,
+      'fault_line.lines_read': read.lines, 'fault_line.citations_with_a_reason': read.why, 'fault_line.files_read': read.files, 'fault_line.citations_below_line_60': read.belowLine60,
       claims_total: final.counts.claims, claims_with_evidence: final.counts.accepted, claims_unsupported: final.counts.rejected,
     });
     return {
@@ -350,6 +359,7 @@ function claimsDetail({ brief, rejected }) {
 function summarise(name, r) {
   if (name === 'list_sole_files') return `${r.total} files only they wrote`;
   if (name === 'read_file') return `lines ${r.lines}`;
+  if (name === 'caveats') return `${r.comments_that_explain_or_warn.length} comments that explain or warn, ${r.commits_that_put_something_right.length} fix commits`;
   if (name === 'outline') return `${r.matching_lines} definitions and notes in ${r.total_lines} lines`;
   if (name === 'successor_candidates') return r.candidates.length ? `${r.candidates.length} active ${r.candidates.length === 1 ? 'person has' : 'people have'} changed these files` : 'nobody active has changed these files';
   if (name === 'file_history') return `${r.commits_in_total} commits`;
