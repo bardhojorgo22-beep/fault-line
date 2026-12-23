@@ -10,7 +10,7 @@ export const AGENT = 'handover-agent';
 export const JUDGE_AGENT = 'support-judge';
 export { VERSION };
 export const MIN_CLAIMS = 2; // fewer than this in "at risk" or "how it works" is not yet a handover
-export const LIMITS = { turns: 8, toolCalls: 16, outputTokens: 4000, inputBudget: 90000, checkRetries: 1, longestWait: 45000, callTimeout: 30000, hedgeAfter: 6000, judgeTimeout: 15000 };
+export const LIMITS = { turns: 8, toolCalls: 16, outputTokens: 4000, inputBudget: 90000, checkRetries: 1, longestWait: 45000, callTimeout: 30000, hedgeAfter: 6000, judgeTimeout: 15000, writerHedgeAfter: 12000 };
 
 export class AgentError extends Error {
   constructor(code, message) { super(message); this.name = 'AgentError'; this.code = code; }
@@ -205,13 +205,35 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     step({ kind: 'wait', label: `Waited ${(ms / 1000).toFixed(1)} s`, detail: reason, ms: Math.round(ms) });
   };
 
+  // The free models now and then take many times longer than usual. If nothing has come after a while, the same request
+  // is sent once more and the first answer is taken: asking a model changes nothing, so two requests are safe.
+  const firstAnswer = (name, after, send) => new Promise((resolve, reject) => {
+    const sent = [];
+    let open = 0; let failure = null; let timer = null;
+    const go = second => {
+      const own = new AbortController();
+      sent.push(own); open++;
+      send(own.signal, second).then(
+        value => { clearTimeout(timer); for (const other of sent) if (other !== own) other.abort(); resolve(value); },
+        e => { open--; failure ||= e; if (!open) { clearTimeout(timer); reject(failure); } });
+    };
+    go(false);
+    timer = setTimeout(() => {
+      if (signal?.aborted || (recent.get(name) || []).filter(t => now() - t < 60000).length >= (RPM[name] || 5)) return;
+      emit({ doing: `${name} has not answered yet: asking it a second time` });
+      go(true);
+    }, after);
+  });
+  const either = cancel => (signal ? AbortSignal.any([signal, cancel]) : cancel);
+
   /** One request to one model, as a gen_ai.chat span. */
-  const chat = (name, input, force) => Sentry.startSpan({
+  const chat = (name, input, force, cancel, second) => Sentry.startSpan({
     op: 'gen_ai.chat', name: `chat ${name}`,
     attributes: {
       ...agentAttributes, 'gen_ai.operation.name': 'chat', 'gen_ai.request.model': name,
       'gen_ai.system_instructions': SYSTEM, 'gen_ai.input.messages': fitMessages(messages(input, evidence.scrub), 30000),
       'gen_ai.tool.definitions': JSON.stringify(TOOLS.map(({ type, name: n, description }) => ({ type, name: n, description }))),
+      ...(second ? { 'fault_line.request.second': true } : {}),
     },
   }, async span => {
     const t0 = now();
@@ -222,7 +244,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       const res = await interact({
         model: name, store: false, system_instruction: SYSTEM, input, tools: TOOLS,
         generation_config: { thinking_level: 'low', max_output_tokens: limits.outputTokens, ...(force ? { tool_choice: { allowed_tools: { mode: 'any', tools: ['submit_brief'] } } } : {}) },
-      }, { key, fetchImpl, signal, timeoutMs: limits.callTimeout });
+      // A second request gets only the time the first one has left, so a model that is down costs no more than before.
+      }, { key, fetchImpl, signal: either(cancel), timeoutMs: second ? limits.callTimeout - limits.writerHedgeAfter : limits.callTimeout });
       const u = usageOf(res);
       usage.calls++; for (const k of ['input', 'cached', 'output', 'thought', 'total']) usage[k] += u[k];
       used.add(name);
@@ -236,6 +259,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       step({ kind: 'model', label: name, detail: calls.length ? `asked for ${calls.join(', ')}` : 'answered in text', ms: now() - t0, tokens: { input: u.input, output: u.output } });
       return res;
     } catch (e) {
+      // The other of two identical requests answered first: not a failure.
+      if (cancel.aborted && !signal?.aborted) { span.setAttribute('fault_line.request.cancelled', true); return null; }
       const code = e instanceof ModelError ? e.code : 'internal_error';
       span.setStatus({ code: 2, message: code });
       span.setAttribute('error.type', code);
@@ -256,7 +281,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       const limit = RPM[model] || 5;
       if (times.length >= limit) await wait(60000 - (now() - times[times.length - limit]) + 250, `${model} allows ${limit} requests a minute on the free tier`);
       try {
-        return await chat(model, input, force);
+        return await firstAnswer(model, limits.writerHedgeAfter, (cancel, second) => chat(model, input, force, cancel, second));
       } catch (e) {
         if (!(e instanceof ModelError)) throw e;
         if (e.code === 'auth') throw new AgentError('config', 'The model API refused the server’s key.');
@@ -349,15 +374,15 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     return Sentry.startSpan({ op: 'gen_ai.invoke_agent', name: `invoke_agent ${JUDGE_AGENT}`, attributes: { ...who, 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.request.model': judge } }, async outer => {
       const t0 = now();
       // One request to the second reader, as its own span: a failed attempt stays visible in the trace.
-      const readOnce = (reader, cancel) => Sentry.startSpan({
+      const readOnce = (reader, cancel, second) => Sentry.startSpan({
         op: 'gen_ai.decide', name: `decide ${reader}`,
         attributes: { ...who, 'gen_ai.operation.name': 'decide', 'gen_ai.request.model': reader, 'gen_ai.system_instructions': JUDGE_SYSTEM,
-          'gen_ai.input.messages': JSON.stringify([decisionInput(fresh, evidence.scrub)]) },
+          'gen_ai.input.messages': JSON.stringify([decisionInput(fresh, evidence.scrub)]), ...(second ? { 'fault_line.request.second': true } : {}) },
       }, async span => {
         emit({ doing: `A second reader (${reader}) is checking that each quote shows its claim` });
         recent.set(reader, [...(recent.get(reader) || []).filter(t => now() - t < 60000), now()]);
         try {
-          const answer = await judgeSupport(fresh, { model: reader, key, fetchImpl, signal: signal ? AbortSignal.any([signal, cancel]) : cancel, timeoutMs: limits.judgeTimeout });
+          const answer = await judgeSupport(fresh, { model: reader, key, fetchImpl, signal: either(cancel), timeoutMs: limits.judgeTimeout });
           const u = answer.usage;
           usage.calls++; for (const k of ['input', 'cached', 'output', 'thought', 'total']) usage[k] += u[k];
           used.add(reader);
@@ -369,31 +394,14 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
           return answer.verdicts;
         } catch (e) {
           // The other of two identical requests answered first: not a failure.
-          if (cancel.aborted && !signal?.aborted) { span.setAttribute('fault_line.judge.cancelled', true); return null; } // a thrown error would mark the span failed
+          if (cancel.aborted && !signal?.aborted) { span.setAttribute('fault_line.request.cancelled', true); return null; } // a thrown error would mark the span failed
           span.setStatus({ code: 2, message: 'internal_error' });
           span.setAttribute('error.type', e.code || 'internal_error');
           throw e;
         }
       });
-      // This small request is now and then answered many times slower than usual (1 s as a rule, 18 s seen): if nothing
-      // has come after a while it is sent once more, and the first answer is taken.
-      const readFirst = reader => new Promise((resolve, reject) => {
-        const sent = [];
-        let open = 0; let failure = null; let timer = null;
-        const send = () => {
-          const own = new AbortController();
-          sent.push(own); open++;
-          readOnce(reader, own.signal).then(
-            verdicts => { clearTimeout(timer); for (const other of sent) if (other !== own) other.abort(); resolve(verdicts); },
-            e => { open--; failure ||= e; if (!open) { clearTimeout(timer); reject(failure); } });
-        };
-        send();
-        timer = setTimeout(() => {
-          if (signal?.aborted || (recent.get(reader) || []).filter(t => now() - t < 60000).length >= (RPM[reader] || 5)) return;
-          outer.setAttribute('fault_line.judge.asked_twice', true);
-          send();
-        }, limits.hedgeAfter);
-      });
+      // This small request is usually answered in a second, so it is asked again sooner than the writer is.
+      const readFirst = reader => firstAnswer(reader, limits.hedgeAfter, (cancel, second) => readOnce(reader, cancel, second));
       // One reader's turn: it keeps to the same pace as the writer (which matters when one model does both jobs), and
       // a passing failure is tried once more.
       const readBy = async (reader, another) => {

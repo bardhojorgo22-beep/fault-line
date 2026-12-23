@@ -435,6 +435,11 @@ number in the post. What they found and was true, each fixed with a test or a ch
   the service having a better spell, not this change. The writer is now the slow part: one first call took 29.6 s,
   just under its 30 s limit (tornado, `ac5cfe629c844269a5d38c4bba107bfa`).
 
+v39: the writing model is asked again after 12 s, as the second reader is after 6 s; the second request gets only the
+time the first has left. Its row is not an effect of that change: the writer is asked the same thing as in v36 and v38,
+and input tokens went 46,211, 82,281, 117,181 across those three rows (the dropped request's tokens are not in these
+totals). The test set keeps no spans, so whether a second request fired in it is for the traces above to say.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
@@ -474,6 +479,7 @@ Totals over the three repositories (one run each per row):
 | v16 | 44,314 | 4,527 | 33.4 (1.5) | 11 / 21 | 1 of 27 | 0 of 27 | 3 of 3 | 27 | 771 | 34 of 34 | 21 |
 | v36 | 46,211 | 4,049 | 121.1 (1.5) | 11 / 22 | 2 of 28 | 3 of 30 | 3 of 3 | 27 | 651 | 34 of 37 | 20 |
 | v38 | 82,281 | 5,242 | 38.9 (1.5) | 16 / 25 | 5 of 26 | 4 of 27 | 2 of 3 | 23 | 795 | 18 of 26 | 9 |
+| v39 | 117,181 | 5,957 | 55.3 (5.4) | 17 / 32 | 2 of 29 | 0 of 32 | 3 of 3 | 32 | 1066 | 20 of 29 | 13 |
 
 v17 to v35 have no row: the main model's free requests for the day ran out, and a row from another model would not be
 comparable. v36 was run at 09:04 on 23 December, just after the quota reset, without the outside grader. Its agent time
@@ -506,6 +512,7 @@ Trace IDs (click, express, cobra):
 - v16: `17165748ba2b4e93bebf888ff7e1df31` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `75aeec42ed544e9da5b2cefb53e03bea` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `1840f952d6734ad39b6826c7338e5d0d` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
 - v36: `43f3bca2e1b448e09a482651d760a2e0`, `b6161e4b71e840d7a2ca75acc8998788`, `8e3313ffae504de7b39de1698fb693c1` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
 - v38: `955c27d6fa634fbea27986edb47085e7`, `5e4891354f054f94b05f863a9c215eb3`, `f3a7897452f240d998e58b659de0271c` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
+- v39: `d70fc2d260ae4a6b9733551453b27af5`, `64f50349e6a3458680717276d2c6a2a8`, `82dd5ce15f934bccbdf217cae57933ef` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
 
 Claims (not questions) read by the outside grader, `gemini-3.6-flash`:
 

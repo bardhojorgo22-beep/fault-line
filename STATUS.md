@@ -1,11 +1,11 @@
-# STATUS (updated 2026-12-23 09:33 Tirana)
+# STATUS (updated 2026-12-23 09:36 Tirana)
 
 ## Latest (read this first)
 
-**Deployed about 09:28 and checked live** (agent v38, `main` = `13bb2ae`): the fixes from four reviews, decision spans,
-five saved runs recorded again (86/86 quotes and 20/20 commit subjects match GitHub). Checked on the live site: the
-pages, scans of express (193 files), Flask and sentry-javascript, hostile inputs refused, one live run (7/7 claims,
-7.5 s) with a follow-up, and the browser's click span forwarded to Sentry. 104 website tests pass.
+**Agent v39** (a slow writing model is asked again after 12 s) on top of the 09:28 deploy of v38: the fixes from four
+reviews, decision spans, five saved runs recorded again with v38 (86/86 quotes and 20/20 commit subjects match
+GitHub). Test set on v39: 0 of 32 claims left out, 3 of 3 successors, 117,181 input tokens (the most of any version;
+see AGENT_LOG). 105 website tests pass.
 
 **Not done:** nobody has looked at the traces inside Sentry. The second request to a slow reader has only run in a test.
 Safari and a real phone are untested.
