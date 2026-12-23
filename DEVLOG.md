@@ -3189,3 +3189,19 @@ horizontal overflow. Not checked: a real phone, the file arriving in Downloads.
 
 Also checked: `npx uselineage --since 2026-12-21T19:00+07:00 --until 2026-12-27T19:00+07:00 --dry-run` (with
 `CLAUDE_CONFIG_DIR`) exits 0 and finds 10 linked sessions. Nothing uploaded.
+
+### Why the truck factor is low on three projects (2026-12-23)
+
+```
+$ node scan/scripts/investigate-truck-factor.mjs      # in three batches; GitHub dropped the connection twice, retried
+  flask    developers 1 | product 1 | no generated filter 1 | no vendored 1 | code+tests 2 | moves followed (73) 1
+  netty    developers 2 | product 2 | 2 | 2 | 2 | moves followed (1513) 2
+  tornado  developers 1 | product 1 | 1 | 1 | 1 | moves followed (56) 1
+  requests developers 3 | product 2 | 2 | 1 | 2 | moves followed (7) 2
+  chef     developers 4 | product 3 | 3 | 3 | 3 | moves followed (1500) 5
+  ipython  developers 5 | product 3 | 3 | 3 | 3 | moves followed (3399) 3
+```
+
+No variant explains the misses, and no single coverage cut-off fits all six (netty needs more than 31.4%, requests at
+most 23.9%). The product was not changed. Written up in docs/TRUCK-FACTOR-INVESTIGATION.md; VALIDATION.md is left as it
+is until the video is recorded, because the video shows it.
