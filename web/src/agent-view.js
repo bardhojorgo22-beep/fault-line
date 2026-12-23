@@ -3,6 +3,7 @@
 import { h, replace, num, plural, reducedMotion, focusOn } from './dom.js';
 import { FOLLOW_UPS } from '../../api/_lib/agent/questions.js';
 import { week, whyRanked, ownerPath, METHOD, READ } from './week.js';
+import { doubtsSection, doubtsMarkdown } from './doubts-view.js';
 
 // Brackets would end a Markdown link early.
 const enc = path => String(path).split('/').map(encodeURIComponent).join('/').replace(/\(/g, '%28').replace(/\)/g, '%29');
@@ -17,6 +18,9 @@ export function sourceLink(run, c) {
   if (c.type === 'commit') return `${base}/commit/${encodeURIComponent(c.sha)}`;
   return `${base}/commits/${run.head}/${enc(c.path)}`;
 }
+
+// A doubt found by the program stands in a comment or in a commit message.
+const doubtLink = (run, d) => sourceLink(run, { ...d, type: d.type === 'commit' ? 'commit' : 'file' });
 
 const seconds = ms => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`);
 
@@ -241,6 +245,7 @@ export function markdown(run) {
     `Commit ${run.head.slice(0, 7)}. ${run.person} is the only author of ${run.soleFiles} of ${run.files} files.`, '',
     plain(run.brief.summary), '',
     ...part('At risk', run.brief.at_risk, 'claim'), ...part('What the code does', run.brief.how_it_works, 'claim'), ...part('Ask before they leave', run.brief.questions, 'question'),
+    ...doubtsMarkdown(run, { plain, code: inlineCode, link: doubtLink }),
     ...(run.answers || []).flatMap(a => part(a.question, [...a.brief.how_it_works, ...a.brief.at_risk], 'claim')),
     '## Who takes over', s?.contributor ? `- ${s.contributor}: ${plain(s.reason)}${s.overlap ? ` ${overlapText(run, s)}` : ''}` : `- Nobody yet. ${plain(s?.reason)}`, ...(s?.citations || []).map(cite), '',
     ...takeoverMarkdown(run),
@@ -316,7 +321,7 @@ function unfoldForPrint() {
   printing = true;
   let opened = [];
   window.addEventListener('beforeprint', () => {
-    opened = [...document.querySelectorAll('.ag-takeover details:not([open])')];
+    opened = [...document.querySelectorAll('.ag-takeover details:not([open]), .ag-doubts details:not([open])')];
     for (const d of opened) d.open = true;
   });
   window.addEventListener('afterprint', () => { for (const d of opened) d.open = false; opened = []; });
@@ -488,6 +493,7 @@ export function briefView(run, note, { spans = null, follow = null } = {}) {
     section(run, 'What is at risk', run.brief.at_risk, 'claim'),
     section(run, 'What the code does', run.brief.how_it_works, 'claim'),
     section(run, 'Ask them before they leave', run.brief.questions, 'question'),
+    doubtsSection(run, { link: doubtLink }),
     h('section', null, h('h3', null, 'Who should take over'), successor(run)),
     thrownOut(run),
     handover,

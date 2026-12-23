@@ -4,6 +4,7 @@ import '@fontsource-variable/public-sans';
 import '@fontsource-variable/jetbrains-mono';
 import './style.css';
 import './agent.css';
+import './doubts.css';
 import { h, replace, plural, reducedMotion, num, focusOn, say, skipLink } from './dom.js';
 import { scanRepo, ApiError } from './api.js';
 import { timeline, briefView, layout } from './agent-view.js';
