@@ -161,6 +161,10 @@ turned out to be the easy part, so a third model that the agent never uses grade
    first turn must be the brief: 46.1 s and 20,432 tokens became 9.6 s and 7,987 (same model, one run each,
    `712867e21c934409b87d285c2ede97d5` then `df74c1875d59494b9938d1d6150c75f0`).
 
+10. **A silent model was asked twice.** A live run failed after about 67 s: one model out of quota, the next gave no
+    answer for 30 s and was asked again for another 30, the third was overloaded (`a3bdb31151dc4208ace9203d4f11534d`).
+    A model that stalls is now left at once when another can be asked.
+
 ## Traces and Screenshots
 
 [SCREENSHOTS with the captions from docs/SENTRY-SCREENSHOTS.md; if only six: 1, 2, 7, 8, 10, 11]

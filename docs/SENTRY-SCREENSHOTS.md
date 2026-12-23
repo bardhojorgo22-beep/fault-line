@@ -61,3 +61,6 @@ Captions are drafts. Change them if the screenshot shows something else. Nobody 
     *"Asked what changed recently: seven claims, none passed. That question was removed."*
 18. **Searching an almost empty repository.** Traces `712867e21c934409b87d285c2ede97d5` and
     `df74c1875d59494b9938d1d6150c75f0` side by side. *"Two lines of code: eight model calls before, four after."*
+19. **A run that failed for real.** Issues: the error for pallets/markupsafe on 23 December, then its trace
+    `a3bdb31151dc4208ace9203d4f11534d`. *"The free tier at its worst: out of quota, silent for 30 s twice, overloaded.
+    The error leads to the trace that says why, and that is why a silent model is no longer asked twice."*

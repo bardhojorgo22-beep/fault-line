@@ -9,7 +9,7 @@ import { makeScrubber, PEOPLE_FILES } from '../../api/_lib/agent/scrub.js';
 import { checkBrief, completeSentence } from '../../api/_lib/agent/check.js';
 import { classify } from '../../api/_lib/agent/gemini.js';
 import { makeGuard, makeTicket, visitor, regionBlocked, zeroBits } from '../../api/_lib/agent/guard.js';
-import { runAgent, resetPacing, scrubDeep, forModel, fitMessages, mergeFilings } from '../../api/_lib/agent/run.js';
+import { runAgent, resetPacing, scrubDeep, forModel, fitMessages, mergeFilings, LIMITS } from '../../api/_lib/agent/run.js';
 import { makeEvidence, linesUnder } from '../../api/_lib/agent/evidence.js';
 import { startSentry, flushSentry, Sentry } from '../../api/_lib/agent/sentry.js';
 import handler, { runFor, traced } from '../../api/agent.js';
@@ -496,6 +496,34 @@ test('a second reader that is busy is asked once more', { skip: !hasGit() && 'gi
   assert.equal(judged.length, 2);
   assert.ok(run.tally.shown > 0, 'the second answer was used');
   assert.ok(run.steps.some(s => s.kind === 'wait' && /trying once more/.test(s.detail)));
+});
+
+test('a model that does not answer in time is left at once when there is another', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing();
+  const fx = fixtureWithPeople();
+  writeFileSync(`${fx.dir}/src/slow.js`, 'export const slow = 1;\n');
+  fx.git(['add', '-A']);
+  fx.git(['commit', '-q', '-m', 'one more file of its own']);
+  fx.head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir }).toString().trim();
+  fx.pack = fx.git(['pack-objects', '-q', '--stdout', '--revs', '--delta-base-offset', '--filter=blob:none'], 'ada', `${fx.head}\n`);
+  const gh = github(fx, []);
+  const scanned = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh });
+  const answering = model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]], []);
+  const written = [];
+  const silentAtFirst = (url, init) => {
+    const body = JSON.parse(init.body);
+    if (body.tools[0].name !== 'report') written.push(body.model);
+    if (body.tools[0].name !== 'report' && body.model === 'gemini-3.5-flash-lite') return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new Error('aborted'))));
+    return answering(url, init);
+  };
+  const events = [];
+  await runFor({
+    cfg: { key: 'test-key-not-real', models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'] }, ref: { owner: 'octo', repo: 'open' }, personId: scanned.people[0].id,
+    fetchImpl: withModel(gh, silentAtFirst), write: m => events.push(m), limits: { ...LIMITS, callTimeout: 200 },
+  });
+  const run = events.find(e => e.type === 'result').run;
+  assert.equal(written.filter(m => m === 'gemini-3.5-flash-lite').length, 1, 'the silent model was not asked twice');
+  assert.ok(run.steps.some(s => s.label === 'Switched to gemini-3.1-flash-lite'));
 });
 
 test('a second reader that is out of requests hands over to the other model', { skip: !hasGit() && 'git is not available' }, async () => {

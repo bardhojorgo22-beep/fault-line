@@ -264,7 +264,10 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         tries.set(model, n);
         const delay = (e.retryAfter || 10) * 1000;
         if (e.code === 'rate_limit' && n <= 2 && delay <= limits.longestWait) { stats.retries++; await wait(delay, `${model} rate limit`); continue; }
-        if (['overloaded', 'timeout', 'network'].includes(e.code) && n === 1) { stats.retries++; await wait(1500, `${model}: ${e.code}, trying once more`); continue; }
+        // A quick refusal is tried once more. A model that said nothing for a whole timeout is left at once if there is
+        // another to ask: a second try is a second long wait for the visitor.
+        const another = usable().some(m => m !== model && !tries.has(m));
+        if ((['overloaded', 'network'].includes(e.code) || (e.code === 'timeout' && !another)) && n === 1) { stats.retries++; await wait(1500, `${model}: ${e.code}, trying once more`); continue; }
         if (e.code === 'bad_request' && !switched) throw new AgentError('model', 'The model rejected the request.');
         if (e.code === 'daily_quota') spent.set(model, now() + 3600_000);
         const next = usable().find(m => !tries.has(m));
@@ -343,7 +346,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       });
       // One reader's turn: it keeps to the same pace as the writer (which matters when one model does both jobs), and
       // a passing failure is tried once more.
-      const readBy = async reader => {
+      const readBy = async (reader, another) => {
         const times = (recent.get(reader) || []).filter(t => now() - t < 60000);
         const limit = RPM[reader] || 5;
         if (times.length >= limit) await wait(60000 - (now() - times[times.length - limit]) + 250, `${reader} allows ${limit} requests a minute on the free tier`);
@@ -351,6 +354,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         catch (e) {
           const delay = e.code === 'rate_limit' ? (e.retryAfter || 10) * 1000 : 1500;
           if (!(e instanceof ModelError) || !['rate_limit', 'overloaded', 'timeout', 'network'].includes(e.code) || delay > limits.longestWait) throw e;
+          if (e.code === 'timeout' && another) throw e;
           stats.retries++;
           await wait(delay, `${reader}: ${e.code === 'rate_limit' ? 'too many requests this minute' : e.code}, trying once more`);
           return readOnce(reader);
@@ -359,12 +363,13 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       // A reader that cannot answer hands over to another model, the writer's own if that is the only one left.
       let verdicts, reader = judge;
       for (const tried = new Set(); ;) {
-        try { verdicts = await readBy(reader); break; }
+        const others = () => [...JUDGES, model].filter(m => m !== reader && !tried.has(m) && !(spent.get(m) > now()));
+        try { verdicts = await readBy(reader, others().length > 0); break; }
         catch (e) {
           if (!(e instanceof ModelError)) throw e;
           if (e.code === 'daily_quota') spent.set(reader, now() + 3600_000);
           tried.add(reader);
-          const next = e.code === 'auth' ? null : [...JUDGES, model].find(m => !tried.has(m) && !(spent.get(m) > now()));
+          const next = e.code === 'auth' ? null : others()[0];
           if (next) {
             step({ kind: 'switch', label: `Second reader switched to ${next}`, detail: `${reader}: ${WHY[e.code] || 'the request failed'}` });
             reader = next;
