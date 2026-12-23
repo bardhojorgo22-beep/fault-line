@@ -3330,6 +3330,32 @@ Not redone here: the "imported by" counts inside the saved agent runs still come
 `platform/asyncio.py` says 48); `node scripts/agent-add-holdings.mjs` recounts them without a model. The picture
 `docs/evidence/before-after.jpg` still shows flask's Contributor 4 with 16 slowed.
 
+`docs/evidence/before-after.jpg`: the right half was taken again from the live site (flask, 23 December) after that
+fix and the main-page changes; the left half is unchanged.
+
+### "Stalled" was computed from only three non-authors per file (2026-12-23, evening)
+
+Found by a second review agent playing a Checkpoint judge: express `lib/response.js` was "stalled, nobody else active has
+changed it", above "9 changes in the last year". `scan/analyze.js` kept the three non-authors with the highest
+degree of authorship per file, so the engine and the handover plan saw nobody else. The agent's own tools had hit the
+same limit earlier and were fixed there only. Now every active non-author is listed, three inactive ones, and a count of
+the rest.
+
+Saved examples rebuilt with `analyzeRepo(ref, { at: <full id of the saved commit>, names: false })`. Only `others` (and
+the new per-file count) differ; every other key is identical to the old file.
+
+| example | default person: stalled / slowed, before | after | resilience today, before / after |
+|---|---|---|---|
+| flask | 113 / 33 | 108 / 38 | 30 / 32 |
+| requests | 22 / 20 | 20 / 22 | 33 / 37 |
+| tornado | 259 / 33 | 211 / 81 | 14 / 30 |
+| express | 72 / 23 | 56 / 39 | 30 / 38 |
+| click | 9 / 101 | 8 / 102 | 56 / 57 |
+
+django, scanned live both ways: 1.29 MB capped, 1.41 MB full; ranking 14 people 971 ms / 1208 ms in Node.
+Tests: `cd scan && npm test`, 211 pass, including a new one that builds a repository where two active people come after
+four who left.
+
 ### Import links in the other languages, audited on real repositories (2026-12-23, night)
 
 Only Python had been checked. Now 16 public repositories were scanned with `analyzeRepo(ref, { names: false })` and
@@ -3384,8 +3410,9 @@ Still missing (no wrong link, just none): Rust grouped `use crate::{a, b}` (ripg
 
 Examples rebuilt at the same commits, as before: flask, requests, tornado and click come out byte for byte the same.
 express differs only in `deps` and `depsInfo`, 58 -> 154 links, all 154 confirmed by the TypeScript parser. On its
-page only Contributor 1 moves: 72 stalled as before, slowed 23 -> 78, and none is only "weakened" any more (was 22).
+page only Contributor 1 moves: 56 stalled as before, slowed 39 -> 94, and none is only "weakened" any more (was 22).
+Those figures are with main's change of the same evening (every active non-author counts) merged in.
 
-`cd scan && npm test`: 223 pass, 0 fail. `cd app && npm test`: 121 pass, 0 fail. The worst 400 KB file made to
+`cd scan && npm test`: 223 pass, 0 fail (225 with main merged in). `cd app && npm test`: 121 pass, 0 fail. The worst 400 KB file made to
 confuse the new JavaScript reader takes 50 ms; a repository of same-named packages built to be slow resolves in 1.2 s
 (3.2 s with the old code).

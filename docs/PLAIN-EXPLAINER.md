@@ -79,6 +79,19 @@ file has two authors and no longer depends on one person.
 "Only author" does **not** mean nobody else touched the file. In the click run, Contributor 1 is the only author of 42
 files, but only 8 of those were never changed by anyone else.
 
+### What "stalls" and "slows down" mean
+
+These are the map's words for what happens to a file when you take a person away. Both come from a model, not from
+watching a real team.
+
+- **Stalled:** they are the file's only author, and nobody else still active has changed it or is an author of a file
+  linked to it.
+- **Slowed:** someone else could take it over with some learning, or it imports a stalled or slowed file closely
+  enough for the delay to reach it.
+
+The handover plan lists folders of source code first, then tests, tooling and docs. Among those later folders, the
+ones where nothing would stall come last.
+
 Someone is **inactive** if they made no commit in the year before the project's newest one. The **truck factor** is
 how many of the biggest authors must leave before fewer than half the files have an author. Ours matched what
 developers reported on 3 of 6 projects and was too low on the other 3.
@@ -224,7 +237,7 @@ two prove little.
 - The documents show no newcomer trying a brief or the first-week plan on real work.
 - Only commits count. Review, design talk and pair work are invisible. A moved file looks new. A squash merge (many
   commits folded into one) credits one person. Some imports are missed.
-- A live scan refuses a history over 60 MB, or more than about 300,000 files and folders, and gives up after 52
+- A live scan refuses a history over 60 MB, more than about 300,000 files and folders, or one that would unpack to more than 600 MB, and gives up after 52
   seconds. Beyond 6,000 files, the least active are left out.
 - Live agent runs can fail when the free quota is spent. They are closed in the EU, EEA, UK and Switzerland. Each
   visitor gets 4 an hour and 10 a day, with 60 a day in all, one at a time.

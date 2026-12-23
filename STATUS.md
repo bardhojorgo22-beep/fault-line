@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-23 20:05 Tirana)
+# STATUS (updated 2026-12-23 20:33 Tirana)
 
 **Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>
 Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
@@ -15,8 +15,9 @@ Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older e
 - Fixed and live after a Checkpoint-style review of the main page: Python imports pointed at same-named files (on
   flask, a one-line test stub "imported by 43 files"); the handover plan now starts with source code; "After the
   handover" says what it costs; plus smaller faults. One scan can no longer run the function out of memory.
-- On screen the site now differs a little from the video on flask: the first 3 folders take stalled files from 113 to
-  72 (video: 79), and one contributor card moved up. The spoken lines still hold.
+- **Main page numbers changed (a real error, fixed and live).** Files were shown as stalled although other active
+  people had changed them. Flask now says 108 stall, 38 slow (was 113 and 33); express 56 and 39 (was 72 and 23);
+  tornado 211 and 81 (was 259 and 33). The spoken video lines still hold. Record from the site as it is now.
 - Fixed and live: commits an AI tool signs as itself counted as a person's (tornado's saved brief suggested one as
   successor). Also round three's page and article fixes.
 

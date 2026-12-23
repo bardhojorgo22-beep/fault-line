@@ -14,6 +14,7 @@ export const INACTIVE_DAYS = 365; // no commit for a year (counted back from the
 // .mailmap, package.json and go.mod are read whole: a real one is a few kilobytes, a made-up one can be gigabytes once parsed.
 const MAX_EXTRA = 1e6;
 const MAX_EXTRAS = 400; // how many of them: a large monorepo has a few hundred package.json files
+const GONE_LISTED = 3; // inactive non-authors listed per file
 const DAY = 86400;
 const isoDay = ts => new Date(ts * 1000).toISOString().slice(0, 10);
 const r3 = x => Math.round(x * 1000) / 1000;
@@ -69,17 +70,23 @@ export function summarise(walk, identifier, { head, repo, branch = null, names =
   });
 
   const authors = []; // [file, person, doa, changes]
-  const others = []; // [file, person, changes]  (up to 3 per file: they know it without being authors)
+  // [file, person, changes]: changed it without being an author. Everyone still active is listed, because each of them
+  // could take it over. Those who have left cannot, so only a few are kept (to be shown) and the rest are counted.
+  const others = [];
+  const gone = old => { const s = walk.people.get(old); return s ? (asOf - s.last) / DAY > INACTIVE_DAYS : false; };
   const files = kept.map((r, i) => {
-    let o = 0;
+    let listed = 0; let unlisted = 0;
     for (const x of perFile[i]) {
       if (x.author) authors.push([i, newIdx.get(x.person), r3(x.doa), x.dl]);
-      else if (o < 3) { others.push([i, newIdx.get(x.person), x.dl]); o++; }
+      else if (!gone(x.person)) others.push([i, newIdx.get(x.person), x.dl]);
+      else if (listed < GONE_LISTED) { others.push([i, newIdx.get(x.person), x.dl]); listed++; }
+      else unlisted++;
     }
     const c = classes.get(r.path);
     return {
       p: r.path, k: c.kind, ...(c.lang ? { l: c.lang } : {}), t: r.f.total, r: r.f.recent,
       d: Math.max(0, Math.round((asOf - r.f.last) / DAY)), c: r.f.creator >= 0 && newIdx.has(r.f.creator) ? newIdx.get(r.f.creator) : -1,
+      ...(unlisted ? { u: unlisted } : {}),
     };
   });
 

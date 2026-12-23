@@ -10,7 +10,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const EXTRA_DIRS = /(^|\/)(docs?|docs[_-]src|examples?|samples?|demos?|playgrounds?|benchmarks?|bench)\//i;
 const PACKAGE_NAME = /(^|\/)(com|org|net|io)\/examples?(?=\/)/gi; // com/example/ is a Java package, not a folder of examples
 // Tool folders count only at the top: deeper down, "tools" is often the product itself.
-const TOOLING = /^(scripts?|tools?|tooling|maint|ci|hack)\/|(^|\/)(\.[^/]+|migrations)(\/|$)|\.config\.[cm]?[jt]s$/i;
+const TOOLING = /^(tools?|tooling|maint|ci|hack)\/|(^|\/)(scripts|\.[^/]+|migrations)(\/|$)|^script\/|\.config\.[cm]?[jt]s$/i;
 export function tierOf(f) {
   if (f.k === 'docs' || EXTRA_DIRS.test(f.p.replace(PACKAGE_NAME, '$1$2'))) return 3;
   if (TOOLING.test(f.p)) return 2;
@@ -68,8 +68,8 @@ export function handoverPlan(scan, { personId = null, maxFolders = 8, label = i 
   return {
     heuristic: true, personId, totalFolders: folders.length, soleFiles: folders.reduce((s, f) => s + f.soleFiles.length, 0), folders: items,
     // What the plan assumes happens: every listed file gets a second author, the suggested successor, or (to: null)
-    // a new owner the team has to choose.
-    assignments: items.flatMap(f => f.fileIds.map(i => ({ file: i, from: f.flagged.index, to: f.successor ? f.successor.index : null }))),
+    // a new owner the team has to choose, also where the closest person barely knows the files.
+    assignments: items.flatMap(f => f.fileIds.map(i => ({ file: i, from: f.flagged.index, to: f.successor && !f.successor.thin ? f.successor.index : null }))),
   };
 }
 
@@ -84,8 +84,8 @@ function describe({ folder, list, flagged, soleFiles, stalls, slows }, { scan, a
   const person = scan.people[flagged];
   let mine = 0; let all = 0;
   for (const i of list) {
-    for (const a of authors[i]) { all += a.dl; if (a.p === flagged) mine += a.dl; }
-    for (const t of touched[i]) all += t.dl;
+    all += scan.files[i].t; // every counted change, also by people the scan counts but does not list
+    for (const a of authors[i]) if (a.p === flagged) mine += a.dl;
   }
   const created = soleFiles.filter(i => scan.files[i].c === flagged).length;
   const why = [
@@ -127,10 +127,12 @@ function describe({ folder, list, flagged, soleFiles, stalls, slows }, { scan, a
     return { index: i, path: f.p, why: [n ? `imported by ${plural(n, 'file')}` : null, f.r ? `${plural(f.r, 'change')} in the last year` : `no change for ${plural(f.d, 'day')}`].filter(Boolean).join(', ') };
   });
   const first = filesFirst[0].path.split('/').pop();
-  const who = successor ? successor.label : 'the new owner';
+  // Someone who barely knows the files is named as closest, but the checklist does not appoint them.
+  const ready = successor && !successor.thin ? successor : null;
+  const who = ready ? ready.label : 'the new owner';
   const holder = label(flagged);
   const where = folder === '(root)' ? 'the repository root' : `${folder}/`;
-  const subject = successor ? successor.label : 'The new owner'; // at the start of a sentence; a name is left as it is
+  const subject = ready ? ready.label : 'The new owner'; // at the start of a sentence; a name is left as it is
   const checklist = [
     person.inactive
       ? `Ask ${holder} for a one-off walkthrough if they can still be reached; if not, ${who} reads ${first} and writes down what is unclear.`
@@ -156,8 +158,10 @@ function code(s) {
   return longest ? `${fence} ${value} ${fence}` : `${fence}${value}${fence}`;
 }
 
-export function planToMarkdown(plan, { repo = 'repository', asOf = '' } = {}) {
+/** summary: lines that go above the folders (what is at stake, where to start). */
+export function planToMarkdown(plan, { repo = 'repository', asOf = '', summary = [] } = {}) {
   const out = [`# Handover plan: ${prose(repo)}`, '', `Based on git history up to ${asOf}. Heuristic suggestions, not instructions.`, 'Folders with source code come first, then tests, tooling and settings, docs and examples. Outside source code, folders where nothing would stall come last.', ''];
+  if (summary.length) out.push(...summary.map(prose), '');
   for (const f of plan.folders) {
     out.push(`## ${f.folder === '(root)' ? '(repository root)' : `${prose(f.folder)}/`}`, '');
     out.push(`**Flagged:** ${f.flagged.label}${f.flagged.inactive ? ' (inactive)' : ''}`, ...f.flagged.why.map(w => `- ${prose(w)}`), '');
