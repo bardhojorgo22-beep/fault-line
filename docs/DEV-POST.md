@@ -39,8 +39,8 @@ the program counts: how much of that code the suggested successor has ever chang
 
 - Every citation can be real and still not show its claim. That led to the second reader.
 - An envelope Sentry accepts is not a span Sentry stores: my click spans had never arrived.
-- A silent model is better asked twice at once than waited for.
-- A repository with two lines of code cost eight model calls: 20,432 tokens, now 7,987.
+- Waiting on a silent model, then waiting on it again, ended one run in failure after 67 s.
+- A repository with two lines of code cost eight model calls and 20,432 tokens; the next run, after a fix, 7,987.
 - My own page claimed a second model had checked a run when the writer had read its own work.
 
 ## Demo
