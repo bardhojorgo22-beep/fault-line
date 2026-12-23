@@ -142,6 +142,142 @@ function makeIndex(paths) {
   return { set, unique };
 }
 
+// Python's own modules (sys.stdlib_module_names of 3.14 and those removed in 3.12 and 3.13): "import logging" means
+// these, not a logging.py of the repository. Without "test": many repositories have a package of their own by that name.
+const PY_STDLIB = new Set(`__future__ abc aifc annotationlib antigravity argparse array ast asynchat asyncio asyncore atexit
+  audioop base64 bdb binascii bisect builtins bz2 cProfile calendar cgi cgitb chunk cmath cmd code codecs codeop collections
+  colorsys compileall compression concurrent configparser contextlib contextvars copy copyreg crypt csv ctypes curses
+  dataclasses datetime dbm decimal difflib dis distutils doctest email encodings ensurepip enum errno faulthandler fcntl
+  filecmp fileinput fnmatch fractions ftplib functools gc genericpath getopt getpass gettext glob graphlib grp gzip hashlib
+  heapq hmac html http idlelib imaplib imghdr imp importlib inspect io ipaddress itertools json keyword lib2to3 linecache
+  locale logging lzma mailbox mailcap marshal math mimetypes mmap modulefinder msilib msvcrt multiprocessing netrc nis
+  nntplib nt ntpath nturl2path numbers opcode operator optparse os ossaudiodev pathlib pdb pickle pickletools pipes pkgutil
+  platform plistlib poplib posix posixpath pprint profile pstats pty pwd py_compile pyclbr pydoc pydoc_data pyexpat queue
+  quopri random re readline reprlib resource rlcompleter runpy sched secrets select selectors shelve shlex shutil signal
+  site smtpd smtplib sndhdr socket socketserver spwd sqlite3 sre_compile sre_constants sre_parse ssl stat statistics string
+  stringprep struct subprocess sunau symtable sys sysconfig syslog tabnanny tarfile telnetlib tempfile termios textwrap
+  this threading time timeit tkinter token tokenize tomllib trace traceback tracemalloc tty turtle turtledemo types typing
+  unicodedata unittest urllib uu uuid venv warnings wave weakref webbrowser winreg winsound wsgiref xdrlib xml xmlrpc
+  zipapp zipfile zipimport zlib zoneinfo`.split(/\s+/));
+// Built in, or loaded before any of the repository runs: no file of its own can take their place.
+const PY_PRELOADED = new Set('__future__ abc array atexit binascii builtins cmath codecs encodings errno faulthandler fcntl gc genericpath grp itertools marshal math os posix posixpath pwd pyexpat select site stat sys syslog time unicodedata zipimport zlib'.split(' '));
+// What is kept under such a folder is there for the tests: code outside it does not have it on its path.
+const TEST_FOLDER = /(^|\/)(tests?|testing|__tests__|fixtures|__fixtures__|testdata|test_data)(?=\/|$)/i;
+const PY_MAX_DEPTH = 32; // folders in a path: deeper than any written project, and every level above a file is looked at
+const PY_MAX_PORTIONS = 8; // folders of one name without __init__.py that are still worth telling apart
+const PY_MAX_SEARCHES = 200_000; // one for each folder and name imported in it: a real repository needs far fewer
+
+/**
+ * Which file "a/b/c" (import a.b.c) means to a file in `dir`, or null. A folder with an __init__.py is part of a package
+ * and Python does not search it, so "import asyncio" in pkg/platform/ never lands on pkg/platform/asyncio.py. Searched:
+ * the file's folder and those above it, each also with src/ and lib/, nearest first; after those, a package of that name
+ * elsewhere, if there is exactly one. One kept under a test folder counts only for files under that same folder.
+ */
+function makePythonFinder(paths, set) {
+  const at = (folder, name) => (folder ? `${folder}/${name}` : name);
+  const inPackage = folder => folder !== '' && set.has(`${folder}/__init__.py`);
+  // name -> the folders that hold name.py, name/__init__.py, or a folder of that name with Python files below it
+  const modules = new Map();
+  const packages = new Map();
+  const folders = new Map();
+  // The last two again for a search of the whole repository, outside packages: "test folder\nname" -> folders, where the
+  // test folder is the outermost one the place is under ('' when everybody may see it).
+  const farPackages = new Map();
+  const farFolders = new Map();
+  const note = (map, key, folder) => {
+    let held = map.get(key);
+    if (!held) map.set(key, held = new Set());
+    held.add(folder);
+  };
+  const testsOf = folder => { const m = TEST_FOLDER.exec(folder); return m ? folder.slice(0, m.index + m[0].length) : ''; };
+  const noteFar = (map, name, folder) => { if (!inPackage(folder)) note(map, `${testsOf(folder)}\n${name}`, folder); };
+
+  const seen = new Set(); // folders already noted
+  for (const p of paths) {
+    if (!p.endsWith('.py') || p.split('/', PY_MAX_DEPTH + 1).length > PY_MAX_DEPTH) continue;
+    note(modules, basename(p).slice(0, -3), dirname(p));
+    if (basename(p) === '__init__.py' && dirname(p)) {
+      const pkg = dirname(p);
+      note(packages, basename(pkg), dirname(pkg));
+      noteFar(farPackages, basename(pkg), dirname(pkg));
+    }
+    for (let d = dirname(p); d && !seen.has(d); d = dirname(d)) {
+      seen.add(d);
+      note(folders, basename(d), dirname(d));
+      if (!inPackage(d)) noteFar(farFolders, basename(d), dirname(d));
+    }
+  }
+
+  const levelsOf = new Map(); // folder -> the folders searched from it, level by level
+  const levels = dir => {
+    let out = levelsOf.get(dir);
+    if (out) return out;
+    levelsOf.set(dir, out = []);
+    for (let d = dir.split('/', PY_MAX_DEPTH).join('/'); ; d = dirname(d)) {
+      if (!inPackage(d)) out.push([d, at(d, 'src'), at(d, 'lib')].filter(r => !inPackage(r)));
+      if (!d) return out;
+    }
+  };
+
+  // Where the top name of an import is to be looked for: groups of folders, the first group that has the file wins.
+  const search = (dir, top) => {
+    const isPackage = r => packages.get(top)?.has(r);
+    const isRegular = r => isPackage(r) || modules.get(top)?.has(r);
+    // only a script outside any package has its own folder searched before the standard library
+    if (PY_STDLIB.has(top)) return !PY_PRELOADED.has(top) && !inPackage(dir) && isRegular(dir) ? [[dir]] : [];
+    const near = levels(dir);
+    for (const level of near) {
+      const hits = level.filter(isRegular);
+      if (!hits.length) continue;
+      const packed = hits.filter(isPackage); // a package comes before a module of the same name
+      const best = packed.length ? packed : hits;
+      return best.length === 1 ? [best] : [];
+    }
+    // Folders without __init__.py near the file, then what is elsewhere: a package there is still found when a folder
+    // of its name nearby (a project's own directory, say) does not hold what is asked for.
+    const groups = near.map(level => level.filter(r => folders.get(top)?.has(r))).filter(x => x.length).slice(0, PY_MAX_PORTIONS);
+    const tests = testsOf(dir);
+    const elsewhere = (map, most) => {
+      const held = [map.get(`\n${top}`), tests ? map.get(`${tests}\n${top}`) : null].filter(Boolean);
+      const size = held.reduce((n, x) => n + x.size, 0);
+      if (!size) return null;
+      return size <= most ? held.flatMap(x => [...x]) : [];
+    };
+    const far = elsewhere(farPackages, 1) || elsewhere(farFolders, PY_MAX_PORTIONS);
+    return far ? [...groups, far] : groups;
+  };
+
+  const known = name => modules.has(name) || folders.has(name);
+  const cache = new Map(); // folder -> top name -> where it is, so that each is worked out once
+  let left = PY_MAX_SEARCHES;
+  return (dir, rel) => {
+    const cut = rel.indexOf('/');
+    const top = cut < 0 ? rel : rel.slice(0, cut);
+    // most imports name a library, and most names of a "from" list are not files: both end here
+    if (!known(top) || !known(rel.slice(rel.lastIndexOf('/') + 1))) return null;
+    let tops = cache.get(dir);
+    if (!tops) cache.set(dir, tops = new Map());
+    let groups = tops.get(top);
+    if (!groups) {
+      if (!left) return null; // made to be slow: the rest goes unlinked
+      left--;
+      tops.set(top, groups = search(dir, top));
+    }
+    for (const roots of groups) {
+      let found = null;
+      for (const root of roots) {
+        if (cut >= 0 && !packages.get(top)?.has(root) && modules.get(top)?.has(root)) continue; // a module has nothing inside it
+        const base = at(root, rel);
+        const hit = set.has(`${base}/__init__.py`) ? `${base}/__init__.py` : set.has(`${base}.py`) ? `${base}.py` : null;
+        if (hit && found) return null; // two files it could be
+        found = found || hit;
+      }
+      if (found) return found;
+    }
+    return null;
+  };
+}
+
 function resolveJsFile(ix, base) {
   if (base === null) return null;
   if (ix.set.has(base)) return base;
@@ -176,6 +312,10 @@ function resolvePackage(ix, pkg, sub) {
   return null;
 }
 
+// Ruby looks for "a/b" from the folders on its load path. lib/ is one, a folder inside lib/ is not: "net/http" is the
+// standard library, not lib/sentry/net/http.rb.
+const insideLib = (hit, name) => /(^|\/)lib\/./.test(hit.slice(0, -name.length));
+
 /** The repository files that `path` (with source `src`) imports. */
 export function resolveFile(path, src, lang, ctx) {
   const { ix, packages, goModules } = ctx;
@@ -197,6 +337,12 @@ export function resolveFile(path, src, lang, ctx) {
       }
     }
   } else if (lang === 'Python') {
+    const asked = new Map(); // a name repeated thousands of times in one file is looked up once
+    const find = rel => {
+      let hit = asked.get(rel);
+      if (hit === undefined) asked.set(rel, hit = ctx.python(dir, rel));
+      return hit;
+    };
     for (const { dots, module, names } of pySpecifiers(src)) {
       const rel = module.replace(/\./g, '/');
       if (dots) {
@@ -204,12 +350,12 @@ export function resolveFile(path, src, lang, ctx) {
         for (let i = 1; i < dots; i++) base = dirname(base);
         const root = rel ? joinPath(base, rel) : base;
         let hit = false;
-        for (const n of names) { const p = [joinPath(root, `${n}.py`), joinPath(root, `${n}/__init__.py`)].find(x => ix.set.has(x)); if (p) { add(p); hit = true; } }
-        if (!hit) add([`${root}.py`, joinPath(root, '__init__.py')].find(x => ix.set.has(x)));
+        for (const n of names) { const p = [joinPath(root, `${n}/__init__.py`), joinPath(root, `${n}.py`)].find(x => ix.set.has(x)); if (p) { add(p); hit = true; } }
+        if (!hit) add([joinPath(root, '__init__.py'), `${root}.py`].find(x => ix.set.has(x)));
       } else if (rel) {
         let hit = false;
-        for (const n of names) { const p = ix.unique(`${rel}/${n}.py`) || ix.unique(`${rel}/${n}/__init__.py`); if (p) { add(p); hit = true; } }
-        if (!hit) add(ix.unique(`${rel}.py`) || ix.unique(`${rel}/__init__.py`) || (ix.set.has(joinPath(dir, `${rel}.py`)) ? joinPath(dir, `${rel}.py`) : null));
+        for (const n of names) { const p = find(`${rel}/${n}`); if (p) { add(p); hit = true; } }
+        if (!hit) add(find(rel));
       }
     }
   } else if (lang === 'Go') {
@@ -252,7 +398,10 @@ export function resolveFile(path, src, lang, ctx) {
   } else if (lang === 'Ruby') {
     for (const { relative, spec } of rubySpecifiers(src)) {
       const name = spec.endsWith('.rb') ? spec : `${spec}.rb`;
-      if (relative) { const p = joinPath(dir, name); if (p && ix.set.has(p)) add(p); } else if (spec.includes('/')) add(ix.unique(name));
+      if (relative) { const p = joinPath(dir, name); if (p && ix.set.has(p)) add(p); } else if (spec.includes('/')) {
+        const hit = ix.unique(name);
+        if (hit && !insideLib(hit, name)) add(hit);
+      }
     }
   }
   return [...out];
@@ -282,7 +431,7 @@ export function resolveDeps(files, contents, extras = new Map(), { maxPerFile = 
     if (!goPackages.has(d)) goPackages.set(d, []);
     goPackages.get(d).push(f.p);
   }
-  const ctx = { ix, packages, goModules, goPackages };
+  const ctx = { ix, packages, goModules, goPackages, python: makePythonFinder(paths, ix.set) };
   const deps = [];
   const languages = {};
   const linked = new Set();
