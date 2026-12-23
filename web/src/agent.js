@@ -32,7 +32,10 @@ function busy(on) {
 const getJson = async url => { const res = await fetch(url); if (!res.ok) throw new ApiError('network', 'Could not load that.'); return res.json(); };
 
 function current(slug) {
-  for (const b of chips.querySelectorAll('button')) b.toggleAttribute('aria-current', b.dataset.slug === slug);
+  for (const b of chips.querySelectorAll('button')) {
+    if (b.dataset.slug === slug) b.setAttribute('aria-current', 'true'); // an empty value would mean "not current"
+    else b.removeAttribute('aria-current');
+  }
 }
 
 async function openSaved(slug, { scroll = false, spans = 0 } = {}) {
