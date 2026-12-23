@@ -11,6 +11,11 @@ import { kindOf, weightOf } from './holdings.js';
 export const SHOWN = 5; // on the page before the rest is folded
 export const KEPT = 20; // carried in a run
 const LIMIT = 260; // characters of a quote
+// Comments and commit messages are written by whoever made the repository, and git puts no limit on either. These are far
+// above what people write.
+export const MESSAGE_LIMIT = 20_000; // characters read of one commit message
+export const MESSAGES_LIMIT = 5_000_000; // and of all of one person's together: tens of thousands of ordinary messages
+export const FOUND_LIMIT = 20_000; // after this many doubts no more files or messages are searched
 
 /** Strongest first. */
 export const KINDS = ['unknown', 'workaround', 'unfinished', 'todo'];
@@ -181,7 +186,9 @@ export function doubtIn(text, { commit = false, revert = false } = {}) {
 
 /* The quote */
 
-const BREAK = /(?<![\s.](?:e\.g|i\.e|etc|vs|cf))(?<=[.!?]["')\]]?)\s+(?=[\p{Lu}\p{N}("'`@])|\s+(?=(?:TODO|FIXME|XXX|HACK)\b ?[:(])/gu;
+// The look-behind before the second "\s+" starts it only at the beginning of a run of spaces. Without it, a long run
+// with no mark after it was tried from every one of its places.
+const BREAK = /(?<![\s.](?:e\.g|i\.e|etc|vs|cf))(?<=[.!?]["')\]]?)\s+(?=[\p{Lu}\p{N}("'`@])|(?<!\s)\s+(?=(?:TODO|FIXME|XXX|HACK)\b ?[:(])/gu;
 
 const REFERS_BACK = /\b(?:around|for) (?:this|that|it)\b|^(?:This|That|Hence|Therefore)\b/;
 
@@ -309,6 +316,7 @@ export function findDoubts({ scan, walk, order, objects, contents, identifier, w
   const sole = scan.files.map((_, i) => i).filter(i => authors[i].length === 1 && authors[i][0].p === who);
   let filesRead = 0;
   for (const i of sole) {
+    if (found.length >= FOUND_LIMIT) break;
     const f = scan.files[i];
     const source = contents?.get(f.p);
     if (source === undefined) continue;
@@ -336,10 +344,14 @@ export function findDoubts({ scan, walk, order, objects, contents, identifier, w
   // What a later commit reverted, whoever made it, is not left behind.
   const reverted = new Set(walk.log.map(e => /^Revert "(.+)"/.exec(messageOf(e.sha))?.[1]).filter(Boolean));
   let commitsRead = 0;
-  for (const entry of walk.log) {
+  let unread = MESSAGES_LIMIT;
+  // Newest first, so that if a limit is met it is the oldest messages that are left out.
+  for (let n = walk.log.length - 1; n >= 0 && unread > 0 && found.length < FOUND_LIMIT; n--) {
+    const entry = walk.log[n];
     if (newIndex.get(entry.who) !== who || !entry.changes.some(([path]) => present.has(path))) continue;
-    const message = messageOf(entry.sha);
+    const message = messageOf(entry.sha).slice(0, MESSAGE_LIMIT);
     if (!message) continue;
+    unread -= message.length;
     commitsRead++;
     const subject = message.split('\n')[0].trim();
     if (reverted.has(subject)) continue;

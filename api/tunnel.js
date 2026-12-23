@@ -18,9 +18,9 @@ const is = pattern => value => typeof value === 'string' && pattern.test(value);
 const number = value => typeof value === 'number' && Number.isFinite(value);
 const TRACE_ID = is(/^[0-9a-f]{32}$/);
 const SPAN_ID = is(/^[0-9a-f]{16}$/);
-const ORIGIN = is(/^[a-z][a-z0-9_]{0,19}(\.[a-z0-9_]{1,20}){0,3}$/);
+const ORIGIN = is(/^manual$/); // the page makes its one span by hand
 const SOURCE = is(/^(custom|url|route|view|component|task)$/);
-const SDK = { name: is(/^sentry\.javascript\.[a-z]{1,20}$/), version: is(/^\d{1,3}\.\d{1,3}\.\d{1,3}(-(alpha|beta|rc)\.\d{1,3})?$/) };
+const SDK = { name: is(/^sentry\.javascript\.browser$/), version: is(/^\d{1,3}\.\d{1,3}\.\d{1,3}(-(alpha|beta|rc)\.\d{1,3})?$/) };
 const FIELDS = {
   trace_id: TRACE_ID, span_id: SPAN_ID, parent_span_id: SPAN_ID, event_id: TRACE_ID, start_timestamp: number, end_timestamp: number,
   timestamp: number, is_segment: value => typeof value === 'boolean', status: is(/^(ok|error|internal_error|cancelled|unknown_error)$/),
