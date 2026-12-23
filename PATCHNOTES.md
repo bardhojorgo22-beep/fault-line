@@ -115,6 +115,8 @@ leave, and download a plan for handing it over.
 - "Made N% of the counted changes in this folder", on a handover card and in the downloaded plan, left out the
   person's changes to files they are not an author of. On the saved examples 58 of 271 shares were too low (one read
   15% and is 50%). For someone who has left it now says "at least" where the scan cannot know.
+- With names switched on, a contributor's git name went into the downloaded handover plan's headings as Markdown, so
+  a name could become a link or an image there. The headings now escape it, as the checklist already did.
 
 In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_LOG.md)):
 - A claim could pass with a real quote that showed nothing; the second reader was added for this.

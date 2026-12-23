@@ -69,6 +69,18 @@ test('a share of the changes in a folder includes those made to files they are n
   assert.equal(share(gone), 'Made at least 33% of the counted changes in this folder');
 });
 
+test('a git name cannot become a link, an image or HTML in the downloaded plan', () => {
+  const named = (n, name) => ({ ...person(n), name });
+  const ds = repoDataset(scan({
+    people: [named(1, '[Sign in](https://evil.example/a)'), named(2, '<img src=https://evil.example/p.png>'), named(3, '![x](https://evil.example/q.png)')],
+    others: [[7, 1, 9], [8, 2, 4]], // two candidates in one folder: the suggested successor and "also possible"
+  }), { showNames: true });
+  const md = ds.markdown(ds.plan(ds.defaultKey()));
+  assert.match(md, /\*\*Also possible:\*\*/);
+  assert.doesNotMatch(md, /(^|[^\\])\[(Sign in|x)\]/);
+  assert.doesNotMatch(md, /(^|[^\\])<img/);
+});
+
 test('the downloaded plan opens with what is at stake and where to start, and the notes say what was not read', () => {
   const ds = repoDataset(scan({ stats: { filesIgnored: 3, filesGenerated: 1, filesDropped: 0, filesNoHistory: 2 }, depsInfo: { edges: 0, read: 4 }, fetch: { sourcesTruncated: true } }));
   const md = ds.markdown(ds.plan(ds.defaultKey()));

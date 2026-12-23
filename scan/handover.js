@@ -167,11 +167,12 @@ export function planToMarkdown(plan, { repo = 'repository', asOf = '', summary =
   if (summary.length) out.push(...summary.map(prose), '');
   for (const f of plan.folders) {
     out.push(`## ${f.folder === '(root)' ? '(repository root)' : `${prose(f.folder)}/`}`, '');
-    out.push(`**Flagged:** ${f.flagged.label}${f.flagged.inactive ? ' (inactive)' : ''}`, ...f.flagged.why.map(w => `- ${prose(w)}`), '');
+    // With names switched on, a label is whatever somebody typed into git.
+    out.push(`**Flagged:** ${prose(f.flagged.label)}${f.flagged.inactive ? ' (inactive)' : ''}`, ...f.flagged.why.map(w => `- ${prose(w)}`), '');
     const heading = f.successor?.thin ? 'Closest active person, but they barely know these files' : 'Suggested successor';
-    out.push(`**${heading}:** ${f.successor ? `${f.successor.label} (${prose(f.successor.why.join('; '))})` : prose(f.noSuccessorReason)}`);
+    out.push(`**${heading}:** ${f.successor ? `${prose(f.successor.label)} (${prose(f.successor.why.join('; '))})` : prose(f.noSuccessorReason)}`);
     if (f.successor?.thin) out.push('Plan on pairing them closely, or choose someone else.');
-    if (f.second) out.push(`**Also possible:** ${f.second.label}`);
+    if (f.second) out.push(`**Also possible:** ${prose(f.second.label)}`);
     out.push('', '**Document first:**', ...f.filesFirst.map(x => `- ${code(x.path)} (${prose(x.why)})`), '', '**Checklist:**', ...f.checklist.map(c => `- [ ] ${prose(c)}`), '');
   }
   return out.join('\n');
