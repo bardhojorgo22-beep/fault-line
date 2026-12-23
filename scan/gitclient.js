@@ -5,7 +5,7 @@
 //                 or, for fetchBlobs, exactly the file contents asked for by object id.
 // Contributor emails are in the commit objects this returns; they are only ever used in memory by analyze.js.
 import { pkt, FLUSH, DELIM, concat, readPkts, text } from './pkt.js';
-import { parsePack } from './pack.js';
+import { parsePack, PackTooLarge } from './pack.js';
 
 export { parseRepo } from './repo-url.js';
 
@@ -113,7 +113,11 @@ export function splitFetch(buf) {
 export async function fetchHistory(ref, want, { maxBytes = 80e6, ...opts } = {}) {
   const buf = await post(ref, bodyOf('fetch', ['no-progress', 'ofs-delta', 'filter blob:none', `want ${want}`, 'done']), { maxBytes, ...opts });
   const { pack } = splitFetch(buf);
-  const parsed = parsePack(pack, { keep: t => t === 'commit' || t === 'tree' });
+  let parsed;
+  try { parsed = parsePack(pack, { keep: t => t === 'commit' || t === 'tree' }); } catch (e) {
+    if (!(e instanceof PackTooLarge)) throw e;
+    throw new ScanError('too_large', 'This repository is too large to read here. Try a smaller one.');
+  }
   return { objects: parsed.objects, packBytes: pack.length, objectCount: parsed.count };
 }
 
@@ -127,7 +131,7 @@ export async function fetchBlobs(ref, shas, { maxBytes = 6e6, ...opts } = {}) {
     return { blobs: new Map(), truncated: true };
   }
   const { pack } = splitFetch(buf);
-  const parsed = parsePack(pack, { keep: t => t === 'blob', allowPartial: true });
+  const parsed = parsePack(pack, { keep: t => t === 'blob', allowPartial: true, maxBytes: 200e6 });
   const blobs = new Map();
   for (const [sha, o] of parsed.objects) blobs.set(sha, o.data);
   return { blobs, truncated: truncated || parsed.partial };

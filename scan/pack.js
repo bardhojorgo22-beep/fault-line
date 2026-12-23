@@ -13,12 +13,18 @@ function sha1(type, data) {
 }
 
 /** Apply a git delta to `base`. */
-export function applyDelta(base, delta) {
+export class PackTooLarge extends Error {
+  constructor(max) { super(`more than ${Math.round(max / 1e6)} MB of objects once unpacked`); this.name = 'PackTooLarge'; this.code = 'too_large'; }
+}
+
+/** max: the largest result allowed, checked before it is allocated: a few bytes of delta can ask for gigabytes. */
+export function applyDelta(base, delta, max = Infinity) {
   let p = 0;
   const varint = () => { let r = 0; let s = 0; let b; do { b = delta[p++]; r += (b & 0x7f) * 2 ** s; s += 7; } while (b & 0x80); return r; };
   const baseSize = varint();
   const outSize = varint();
   if (baseSize !== base.length) throw new Error(`delta base size ${baseSize} != ${base.length}`);
+  if (outSize > max) throw new PackTooLarge(max);
   const out = Buffer.allocUnsafe(outSize);
   let o = 0;
   while (p < delta.length) {
@@ -50,9 +56,10 @@ export function applyDelta(base, delta) {
  * Parse a pack.
  *  keep(type) -> false skips storing that object type in the result (it is still hashed and usable as a delta base).
  *  allowPartial: a pack cut short (aborted stream) yields every complete object before the cut; the trailer is not checked.
+ *  maxBytes: the most all objects may take once unpacked; a small compressed pack can hold far more than fits in memory.
  * Returns { objects: Map<sha, { type, data: Buffer }>, count, total, partial }.
  */
-export function parsePack(input, { allowPartial = false, keep = () => true } = {}) {
+export function parsePack(input, { allowPartial = false, keep = () => true, maxBytes = 1.2e9 } = {}) {
   const buf = Buffer.isBuffer(input) ? input : Buffer.from(input.buffer, input.byteOffset, input.length);
   if (buf.length < 12 || buf.toString('latin1', 0, 4) !== 'PACK') throw new Error('not a packfile');
   const version = buf.readUInt32BE(4);
@@ -67,7 +74,9 @@ export function parsePack(input, { allowPartial = false, keep = () => true } = {
   let seen = 0;
   let deltas = 0;
 
+  let unpacked = 0;
   const store = (offset, type, data) => {
+    unpacked += data.length;
     const sha = sha1(type, data);
     const o = { type, data };
     byOffset.set(offset, o);
@@ -91,7 +100,8 @@ export function parsePack(input, { allowPartial = false, keep = () => true } = {
       } else if (typeNum === 7) { baseSha = buf.toString('hex', pos, pos + 20); pos += 20; }
       if (pos >= buf.length) throw new Error('eof');
       // chunkSize = the object's size: with the default 16 KB every small object would keep a whole chunk alive.
-      const r = inflateSync(buf.subarray(pos), { info: true, chunkSize: Math.max(64, size + 16) });
+      if (size > maxBytes - unpacked) throw new PackTooLarge(maxBytes);
+      const r = inflateSync(buf.subarray(pos), { info: true, chunkSize: Math.max(64, size + 16), maxOutputLength: Math.max(1, size) });
       // Copy out of the chunk so memory is the objects' own size, not zlib's buffers.
       const data = Buffer.from(r.buffer);
       if (data.length !== size) throw new Error(`object size mismatch at ${start}: ${data.length} != ${size}`);
@@ -100,7 +110,7 @@ export function parsePack(input, { allowPartial = false, keep = () => true } = {
       else if (typeNum === 6 || typeNum === 7) {
         deltas++;
         const base = typeNum === 6 ? byOffset.get(baseOffset) : bySha.get(baseSha);
-        if (base) store(start, base.type, applyDelta(base.data, data));
+        if (base) store(start, base.type, applyDelta(base.data, data, maxBytes - unpacked));
         else pending.push({ start, baseOffset, baseSha, delta: data });
       } else throw new Error(`unknown object type ${typeNum}`);
     }
@@ -117,7 +127,11 @@ export function parsePack(input, { allowPartial = false, keep = () => true } = {
       const d = pending[i];
       const base = d.baseSha ? bySha.get(d.baseSha) : byOffset.get(d.baseOffset);
       if (!base) continue;
-      store(d.start, base.type, applyDelta(base.data, d.delta));
+      try { store(d.start, base.type, applyDelta(base.data, d.delta, maxBytes - unpacked)); } catch (e) {
+        if (!(e instanceof PackTooLarge) || !allowPartial) throw e;
+        partial = true; progress = false; pending.length = 0;
+        break;
+      }
       pending.splice(i, 1);
       progress = true;
     }
