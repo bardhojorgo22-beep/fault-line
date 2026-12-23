@@ -942,3 +942,19 @@ test('a byte-order mark does not hide the first import', async () => {
   const { decodeSource, jsSpecifiers } = await import('../imports.js');
   assert.ok(JSON.stringify(jsSpecifiers(decodeSource(Buffer.from('\ufeffimport a from "./a";\n')))).includes('./a'));
 });
+
+test("the claim detail avoids the word Sentry's default scrubbing blanks", { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing(); SENT.length = 0;
+  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  const fx = fixtureWithPeople();
+  const gh = github(fx, []);
+  let seenByScan = null;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
+  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
+  await runAgent({ evidence, person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_detail', sleep: async () => {},
+    fetchImpl: model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]], []) });
+  await Sentry.flush(2000);
+  const details = spans().filter(s => s.name === 'verify citations' && attr(s, 'claims_detail')).map(s => String(attr(s, 'claims_detail')));
+  assert.ok(details.length);
+  assert.ok(details.every(d => !/auth/i.test(d)), details[0]);
+});
