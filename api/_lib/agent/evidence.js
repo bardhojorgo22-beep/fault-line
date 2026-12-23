@@ -255,5 +255,6 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
     commitTouches: (sha, path) => (byPath.get(path) || []).some(e => e.sha.startsWith(sha)),
     subjectOf,
     fileCount: result.files.length,
+    filesDropped: result.stats.filesDropped, // less active files the scanner left out of a very large repository
   };
 }

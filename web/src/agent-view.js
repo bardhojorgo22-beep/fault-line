@@ -227,7 +227,7 @@ export function briefView(run, note, { spans = null, follow = null } = {}) {
   }, `See the ${run.rejected.length} left out`) : null;
   return h('article', { class: 'ag-brief' },
     h('h2', null, `${run.person} of ${run.repo}`),
-    h('p', { class: 'subtitle' }, `The only author of ${plural(run.soleFiles, 'file')} out of ${num(run.files)}, at commit ${run.head.slice(0, 7)}. Last commit ${run.lastCommit}${run.inactive ? ', over a year before the newest one' : ''}.`),
+    h('p', { class: 'subtitle' }, `The only author of ${plural(run.soleFiles, 'file')} out of ${num(run.files)}${run.filesDropped ? ` analysed (the most active; ${num(run.filesDropped)} others were left out)` : ''}, at commit ${run.head.slice(0, 7)}. Last commit ${run.lastCommit}${run.inactive ? ', over a year before the newest one' : ''}.`),
     note ? h('p', { class: 'banner' }, note) : null,
     h('dl', { class: 'ag-stats' },
       run.tally ? stat(`${run.tally.kept} of ${run.tally.kept + run.tally.thrownOut}`, [support ? 'claims passed both checks' : 'claims backed by git', leftOut]) : stat(`${backed} of ${total}`, 'claims backed by git'),
