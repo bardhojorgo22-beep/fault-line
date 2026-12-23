@@ -155,8 +155,9 @@ ui.action.click                 the button press in the browser
 ```
 
 The newest version also sends a warning **Issue** (Sentry's grouped list of problems) for each kind of refused claim,
-and **metrics** (counters) for claims, runs and quota refusals. The project's notes say these have not been seen in
-Sentry yet, and no dashboard (page of charts) or monitor (alert) has been built.
+and **metrics** (counters) for claims, runs and quota refusals. In Sentry there is a **dashboard** (a page of charts and
+tables) with nine panels, and a **monitor** (an alert) that fires when a day's free quota is used up. It first fired on
+23 December, after testing had used up the writing model's requests. `docs/SENTRY-DASHBOARD.md` describes both.
 
 ### How to read one trace
 
@@ -213,6 +214,8 @@ two prove little.
   fully shown, but its only quote is the first line of the function. The second reader's own rules say that is not
   enough.
 - In the flask run, 0 of 5 claims are fully shown, and subjects such as "fix dev" serve as evidence.
+- On 14 public projects, 3 runs each (version 39), the grader found claims fully shown 83 of 141 times (59%) on the
+  projects used for tuning and 61 of 96 (64%) on the ones held back. So about four in ten are not fully shown.
 - In the fastify run, two of the three "risks" only restate old commit subjects, and are marked fully shown.
 - Some questions are weak, and the same quote can be printed two or three times.
 - The documents show no newcomer trying a brief or the first-week plan on real work.
@@ -227,6 +230,7 @@ two prove little.
 - A file can try to give the model orders (**prompt injection**). In a test, 0 of 6 runs obeyed: one model (not the
   usual writer), one wording.
 - The version-by-version table has one run per project. Much of its movement is noise.
+- The evaluation's grader is the same model and prompt as the agent's own second reader, so it is not independent.
 - Not tried: a real phone, Safari itself, a real screen reader.
 
 ## Where each part lives
@@ -256,7 +260,7 @@ verifies the evidence under each claim, and each step is recorded. We have not t
 
 **2. How do you know the checker is right?** Check 1 is ordinary code with tests. A separate script sharing no code
 with it found 95 of 95 file quotes of the saved runs on GitHub on 23 December. Check 2 is a model and can be wrong, as
-the `format_eta` case shows.
+the `format_eta` case shows. Reading the same claim again, it changes its verdict about one time in four.
 
 **3. What did Sentry show you that you would have missed?** It answered "OK" to every click span and stored none, and
 it had blanked the list of evidence: two faults in the setup. About the agent, traces showed it reading only the tops
@@ -284,7 +288,7 @@ other projects, all finished, although 14 of 57 writing requests failed.
 
 **10. Did your changes make it better?** Some did. After half-quoted comments were completed, "fully shown" verdicts
 on the same 10 claims, judged three times each, rose from 25 to 30 of 30. Token and time totals vary too much to claim
-a trend.
+a trend. The 14-project evaluation is a starting point to compare later versions with, not a proof of improvement.
 
 **11. Why number people if the links show names?** So that the tool is not a ranking of named people, and to keep full
 names and emails away from Google and Sentry. The links let you verify.
@@ -299,15 +303,14 @@ newcomer learns something.
 **14. Why does the agent not read private code?** To keep private code away from a free model and from Sentry. The
 map does read it, after sign-in, without the model.
 
-**15. What would you improve next?** Have a person grade claims, measure repeatedly on projects never used for tuning,
-and get better quotes. Say only the ones you mean.
+**15. What would you improve next?** Have a person grade claims, get better quotes, and run the evaluation again on a
+newer version. Say only the ones you mean.
 
 ## Check these again after the next merges
 
 - The agent page redesign: "What a visitor sees", button names, "How to read one trace".
-- The `feat/eval` branch (a side copy of the code, with a repeatable evaluation), not on `main` yet: questions 2, 10
-  and 15, and the limits.
+- A newer version than 39 has not been through the evaluation (`eval/` holds the harness and the raw runs).
 - New saved runs: every number from them, including `format_eta`.
-- The newest Sentry Issues, metrics and conversations: have you seen them? Is there a dashboard or a monitor?
+- Open the dashboard, the monitor's Issue and one conversation in Sentry yourself before saying you saw them.
 - Whether single names are now removed, and the numbers in `docs/DEV-POST.md`.
 - No live agent run was made and no tests were run for this document.

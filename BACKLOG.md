@@ -17,6 +17,29 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 
 Clarity is the widest gap. Rival scores rest mostly on research summaries, not full reads.
 
+## Judge round 2 (23 December, evening): use of tracing / traces explained / originality
+
+| Judge | Fault Line | wst2002rk | malbolged | kakeroth |
+|---|---|---|---|---|
+| Sentry engineer | 8.5 / 7.5 / 8 (round 1: 7.5 / 5.5 / 8) | 8.5 / 9 / 7.5 | 9.5 / 8.5 / 8 | 8 / 9 / 9.5 |
+| First-time visitor | 8 / 8 / 8.5 (7 / 7 / 8.5) | 8.5 / 9 / 7 | 9.5 / 8.5 / 7.5 | 8 / 8.5 / 9.5 |
+| Security and accessibility | 9 / 8 / 8.5 | 8.5 / 9 / 7 | 9.5 / 8.5 / 7.5 | 8 / 9 / 9 |
+
+Writing judge: writing 7 (8.5 once its findings are fixed), originality 8. Rival scores rest on summaries or openings.
+
+**Being fixed now:** cut-off text in the waterfall; a footnote that claims too much; rows reading "Claim 3."; the agent's
+tornado question, which is backwards; wrong or unclear sentences and unreadable pictures in the post.
+
+**Left after that, by effect on winning:**
+1. [B, M, needs quota] 21 of 30 first-week files still say "the brief says nothing about this one". Give the agent the
+   program's top-ranked files.
+2. [B, S, needs quota] Content-free commit subjects ("fix dev", "fix typing") still serve as evidence.
+3. [B, M, needs quota] Questions are not judged; one saved question is backwards.
+4. [after grading v41] Re-record the five saved runs.
+5. [S] Two refusal-counter tests failed once each under load.
+6. [S, low] Fetched history may still unpack to 1.2 GB (`gitclient.js`).
+7. [S, optional] No picture of claims compared across releases; a failed model call repeats the user turn in Conversations.
+
 ## Ranked
 
 "Checked": also seen by a second judge or by the merge pass (code, saved runs, live page, no model call).

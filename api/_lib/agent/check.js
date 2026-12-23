@@ -228,8 +228,9 @@ const unknownPeople = (text, evidence) => (String(text).match(/Contributor \d+/g
  * A claim stands only if it has at least one citation and every one of its citations holds.
  */
 export async function checkBrief(raw, evidence, seen, { leaving }) {
-  const prose = text => mainAuthor(evidence.scrub(text)); // a sentence of the model's, as it may be shown
-  const brief = { summary: cut(prose(raw?.summary ?? ''), 700), at_risk: [], how_it_works: [], questions: [], successor: null };
+  // A sentence of the model's or the program's, as it may be shown.
+  const said = v => mainAuthor(evidence.scrub(v, { prose: true }));
+  const brief = { summary: cut(said(raw?.summary ?? ''), 700), at_risk: [], how_it_works: [], questions: [], successor: null };
   const rejected = [];
   const counts = { claims: 0, citations: 0, citationsFailed: 0, renamedFields: 0, escapedQuotes: 0, inferredNames: 0 };
 
@@ -244,13 +245,13 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
       if (section !== 'successor' && c?.type === 'authorship' && c.quote && c.path) c = { ...c, type: 'file' };
       counts.citations++;
       const r = await checkCitation(c, evidence, seen);
-      if (r.ok) { good.push(r); if (r.escaped) counts.escapedQuotes++; } else { counts.citationsFailed++; why.push([r.kind, r.reason]); }
+      if (r.ok) { good.push(r); if (r.escaped) counts.escapedQuotes++; } else { counts.citationsFailed++; why.push([r.kind, said(r.reason)]); }
     }
     // Who wrote a file says nothing about what is in it. Only the successor can rest on authorship alone.
     if (section !== 'successor' && good.length && good.every(r => r.citation.type === 'authorship')) why.push(['history_only', 'authorship shows who wrote a file, not what is in it: cite a line or a commit']);
     const ghosts = unknownPeople(text, evidence);
     if (ghosts.length) why.push(['no_such_contributor', `names a contributor that does not exist: ${ghosts[0]}`]);
-    if (why.length) { rejected.push({ section, text: cut(prose(text), 400), reasons: why.map(w => w[1]), kinds: why.map(w => w[0]) }); return null; }
+    if (why.length) { rejected.push({ section, text: cut(said(text), 400), reasons: why.map(w => w[1]), kinds: why.map(w => w[0]) }); return null; }
     return finishCitations(good);
   };
 
@@ -263,8 +264,8 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
       if (!text && !item?.citations?.length) continue; // an empty entry is not a claim
       const cites = await judge(section, text, item?.citations, [], field);
       if (!cites) continue;
-      const clean = { citations: cites, [section === 'questions' ? 'question' : 'claim']: cut(prose(text), 500) };
-      if (section === 'questions' && item.why) clean.why = cut(prose(item.why), 300);
+      const clean = { citations: cites, [section === 'questions' ? 'question' : 'claim']: cut(said(text), 500) };
+      if (section === 'questions' && item.why) clean.why = cut(said(item.why), 300);
       brief[section].push(clean);
     }
   }
@@ -288,8 +289,8 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
         return { ...c, type: 'authorship', contributor: label };
       });
       const cites = await judge('successor', s.reason, filed, extra);
-      if (cites) brief.successor = { contributor: label, reason: cut(prose(s.reason), 500), citations: cites };
-    } else brief.successor = { contributor: null, reason: cut(prose(s.reason), 500), citations: [] };
+      if (cites) brief.successor = { contributor: label, reason: cut(said(s.reason), 500), citations: cites };
+    } else brief.successor = { contributor: null, reason: cut(said(s.reason), 500), citations: [] };
   }
 
   counts.accepted = counts.claims - rejected.length;

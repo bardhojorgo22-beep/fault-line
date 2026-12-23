@@ -54,7 +54,7 @@ export function refusalReporter({ scrub, tags, now = Date.now }) {
         level: 'warning',
         fingerprint: ['claim-refused', kind],
         tags: { ...tags(), refusal: kind, section: first.section, checker: first.by || 'program' },
-        contexts: { refused_claim: { claim: first.text, why: scrub(first.reasons[0]), of_this_kind_in_this_filing: list.length, filing } },
+        contexts: { refused_claim: { claim: first.text, why: scrub(first.reasons[0], { prose: true }), of_this_kind_in_this_filing: list.length, filing } },
       });
     }
   };
