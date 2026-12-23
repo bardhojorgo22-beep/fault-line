@@ -475,6 +475,28 @@ test('a run served from memory comes with a follow-up token that still works', {
   } finally { Date.now = real; }
 });
 
+test('a second reader that is busy is asked once more', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing();
+  const fx = fixtureWithPeople();
+  writeFileSync(`${fx.dir}/src/busy.js`, 'export const busy = 1;\n');
+  fx.git(['add', '-A']);
+  fx.git(['commit', '-q', '-m', 'a file of its own']);
+  fx.head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir }).toString().trim();
+  fx.pack = fx.git(['pack-objects', '-q', '--stdout', '--revs', '--delta-base-offset', '--filter=blob:none'], 'ada', `${fx.head}\n`);
+  const gh = github(fx, []);
+  const scanned = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh });
+  const judged = []; const events = [];
+  await runFor({
+    cfg: { key: 'test-key-not-real', models: ['gemini-3.5-flash-lite'] }, ref: { owner: 'octo', repo: 'open' }, personId: scanned.people[0].id,
+    fetchImpl: withModel(gh, model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]], [], { judged, verdict: (text, n) => (n === 1 ? 503 : 'shown') })),
+    write: m => events.push(m),
+  });
+  const run = events.find(e => e.type === 'result').run;
+  assert.equal(judged.length, 2);
+  assert.ok(run.tally.shown > 0, 'the second answer was used');
+  assert.ok(run.steps.some(s => s.kind === 'wait' && /trying once more/.test(s.detail)));
+});
+
 test('the second reader: a claim its quote does not show is sent back with the code under it, then left out', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
   startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
