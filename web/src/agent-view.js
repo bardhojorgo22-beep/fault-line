@@ -125,6 +125,9 @@ function download(run) {
 const attribute = value => h('dd', null, typeof value === 'string' ? value : JSON.stringify(value));
 
 /** The spans of a saved run as Sentry received them, loaded when opened. A visitor cannot see our Sentry project. */
+const SPAN_KIND = { 'gen_ai.chat': 'model', 'gen_ai.execute_tool': 'tool', 'gen_ai.invoke_agent': 'agent', 'fault_line.verify': 'check', 'fault_line.wait': 'wait' };
+const spanKind = s => (s.ok ? SPAN_KIND[s.op] || 'other' : 'bad');
+
 function spanTree({ url, count }) {
   const body = h('div', null, h('p', { class: 'muted' }, 'Loading…'));
   const el = h('details', { class: 'ag-spans' }, h('summary', null, `See the ${count} spans Sentry received for this run`), body);
@@ -138,10 +141,17 @@ function spanTree({ url, count }) {
       const spans = await res.json();
       const byId = new Map(spans.map(s => [s.id, s]));
       const depth = s => { let n = 0; for (let p = byId.get(s.parent); p && n < 6; p = byId.get(p.parent)) n++; return n; };
+      const total = Math.max(1, ...spans.map(s => s.at + s.ms));
+      const track = s => {
+        const bar = h('i', { class: `ag-bar k-${spanKind(s)}` });
+        bar.style.left = `${Math.min(99.4, (s.at / total) * 100)}%`;
+        bar.style.width = `${Math.max(0.6, Math.min(100, (s.ms / total) * 100))}%`;
+        return h('span', { class: 'ag-track', 'aria-hidden': 'true' }, bar);
+      };
       replace(body,
-        h('p', { class: 'muted' }, 'In the order they started. Open one to read its attributes; long values are cut here.'),
+        h('p', { class: 'muted' }, `In the order they started, on one clock of ${seconds(total)}. Open a span to read its attributes; long values are cut here.`),
         h('ol', null, spans.map(s => {
-          const head = [h('code', null, s.op), h('span', null, s.name), h('span', { class: 'ag-ms' }, seconds(s.ms)), s.ok ? null : h('span', { class: 'ag-failed' }, 'error')];
+          const head = [h('code', null, s.op), h('span', null, s.name), h('span', { class: 'ag-ms' }, seconds(s.ms)), s.ok ? null : h('span', { class: 'ag-failed' }, 'error'), track(s)];
           const entries = Object.entries(s.attributes);
           return h('li', { class: `ag-depth-${depth(s)}` }, entries.length
             ? h('details', null, h('summary', null, head), h('dl', null, entries.flatMap(([k, x]) => [h('dt', null, k), attribute(x)])))
