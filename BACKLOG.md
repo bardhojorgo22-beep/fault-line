@@ -48,6 +48,9 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
   they count; the README's two links sit on their own lines.
 - Checked, nothing to fix: the main page's video elements, recorded follow-ups, a 390 px screen, what an EU visitor sees.
 
+- Done: looked into the low truck factor (docs/TRUCK-FACTOR-INVESTIGATION.md). After "video done", add one paragraph to
+  VALIDATION.md linking it (VALIDATION.md is frozen until then).
+
 ## Next
 
 9. Link to /agent from the main page: only after the Checkpoint video is recorded.
