@@ -1,19 +1,37 @@
 // POST /api/tunnel: the agent page's one browser span, forwarded to Sentry. The real DSN stays on the server.
 // It is not an open relay: only our own span gets through, rebuilt from the parts we keep, with no request, user or
-// browser details, and only so many times.
+// browser details, and only so many times. Any script can post here, so every value kept must have the shape the page
+// itself sends: ids, numbers and short fixed words, never free text.
 import { randomBytes } from 'node:crypto';
 import { send, refuse, sameOrigin } from './_lib/http.js';
 import { visitor } from './_lib/agent/guard.js';
 import { sentryEnvironment, sentryRelease } from './_lib/agent/version.js';
+import { FOLLOW_UPS } from './_lib/agent/questions.js';
 
 const SPAN = 'Investigate a handover'; // the same name web/src/trace.js uses
 const MAX_BYTES = 32_000;
 const PER_VISITOR_PER_HOUR = 40;
 const PER_DAY = 600;
-// What the browser SDK adds that is worth keeping, and the page's own three attributes, each only in its own shape.
-// The op, names, release and environment are set here: a forged envelope cannot choose them.
-const KEEP_ATTRIBUTE = /^sentry\.(origin|source|sample_rate|segment\.id|sdk\.name|sdk\.version|span\.source)$/;
-const OWN = { 'fault_line.repo': /^[\w.-]{1,39}\/[\w.-]{1,100}$/, 'fault_line.person': /^Contributor \d{1,6}$/, 'fault_line.follow_up': /^[a-z_]{1,24}$/ };
+// What may pass, and the shape of each. The op, names, release and environment are set here: a forged envelope cannot
+// choose them. One thing a stranger can still choose is which "owner/name" the span says it was about.
+const is = pattern => value => typeof value === 'string' && pattern.test(value);
+const number = value => typeof value === 'number' && Number.isFinite(value);
+const TRACE_ID = is(/^[0-9a-f]{32}$/);
+const SPAN_ID = is(/^[0-9a-f]{16}$/);
+const ORIGIN = is(/^manual$/); // the page makes its one span by hand
+const SOURCE = is(/^(custom|url|route|view|component|task)$/);
+const SDK = { name: is(/^sentry\.javascript\.browser$/), version: is(/^\d{1,3}\.\d{1,3}\.\d{1,3}(-(alpha|beta|rc)\.\d{1,3})?$/) };
+const FIELDS = {
+  trace_id: TRACE_ID, span_id: SPAN_ID, parent_span_id: SPAN_ID, event_id: TRACE_ID, start_timestamp: number, end_timestamp: number,
+  timestamp: number, is_segment: value => typeof value === 'boolean', status: is(/^(ok|error|internal_error|cancelled|unknown_error)$/),
+  origin: ORIGIN, platform: is(/^javascript$/),
+};
+const ATTRIBUTES = {
+  'sentry.origin': ORIGIN, 'sentry.source': SOURCE, 'sentry.span.source': SOURCE, 'sentry.sample_rate': number, 'sentry.segment.id': SPAN_ID,
+  'sentry.sdk.name': SDK.name, 'sentry.sdk.version': SDK.version,
+  'fault_line.repo': is(/^[A-Za-z0-9-]{1,39}\/[\w.-]{1,100}$/), 'fault_line.person': is(/^Contributor \d{1,6}$/),
+  'fault_line.follow_up': value => typeof value === 'string' && Object.hasOwn(FOLLOW_UPS, value),
+};
 const environment = () => sentryEnvironment();
 const release = () => sentryRelease();
 const text = value => ({ type: 'string', value });
@@ -47,34 +65,37 @@ function parseEnvelope(buf) {
   return items;
 }
 
-// Fields and attributes are chosen by name; their values must also be short and plain, so that a forged envelope cannot
-// carry a page of text into Sentry inside one.
-const small = v => (typeof v === 'string' && v.length <= 200) || typeof v === 'number' || typeof v === 'boolean';
-const pick = (object, keys) => Object.fromEntries(keys.filter(k => small(object?.[k])).map(k => [k, object[k]]));
-const keep = object => Object.fromEntries(Object.entries(object || {})
-  .map(([k, v]) => [k, v && typeof v === 'object' ? pick(v, ['type', 'value', 'unit']) : v])
-  .filter(([k, v]) => {
-    const value = typeof v === 'object' && v ? v.value : v;
-    return value !== undefined && small(value) && (OWN[k] ? OWN[k].test(value) : KEEP_ATTRIBUTE.test(k));
-  }));
+/** The fields of `object` named in `names` whose values have the right shape. */
+const shaped = (object, rules, names = Object.keys(rules)) => Object.fromEntries(names.filter(k => rules[k](object?.[k])).map(k => [k, object[k]]));
+const typeName = value => (typeof value === 'string' ? 'string' : typeof value === 'boolean' ? 'boolean' : Number.isInteger(value) ? 'integer' : 'double');
+/** Attributes come bare or as { type, value }. The second kind is rebuilt, so that nothing rides along inside it. */
+const keep = object => Object.fromEntries(Object.entries(object || {}).flatMap(([key, given]) => {
+  const typed = !!given && typeof given === 'object';
+  const value = typed ? given.value : given;
+  if (!Object.hasOwn(ATTRIBUTES, key) || !ATTRIBUTES[key](value)) return [];
+  return [[key, typed ? { type: typeName(value), value } : value]];
+}));
+const identified = span => TRACE_ID(span?.trace_id) && SPAN_ID(span?.span_id);
+const SPAN_FIELDS = ['span_id', 'trace_id', 'parent_span_id', 'start_timestamp', 'end_timestamp', 'is_segment', 'status'];
+const SPAN_TYPE = 'application/vnd.sentry.items.span.v2+json';
 
 /** The item as we are willing to send it, or null. */
 function clean({ header, payload }) {
   if (header.type === 'transaction') {
     if (payload.transaction !== SPAN || (payload.spans || []).length) return null;
     const t = payload.contexts?.trace;
-    if (!t) return null;
-    const trace = { ...pick(t, ['trace_id', 'span_id', 'status', 'origin']), op: 'ui.action.click', data: { 'sentry.op': 'ui.action.click', ...keep(t.data) } };
-    const rest = { ...pick(payload, ['event_id', 'start_timestamp', 'timestamp', 'platform']), release: release(), environment: environment() };
-    return { header: { type: 'transaction' }, payload: { type: 'transaction', transaction: SPAN, ...rest, sdk: pick(payload.sdk, ['name', 'version']), contexts: { trace }, spans: [] } };
+    if (!identified(t)) return null;
+    const trace = { ...shaped(t, FIELDS, ['trace_id', 'span_id', 'status', 'origin']), op: 'ui.action.click', data: { 'sentry.op': 'ui.action.click', ...keep(t.data) } };
+    const rest = { ...shaped(payload, FIELDS, ['event_id', 'start_timestamp', 'timestamp', 'platform']), release: release(), environment: environment() };
+    return { header: { type: 'transaction' }, payload: { type: 'transaction', transaction: SPAN, ...rest, sdk: shaped(payload.sdk, SDK), contexts: { trace }, spans: [] } };
   }
   if (header.type === 'span') {
-    const fields = ['name', 'span_id', 'trace_id', 'parent_span_id', 'start_timestamp', 'end_timestamp', 'is_segment', 'status'];
     const set = { 'sentry.op': text('ui.action.click'), 'sentry.segment.name': text(SPAN), 'sentry.release': text(release()), 'sentry.environment': text(environment()) };
     // The page sends one span for one click.
-    const items = (payload.items || []).filter(s => s.name === SPAN).slice(0, 1).map(s => ({ ...pick(s, fields), attributes: { ...keep(s.attributes), ...set } }));
+    const items = (payload.items || []).filter(s => s.name === SPAN && identified(s)).slice(0, 1)
+      .map(s => ({ name: SPAN, ...shaped(s, FIELDS, SPAN_FIELDS), attributes: { ...keep(s.attributes), ...set } }));
     if (!items.length) return null;
-    return { header: { type: 'span', item_count: items.length, ...pick(header, ['content_type']) }, payload: { items } };
+    return { header: { type: 'span', item_count: items.length, ...(header.content_type === SPAN_TYPE ? { content_type: SPAN_TYPE } : {}) }, payload: { items } };
   }
   return null;
 }

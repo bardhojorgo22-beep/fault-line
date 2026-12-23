@@ -224,7 +224,8 @@ of quota part way, and its replacement wrote the retry and then read it, while t
   Flash-Lite) obeyed in none. A small test, not a proof.
 - **People stay numbers.** On 8 repositories (4,067 contributors) no email address, full name or handle from their
   histories reached the tool output; the same search finds 45 in the unscrubbed files. A name that appears only inside
-  a file can still get through, and the page says so.
+  a file can still get through, and so can a single ordinary word in a file path. The repository's owner and name are
+  sent as they are. The page says so.
 
 ## Credit and honesty
 

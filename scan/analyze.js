@@ -2,7 +2,7 @@
 // engine graph. The result holds no emails; contributor names are included only when the caller passes names:true
 // (the website's "show names" switch), and never in the saved example files.
 import { lsRefs, fetchHistory, fetchBlobs, ScanError } from './gitclient.js';
-import { walkHistory, listFiles, makeTreeReader, parseCommit } from './history.js';
+import { walkHistory, listFiles, makeTreeReader, parseCommit, TreeTooLarge } from './history.js';
 import { classifyPath, isGeneratedContent, looksLikeEmail } from './classify.js';
 import { parseMailmap, makeIdentifier } from './identity.js';
 import { fileAuthorship } from './doa.js';
@@ -140,6 +140,14 @@ export function analyzeHistory({ objects, head, repo, branch, names = false, mai
 
 const utf8 = decodeSource;
 
+/** Runs one part of the reading, and says in the visitor's words that the repository is past what it takes. */
+function withinLimits(read) {
+  try { return read(); } catch (e) {
+    if (!(e instanceof TreeTooLarge)) throw e;
+    throw new ScanError('too_large', 'This repository has more files and folders than the live scan reads. Try a smaller one, or an example.');
+  }
+}
+
 /**
  * Network: scan one public repository.
  *  onProgress({ stage, message }) reports what is really happening.
@@ -163,7 +171,7 @@ export async function analyzeRepo(ref, { at = null, names = false, imports = tru
   // HEAD's files, so that .mailmap, package.json and go.mod can be fetched.
   const headCommit = h.objects.get(head);
   if (!headCommit) throw new ScanError('github', 'HEAD commit missing from the history GitHub sent');
-  const headFiles = listFiles(makeTreeReader(h.objects), parseCommit(headCommit.data).tree);
+  const headFiles = withinLimits(() => listFiles(makeTreeReader(h.objects), parseCommit(headCommit.data).tree));
   const shaOf = new Map(headFiles.map(f => [f.path, f.sha]));
   const extraPaths = headFiles.map(f => f.path).filter(p => p === '.mailmap' || (/(^|\/)(package\.json|go\.mod)$/.test(p) && classifyPath(p))).slice(0, 80);
   const extras = new Map();
@@ -176,7 +184,7 @@ export async function analyzeRepo(ref, { at = null, names = false, imports = tru
 
   const identifier = makeIdentifier(parseMailmap(mailmap));
   onProgress({ stage: 'history', message: 'Replaying every commit' });
-  const walk = walkHistory({ objects: h.objects, head, identify: identifier.identify, keepPath: p => classifyPath(p) !== null });
+  const walk = withinLimits(() => walkHistory({ objects: h.objects, head, identify: identifier.identify, keepPath: p => classifyPath(p) !== null }));
   if (!walk.stats.counted) throw new ScanError('empty', 'No commits by people were found (only bots or merges).');
 
   // Source contents, to read imports and spot generated files. Busiest files first, within a byte budget.
@@ -211,10 +219,10 @@ export async function analyzeRepo(ref, { at = null, names = false, imports = tru
     if (contents.size + exclude.size < candidates.length) sourcesTruncated = true;
   }
   onProgress({ stage: 'graph', message: 'Working out who holds what' });
-  const result = summarise(walk, identifier, {
+  const result = withinLimits(() => summarise(walk, identifier, {
     head, repo: ref, branch, names, exclude, maxFiles, contents, extras,
     inspect: inspect && (seen => inspect({ ...seen, objects: h.objects, identifier, head, contents })),
-  });
+  }));
   result.fetch = { packBytes: h.packBytes, objects: h.objectCount, ms: Date.now() - started, sourcesRead: contents?.size ?? 0, sourcesTruncated };
   return result;
 }

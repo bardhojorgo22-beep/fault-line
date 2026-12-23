@@ -4,6 +4,8 @@ import { fileAuthorship, truckFactorOf } from './doa.js';
 
 const yearOf = ts => new Date(ts * 1000).getUTCFullYear();
 const EARLIEST = Date.UTC(1980, 0, 1) / 1000; // earlier dates are broken clocks
+// Each year is a replay of the whole history, and one commit dated far ahead used to ask for thousands of them.
+const MAX_YEARS = 100;
 
 /**
  * log: [{ ts, who (-1 = bot), changes: [[path, 'A'|'M'|'D']] }] for every non-merge commit.
@@ -16,7 +18,7 @@ export function timeline(log, { keep = () => true, existing = () => null } = {})
   for (const c of log) if (c.ts >= EARLIEST) { if (c.ts < start) start = c.ts; if (c.ts > end) end = c.ts; }
   if (start === Infinity) return [];
   const out = [];
-  const last = yearOf(end);
+  const last = Math.min(yearOf(end), yearOf(start) + MAX_YEARS - 1);
   for (let year = yearOf(start); year <= last; year++) {
     const isLast = year === last;
     const before = Date.UTC(year + 1, 0, 1) / 1000;

@@ -4,11 +4,13 @@ import assert from 'node:assert/strict';
 import handler, { rewrite } from '../../api/tunnel.js';
 
 const DSN = 'https://realkey@o1.ingest.de.sentry.io/42';
+const TRACE = '0123456789abcdef'.repeat(2); // ids as the browser SDK makes them: hex, 32 and 16 long
+const SPAN_ID = 'fedcba9876543210';
 const envelope = (...items) => Buffer.from([JSON.stringify({ dsn: 'https://browser@o0.ingest.sentry.io/0', trace: { public_key: 'browser' } }),
   ...items.flatMap(([header, payload]) => [JSON.stringify(header), JSON.stringify(payload)])].join('\n'));
 const transaction = (name, extra = {}) => [{ type: 'transaction' }, {
-  type: 'transaction', transaction: name, event_id: 'e', start_timestamp: 1, timestamp: 2, spans: [],
-  contexts: { trace: { trace_id: 't', span_id: 's', op: 'ui.action.click', data: { 'sentry.op': 'ui.action.click', 'fault_line.repo': 'octo/open', 'url.full': 'https://x/?a=b', 'user_agent.original': 'UA' } }, browser: { name: 'B' } },
+  type: 'transaction', transaction: name, event_id: TRACE, start_timestamp: 1, timestamp: 2, spans: [],
+  contexts: { trace: { trace_id: TRACE, span_id: SPAN_ID, op: 'ui.action.click', data: { 'sentry.op': 'ui.action.click', 'fault_line.repo': 'octo/open', 'url.full': 'https://x/?a=b', 'user_agent.original': 'UA' } }, browser: { name: 'B' } },
   request: { url: 'https://x', headers: { 'User-Agent': 'UA' } }, user: { ip_address: '203.0.113.7' }, ...extra,
 }];
 const items = text => text.trim().split('\n').slice(1).filter((_, i) => i % 2).map(line => JSON.parse(line));
@@ -19,12 +21,12 @@ test('our span is rebuilt with the real DSN and without request, user or browser
   assert.ok(!out.includes('203.0.113.7') && !out.includes('User-Agent') && !out.includes('url.full') && !out.includes('user_agent') && !out.includes('"browser":{'));
   const [sent] = items(out);
   assert.deepEqual(sent.contexts.trace.data, { 'sentry.op': 'ui.action.click', 'fault_line.repo': 'octo/open' });
-  assert.equal(sent.contexts.trace.trace_id, 't');
+  assert.equal(sent.contexts.trace.trace_id, TRACE);
 });
 
 test('the streamed span format is handled the same way', () => {
   const span = [{ type: 'span', item_count: 2, content_type: 'application/vnd.sentry.items.span.v2+json' }, { items: [
-    { name: 'Investigate a handover', trace_id: 't', span_id: 's', attributes: { 'sentry.op': { value: 'ui.action.click' }, 'url.full': { value: 'x' } } },
+    { name: 'Investigate a handover', trace_id: TRACE, span_id: SPAN_ID, attributes: { 'sentry.op': { value: 'ui.action.click' }, 'url.full': { value: 'x' } } },
     { name: 'something else', attributes: {} },
   ] }];
   const [sent] = items(rewrite(envelope(span), DSN));
@@ -33,10 +35,10 @@ test('the streamed span format is handled the same way', () => {
 });
 
 test('the envelope header carries the trace context ingest needs, built from the span and the real key', () => {
-  const span = [{ type: 'span', item_count: 1, content_type: 'application/vnd.sentry.items.span.v2+json' }, { items: [{ name: 'Investigate a handover', trace_id: 't', span_id: 's', attributes: {} }] }];
+  const span = [{ type: 'span', item_count: 1, content_type: 'application/vnd.sentry.items.span.v2+json' }, { items: [{ name: 'Investigate a handover', trace_id: TRACE, span_id: SPAN_ID, attributes: {} }] }];
   for (const item of [span, transaction('Investigate a handover')]) {
     const head = JSON.parse(rewrite(envelope(item), DSN).split('\n')[0]);
-    assert.equal(head.trace.trace_id, 't');
+    assert.equal(head.trace.trace_id, TRACE);
     assert.equal(head.trace.public_key, 'realkey');
   }
 });
@@ -51,7 +53,7 @@ test('anything else is dropped: other names, errors, attachments, extra spans', 
 test('a forged span cannot carry text into Sentry in a field, an attribute or an extra key', () => {
   const long = 'spam '.repeat(100);
   const span = [{ type: 'span', item_count: 1, content_type: 'application/vnd.sentry.items.span.v2+json', note: long }, { items: [
-    { name: 'Investigate a handover', trace_id: 't', span_id: 's', status: long, note: long, attributes: {
+    { name: 'Investigate a handover', trace_id: TRACE, span_id: SPAN_ID, status: long, note: long, attributes: {
       'fault_line.repo': { type: 'string', value: 'octo/open', note: long }, 'fault_line.person': { type: 'string', value: long }, 'fault_line.x': long, 'sentry.op': { value: { deep: long } } } },
   ] }];
   const out = rewrite(envelope(span), DSN);
@@ -59,9 +61,9 @@ test('a forged span cannot carry text into Sentry in a field, an attribute or an
   const { 'fault_line.repo': kept, ...set } = items(out)[0].items[0].attributes;
   assert.deepEqual(kept, { type: 'string', value: 'octo/open' });
   assert.deepEqual(Object.keys(set), ['sentry.op', 'sentry.segment.name', 'sentry.release', 'sentry.environment']);
-  const tx = rewrite(envelope(transaction('Investigate a handover', { release: long, platform: { a: long }, sdk: { name: 'sdk', version: '1', extra: long } })), DSN);
+  const tx = rewrite(envelope(transaction('Investigate a handover', { release: long, platform: { a: long }, sdk: { name: 'sentry.javascript.browser', version: '11.29.0', extra: long } })), DSN);
   assert.ok(!tx.includes('spam'));
-  assert.deepEqual(items(tx)[0].sdk, { name: 'sdk', version: '1' });
+  assert.deepEqual(items(tx)[0].sdk, { name: 'sentry.javascript.browser', version: '11.29.0' });
 });
 
 async function call(opts) {
@@ -130,7 +132,7 @@ test('backticks in the agent’s prose mark code, and anything else stays text',
 });
 
 test('one click is one span: op, release, environment and names are the server’s, whatever the envelope says', () => {
-  const forged = { name: 'Investigate a handover', trace_id: 't', span_id: 's', attributes: {
+  const forged = { name: 'Investigate a handover', trace_id: TRACE, span_id: SPAN_ID, attributes: {
     'sentry.op': { value: 'gen_ai.invoke_agent' }, 'sentry.segment.name': { value: 'any text' }, 'sentry.release': { value: 'evil@9' },
     'fault_line.claims_unsupported': { value: 999999 }, 'fault_line.repo': { value: 'not a repository' }, 'fault_line.person': { value: 'Contributor 3' } } };
   const many = [{ type: 'span', item_count: 150 }, { items: Array(150).fill(forged) }];

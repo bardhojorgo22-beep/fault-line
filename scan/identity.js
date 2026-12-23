@@ -11,7 +11,8 @@ export function parseMailmap(source = '') {
   const byEmail = new Map(); // commit email -> { name?, email? }
   const byBoth = new Map(); // "commit name\0commit email" -> { name?, email? }
   for (const raw of String(source).split('\n')) {
-    const line = raw.replace(/#.*$/, '').trim();
+    const hash = raw.indexOf('#'); // not a pattern: "#.*$" over a long line ending in "\r" took minutes
+    const line = (hash < 0 ? raw : raw.slice(0, hash)).trim();
     if (!line || line.length > 500) continue; // no real mailmap line is longer
     const parts = [...line.matchAll(/([^<>]*)<([^<>]*)>/g)].map(m => ({ name: m[1].trim(), email: m[2].trim().toLowerCase() }));
     if (parts.length === 1) {

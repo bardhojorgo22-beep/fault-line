@@ -9,9 +9,14 @@ const MAX_BYTES = 60e6; // history download
 const MAX_CONCURRENT = 2; // per server instance; a large history takes several hundred MB of memory
 let running = 0;
 
-/** chooseToken(signal): for a signed-in scan, resolves to the token the repository needs, or null if it needs none. */
-export async function streamScan(res, ref, { names = false, chooseToken = null } = {}) {
+/**
+ * chooseToken(signal): for a signed-in scan, resolves to the token the repository needs, or null if it needs none.
+ * admit(): asked once the scan can start, so that "busy" costs nothing; null, or the refusal to send.
+ */
+export async function streamScan(res, ref, { names = false, chooseToken = null, admit = null } = {}) {
   if (running >= MAX_CONCURRENT) return refuse(res, 429, 'busy', 'The scanner is busy with other repositories. Try again in a minute, or open an example.');
+  const no = admit?.();
+  if (no) return refuse(res, no.status, no.code, no.message);
 
   running++;
   const abort = new AbortController();

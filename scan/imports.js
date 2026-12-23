@@ -21,7 +21,8 @@ export function joinPath(base, rel) {
 
 // Comments are removed so a commented-out import does not become an edge. Strings stay (they are the specifiers).
 // Every pattern here reads files from any public repository, so none may backtrack without a bound: one crafted file of
-// newlines or "/*" used to hold the server for minutes.
+// newlines or "/*" used to hold the server for minutes. In particular, two things that can both take the same
+// characters (two runs of spaces with something optional between them) are never written side by side.
 // A byte-order mark would hide a first-line import from the patterns, which only skip spaces and tabs.
 export const decodeSource = buf => buf.toString('utf8').replace(/^\uFEFF/, '');
 
@@ -55,16 +56,21 @@ export function jsSpecifiers(src) {
   return [...out];
 }
 
+// "a as b" -> "a". The look-behind starts the match only at the beginning of a run of spaces: without it, a long run
+// with no "as" in it is tried from every one of its places.
+const beforeAs = name => name.trim().split(/(?<!\s)\s+as\s+/)[0].trim();
+const MAX_NAMES = 2000; // from one statement: no written file imports more
+
 export function pySpecifiers(src) {
   const out = [];
   const code = src.replace(/("""|''')[\s\S]*?\1/g, ' ').replace(/#[^\n]*/g, '');
-  for (const m of code.matchAll(/^[ \t]*from[ \t]+(\.{0,50}(?!\.))([\w.]{0,500})[ \t]+import[ \t]+(\([^()]{0,4000}\)|[^\n]+)/gm)) {
-    const names = m[3].replace(/[()\\]/g, ' ').split(',').map(x => x.trim().split(/\s+as\s+/)[0].trim()).filter(x => /^\w+$/.test(x));
+  for (const m of code.matchAll(/^[ \t]*from[ \t]+(?![ \t])(\.{0,50}(?!\.))([\w.]{0,500})[ \t]+import[ \t]+(\([^()]{0,4000}\)|[^\n]+)/gm)) {
+    const names = m[3].replace(/[()\\]/g, ' ').split(',', MAX_NAMES).map(beforeAs).filter(x => /^\w+$/.test(x));
     out.push({ dots: m[1].length, module: m[2], names });
   }
-  for (const m of code.matchAll(/^[ \t]*import[ \t]+([\w., \t]+)$/gm)) {
-    for (const part of m[1].split(',')) {
-      const mod = part.trim().split(/\s+as\s+/)[0].trim();
+  for (const m of code.matchAll(/^[ \t]*import[ \t]+([\w.,][\w., \t]*)$/gm)) {
+    for (const part of m[1].split(',', MAX_NAMES)) {
+      const mod = beforeAs(part);
       if (mod) out.push({ dots: 0, module: mod, names: [] });
     }
   }
@@ -86,13 +92,17 @@ export function rustSpecifiers(src) {
   return { mods, uses };
 }
 
-export const javaSpecifiers = src => [...stripJs(src).matchAll(/^[ \t]*import[ \t]+(?:static[ \t]+)?([\w.]+)[ \t]*;?[ \t\r]*$/gm)].map(m => m[1]);
+export const javaSpecifiers = src => [...stripJs(src).matchAll(/^[ \t]*import[ \t]+(?:static[ \t]+)?([\w.]+)[ \t]*(?:;[ \t\r]*|\r[ \t\r]*)?$/gm)].map(m => m[1]);
 export const cSpecifiers = src => [...stripJs(src).matchAll(/^[ \t]*#[ \t]*include[ \t]+"([^"\n]+)"/gm)].map(m => m[1]);
 export function rubySpecifiers(src) {
   const out = [];
-  for (const m of src.matchAll(/^[ \t]*(require_relative|require)[ \t]*\(?[ \t]*['"]([^'"\n]+)['"]/gm)) out.push({ relative: m[1] === 'require_relative', spec: m[2] });
+  for (const m of src.matchAll(/^[ \t]*(require_relative|require)[ \t]*(?:\([ \t]*)?['"]([^'"\n]+)['"]/gm)) out.push({ relative: m[1] === 'require_relative', spec: m[2] });
   return out;
 }
+
+// By code unit, so that doing it twice gives the string back.
+const backwards = s => s.split('').reverse().join('');
+const MAX_SEGMENTS = 64; // of "a.b.c" or "a::b::c": every shorter start is tried, so the length must be bounded
 
 /** Index of the repository's files for resolution. */
 function makeIndex(paths) {
@@ -103,18 +113,31 @@ function makeIndex(paths) {
     if (!byBase.has(b)) byBase.set(b, []);
     byBase.get(b).push(p);
   }
+  // For each basename asked about, its paths written backwards and sorted: "ends with /suffix" becomes "starts with",
+  // which a binary search answers. Looking through every file of that name, for every import, took minutes on a
+  // repository made for it (thousands of "__init__.py").
+  const sorted = new Map();
+  const firstAtLeast = (keys, want) => {
+    let lo = 0; let hi = keys.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (keys[mid] < want) lo = mid + 1; else hi = mid; }
+    return lo;
+  };
   /** The one file whose path ends with `suffix` (on a folder boundary), or null when there are zero or several. */
   const unique = suffix => {
-    const list = byBase.get(basename(suffix));
-    if (!list) return null;
-    let found = null;
-    for (const p of list) {
-      if (p === suffix || p.endsWith(`/${suffix}`)) {
-        if (found) return null;
-        found = p;
-      }
+    const base = basename(suffix);
+    let keys = sorted.get(base);
+    if (!keys) {
+      const list = byBase.get(base);
+      if (!list) return null;
+      sorted.set(base, keys = list.map(backwards).sort());
     }
-    return found;
+    const whole = backwards(suffix);
+    const under = `${whole}/`;
+    const exact = keys[firstAtLeast(keys, whole)] === whole;
+    const at = firstAtLeast(keys, under);
+    const count = (exact ? 1 : 0) + (keys[at]?.startsWith(under) ? 1 : 0) + (keys[at + 1]?.startsWith(under) ? 1 : 0);
+    if (count !== 1) return null;
+    return exact ? suffix : backwards(keys[at]);
   };
   return { set, unique };
 }
@@ -206,7 +229,7 @@ export function resolveFile(path, src, lang, ctx) {
     const parts = path.split('/'); const s = parts.lastIndexOf('src');
     const srcRoot = s >= 0 ? parts.slice(0, s + 1).join('/') : dir;
     for (const u of uses) {
-      for (let len = u.length; len > 0; len--) {
+      for (let len = Math.min(u.length, MAX_SEGMENTS); len > 0; len--) {
         const rel = u.slice(0, len).join('/');
         const hit = [joinPath(srcRoot, `${rel}.rs`), joinPath(srcRoot, `${rel}/mod.rs`)].find(x => ix.set.has(x));
         if (hit) { add(hit); break; }
@@ -214,7 +237,7 @@ export function resolveFile(path, src, lang, ctx) {
     }
   } else if (lang === 'Java' || lang === 'Kotlin') {
     for (const spec of javaSpecifiers(src)) {
-      const bits = spec.split('.');
+      const bits = spec.split('.', MAX_SEGMENTS);
       for (let len = bits.length; len > 1; len--) {
         const rel = bits.slice(0, len).join('/');
         const hit = ix.unique(`${rel}.java`) || ix.unique(`${rel}.kt`);
