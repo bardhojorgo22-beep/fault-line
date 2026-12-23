@@ -70,6 +70,8 @@ leave, and download a plan for handing it over.
   (its 121 tests pass).
 
 ## Fixed (bugs found in this week's new code while testing it)
+- Source files under a `bin/` folder were skipped, which hid real code such as Rust's `src/bin/`. They now count;
+  other files there are still left out.
 - The site's security policy blocked one font subset (monospace Cyrillic), because the build had inlined it.
 - One person using one email address under two names was counted as two people.
 - A git name that is itself an email address could have been shown when names were switched on.

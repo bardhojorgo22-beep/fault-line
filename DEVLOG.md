@@ -3416,3 +3416,9 @@ Those figures are with main's change of the same evening (every active non-autho
 `cd scan && npm test`: 223 pass, 0 fail (225 with main merged in). `cd app && npm test`: 121 pass, 0 fail. The worst 400 KB file made to
 confuse the new JavaScript reader takes 50 ms; a repository of same-named packages built to be slow resolves in 1.2 s
 (3.2 s with the old code).
+
+### 23 Dec, evening: code under bin/ was skipped
+`classify.js` ignored every `bin/` folder. Counting public trees through the GitHub API: 8 source files under `bin/`
+in sharkdp/bat, 44 in rust-lang/cargo, 38 code or script files in npm/cli. Source files in a known language there now
+count; the rest is still ignored. None of the five example repositories has such a file at its pinned commit.
+`cd scan && npm test`: 226 pass.

@@ -96,3 +96,8 @@ test('a commit an AI tool signs as itself is not a person\'s, and a person calle
   assert.ok(!isBot('Claude Shannon', 'shannon@example.com'));
   assert.ok(!isBot('Ada', 'ada@anthropic.com'));
 });
+
+test('under bin/, source files count and everything else does not', () => {
+  for (const kept of ['src/bin/tool/app.rs', 'bin/cli.js', 'packages/cli/bin/run.ts']) assert.equal(classifyPath(kept)?.kind, 'code', kept);
+  for (const left of ['bin/rails', 'app/bin/Debug/app.json', 'bin/tool.exe', 'bin/README.md', 'bin/npm']) assert.equal(classifyPath(left), null, left);
+});
