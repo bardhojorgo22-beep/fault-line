@@ -1084,6 +1084,7 @@ test('a refused claim is a warning grouped by the kind of refusal, linked to the
   assert.deepEqual(warnings.map(e => e.fingerprint).sort(), [['claim-refused', 'quote_does_not_show'], ['claim-refused', 'quote_not_found']]);
   const found = warnings.find(e => e.tags.refusal === 'quote_not_found');
   assert.equal(found.message, 'Claim refused: its quote is not in the lines the agent read');
+  assert.ok(!found.exception && !found.stacktrace && !found.threads, 'no stack: Sentry would title the Issue after it');
   assert.deepEqual([found.tags.checker, found.tags.section, found.tags.repo], ['program', 'how_it_works', 'octo/open']);
   assert.equal(found.contexts.refused_claim.of_this_kind_in_this_filing, 2);
   assert.equal(found.environment, 'development');

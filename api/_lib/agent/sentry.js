@@ -28,6 +28,9 @@ export function startSentry(env = process.env, { transport = logged, force = fal
     // A sampler, not a rate: with a rate, a caller's sentry-trace header ending in -0 would switch tracing off for the run.
     tracesSampler: () => 1,
     defaultIntegrations: false,
+    // A warning is a sentence about a claim, not a crash: with a stack, Sentry titles the Issue after a bundled function
+    // name ("run1"). Errors keep their stacks; this is only for messages.
+    attachStacktrace: false,
     environment: sentryEnvironment(env),
     release: sentryRelease(env),
     serverName: 'fault-line', // not the machine's host name
