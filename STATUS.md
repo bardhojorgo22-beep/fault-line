@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-23 17:48 Tirana)
+# STATUS (updated 2026-12-23 18:03 Tirana)
 
 **Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>
 Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
@@ -13,11 +13,18 @@ Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older e
   `docs/PLAIN-EXPLAINER.md` teaches the project from the start, with judge questions.
 - Fixed: a rewrite that held only questions hid what the second reader had found.
 
+- `/agent` redesigned and live: one run and its trace on the first screen; a visitor's own run fills the trace as it goes
+  (checked with one live run: 31 spans, 35 s).
+- The main page no longer makes Safari's engine report a loop; no overflow or axe findings at 320 and 1280 px in Chrome,
+  Firefox and WebKit.
+
 ## In progress
-- Redesign of `/agent`.
 - Better evidence for claims, measured with the evaluation (`feat/substance`).
 
 ## Broken or weak
+- The writing model's free requests for 23 Dec ran out at about 17:39 (my testing). Until 09:00 on 24 Dec live runs use
+  the second model. Saved runs are unaffected. The quota monitor fired (`FAULT-LINE-7`); I make no more model calls
+  until 09:00.
 - The saved Flask run shows "0 of 5 claims fully shown by their quotes".
 - Safari and a real phone are untested.
 - A contributor's first name or surname written on its own is not removed before text goes to Gemini and Sentry.
