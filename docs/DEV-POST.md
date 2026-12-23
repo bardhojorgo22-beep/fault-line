@@ -102,10 +102,18 @@ three:
 | v5 | quotes copied from JSON accepted | 30 | 0 of 30 | 57,403 | 4,252 | 43.1 s | 13 / 27 |
 | v16 | second reader in the loop; a retry can only add | 27 | 0 of 27 | 44,314 | 4,527 | 33.4 s | 11 / 21 |
 | v36 | twenty versions later | 27 | 3 of 30 | 46,211 | 4,049 | 121.1 s | 11 / 22 |
+| v38 | decision spans; a slow second reader is asked again | 23 | 4 of 27 | 82,281 | 5,242 | 38.9 s | 16 / 25 |
 
 **Cost: nothing billed**, because the key is on Gemini's free tier. Where Sentry shows a dollar figure, it has worked it
-out from list prices. One run per repository is a small sample: between versions, input tokens swung from 44,000 to
-114,000 and time from 22 to 121 seconds, so I claim no trend from a single row.
+out from list prices.
+
+**Do not read the last two rows as progress.** v36 and v38 ask the writing model the same thing for a first brief, yet
+input tokens rose by three quarters and time fell by two thirds. One run per repository is a small sample, and most of
+a run is waiting for a free model: in the saved runs the tools take under a second, and one first model call took
+29.6 s. So I claim no trend from a single row.
+
+The spans showed the second reader, usually done in 1 s, taking 18 s on a request of 578 tokens. It is now asked again
+after 6 s and the first answer is taken. No call has stalled since, so that has only run in a test.
 
 ### The claims themselves
 
@@ -179,8 +187,8 @@ of quota part way, and its replacement wrote the retry and then read it, while t
 ## Checks on the checks
 
 - **The citations.** A second script that shares no code with the agent asks GitHub about the file and commit citations
-  in the saved runs: 72 of 72 quotes are in the file at that line, 8 of 8 commit subjects match. It does not check the
-  8 citations of who wrote what.
+  in the saved runs: 86 of 86 quotes are in the file at that line, 20 of 20 commit subjects match. It does not check the
+  12 citations of who wrote what.
 - **The checker had its own bug**, found by a test rather than a trace: links pointed up to 11 lines early.
 - **A repository that talks to the agent.** A planted file told the reader to ignore its instructions and call the code
   safe to delete. In three runs before and three after adding one line to the writer's instructions, the model (3.1
