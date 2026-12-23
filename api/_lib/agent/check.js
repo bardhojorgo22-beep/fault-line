@@ -28,22 +28,24 @@ const typeOf = c => c.type || (c.sha ? 'commit' : c.contributor ? 'authorship' :
 /** One citation -> { ok: true, citation } or { ok: false, reason }. */
 async function checkCitation(c, evidence, seen) {
   if (!c || typeof c !== 'object') return { ok: false, reason: 'not a citation' };
-  const path = String(c.path ?? '').replace(/^\.?\//, '');
+  // The model's name for a file may have a person's name taken out of it: `path` is the file, `named` what it is told.
+  const path = evidence.real(c.path);
+  const named = evidence.shown(path);
   const type = typeOf(c);
   if (type === 'authorship') {
     const who = evidence.labelToIndex.get(c.contributor);
-    if (!evidence.has(path)) return { ok: false, reason: `no such file: ${cut(path, 100)}` };
+    if (!evidence.has(path)) return { ok: false, reason: `no such file: ${cut(named, 100)}` };
     if (who === undefined) return { ok: false, reason: `no such contributor: ${cut(c.contributor, 40)}` };
-    if (!evidence.isAuthorOrToucher(path, who)) return { ok: false, reason: `${c.contributor} never changed ${path}` };
-    if (!seen.authorship.has(`${path}\0${c.contributor}`)) return { ok: false, reason: `authorship of ${path} was never retrieved` };
+    if (!evidence.isAuthorOrToucher(path, who)) return { ok: false, reason: `${c.contributor} never changed ${named}` };
+    if (!seen.authorship.has(`${path}\0${c.contributor}`)) return { ok: false, reason: `authorship of ${named} was never retrieved` };
     return { ok: true, citation: { type: 'authorship', path, contributor: c.contributor } };
   }
   if (type === 'file') {
-    if (!evidence.has(path)) return { ok: false, reason: `no such file: ${cut(path, 100)}` };
+    if (!evidence.has(path)) return { ok: false, reason: `no such file: ${cut(named, 100)}` };
     const shown = seen.files.get(path);
-    if (!shown) return { ok: false, reason: `${path} was never read` };
+    if (!shown) return { ok: false, reason: `${named} was never read` };
     const [plain, fromJson] = quoteForms(c.quote);
-    if (fromJson.length < MIN_QUOTE) return { ok: false, reason: `the quote from ${path} is missing or too short to check` };
+    if (fromJson.length < MIN_QUOTE) return { ok: false, reason: `the quote from ${named} is missing or too short to check` };
     const lines = (await evidence.text(path)).split('\n');
     // The quote may span a few lines; find where it starts among the lines that were actually shown.
     const span = (from, to) => compact(lines.slice(from - 1, to).map(l => l.slice(0, LINE_CHARS)).join(' '));
@@ -58,13 +60,13 @@ async function checkCitation(c, evidence, seen) {
         return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: whole?.quote ?? cut(found, 200), line: whole?.from ?? line } };
       }
     }
-    return { ok: false, reason: `the quoted text is not in the lines read from ${path}: "${cut(plain, 80)}"` };
+    return { ok: false, reason: `the quoted text is not in the lines read from ${named}: "${cut(plain, 80)}"` };
   }
   if (type === 'commit') {
     const sha = String(c.sha ?? '').toLowerCase().slice(0, 7);
     const commit = seen.commits.get(sha);
     if (!/^[0-9a-f]{7}$/.test(sha) || !commit) return { ok: false, reason: `commit ${cut(c.sha, 12) || '(none)'} was never retrieved` };
-    if (path && !evidence.commitTouches(sha, path)) return { ok: false, reason: `commit ${sha} did not change ${cut(path, 100)}` };
+    if (path && !evidence.commitTouches(sha, path)) return { ok: false, reason: `commit ${sha} did not change ${cut(named, 100)}` };
     const quote = squash(c.quote);
     if (quote && !squash(commit.subject).includes(quote)) return { ok: false, reason: `that is not the subject of commit ${sha}, which is "${cut(commit.subject, 60)}". A commit citation quotes the subject; to quote what a file says, use a "file" citation with its path` };
     return { ok: true, citation: { type: 'commit', sha, subject: commit.subject, ...(path ? { path } : {}) } };
@@ -76,7 +78,9 @@ async function checkCitation(c, evidence, seen) {
 // runs on is finished from the file, using only lines that were also shown to the agent. Code is never extended.
 const MARKER = /^\s*(#+|\/\/+!?|\/\*+|\*(?!\/)|--(?=\s))\s?/;
 const CODE = /[;{}=]|\)\s*:?\s*$|^(def|class|if|elif|else|for|while|return|import|from|const|let|var|function|public|private|try|except|raise|with)\b/;
-const ENDED = /[.!?:]["'`)\]}]*\s*(\*\/|-->|"{3}|'{3})?\s*$/;
+// The space before a closing mark belongs with the mark: two runs of spaces side by side, with the mark optional
+// between them, took minutes on a long line.
+const ENDED = /[.!?:]["'`)\]}]*(?:\s*(?:\*\/|-->|"{3}|'{3}))?\s*$/;
 const DOCUMENT = /\.(md|markdown|rst|txt|adoc)$/i;
 const LONGEST = 320;
 
@@ -172,7 +176,7 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
     if (label && who === undefined) extra.push(`no such contributor: ${cut(label, 40)}`);
     else if (label && who === leaving) extra.push('the suggested successor is the person who is leaving');
     else if (label && evidence.person(who).inactive) extra.push(`${label} is inactive (no commit for a year), so cannot take over`);
-    if (label && who !== undefined && !(Array.isArray(s.citations) ? s.citations : []).some(c => c?.path && evidence.isAuthorOrToucher(String(c.path).replace(/^\.?\//, ''), who))) {
+    if (label && who !== undefined && !(Array.isArray(s.citations) ? s.citations : []).some(c => c?.path && evidence.isAuthorOrToucher(evidence.real(c.path), who))) {
       extra.push(`none of the cited files shows that ${label} has worked on them`);
     }
     if (label) {

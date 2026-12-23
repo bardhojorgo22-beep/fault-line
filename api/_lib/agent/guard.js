@@ -2,7 +2,8 @@
 // per-visitor and daily caps, one run at a time, and no live runs where Gemini's free tier may not be offered.
 // The counters live in one server instance's memory, so they are a brake, not a wall; the hard ceiling is the free
 // quota itself, and no billing is attached to the key.
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
+import { sameText } from '../session.js'; // compares bytes: a signature with an accent in it is refused, not thrown on
 
 export const DIFFICULTY = 14; // leading zero bits: about 16,000 hashes, under a second or two in a browser
 export const PER_VISITOR_PER_HOUR = 4;
@@ -15,10 +16,9 @@ const BLOCKED = new Set(['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', '
 export const regionBlocked = (req, env = process.env) => env.AGENT_ALL_REGIONS !== '1' && BLOCKED.has(String(req.headers['x-vercel-ip-country'] || '').toUpperCase());
 
 /** The visitor, as a keyed hash: addresses are never kept or logged. */
-export const visitor = (req, secret) => createHmac('sha256', secret).update(String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim()).digest('base64url').slice(0, 16);
+export const visitor = (req, secret) => createHmac('sha256', secret).update(String(req.headers?.['x-real-ip'] || req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim()).digest('base64url').slice(0, 16);
 
 const sign = (secret, text) => createHmac('sha256', secret).update(`agent-ticket\0${text}`).digest('base64url');
-const same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 export function makeTicket(secret, who, now = Date.now()) {
   const body = `${now + TICKET_MS}.${randomBytes(9).toString('base64url')}`;
@@ -41,8 +41,9 @@ export function makeGuard({ perHour = PER_VISITOR_PER_HOUR, perDay = PER_DAY, pe
     difficulty,
     /** -> null if the run may start (and is counted), or { status, code, message }. Call done() when it ends. */
     admit({ secret, who, ticket, solution, now = Date.now() }) {
-      const [exp, nonce, mac] = String(ticket || '').split('.');
-      if (!mac || !same(mac, sign(secret, `${exp}.${nonce}.${who}`)) || !(Number(exp) > now)) return { status: 403, code: 'ticket', message: 'That request has expired. Reload the page and try again.' };
+      // Exactly three parts: with anything more ignored, one ticket could be spelled, and so used, any number of times.
+      const [exp, nonce, mac, more] = String(ticket || '').split('.');
+      if (!mac || more !== undefined || !sameText(mac, sign(secret, `${exp}.${nonce}.${who}`)) || !(Number(exp) > now)) return { status: 403, code: 'ticket', message: 'That request has expired. Reload the page and try again.' };
       for (const [t, until] of used) if (until < now) used.delete(t);
       if (used.has(ticket)) return { status: 403, code: 'ticket', message: 'That request was already used. Try again.' };
       if (!solves(ticket, String(solution), difficulty)) return { status: 403, code: 'proof', message: 'The browser check did not pass. Reload the page and try again.' };

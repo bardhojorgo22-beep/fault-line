@@ -42,11 +42,14 @@ test('tool arguments are cleaned string by string, so a "contributor" key is not
   assert.equal(forModel({ total: 3 }), '{"total":3}');
 });
 
+// No file here is named after a person, so what the model calls each one is its path.
+const samePaths = { real: p => String(p ?? '').replace(/^\.?\//, ''), shown: p => p };
+
 function fakeEvidence() {
   const files = { 'a.py': 'class A:\n    """Wraps a thing."""\n    def run(self):\n        return 1\n' };
   const people = { 'Contributor 1': 0, 'Contributor 2': 1, 'Contributor 3': 2 };
   return {
-    has: p => p in files, text: async p => files[p], scrub: s => String(s), labelToIndex: new Map(Object.entries(people)),
+    has: p => p in files, text: async p => files[p], scrub: s => String(s), labelToIndex: new Map(Object.entries(people)), ...samePaths,
     person: i => ({ label: `Contributor ${i + 1}`, inactive: i === 2 }),
     isAuthorOrToucher: (p, who) => p === 'a.py' && who !== 9, commitTouches: (sha, p) => sha === 'abc1234' && p === 'a.py',
   };
@@ -668,7 +671,7 @@ test('the spans shown on the page: one run only, only what the agent wrote, long
 });
 
 test('the check: a brief with fields of the wrong shape is rejected, not crashed on', async () => {
-  const evidence = { labelToIndex: new Map([['Contributor 2', 1]]), has: () => true, isAuthorOrToucher: () => true, person: () => ({ inactive: false }), scrub: x => String(x ?? ''), text: async () => '', commitTouches: () => true };
+  const evidence = { ...samePaths, labelToIndex: new Map([['Contributor 2', 1]]), has: () => true, isAuthorOrToucher: () => true, person: () => ({ inactive: false }), scrub: x => String(x ?? ''), text: async () => '', commitTouches: () => true };
   const seen = { files: new Map(), commits: new Map(), authorship: new Set() };
   for (const citations of [{ path: 'a.js' }, 'a.js', 7, [null], undefined]) {
     const out = await checkBrief({ at_risk: 'all of it', questions: [7, null, 'why'], successor: { contributor: 'Contributor 2', reason: 'knows it', citations } }, evidence, seen, { leaving: 0 });
@@ -739,7 +742,7 @@ test('the endpoint refuses a follow-up it did not sign, before reaching GitHub o
 });
 
 test('the check: a quote labelled as authorship is checked as a quote, and the successor still rests on authorship', async () => {
-  const evidence = { labelToIndex: new Map([['Contributor 2', 1]]), has: p => p === 'a.js', isAuthorOrToucher: () => true, person: () => ({ inactive: false }), scrub: x => String(x ?? ''), text: async () => 'retry after a conflict\n', commitTouches: () => true };
+  const evidence = { ...samePaths, labelToIndex: new Map([['Contributor 2', 1]]), has: p => p === 'a.js', isAuthorOrToucher: () => true, person: () => ({ inactive: false }), scrub: x => String(x ?? ''), text: async () => 'retry after a conflict\n', commitTouches: () => true };
   const seen = { files: new Map([['a.js', new Set([1])]]), commits: new Map(), authorship: new Set(['a.js\0Contributor 2']) };
   const mislabelled = quote => ({ type: 'authorship', contributor: 'Contributor 2', path: 'a.js', quote });
   const out = await checkBrief({ how_it_works: [{ claim: 'It retries.', citations: [mislabelled('retry after a conflict')] }, { claim: 'It flies.', citations: [mislabelled('launch the rockets now')] }],

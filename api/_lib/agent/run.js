@@ -364,6 +364,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     const items = itemsOf(checked.brief).filter(x => x.section !== 'questions');
     if (!items.length) return null;
     const fresh = items.filter(x => !judged.has(keyOf(x)));
+    // What the second reader is sent: the same items, with each file under the name the model knows it by.
+    const asRead = fresh.map(x => ({ ...x, citations: x.citations.map(c => (c.path ? { ...c, path: evidence.shown(c.path) } : c)) }));
     if (!fresh.length) {
       const tally = applyVerdicts(checked, items, lastReader);
       step({ kind: 'check', label: 'Second reader: nothing new to read', detail: `${tally.shown} shown by their quotes, ${tally.partly} partly, ${tally.notShown} not`, ms: 0, status: tally.notShown ? 'error' : 'ok' });
@@ -377,12 +379,12 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       const readOnce = (reader, cancel, second) => Sentry.startSpan({
         op: 'gen_ai.decide', name: `decide ${reader}`,
         attributes: { ...who, 'gen_ai.operation.name': 'decide', 'gen_ai.request.model': reader, 'gen_ai.system_instructions': JUDGE_SYSTEM,
-          'gen_ai.input.messages': JSON.stringify([decisionInput(fresh, evidence.scrub)]), ...(second ? { 'fault_line.request.second': true } : {}) },
+          'gen_ai.input.messages': JSON.stringify([decisionInput(asRead, evidence.scrub)]), ...(second ? { 'fault_line.request.second': true } : {}) },
       }, async span => {
         emit({ doing: `A second reader (${reader}) is checking that each quote shows its claim` });
         recent.set(reader, [...(recent.get(reader) || []).filter(t => now() - t < 60000), now()]);
         try {
-          const answer = await judgeSupport(fresh, { model: reader, key, fetchImpl, signal: either(cancel), timeoutMs: limits.judgeTimeout });
+          const answer = await judgeSupport(asRead, { model: reader, key, fetchImpl, signal: either(cancel), timeoutMs: limits.judgeTimeout });
           const u = answer.usage;
           usage.calls++; for (const k of ['input', 'cached', 'output', 'thought', 'total']) usage[k] += u[k];
           used.add(reader);
@@ -459,7 +461,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       verify.setAttributes({
         claims_total: c.counts.claims, claims_with_evidence: c.counts.accepted, claims_unsupported: c.counts.rejected,
         // One attribute per claim: Sentry's scrubbing blanks a whole value that mentions, say, 'auth' or a token.
-        ...Object.fromEntries(claimsDetail(c).slice(0, 40).map((d, i) => [`claim_${String(i + 1).padStart(2, '0')}`, clip(d, 600)])),
+        ...Object.fromEntries(claimsDetail(c, evidence.shown).slice(0, 40).map((d, i) => [`claim_${String(i + 1).padStart(2, '0')}`, clip(d, 600)])),
         'fault_line.verify.renamed_fields': c.counts.renamedFields, 'fault_line.verify.escaped_quotes': c.counts.escapedQuotes, 'fault_line.verify.citations': c.counts.citations, 'fault_line.verify.citations_failed': c.counts.citationsFailed,
         'fault_line.verify.reasons': clip(c.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`))),
       });
@@ -543,7 +545,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
             for (const c of checked.rejected.flatMap(r => r.citations || []).filter(c => c.type === 'file')) {
               if (under.size >= 6 || under.has(`${c.path}:${c.line}`)) continue;
               const code = await evidence.under(seen, c.path, c.line);
-              if (code) under.set(`${c.path}:${c.line}`, `Under ${c.path} line ${c.line}:\n${code}`);
+              if (code) under.set(`${c.path}:${c.line}`, `Under ${evidence.shown(c.path)} line ${c.line}:\n${code}`);
             }
             out = { result: { accepted: false, rejected_claims: checked.rejected.map(r => ({ section: r.section, claim: r.text, reasons: r.reasons })),
               instruction: `Call submit_brief again with ONLY corrected versions of the rejected claims${thin.length ? ' and new ones' : ''}, each in its own section; leave the other sections as empty lists. What was accepted is already kept.${unread ? ' If you have not read the lines a claim needs, call read_file first.' : ''}${thin.length ? ` Too little is left in ${thin.join(' and ')}: add 2 to 4 more claims there, each quoting a line from inside the code it describes.` : ''}${under.size ? ' The code under your weak quotes follows: quote a line that does what you claim.' : ''}`,
@@ -626,8 +628,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
 }
 
 /** Every claim of one submission, with the git data behind it or the reason it has none. */
-function claimsDetail({ brief, rejected }) {
-  const cited = c => (c.type === 'file' ? `file ${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : `changes by ${c.contributor} ${c.path}`);
+function claimsDetail({ brief, rejected }, shown) {
+  const cited = c => (c.type === 'file' ? `file ${shown(c.path)}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : `changes by ${c.contributor} ${shown(c.path)}`);
   const backed = [...SECTIONS, 'successor'].flatMap(section => [brief[section]].flat().filter(x => x?.citations?.length)
     .map(x => ({ section, claim: String(x.claim || x.question || x.reason || '').slice(0, 120), backed_by: x.citations.map(cited) })));
   return [...rejected.map(r => ({ section: r.section, claim: r.text.slice(0, 120), unsupported_because: r.reasons })), ...backed];

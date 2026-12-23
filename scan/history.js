@@ -4,6 +4,19 @@
 //  - a root commit adds everything in it;
 //  - a rename is a delete plus an add (the new path is a new file, created by whoever moved it).
 
+// "Name <email> 1700000000 +0100" is read from the end. One pattern for the whole line tried every "<" in it against
+// everything after it, and whoever made the repository chooses how long that line is.
+function parseAuthor(line) {
+  const tail = /> (\d+) ([+-]\d{4})$/.exec(line);
+  if (!tail) return null;
+  const head = line.slice(0, tail.index);
+  const open = head.indexOf('<', head.lastIndexOf('>') + 1);
+  if (open < 0) return null;
+  const name = head.slice(0, open).replace(/ $/, '');
+  if (/[\r\u2028\u2029]/.test(name)) return null;
+  return { name, email: head.slice(open + 1), ts: +tail[1] };
+}
+
 export function parseCommit(buf) {
   const s = buf.toString('utf8');
   const cut = s.indexOf('\n\n');
@@ -12,10 +25,7 @@ export function parseCommit(buf) {
   for (const line of head.split('\n')) {
     if (line.startsWith('tree ')) out.tree = line.slice(5);
     else if (line.startsWith('parent ')) out.parents.push(line.slice(7));
-    else if (line.startsWith('author ')) {
-      const m = line.slice(7).match(/^(.*?) ?<([^>]*)> (\d+) ([+-]\d{4})$/);
-      if (m) { out.name = m[1]; out.email = m[2]; out.ts = +m[3]; }
-    }
+    else if (line.startsWith('author ')) Object.assign(out, parseAuthor(line.slice(7)));
   }
   return out;
 }
@@ -57,34 +67,53 @@ export function makeTreeReader(objects) {
   };
 }
 
+// Folders can be shared inside a repository, so a few bytes of them can stand for millions of files. These ceilings are
+// above anything a real repository needs here: django, the largest one measured, lists 7,000 files and compares 13
+// million entries over its history; walking 60 million takes about as long as the whole scan is allowed.
+export const TREE_LIMITS = { listed: 300_000, walked: 60_000_000, chars: 1e9, path: 4096 };
+
+export class TreeTooLarge extends Error {
+  constructor() { super('more files and folders than this reader takes'); this.name = 'TreeTooLarge'; this.code = 'too_large'; }
+}
+
+/** What one listing, or one whole walk, may still read. */
+const budgetFor = entries => ({ entries, chars: TREE_LIMITS.chars });
+function spend(budget, entries, prefix) {
+  budget.entries -= entries;
+  budget.chars -= entries * prefix.length;
+  if (budget.entries < 0 || budget.chars < 0 || prefix.length > TREE_LIMITS.path) throw new TreeTooLarge();
+}
+
 /** All files under a tree: pushes { path, sha }. */
-export function listFiles(readTree, treeSha, prefix = '', out = []) {
+export function listFiles(readTree, treeSha, prefix = '', out = [], budget = budgetFor(TREE_LIMITS.listed)) {
   const entries = readTree(treeSha);
   if (!entries) return out;
+  spend(budget, entries.length, prefix);
   for (const e of entries) {
-    if (e.dir) listFiles(readTree, e.sha, `${prefix}${e.name}/`, out);
+    if (e.dir) listFiles(readTree, e.sha, `${prefix}${e.name}/`, out, budget);
     else if (e.file) out.push({ path: `${prefix}${e.name}`, sha: e.sha });
   }
   return out;
 }
 
 /** Changed regular files between two trees (either may be null): [{ path, status: 'A'|'M'|'D', sha }]. */
-export function diffTrees(readTree, a, b, prefix = '', out = []) {
+export function diffTrees(readTree, a, b, prefix = '', out = [], budget = budgetFor(TREE_LIMITS.listed)) {
   if (a === b) return out;
   const ea = a ? readTree(a) : [];
   const eb = b ? readTree(b) : [];
   if (!ea || !eb) throw new Error('a tree is missing from the history GitHub sent');
+  spend(budget, ea.length + eb.length, prefix);
   const ma = new Map(ea.map(e => [e.name, e]));
   const mb = new Map(eb.map(e => [e.name, e]));
   for (const [name, x] of ma) {
     const y = mb.get(name);
     if (x.dir) {
-      if (!(y && y.dir)) diffTrees(readTree, x.sha, null, `${prefix}${name}/`, out);
+      if (!(y && y.dir)) diffTrees(readTree, x.sha, null, `${prefix}${name}/`, out, budget);
     } else if (x.file && !(y && y.file)) out.push({ path: `${prefix}${name}`, status: 'D', sha: x.sha });
   }
   for (const [name, y] of mb) {
     const x = ma.get(name);
-    if (y.dir) diffTrees(readTree, x && x.dir ? x.sha : null, y.sha, `${prefix}${name}/`, out);
+    if (y.dir) diffTrees(readTree, x && x.dir ? x.sha : null, y.sha, `${prefix}${name}/`, out, budget);
     else if (y.file) {
       if (x && x.file) {
         // Same contents and mode: unchanged. (A mode-only change is a change, as git log reports it.)
@@ -139,6 +168,7 @@ export function walkHistory({ objects, head, identify, keepPath, pairMax = 30, r
   const people = new Map();
   const stats = { commits: order.length, merges: 0, bots: 0, counted: 0 };
   const log = []; // per non-merge commit: when, who, which kept files; for the year-by-year view
+  const budget = budgetFor(TREE_LIMITS.walked); // for the whole history together
 
   // Learn every identity before counting, so that who-is-who does not depend on commit order.
   if (identify.register) for (const sha of order) { const c = commits.get(sha); identify.register(c.name, c.email); }
@@ -148,7 +178,7 @@ export function walkHistory({ objects, head, identify, keepPath, pairMax = 30, r
     if (c.parents.length > 1) { stats.merges++; continue; }
     const parent = c.parents[0];
     if (parent !== undefined && !commits.has(parent)) throw new Error('history is incomplete (a parent commit is missing)');
-    const changes = diffTrees(readTree, parent === undefined ? null : commits.get(parent).tree, c.tree);
+    const changes = diffTrees(readTree, parent === undefined ? null : commits.get(parent).tree, c.tree, '', [], budget);
     const who = identify(c.name, c.email);
     if (who < 0) stats.bots++;
     else {

@@ -174,7 +174,7 @@ export const inlineCode = text => {
 
 /** Text from a repository or the model, for the downloaded file: it cannot make a link, an image, HTML or a heading. Code in
     backticks stays code. */
-const plain = text => proseParts(String(text ?? '').replace(/\s*[\r\n]+\s*/g, ' ')).map((part, i) => (i % 2 ? `\`${part}\`` : part.replace(/[[\]<>]/g, '\\$&'))).join('');
+const plain = text => proseParts(String(text ?? '').replace(/\s*[\r\n]+\s*/g, ' ')).map((part, i) => (i % 2 ? `\`${part}\`` : part.replace(/[\\`[\]<>]/g, '\\$&'))).join(''); // "\" and "`" too, or they undo the rest
 
 const mdPath = path => inlineCode(String(path).replace(/[\r\n]+/g, ' '));
 
