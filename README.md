@@ -40,7 +40,7 @@ When only one model is available on the free tier it does the second reading its
 - **Every run is one Sentry trace:** the browser's request, the repository scan, each model call (tokens, latency,
   errors), each tool call (arguments, result, errors), each wait for the rate limit, and the check, with
   `claims_total`, `claims_with_evidence` and `claims_unsupported`, and the second reader as an agent of its own with
-  `claims_shown` and `claims_not_shown`. Runs carry a conversation ID for Sentry
+  `claims_shown` and `claims_not_shown`; each of its readings is a `gen_ai.decide` span. Runs carry a conversation ID for Sentry
   Conversations, and the agent's version as the release, so versions can be compared.
 - **What the traces led to:** [AGENT_LOG.md](AGENT_LOG.md), with trace IDs and the before/after table from a fixed set
   of three repositories (`node scripts/agent-testset.mjs`).
@@ -48,7 +48,7 @@ When only one model is available on the free tier it does the second reading its
   simply "not found". Email addresses, and the names found in the history, are removed before anything reaches the model
   or Sentry (`scripts/agent-privacy-check.mjs` checks it; a very short name, or one only a file has, can slip through). The free
   model tier may use what it is sent to improve Google's products.
-- **Guard rails:** a one-use signed ticket with a small proof of work, four live runs an hour per visitor and 60 a day,
+- **Guard rails:** a one-use signed ticket with a small proof of work, four live runs an hour and ten a day per visitor, 60 a day in all,
   one at a time, hard caps on turns, tool calls and tokens, waits and model fallback for the free tier's limits, and no
   live runs from the EU, UK or Switzerland (Google's terms for the free tier). The saved runs have no limits. The run
   counters live in each server instance's memory, so they are a brake, not a wall: the hard ceiling is the free quota,
