@@ -163,7 +163,7 @@ turned out to be the easy part, so a third model that the agent never uses grade
 
 ## Keeping people out of it
 
-Contributors are numbers, to the model and to Sentry. I checked it rather than assume it: on 8 real repositories (4,067
+Contributors are numbers, to the model and to Sentry. This is checked rather than assumed: on 8 real repositories (4,067
 contributors, 870,293 characters of tool output) no email address, full name or handle from their histories got through,
 and the same search finds 45 in the unscrubbed files (`scripts/agent-privacy-check.mjs`). A name that appears only inside
 a file and never in the history can still get through, and the page says so.
