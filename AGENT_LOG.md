@@ -307,6 +307,12 @@ every email address and for the names and handles history gives each contributor
 serves them finds 45. No model is called. The limit stays: a name that appears only inside a file and never in the
 history is not known to be a name, and very short names are left alone.
 
+## Measured: are the saved citations really there?
+
+`node scripts/agent-verify-saved.mjs` shares no code with the agent's check. It takes every citation of the five saved
+runs and asks GitHub: **74 of 74 file quotes** are in the file at the stated line, and **18 of 18 commit subjects**
+match. A copy with one quote altered by a word is caught. Authorship citations (10) are not covered.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
