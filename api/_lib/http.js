@@ -27,7 +27,12 @@ export function sameOrigin(req) {
 export async function readJson(req, limit = 2048) {
   if (!/^application\/json\b/.test(req.headers['content-type'] || '')) throw new Error('not JSON');
   if (req.body !== undefined) return typeof req.body === 'string' ? JSON.parse(req.body) : req.body; // the host parsed it
-  let text = '';
-  for await (const chunk of req) { text += chunk; if (text.length > limit) throw new Error('too large'); }
+  let text = ''; let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    // Leaving the loop early would destroy the connection under the answer, so a long body is read and thrown away.
+    if (size <= limit) text += chunk; else if (size > 64 * limit) break;
+  }
+  if (size > limit) throw new Error('too large');
   return JSON.parse(text);
 }
