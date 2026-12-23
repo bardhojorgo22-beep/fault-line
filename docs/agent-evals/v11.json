@@ -1,0 +1,361 @@
+{
+ "version": "v11",
+ "ranAt": "2026-12-23T02:22:14.545Z",
+ "rows": [
+  {
+   "repo": "pallets/click",
+   "commit": "656c391",
+   "traceId": "4e8853971b0047d2b2608969433c3646",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 19343,
+   "agentMs": 14036,
+   "waitMs": 0,
+   "modelCalls": 4,
+   "toolCalls": 8,
+   "inputTokens": 30804,
+   "outputTokens": 2351,
+   "claimsFirst": 12,
+   "unsupportedFirst": 2,
+   "claims": 12,
+   "unsupported": 2,
+   "successor": null,
+   "filesRead": 4,
+   "linesRead": 258,
+   "fileCitations": 13,
+   "belowLine60": 13,
+   "whyCitations": 8,
+   "atRisk": 4,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: how_it_works: the quoted text is not in the lines read from src/click/utils.py: \"def echo(message: t.Any = None, nl: bool = True, err: bool = False, color: t.Col\"",
+    "attempt 1: successor: no such contributor: ",
+    "attempt 1: successor: no such contributor: ",
+    "attempt 1: successor: no such contributor: ",
+    "attempt 2: how_it_works: the quote from src/click/utils.py is missing or too short to check",
+    "attempt 2: successor: commit 8847720 did not change src/click/types.py"
+   ],
+   "graded": {
+    "grader": "gemini-3.6-flash",
+    "shown": 5,
+    "partly": 5,
+    "notShown": 0,
+    "notGraded": 0,
+    "items": [
+     {
+      "section": "at_risk",
+      "text": "The compatibility module explicitly checks whether streams have been detached or wrapped, handling cases where official docs recommend detaching streams.",
+      "quotes": [
+       "# We need to figure out if the given stream is already binary.",
+       "# This can happen because the official docs recommend detaching"
+      ],
+      "verdict": "partly",
+      "why": "Quotes show checking if binary and mentioning official docs recommend detaching, but not explicit detach/wrap check code."
+     },
+     {
+      "section": "at_risk",
+      "text": "Output handling checks for unattached standard streams, such as when running under pythonw on Windows, and gracefully returns without writing.",
+      "quotes": [
+       "# There are no standard streams attached to write to. For example,"
+      ],
+      "verdict": "shown",
+      "why": "Quote directly matches checking for standard streams attached to write to (e.g. pythonw)."
+     },
+     {
+      "section": "at_risk",
+      "text": "When a binary reader cannot be found for text streams, Click falls back to the original reader to avoid throwing exceptions, risking mojibake.",
+      "quotes": [
+       "# If that's not possible, silently use the original reader",
+       "# and get mojibake instead of exceptions."
+      ],
+      "verdict": "shown",
+      "why": "Quotes directly mention silently using original reader and getting mojibake instead of exceptions."
+     },
+     {
+      "section": "at_risk",
+      "text": "When output messages contain bytes or bytearrays, Click searches for an underlying binary writer to write the bytes directly.",
+      "quotes": [
+       "# If there is a message and the value looks like bytes, we manually",
+       "# need to find the binary stream and write the message in there."
+      ],
+      "verdict": "shown",
+      "why": "Quotes directly explain finding the binary stream to manually write byte/bytearray messages."
+     },
+     {
+      "section": "how_it_works",
+      "text": "It provides helpers to find underlying binary readers or writers from given text streams or their buffers.",
+      "quotes": [
+       "def _find_binary_reader(stream: t.IO[t.Any]) -> t.BinaryIO | None:"
+      ],
+      "verdict": "partly",
+      "why": "Quote shows _find_binary_reader definition, but does not show binary writer helper."
+     },
+     {
+      "section": "how_it_works",
+      "text": "It detects misconfigured text streams whose encoding falls back to ASCII.",
+      "quotes": [
+       "def _stream_is_misconfigured(stream: t.TextIO) -> bool:"
+      ],
+      "verdict": "partly",
+      "why": "Quote shows function signature `_stream_is_misconfigured`, but doesn't show ASCII fallback logic body."
+     },
+     {
+      "section": "how_it_works",
+      "text": "It forces text streams to use correct encoding and replacement error handlers when necessary.",
+      "quotes": [
+       "def _force_correct_text_stream("
+      ],
+      "verdict": "partly",
+      "why": "Quote shows function signature `_force_correct_text_stream`, but not the internal implementation details."
+     },
+     {
+      "section": "questions",
+      "text": "Why does an ASCII stream encoding trigger misconfiguration recovery logic?",
+      "quotes": [
+       "def _stream_is_misconfigured(stream: t.TextIO) -> bool:"
+      ],
+      "verdict": "shown",
+      "why": "Quote directly shows `_stream_is_misconfigured` function signature asked about."
+     },
+     {
+      "section": "questions",
+      "text": "Under what exact circumstances should we prefer mojibake over raising an exception when finding binary readers?",
+      "quotes": [
+       "# If that's not possible, silently use the original reader"
+      ],
+      "verdict": "shown",
+      "why": "Quote directly shows comment discussing using original reader and mojibake over exceptions."
+     },
+     {
+      "section": "questions",
+      "text": "How do we ensure binary writes via `_find_binary_writer` interact correctly with custom stream wrappers?",
+      "quotes": [
+       "if isinstance(out, (bytes, bytearray)):"
+      ],
+      "verdict": "partly",
+      "why": "Quote shows bytes/bytearray type check, but not custom stream wrapper interaction logic."
+     }
+    ]
+   }
+  },
+  {
+   "repo": "expressjs/express",
+   "commit": "43fca52",
+   "traceId": "5882715812344d90a19375fde09b772b",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 16331,
+   "agentMs": 10274,
+   "waitMs": 0,
+   "modelCalls": 4,
+   "toolCalls": 9,
+   "inputTokens": 26617,
+   "outputTokens": 1362,
+   "claimsFirst": 9,
+   "unsupportedFirst": 1,
+   "claims": 9,
+   "unsupported": 0,
+   "successor": "Contributor 25",
+   "filesRead": 5,
+   "linesRead": 335,
+   "fileCitations": 8,
+   "belowLine60": 4,
+   "whyCitations": 3,
+   "atRisk": 2,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: successor: none of the cited files shows that Contributor 25 has worked on them"
+   ],
+   "graded": {
+    "grader": "gemini-3.6-flash",
+    "shown": 2,
+    "partly": 4,
+    "notShown": 2,
+    "notGraded": 0,
+    "items": [
+     {
+      "section": "at_risk",
+      "text": "The application setup defines a trust proxy inherit back-compat symbol to manage settings configuration.",
+      "quotes": [
+       "// trust proxy inherit back-compat"
+      ],
+      "verdict": "partly",
+      "why": "Quote mentions trust proxy inherit back-compat comment, but not defining a symbol or settings configuration."
+     },
+     {
+      "section": "at_risk",
+      "text": "Response handling ensures Content-Length is added only when no Transfer-Encoding header is present.",
+      "quotes": [
+       "// Because Content-Length and Transfer-Encoding can't be present in the response headers together,"
+      ],
+      "verdict": "partly",
+      "why": "Quote shows comment explaining header exclusivity, but doesn't show implementation logic enforcing it."
+     },
+     {
+      "section": "how_it_works",
+      "text": "Application creation initializes request and response prototypes with proper app references and event emitter mixing.",
+      "quotes": [
+       "function createApplication() {"
+      ],
+      "verdict": "not_shown",
+      "why": "Quote only shows the function signature `function createApplication() {` without any implementation."
+     },
+     {
+      "section": "how_it_works",
+      "text": "Utility functions normalize MIME types and support accept header parameter parsing.",
+      "quotes": [
+       "exports.normalizeType = function(type){"
+      ],
+      "verdict": "partly",
+      "why": "Quote shows exports.normalizeType declaration, but not accept header parameter parsing code."
+     },
+     {
+      "section": "how_it_works",
+      "text": "Application initialization sets up default configuration, settings, engines, and a lazy-loaded router.",
+      "quotes": [
+       "app.init = function init() {"
+      ],
+      "verdict": "not_shown",
+      "why": "Quote only shows `app.init = function init() {` without showing any setup logic."
+     },
+     {
+      "section": "questions",
+      "text": "Why is the trust proxy inherit back-compat symbol needed on the settings object?",
+      "quotes": [
+       "// trust proxy inherit back-compat"
+      ],
+      "verdict": "shown",
+      "why": "Quotes the trust proxy inherit back-compat line in application setup asked about."
+     },
+     {
+      "section": "questions",
+      "text": "How does the acceptParams helper handle malformed parameters in custom accept headers?",
+      "quotes": [
+       "function acceptParams (str) {"
+      ],
+      "verdict": "shown",
+      "why": "Quotes function acceptParams (str) declaration asked about."
+     },
+     {
+      "section": "questions",
+      "text": "Are there any edge cases with prototype delegation when request/response objects are customized?",
+      "quotes": [
+       "app.request = Object.create(req, {"
+      ],
+      "verdict": "partly",
+      "why": "Quote shows app.request Object.create setup, but does not explicitly answer or detail prototype delegation edge cases."
+     }
+    ]
+   }
+  },
+  {
+   "repo": "spf13/cobra",
+   "commit": "7e34714",
+   "traceId": "21ead9031fe04cf488dbe4f9b543883d",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 16230,
+   "agentMs": 14097,
+   "waitMs": 1500,
+   "modelCalls": 3,
+   "toolCalls": 7,
+   "inputTokens": 17777,
+   "outputTokens": 1574,
+   "claimsFirst": 8,
+   "unsupportedFirst": 1,
+   "claims": 8,
+   "unsupported": 0,
+   "successor": "Contributor 2",
+   "filesRead": 4,
+   "linesRead": 184,
+   "fileCitations": 7,
+   "belowLine60": 3,
+   "whyCitations": 4,
+   "atRisk": 2,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: how_it_works: the quoted text is not in the lines read from site/content/user_guide.md: \"**Note:** the group is only enforced on commands where every flag is defined\""
+   ],
+   "graded": {
+    "grader": "gemini-3.6-flash",
+    "shown": 3,
+    "partly": 2,
+    "notShown": 2,
+    "notGraded": 0,
+    "items": [
+     {
+      "section": "at_risk",
+      "text": "Linter configurations allow unused staticcheck warnings in test files to accommodate variations across Go and staticcheck versions in the test matrix.",
+      "quotes": [
+       "# Some Go/staticcheck versions in the test matrix don't trigger staticcheck warnings",
+       "fix: resolve macOS test link failure and update lint rules (#2429)"
+      ],
+      "verdict": "shown",
+      "why": "Comment in .golangci.yml explicitly explains why unused staticcheck warnings in test matrix are ignored."
+     },
+     {
+      "section": "at_risk",
+      "text": "When binding flags to Viper, bound variables will not pick up values from the configuration file if the flag itself is provided by the user.",
+      "quotes": [
+       "**Note**: the variable `author` will not be set to the value from config,",
+       "fix: resolve macOS test link failure and update lint rules (#2429)"
+      ],
+      "verdict": "partly",
+      "why": "Quote notes author variable will not be set from config, but doesn't mention the flag condition explicitly."
+     },
+     {
+      "section": "how_it_works",
+      "text": "The repository uses golangci-lint version 2 configuration format for running code quality checks.",
+      "quotes": [
+       "version: \"2\""
+      ],
+      "verdict": "shown",
+      "why": ".golangci.yml line 4 specifies version: \"2\"."
+     },
+     {
+      "section": "how_it_works",
+      "text": "Static analysis enables specific linters such as errcheck, goconst, gocritic, gosec, govet, ineffassign, misspell, nolintlint, staticcheck, unconvert, and unused.",
+      "quotes": [
+       "- errcheck"
+      ],
+      "verdict": "partly",
+      "why": "Quote only shows errcheck, not the other linters listed in the claim."
+     },
+     {
+      "section": "how_it_works",
+      "text": "Flag groups for mutual exclusivity or required combinations are only enforced on commands where every flag in the group is defined.",
+      "quotes": [
+       "- **NOTE:** the group is only enforced on commands where every flag is defined"
+      ],
+      "verdict": "shown",
+      "why": "Quote directly states the note about flag group enforcement across commands."
+     },
+     {
+      "section": "questions",
+      "text": "Are there any plans to unify the staticcheck versions across the test matrix so that test-file nolint exclusions can be removed?",
+      "quotes": [
+       "- path: '_test\\.go'"
+      ],
+      "verdict": "not_shown",
+      "why": "Quote only shows a regex path matching test files, not plans to unify staticcheck versions."
+     },
+     {
+      "section": "questions",
+      "text": "How are complex overlapping flag groups handled if a flag belongs to multiple mutually exclusive groups?",
+      "quotes": [
+       "rootCmd.MarkFlagsMutuallyExclusive(\"json\", \"yaml\")"
+      ],
+      "verdict": "not_shown",
+      "why": "Quote shows a basic MarkFlagsMutuallyExclusive call, not answering complex overlapping flag groups."
+     }
+    ]
+   }
+  }
+ ]
+}

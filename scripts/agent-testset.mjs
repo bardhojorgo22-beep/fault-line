@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { runFor, agentConfig, traced } from '../api/agent.js';
 import { startSentry, flushSentry } from '../api/_lib/agent/sentry.js';
 import { VERSION } from '../api/_lib/agent/version.js';
+import { grade } from './agent-grade.mjs';
 
 export const TEST_SET = [
   { repo: 'pallets/click', at: '656c391b60c93f2cb052967f7e9c66a8d678900d', person: 'c1' },
@@ -31,16 +32,17 @@ for (const { repo, at, person } of TEST_SET) {
   const row = run ? {
     repo, commit: at.slice(0, 7), traceId: run.traceId, models: run.models, totalMs: Date.now() - started, agentMs: run.ms, waitMs: Math.round(run.waitMs),
     modelCalls: run.usage.calls, toolCalls: run.toolCalls, inputTokens: run.usage.input, outputTokens: run.usage.output,
-    claimsFirst: run.checks[0].claims, unsupportedFirst: run.checks[0].rejected, claims: run.checks.at(-1).claims, unsupported: run.checks.at(-1).rejected,
+    claimsFirst: run.checks[0].claims, unsupportedFirst: run.checks[0].rejected, claims: run.tally.kept + run.tally.thrownOut, unsupported: run.tally.thrownOut, kept: run.tally.kept, shownByQuote: run.tally.shown, partlyShown: run.tally.partly, filings: run.checks.length,
     successor: run.brief.successor?.contributor ?? null,
     filesRead: run.read.files, linesRead: run.read.lines, fileCitations: run.read.fileCitations, belowLine60: run.read.belowLine60, whyCitations: run.read.why,
     atRisk: run.brief.at_risk.length,
     renamedFields: run.checks.reduce((n, c) => n + (c.renamedFields || 0), 0),
     escapedQuotes: run.checks.reduce((n, c) => n + (c.escapedQuotes || 0), 0),
     reasons: run.checks.flatMap(c => c.reasons.map(r => `attempt ${c.attempt}: ${r}`)),
+    graded: process.env.NO_GRADE ? undefined : await grade(run.brief), // does each quote show its claim? read by a model outside the agent
   } : { repo, commit: at.slice(0, 7), failed };
   rows.push(row);
-  console.log(JSON.stringify(row));
+  console.log(JSON.stringify({ ...row, reasons: row.reasons?.length, graded: row.graded && { ...row.graded, items: undefined } }));
 }
 const dir = fileURLToPath(new URL('../docs/agent-evals/', import.meta.url));
 const name = [VERSION, process.argv[2]].filter(Boolean).join('-'); // a suffix, to keep a second set of rows for one version

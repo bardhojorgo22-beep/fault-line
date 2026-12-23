@@ -24,7 +24,7 @@ for (const repo of process.argv.slice(2)) {
   if (!run) continue;
   const slug = `${owner}-${name}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
   writeFileSync(`${dir}${slug}.json`, `${JSON.stringify(run)}\n`);
-  const entry = { slug, repo, person: run.person, claims: run.checks.at(-1).claims, backed: run.checks.at(-1).accepted, recordedAt: run.startedAt };
+  const entry = { slug, repo, person: run.person, claims: run.tally.kept + run.tally.thrownOut, backed: run.tally.kept, recordedAt: run.startedAt };
   const at = index.findIndex(e => e.slug === slug);
   if (at < 0) index.push(entry); else index[at] = entry;
   writeFileSync(indexPath, `${JSON.stringify(index, null, 1)}\n`);

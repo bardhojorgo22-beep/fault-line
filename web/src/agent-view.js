@@ -64,13 +64,15 @@ function evidence(run, c) {
   return h('li', { class: `ag-proof ${c.type}` }, h('a', { href: sourceLink(run, c), target: '_blank', rel: 'noreferrer' }, where), what);
 }
 
-const claim = (run, text, citations, why) => h('li', { class: 'ag-claim' },
+const PARTLY = 'Second reader: the quotes are about this, but the claim says more than they show.';
+const claim = (run, text, citations, why, support) => h('li', { class: 'ag-claim' },
   h('p', null, text), why ? h('p', { class: 'muted' }, why) : null,
+  support === 'partly' ? h('p', { class: 'ag-partly' }, PARTLY) : null,
   h('ul', { class: 'ag-proofs', 'aria-label': 'Evidence' }, citations.map(c => evidence(run, c))));
 
 function section(run, title, items, key) {
   if (!items.length) return h('section', null, h('h4', null, title), h('p', { class: 'muted' }, 'Nothing that passed the check.'));
-  return h('section', null, h('h4', null, title), h('ul', { class: 'ag-claims' }, items.map(x => claim(run, x[key], x.citations, x.why))));
+  return h('section', null, h('h4', null, title), h('ul', { class: 'ag-claims' }, items.map(x => claim(run, x[key], x.citations, x.why, x.support))));
 }
 
 function successor(run) {
@@ -88,8 +90,9 @@ function thrownOut(run) {
     return h('section', { class: 'ag-thrown' }, h('h4', null, `Thrown out by the check (${run.rejected.length})`),
       list(run.rejected.map(r => h('li', null, h('s', null, r.text || '(no text)'), h('span', null, r.reasons.join('; '))))));
   }
-  if (retried && first.rejected) {
-    return h('section', { class: 'ag-thrown' }, h('h4', null, `The check rejected ${plural(first.rejected, 'claim')} on the first try`),
+  const firstCount = first.rejected + (first.support?.notShown || 0);
+  if (retried && firstCount) {
+    return h('section', { class: 'ag-thrown' }, h('h4', null, `The checks rejected ${plural(firstCount, 'claim')} on the first try`),
       h('p', { class: 'muted' }, 'The agent was told why and filed again. The reasons it was given:'),
       list(first.reasons.map(r => h('li', null, h('span', null, r)))));
   }
@@ -98,7 +101,7 @@ function thrownOut(run) {
 
 export function markdown(run) {
   const cite = c => `  - [${c.type === 'file' ? `${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : c.path}](${sourceLink(run, c)})${c.quote ? `: \`${c.quote.replace(/`/g, "'")}\`` : c.subject ? `: ${c.subject}` : c.contributor ? `: ${c.contributor} has changed it` : ''}`;
-  const part = (title, items, key) => [`## ${title}`, ...items.flatMap(x => [`- ${x[key]}`, ...x.citations.map(cite)]), ''];
+  const part = (title, items, key) => [`## ${title}`, ...items.flatMap(x => [`- ${x[key]}${x.support === 'partly' ? ' _(the quotes show only part of this)_' : ''}`, ...x.citations.map(cite)]), ''];
   const s = run.brief.successor;
   return [
     `# Handover brief: ${run.person} of ${run.repo}`, '',
@@ -106,7 +109,7 @@ export function markdown(run) {
     run.brief.summary, '',
     ...part('At risk', run.brief.at_risk, 'claim'), ...part('What the code does', run.brief.how_it_works, 'claim'), ...part('Ask before they leave', run.brief.questions, 'question'),
     '## Who takes over', s?.contributor ? `- ${s.contributor}: ${s.reason}` : `- Nobody yet. ${s?.reason || ''}`, ...(s?.citations || []).map(cite), '',
-    `Each citation was checked against the repository by a program. That shows the evidence is real, not that the conclusion follows. Written by an agent (${run.models.join(', ')}); Sentry trace ${run.traceId}.`, '',
+    `Each citation was checked against the repository by a program, which shows that the evidence is real.${run.checks.at(-1).support ? ' A second model then removed claims their quotes do not show; it can be wrong.' : ''} Written by an agent (${run.models.join(', ')}); Sentry trace ${run.traceId}.`, '',
   ].join('\n');
 }
 
@@ -121,16 +124,19 @@ function download(run) {
 export function briefView(run, note) {
   const total = run.checks.at(-1).claims;
   const backed = run.checks.at(-1).accepted;
+  const support = run.checks.at(-1).support; // null or missing: no second reader on this run
   const stat = (value, label) => h('div', null, h('dd', null, value), h('dt', null, label));
+  const time = stat(seconds(run.ms), run.waitMs ? `agent time, ${seconds(run.waitMs)} of it waiting` : 'agent time');
+  const tokens = num(run.usage.input + run.usage.output);
   return h('article', { class: 'ag-brief' },
     h('h2', null, `${run.person} of ${run.repo}`),
     h('p', { class: 'subtitle' }, `The only author of ${plural(run.soleFiles, 'file')} out of ${num(run.files)}, at commit ${run.head.slice(0, 7)}. Last commit ${run.lastCommit}${run.inactive ? ', over a year before the newest one' : ''}.`),
     note ? h('p', { class: 'banner' }, note) : null,
     h('dl', { class: 'ag-stats' },
-      stat(`${backed} of ${total}`, 'claims backed by git'),
-      stat(seconds(run.ms), run.waitMs ? `agent time, ${seconds(run.waitMs)} of it waiting` : 'agent time'),
-      stat(`${run.usage.calls} / ${run.toolCalls}`, 'model / tool calls'),
-      stat(num(run.usage.input + run.usage.output), 'tokens')),
+      run.tally ? stat(`${run.tally.kept} of ${run.tally.kept + run.tally.thrownOut}`, support ? 'claims passed both checks' : 'claims backed by git') : stat(`${backed} of ${total}`, 'claims backed by git'),
+      ...(support
+        ? [stat(`${run.tally?.shown ?? support.shown} of ${(run.tally?.shown ?? support.shown) + (run.tally?.partly ?? support.partly)}`, 'fully shown by their quotes'), time, stat(tokens, `tokens, in ${run.usage.calls} model and ${run.toolCalls} tool calls`)]
+        : [time, stat(`${run.usage.calls} / ${run.toolCalls}`, 'model / tool calls'), stat(tokens, 'tokens')])),
     h('p', { class: 'mono muted ag-trace' }, `Sentry trace ${run.traceId}, ${run.models.join(', ')}`),
     run.brief.summary ? h('p', { class: 'ag-summary' }, run.brief.summary, h('span', { class: 'muted' }, ' (The agent’s own summary, not checked.)')) : null,
     section(run, 'What is at risk', run.brief.at_risk, 'claim'),

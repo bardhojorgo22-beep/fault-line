@@ -1,0 +1,307 @@
+{
+ "version": "v12",
+ "ranAt": "2026-12-23T02:25:37.505Z",
+ "rows": [
+  {
+   "repo": "pallets/click",
+   "commit": "656c391",
+   "traceId": "1a460ebf75984f87b9d68b1c20a176a3",
+   "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+   ],
+   "totalMs": 21405,
+   "agentMs": 15947,
+   "waitMs": 0,
+   "modelCalls": 7,
+   "toolCalls": 12,
+   "inputTokens": 50885,
+   "outputTokens": 2551,
+   "claimsFirst": 8,
+   "unsupportedFirst": 0,
+   "claims": 7,
+   "unsupported": 0,
+   "successor": "Contributor 3",
+   "filesRead": 4,
+   "linesRead": 390,
+   "fileCitations": 7,
+   "belowLine60": 7,
+   "whyCitations": 2,
+   "atRisk": 1,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: at_risk: a second reader says the quoted text does not show this (The quote stops before stating that ASCII is the assumed encoding or that it is for unittest environments.). Quote the line that does it, or claim less: \"Streams without an encoding attribute are assumed to use ASCII encoding to recov\"",
+    "attempt 1: how_it_works: a second reader says the quoted text does not show this (The quote is only a function definition and does not show the implementation or logic described.). Quote the line that does it, or claim less: \"Binary readers are located by checking the stream directly or inspecting its buf\"",
+    "attempt 1: how_it_works: a second reader says the quoted text does not show this (The quote shows an 'if' check but not the writing action or destination.). Quote the line that does it, or claim less: \"Bytes and bytearray messages are written directly to the underlying binary write\"",
+    "attempt 1: how_it_works: a second reader says the quoted text does not show this (The quote is only the function definition, not the implementation logic regarding ASCII encoding.). Quote the line that does it, or claim less: \"Streams are flagged as misconfigured if their encoding resolves to ASCII.\"",
+    "attempt 1: questions: a second reader says the quoted text does not show this (The quote is just a function signature; it contains no information about edge cases or closed streams.). Quote the line that does it, or claim less: \"What are the edge cases when attempting to extract binary buffers from closed st\"",
+    "attempt 1: questions: a second reader says the quoted text does not show this (The quote is just a function signature; it does not discuss test environments or encoding.). Quote the line that does it, or claim less: \"Are there other test environments where stream encoding is left unset besides un\"",
+    "attempt 2: questions: a second reader says the quoted text does not show this (The quoted code just defines a function and accesses a buffer attribute; it doesn't discuss edge cases.). Quote the line that does it, or claim less: \"What are the edge cases when attempting to extract binary buffers from closed st\"",
+    "attempt 2: questions: a second reader says the quoted text does not show this (The quotes discuss the assumption of ASCII, but do not mention test environments or unittest.). Quote the line that does it, or claim less: \"Are there other test environments where stream encoding is left unset besides un\""
+   ],
+   "graded": {
+    "grader": "gemini-3.6-flash",
+    "shown": 2,
+    "partly": 2,
+    "notShown": 0,
+    "notGraded": 0,
+    "items": [
+     {
+      "section": "at_risk",
+      "text": "Streams without an encoding attribute are assumed to use ASCII encoding.",
+      "quotes": [
+       "# If the stream does not have an encoding set, we assume it's set",
+       "remove colorama"
+      ],
+      "verdict": "partly",
+      "why": "Quote mentions assuming encoding when set, but doesn't explicitly state ASCII encoding in the quote."
+     },
+     {
+      "section": "how_it_works",
+      "text": "Binary readers are located by checking the stream directly or inspecting its buffer attribute.",
+      "quotes": [
+       "def _find_binary_reader(stream: t.IO[t.Any]) -> t.BinaryIO | None:",
+       "if _is_binary_reader(stream, False):"
+      ],
+      "verdict": "partly",
+      "why": "Function signature and first line shown, but doesn't quote checking stream.buffer attribute."
+     },
+     {
+      "section": "how_it_works",
+      "text": "Bytes and bytearray messages are written directly to the underlying binary writer of the output stream.",
+      "quotes": [
+       "if isinstance(out, (bytes, bytearray)):",
+       "binary_file.write(out)"
+      ],
+      "verdict": "shown",
+      "why": "Quotes show checking for bytes/bytearray and writing to binary_file."
+     },
+     {
+      "section": "how_it_works",
+      "text": "Streams are flagged as misconfigured if their encoding resolves to ASCII.",
+      "quotes": [
+       "def _stream_is_misconfigured(stream: t.TextIO) -> bool:",
+       "return is_ascii_encoding(getattr(stream, \"encoding\", None) or \"ascii\")"
+      ],
+      "verdict": "shown",
+      "why": "Function definition and return line directly check if stream encoding (or default ascii) is ascii."
+     }
+    ]
+   }
+  },
+  {
+   "repo": "expressjs/express",
+   "commit": "43fca52",
+   "traceId": "d752c350542942178b6dfac529c11b4d",
+   "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+   ],
+   "totalMs": 18744,
+   "agentMs": 14005,
+   "waitMs": 0,
+   "modelCalls": 6,
+   "toolCalls": 10,
+   "inputTokens": 36381,
+   "outputTokens": 2409,
+   "claimsFirst": 10,
+   "unsupportedFirst": 0,
+   "claims": 10,
+   "unsupported": 0,
+   "successor": "Contributor 25",
+   "filesRead": 4,
+   "linesRead": 458,
+   "fileCitations": 5,
+   "belowLine60": 2,
+   "whyCitations": 1,
+   "atRisk": 3,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: at_risk: a second reader says the quoted text does not show this (The quote only shows the function definition, not its implementation or logic regarding types.). Quote the line that does it, or claim less: \"Types without a slash are looked up via mime-types or defaulted to application/o\"",
+    "attempt 1: how_it_works: a second reader says the quoted text does not show this (The quote only shows the assignment, not the function implementation or case-insensitive logic.). Quote the line that does it, or claim less: \"req.get retrieves request headers case-insensitively.\"",
+    "attempt 1: questions: a second reader says the quoted text does not show this (The quote only shows the function signature, not any range checks or considerations for edge cases.). Quote the line that does it, or claim less: \"What edge cases were considered when enforcing integer range checks for status c\"",
+    "attempt 1: questions: a second reader says the quoted text does not show this (The quote only shows the function name, not the logic for handling malformed strings.). Quote the line that does it, or claim less: \"How does acceptParams handle malformed quality value strings in accept headers?\"",
+    "attempt 1: questions: a second reader says the quoted text does not show this (The quote is just the start of a function assignment and irrelevant to header fields.). Quote the line that does it, or claim less: \"Are there any other header fields besides Referer/Referrer that might need speci\"",
+    "attempt 2: how_it_works: a second reader says the quoted text does not show this (The line only shows the function signature, not the implementation or support for arrays.). Quote the line that does it, or claim less: \"res.links formats link headers, supporting arrays for multiple links per relatio\"",
+    "attempt 2: how_it_works: a second reader says the quoted text does not show this (The line only shows the function assignment, not the logic for case-insensitive retrieval.). Quote the line that does it, or claim less: \"req.get retrieves request headers case-insensitively.\"",
+    "attempt 2: questions: a second reader says the quoted text does not show this (The line just checks for the 'q' key; the handling of malformed strings is not visible.). Quote the line that does it, or claim less: \"How does acceptParams handle malformed quality value strings in accept headers?\"",
+    "attempt 2: questions: a second reader says the quoted text does not show this (The line shows the special casing for 'referer', but no information about other potential fields.). Quote the line that does it, or claim less: \"Are there any other header fields besides Referer/Referrer that might need speci\""
+   ],
+   "graded": {
+    "grader": "gemini-3.6-flash",
+    "shown": 2,
+    "partly": 3,
+    "notShown": 0,
+    "notGraded": 0,
+    "items": [
+     {
+      "section": "at_risk",
+      "text": "Content-Length is added only if the Transfer-Encoding header is not present.",
+      "quotes": [
+       "if (!this.get('Transfer-Encoding')) {",
+       "fix(res.send): add Content-Length header only if Transfer-Encoding is not present (#4893)"
+      ],
+      "verdict": "shown",
+      "why": "Quote checks Transfer-Encoding and commit subject explicitly states adding Content-Length only if Transfer-Encoding is absent."
+     },
+     {
+      "section": "at_risk",
+      "text": "Types without a slash are looked up via mime-types or defaulted to application/octet-stream.",
+      "quotes": [
+       ": { value: (mime.lookup(type) || 'application/octet-stream'), params: {} }"
+      ],
+      "verdict": "partly",
+      "why": "Quote shows mime.lookup fallback to application/octet-stream, but does not show types without a slash condition."
+     },
+     {
+      "section": "at_risk",
+      "text": "Request header lookup normalizes the header name to lowercase.",
+      "quotes": [
+       "var lc = name.toLowerCase();"
+      ],
+      "verdict": "shown",
+      "why": "Quote explicitly converts header name to lowercase."
+     },
+     {
+      "section": "how_it_works",
+      "text": "res.status validates that status codes are integers between 100 and 999.",
+      "quotes": [
+       "res.status = function status(code) {"
+      ],
+      "verdict": "partly",
+      "why": "Quote only shows function definition for res.status without showing range check logic."
+     },
+     {
+      "section": "questions",
+      "text": "What edge cases were considered when enforcing integer range checks for status codes?",
+      "quotes": [
+       "if (!Number.isInteger(code)) {"
+      ],
+      "verdict": "partly",
+      "why": "Quote shows check for integer type, but not full edge cases or range checks (100-999)."
+     }
+    ]
+   }
+  },
+  {
+   "repo": "spf13/cobra",
+   "commit": "7e34714",
+   "traceId": "87b2773258394cf3a0afad071751d6b0",
+   "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+   ],
+   "totalMs": 15308,
+   "agentMs": 12699,
+   "waitMs": 0,
+   "modelCalls": 6,
+   "toolCalls": 9,
+   "inputTokens": 27125,
+   "outputTokens": 3967,
+   "claimsFirst": 10,
+   "unsupportedFirst": 1,
+   "claims": 10,
+   "unsupported": 0,
+   "successor": "Contributor 2",
+   "filesRead": 5,
+   "linesRead": 123,
+   "fileCitations": 8,
+   "belowLine60": 2,
+   "whyCitations": 5,
+   "atRisk": 3,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: how_it_works: the quote from .golangci.yml is missing or too short to check",
+    "attempt 1: at_risk: a second reader says the quoted text does not show this (The evidence cites compatibility with dual syntax, not specifically Go 1.15 compatibility.). Quote the line that does it, or claim less: \"Disabling the buildtag check under govet is necessary for Go 1.15 compatibility \"",
+    "attempt 1: questions: a second reader says the quoted text does not show this (The quote states a problem, but does not provide a solution or instructions.). Quote the line that does it, or claim less: \"How should staticcheck warnings in test files be handled across different test m\"",
+    "attempt 1: questions: a second reader says the quoted text does not show this (The evidence shows a dependency version but does not mention constraints.). Quote the line that does it, or claim less: \"What version constraints should be kept in mind when upgrading pflag or yaml dep\"",
+    "attempt 2: questions: a second reader says the quoted text does not show this (The quote shows the keyword 'require' but lists no packages.). Quote the line that does it, or claim less: \"Which external packages are listed as required in go.mod?\""
+   ],
+   "graded": {
+    "grader": "gemini-3.6-flash",
+    "shown": 6,
+    "partly": 2,
+    "notShown": 0,
+    "notGraded": 0,
+    "items": [
+     {
+      "section": "at_risk",
+      "text": "Disabling the buildtag check under govet is necessary for Go 1.15 compatibility since //go:build was introduced in Go 1.17.",
+      "quotes": [
+       "# This is necessary for Go 1.15 compatibility since //go:build was introduced in Go 1.17."
+      ],
+      "verdict": "shown",
+      "why": "The quoted comment directly states this exact sentence."
+     },
+     {
+      "section": "at_risk",
+      "text": "Allowing unused staticcheck nolints in test files avoids build failures across different Go and staticcheck versions in the test matrix.",
+      "quotes": [
+       "# Some Go/staticcheck versions in the test matrix don't trigger staticcheck warnings",
+       "- path: '_test\\.go'"
+      ],
+      "verdict": "partly",
+      "why": "Quotes show allow unused nolint in test files for test matrix warnings, but don't explicitly mention avoiding build failures."
+     },
+     {
+      "section": "at_risk",
+      "text": "Removing secondary go mod files prevents broken go get behaviour.",
+      "quotes": [
+       "Remove secondary go mod to prevent broken `go get` (#1233)"
+      ],
+      "verdict": "shown",
+      "why": "The commit subject directly states removing secondary go mod to prevent broken go get."
+     },
+     {
+      "section": "how_it_works",
+      "text": "The linter configuration sets a timeout of 5 minutes.",
+      "quotes": [
+       "timeout: 5m"
+      ],
+      "verdict": "shown",
+      "why": "Quote shows timeout: 5m in configuration."
+     },
+     {
+      "section": "how_it_works",
+      "text": "The linter suite explicitly enables staticcheck.",
+      "quotes": [
+       "- staticcheck"
+      ],
+      "verdict": "shown",
+      "why": "Quote directly lists staticcheck under enabled linters."
+     },
+     {
+      "section": "how_it_works",
+      "text": "The module file defines the project package name.",
+      "quotes": [
+       "module github.com/spf13/cobra"
+      ],
+      "verdict": "shown",
+      "why": "Quote shows module github.com/spf13/cobra."
+     },
+     {
+      "section": "questions",
+      "text": "Why was the buildtag check under govet disabled to allow dual build tag syntax?",
+      "quotes": [
+       "# Disable buildtag check to allow dual build tag syntax (both //go:build and // +build)."
+      ],
+      "verdict": "shown",
+      "why": "Quote directly states it is disabled to allow dual build tag syntax."
+     },
+     {
+      "section": "questions",
+      "text": "Why do some Go/staticcheck versions in the test matrix not trigger staticcheck warnings on type assertions in test files?",
+      "quotes": [
+       "# Some Go/staticcheck versions in the test matrix don't trigger staticcheck warnings"
+      ],
+      "verdict": "partly",
+      "why": "Quote mentions Go/staticcheck versions in test matrix not triggering warnings, but not specifically about type assertions."
+     }
+    ]
+   }
+  }
+ ]
+}

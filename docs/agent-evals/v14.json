@@ -1,0 +1,108 @@
+{
+ "version": "v14",
+ "ranAt": "2026-12-23T02:34:39.777Z",
+ "rows": [
+  {
+   "repo": "pallets/click",
+   "commit": "656c391",
+   "traceId": "78c2886bcd834a3bb22724972aca4324",
+   "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+   ],
+   "totalMs": 24255,
+   "agentMs": 20677,
+   "waitMs": 1500,
+   "modelCalls": 5,
+   "toolCalls": 6,
+   "inputTokens": 24032,
+   "outputTokens": 4278,
+   "claimsFirst": 9,
+   "unsupportedFirst": 1,
+   "claims": 12,
+   "unsupported": 0,
+   "successor": "Contributor 3",
+   "filesRead": 4,
+   "linesRead": 258,
+   "fileCitations": 11,
+   "belowLine60": 10,
+   "whyCitations": 8,
+   "atRisk": 4,
+   "renamedFields": 0,
+   "escapedQuotes": 5,
+   "reasons": [
+    "attempt 1: how_it_works: the quoted text is not in the lines read from src/click/utils.py: \"def echo(message: t.Any | None = None, None: t.Any = None, file: t.IO[t.Any] | N\""
+   ]
+  },
+  {
+   "repo": "expressjs/express",
+   "commit": "43fca52",
+   "traceId": "bd101b275f964e4da99e128e16dac3dd",
+   "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+   ],
+   "totalMs": 24426,
+   "agentMs": 19570,
+   "waitMs": 0,
+   "modelCalls": 8,
+   "toolCalls": 11,
+   "inputTokens": 51633,
+   "outputTokens": 2293,
+   "claimsFirst": 9,
+   "unsupportedFirst": 0,
+   "claims": 9,
+   "unsupported": 0,
+   "successor": "Contributor 25",
+   "filesRead": 6,
+   "linesRead": 458,
+   "fileCitations": 6,
+   "belowLine60": 2,
+   "whyCitations": 1,
+   "atRisk": 2,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: questions: a second reader says the quoted text does not show this (The quote is just the function definition, unrelated to middleware order.). Quote the line that does it, or claim less: \"How should application creation be structured if middleware initialization order\"",
+    "attempt 2: questions: a second reader says the quoted text does not show this (The quote only shows the function definition, not the implementation logic handling quality parameters.). Quote the line that does it, or claim less: \"Are there any edge cases with quality parameter parsing in acceptParams?\"",
+    "attempt 2: questions: a second reader says the quoted text does not show this (The quote shows the constructor, but not the logic that handles engine lookups or missing methods.). Quote the line that does it, or claim less: \"What happens if a custom template engine does not define an __express method?\""
+   ]
+  },
+  {
+   "repo": "spf13/cobra",
+   "commit": "7e34714",
+   "traceId": "2ad8ca365f9c4d3f958e7755c6a34c56",
+   "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+   ],
+   "totalMs": 20050,
+   "agentMs": 17874,
+   "waitMs": 1500,
+   "modelCalls": 5,
+   "toolCalls": 7,
+   "inputTokens": 22012,
+   "outputTokens": 2863,
+   "claimsFirst": 10,
+   "unsupportedFirst": 0,
+   "claims": 10,
+   "unsupported": 0,
+   "successor": "Contributor 2",
+   "filesRead": 4,
+   "linesRead": 229,
+   "fileCitations": 6,
+   "belowLine60": 6,
+   "whyCitations": 7,
+   "atRisk": 3,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: questions: a second reader says the quoted text does not show this (The quote only indicates the version used, not information about new linters or adjustments.). Quote the line that does it, or claim less: \"Are there any newly introduced linters in golangci-lint v2 that we should enable\"",
+    "attempt 1: questions: a second reader says the quoted text does not show this (The quote only shows a single method call, not strategies for handling complex combinations.). Quote the line that does it, or claim less: \"How should users handle combinations of `MarkFlagsOneRequired` and `MarkFlagsMut\"",
+    "attempt 2: how_it_works: a second reader says the quoted text does not show this (The quote only shows the version number, not the rules or exclusions.). Quote the line that does it, or claim less: \"Sets up the golangci-lint version 2 configuration rules with custom formatting a\"",
+    "attempt 2: questions: a second reader says the quoted text does not show this (The quote shows one linter enabled, not the full configuration or list.). Quote the line that does it, or claim less: \"Which specific linters should be enabled or disabled in the version 2 linter con\"",
+    "attempt 2: questions: a second reader says the quoted text does not show this (The quote cuts off before describing the default behavior.). Quote the line that does it, or claim less: \"What is the exact default behavior of Active Help when neither environment varia\""
+   ]
+  }
+ ]
+}

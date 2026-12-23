@@ -3,11 +3,14 @@
 import { Sentry } from './sentry.js';
 import { interact, usageOf, ModelError, RPM, DEFAULT_MODELS } from './gemini.js';
 import { checkBrief, SECTIONS } from './check.js';
+import { judgeSupport, itemsOf, judgePrompt, JUDGE_SYSTEM, JUDGES } from './support.js';
 import { VERSION } from './version.js';
 
 export const AGENT = 'handover-agent';
+export const JUDGE_AGENT = 'support-judge';
 export { VERSION };
-export const LIMITS = { turns: 7, toolCalls: 16, outputTokens: 4000, inputBudget: 90000, checkRetries: 1, longestWait: 45000, callTimeout: 30000 };
+export const MIN_CLAIMS = 2; // fewer than this in "at risk" or "how it works" is not yet a handover
+export const LIMITS = { turns: 8, toolCalls: 16, outputTokens: 4000, inputBudget: 90000, checkRetries: 1, longestWait: 45000, callTimeout: 30000 };
 
 export class AgentError extends Error {
   constructor(code, message) { super(message); this.name = 'AgentError'; this.code = code; }
@@ -23,11 +26,12 @@ Rules:
   - commit: {"type":"commit","sha":...,"quote":...}. The sha and a part of the subject exactly as file_history returned them.
   - authorship: {"type":"authorship","path":...,"contributor":...}. Only for facts returned by list_sole_files or who_knows. It supports the successor; every other claim also needs a file or commit citation.
 - A claim with any citation that does not check out is thrown away.
+- A reader sees only your claim and your quotes, so the quotes must show the claim by themselves. For "save() retries after a conflict", quote the line that retries, not "def save(self):". A signature, a decorator or the first line of a definition shows that something exists, never what it does: read_file the body and quote from there. Claim no more than your quotes say.
 - For a file over 80 lines, call outline first, then read_file where the behaviour is. Do not stop at the imports at the top.
-- Write what a newcomer could not guess from file names: behaviour, special cases, platform workarounds, reasons given in comments or commit subjects. Quote the line that shows it, not an import or a bare function signature.
+- Write what a newcomer could not guess from file names: behaviour, special cases, platform workarounds, reasons given in comments or commit subjects.
 - Ask for several tools in one turn. You have at most ${LIMITS.turns} turns and ${LIMITS.toolCalls} tool calls, so read the most important files first.
 
-The brief: a two or three sentence summary; at_risk (2 to 5 things a successor would not know and could break: start from the comments and fix commits you were given, which are why the code is the way it is; each cites a line or a commit, never authorship alone); how_it_works (3 to 6 things the code in their files does, as a newcomer needs to hear them); questions (3 to 6 to ask them before they leave, each tied to something specific in the code or history); successor: one of the successor_candidates you were given, saying how many of the files they have changed, with authorship citations for one to three of the files listed for that person. Use "none" only if the candidates list is empty.`;
+The brief: a two or three sentence summary; at_risk (2 to 5 things a successor would not know and could break: start from the comments and fix commits you were given, which are why the code is the way it is; each cites a line or a commit, never authorship alone); how_it_works (3 to 6 things the code in their files does, as a newcomer needs to hear them); questions (3 to 6 to ask them before they leave, each tied to something specific in the code or history, and about what only they can know: why it is so, what breaks, what was tried. Never ask what reading the code would answer); successor: one of the successor_candidates you were given, saying how many of the files they have changed, with authorship citations for one to three of the files listed for that person. Use "none" only if the candidates list is empty.`;
 
 const str = description => ({ type: 'string', description });
 const citation = {
@@ -97,9 +101,57 @@ function messages(steps, scrub) {
     if (s.type === 'user_input') out.push({ role: 'user', parts: [{ type: 'text', content: clip(textOf(s.content)) }] });
     else if (s.type === 'model_output') out.push({ role: 'assistant', parts: [{ type: 'text', content: clip(scrub(textOf(s.content))) }] });
     else if (s.type === 'function_call') out.push({ role: 'assistant', parts: [{ type: 'tool_call', id: s.id, name: s.name, arguments: clip(scrubDeep(s.arguments ?? {}, scrub), 2000) }] });
-    else if (s.type === 'function_result') out.push({ role: 'tool', parts: [{ type: 'tool_call_response', id: s.call_id, result: clip(textOf(s.result), 1500) }] });
+    else if (s.type === 'function_result') out.push({ role: 'tool', parts: [{ type: 'tool_call_response', id: s.call_id, name: s.name, content: clip(textOf(s.result), 1500) }] });
   }
   return out;
+}
+
+/** The messages as JSON that still parses when it must be shortened: long parts are cut, then old turns are left out. */
+export function fitMessages(list, max) {
+  let cut = list;
+  for (const each of [Infinity, 1200, 400, 120]) {
+    if (each !== Infinity) cut = list.map(m => ({ ...m, parts: m.parts.map(p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, (k === 'content' || k === 'arguments') && typeof v === 'string' ? clip(v, each) : v]))) }));
+    const text = JSON.stringify(cut);
+    if (text.length <= max) return text;
+  }
+  // The task and the latest turns matter most.
+  for (let from = 2; ; from++) {
+    const text = JSON.stringify([...cut.slice(0, 1), { role: 'assistant', parts: [{ type: 'text', content: `[${from - 1} earlier messages left out]` }] }, ...cut.slice(from)]);
+    if (text.length <= max || from >= cut.length) return text;
+  }
+}
+
+const words = t => new Set(String(t).toLowerCase().match(/[a-z0-9_]{3,}/g) || []);
+const textsAlike = (a, b) => { const x = words(a); const y = words(b); const both = [...x].filter(w => y.has(w)).length; return both / (x.size + y.size - both || 1) >= 0.6; };
+const evidenceKey = c => c.citations.map(z => `${z.type}:${z.path || ''}:${z.line || z.sha || z.contributor || ''}`).sort().join('|');
+const textOfClaim = c => c.claim ?? c.question;
+
+/**
+ * A second filing only adds to the first: what already passed stays, whatever the model sends the second time.
+ * A claim that was refused and then filed again with better evidence is no longer listed as thrown out.
+ */
+export function mergeFilings(first, second) {
+  const brief = { summary: first.brief.summary || second.brief.summary, successor: first.brief.successor ?? second.brief.successor };
+  for (const s of SECTIONS) {
+    brief[s] = [...first.brief[s]];
+    for (const c of second.brief[s]) {
+      if (brief[s].length >= 8) break;
+      if (!brief[s].some(k => textsAlike(textOfClaim(k), textOfClaim(c)) || evidenceKey(k) === evidenceKey(c))) brief[s].push(c);
+    }
+  }
+  const kept = [...SECTIONS.flatMap(s => brief[s].map(textOfClaim)), ...(brief.successor?.contributor ? [brief.successor.reason] : [])];
+  const rejected = [];
+  for (const x of [...first.rejected, ...second.rejected]) {
+    if (kept.some(t => textsAlike(t, x.text)) || rejected.some(y => y.text === x.text) || (x.section === 'successor' && brief.successor?.contributor)) continue;
+    rejected.push(x);
+  }
+  return { brief: withoutRepeats(brief), rejected, counts: second.counts };
+}
+
+/** The same line offered twice, as a risk and again as a description, is one finding. */
+export function withoutRepeats(brief) {
+  const risks = new Set(brief.at_risk.map(evidenceKey));
+  return { ...brief, how_it_works: brief.how_it_works.filter(c => !risks.has(evidenceKey(c))) };
 }
 
 const recent = new Map(); // model -> start times in the last minute, for this server instance
@@ -146,7 +198,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     op: 'gen_ai.chat', name: `chat ${name}`,
     attributes: {
       ...agentAttributes, 'gen_ai.operation.name': 'chat', 'gen_ai.request.model': name,
-      'gen_ai.system_instructions': SYSTEM, 'gen_ai.input.messages': clip(messages(input, evidence.scrub), 30000),
+      'gen_ai.system_instructions': SYSTEM, 'gen_ai.input.messages': fitMessages(messages(input, evidence.scrub), 30000),
       'gen_ai.tool.definitions': JSON.stringify(TOOLS.map(({ type, name: n, description }) => ({ type, name: n, description }))),
     },
   }, async span => {
@@ -165,7 +217,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       const calls = res.steps.filter(s => s.type === 'function_call').map(s => s.name);
       span.setAttributes({
         'gen_ai.response.model': res.model || name, ...(res.id ? { 'gen_ai.response.id': res.id } : {}),
-        'gen_ai.response.finish_reasons': JSON.stringify([res.status]), 'gen_ai.output.messages': clip(messages(res.steps, evidence.scrub), 12000),
+        'gen_ai.response.finish_reasons': JSON.stringify([res.status]), 'gen_ai.output.messages': fitMessages(messages(res.steps, evidence.scrub), 12000),
         'gen_ai.usage.input_tokens': u.input, 'gen_ai.usage.cache_read.input_tokens': u.cached, 'gen_ai.usage.output_tokens': u.output,
         'gen_ai.usage.reasoning.output_tokens': u.thought, 'gen_ai.usage.total_tokens': u.total,
       });
@@ -241,6 +293,68 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     }
   });
 
+  /** The second reader: does each claim's quote show it? It only takes claims away; if it cannot be asked, nothing changes. */
+  const secondRead = checked => {
+    // Claims only. A question asserts nothing, and the git check has already tied it to a real line or commit.
+    const items = itemsOf(checked.brief).filter(x => x.section !== 'questions');
+    if (!items.length) return null;
+    const judge = JUDGES.find(m => m !== model && !(spent.get(m) > now())) || model;
+    const who = { ...agentAttributes, 'gen_ai.agent.name': JUDGE_AGENT };
+    return Sentry.startSpan({ op: 'gen_ai.invoke_agent', name: `invoke_agent ${JUDGE_AGENT}`, attributes: { ...who, 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.request.model': judge } }, async outer => {
+      const t0 = now();
+      recent.set(judge, [...(recent.get(judge) || []).filter(t => now() - t < 60000), now()]);
+      let verdicts;
+      try {
+        verdicts = await Sentry.startSpan({
+          op: 'gen_ai.chat', name: `chat ${judge}`,
+          attributes: { ...who, 'gen_ai.operation.name': 'chat', 'gen_ai.request.model': judge, 'gen_ai.system_instructions': JUDGE_SYSTEM,
+            'gen_ai.input.messages': fitMessages([{ role: 'user', parts: [{ type: 'text', content: evidence.scrub(judgePrompt(items)) }] }], 20000) },
+        }, async span => {
+          emit({ doing: `A second reader (${judge}) is checking that each quote shows its claim` });
+          try {
+            const answer = await judgeSupport(items, { model: judge, key, fetchImpl, signal, timeoutMs: limits.callTimeout });
+            const u = answer.usage;
+            usage.calls++; for (const k of ['input', 'cached', 'output', 'thought', 'total']) usage[k] += u[k];
+            used.add(judge);
+            span.setAttributes({
+              'gen_ai.response.model': answer.response.model || judge, 'gen_ai.output.messages': fitMessages(messages(answer.response.steps, evidence.scrub), 12000),
+              'gen_ai.usage.input_tokens': u.input, 'gen_ai.usage.cache_read.input_tokens': u.cached, 'gen_ai.usage.output_tokens': u.output,
+              'gen_ai.usage.reasoning.output_tokens': u.thought, 'gen_ai.usage.total_tokens': u.total,
+            });
+            return answer.verdicts;
+          } catch (e) {
+            span.setStatus({ code: 2, message: 'internal_error' });
+            span.setAttribute('error.type', e.code || 'internal_error');
+            throw e;
+          }
+        });
+      } catch (e) {
+        if (!(e instanceof ModelError)) throw e;
+        if (e.code === 'daily_quota') spent.set(judge, now() + 3600_000);
+        outer.setStatus({ code: 2, message: 'internal_error' });
+        outer.setAttribute('error.type', e.code);
+        step({ kind: 'check', label: 'Second reader unavailable', detail: `${e.code}: claims kept on the git check alone`, ms: now() - t0, status: 'error' });
+        return null;
+      }
+      const tally = { shown: 0, partly: 0, notShown: 0 };
+      const dropped = new Set();
+      items.forEach((x, i) => {
+        const v = verdicts[i];
+        if (!v) return;
+        const claim = checked.brief[x.section][x.index];
+        if (v.verdict === 'not_shown') {
+          tally.notShown++;
+          dropped.add(claim);
+          checked.rejected.push({ section: x.section, text: x.text, by: 'second reader', citations: claim.citations, reasons: [`a second reader says the quoted text does not show this (${evidence.scrub(v.why)}). Quote the line that does it, or claim less: "${x.text.slice(0, 80)}"`] });
+        } else { tally[v.verdict]++; claim.support = v.verdict; }
+      });
+      for (const section of SECTIONS) checked.brief[section] = checked.brief[section].filter(c => !dropped.has(c));
+      outer.setAttributes({ claims_judged: items.length, claims_shown: tally.shown, claims_partly_shown: tally.partly, claims_not_shown: tally.notShown });
+      step({ kind: 'check', label: `Second reader: ${items.length} claims`, detail: `${tally.shown} shown by their quotes, ${tally.partly} partly, ${tally.notShown} not`, ms: now() - t0, status: tally.notShown ? 'error' : 'ok' });
+      return tally;
+    });
+  };
+
   const submit = (args, canRetry) => Sentry.startSpan({
     op: 'gen_ai.execute_tool', name: 'execute_tool submit_brief',
     attributes: { ...agentAttributes, 'gen_ai.operation.name': 'execute_tool', 'gen_ai.tool.name': 'submit_brief', 'gen_ai.tool.call.arguments': clip(scrubDeep(args ?? {}, evidence.scrub), 12000) },
@@ -257,13 +371,15 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       if (c.counts.rejected) verify.setStatus({ code: 2, message: 'invalid_argument' });
       return c;
     });
-    checks.push({ attempt: checks.length + 1, ...checked.counts, reasons: checked.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`)) });
     const { claims: total, accepted, rejected } = checked.counts;
-    const again = canRetry && (rejected > 0 || !total);
-    step({ kind: 'check', label: `Checked ${total} claims`, detail: rejected ? `${accepted} hold up, ${rejected} do not${again ? ': sent back to the model' : ': left out'}` : 'every citation holds up', ms: now() - t0, status: rejected ? 'error' : 'ok' });
-    if (again) { span.setStatus({ code: 2, message: 'invalid_argument' }); span.setAttribute('error.type', 'citation_rejected'); }
-    span.setAttribute('gen_ai.tool.call.result', clip({ accepted, rejected, returned_to_model: again }));
-    return { checked, again };
+    step({ kind: 'check', label: `Checked ${total} claims`, detail: rejected ? `${accepted} hold up, ${rejected} do not` : 'every citation holds up', ms: now() - t0, status: rejected ? 'error' : 'ok' });
+    const support = await secondRead(checked);
+    checks.push({ attempt: checks.length + 1, ...checked.counts, support, reasons: checked.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`)) });
+    const thin = ['at_risk', 'how_it_works'].filter(s => checked.brief[s].length < MIN_CLAIMS);
+    const again = canRetry && (checked.rejected.length > 0 || thin.length > 0 || !total);
+    if (again) { span.setStatus({ code: 2, message: 'invalid_argument' }); span.setAttribute('error.type', 'claim_rejected'); }
+    span.setAttribute('gen_ai.tool.call.result', clip({ accepted, rejected, not_shown_by_quote: support?.notShown ?? null, returned_to_model: again }));
+    return { checked, again, thin };
   });
 
   const loop = async root => {
@@ -282,11 +398,13 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     ].join('\n'))];
 
     let final = null;
+    let firstFiling = null; // what passed the first time is kept, whatever comes back the second time
     let retries = 0;
+    let fileBy = Infinity; // after a rejection: the last turn that may still be spent reading
     for (let turn = 1; turn <= limits.turns && !final; turn++) {
       stats.turns = turn;
       // Out of turns, tools or tokens: the model may only file the brief now.
-      const force = turn >= limits.turns - 1 || stats.toolCalls >= limits.toolCalls || usage.input > limits.inputBudget || retries > 0;
+      const force = turn >= limits.turns - 1 || stats.toolCalls >= limits.toolCalls || usage.input > limits.inputBudget || turn > fileBy;
       const res = await ask(input, force);
       input.push(...res.steps);
       const calls = res.steps.filter(s => s.type === 'function_call');
@@ -295,11 +413,24 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         let out;
         if (call.name === 'submit_brief') {
           const canRetry = retries < limits.checkRetries && turn < limits.turns;
-          const { checked, again } = await submit(call.arguments, canRetry);
+          const { checked, again, thin } = await submit(call.arguments, canRetry);
           if (again) {
             retries++;
-            out = { result: { accepted: false, rejected_claims: checked.rejected.map(r => ({ section: r.section, claim: r.text, reasons: r.reasons })), instruction: 'Fix or replace only what was rejected, then call submit_brief again with the whole brief.' } };
-          } else { final = checked; out = { result: { accepted: true } }; }
+            firstFiling = checked;
+            // Claims about code that was never opened, or too few claims, cannot be put right without reading: one turn for it.
+            const unread = thin.length > 0 || checked.rejected.some(r => r.reasons.some(why => /never (read|retrieved)/.test(why)));
+            fileBy = turn + (unread ? 1 : 0);
+            // A weak quote is usually a definition: hand over the code under it, so that no extra turn is spent reading.
+            const under = new Map();
+            for (const c of checked.rejected.flatMap(r => r.citations || []).filter(c => c.type === 'file')) {
+              if (under.size >= 6 || under.has(`${c.path}:${c.line}`)) continue;
+              const code = await evidence.under(seen, c.path, c.line);
+              if (code) under.set(`${c.path}:${c.line}`, `Under ${c.path} line ${c.line}:\n${code}`);
+            }
+            out = { result: { accepted: false, rejected_claims: checked.rejected.map(r => ({ section: r.section, claim: r.text, reasons: r.reasons })),
+              instruction: `Call submit_brief again with ONLY corrected versions of the rejected claims${thin.length ? ' and new ones' : ''}, each in its own section; leave the other sections as empty lists. What was accepted is already kept.${unread ? ' If you have not read the lines a claim needs, call read_file first.' : ''}${thin.length ? ` Too little is left in ${thin.join(' and ')}: add 2 to 4 more claims there, each quoting a line from inside the code it describes.` : ''}${under.size ? ' The code under your weak quotes follows: quote a line that does what you claim.' : ''}`,
+              ...(under.size ? { content: [...under.values()].join('\n\n') } : {}) } };
+          } else { final = firstFiling ? mergeFilings(firstFiling, checked) : { ...checked, brief: withoutRepeats(checked.brief) }; out = { result: { accepted: true } }; }
         } else if (stats.toolCalls >= limits.toolCalls) out = { result: { error: 'No tool calls left. Call submit_brief.' }, isError: true };
         else { stats.toolCalls++; out = await runTool(call); }
         return { type: 'function_result', name: call.name, call_id: call.id, ...(out.isError ? { is_error: true } : {}), result: [{ type: 'text', text: forModel(out.result) }] };
@@ -310,18 +441,24 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     // How much of the code the agent actually saw, and how much of the brief rests on more than the top of a file.
     const fileCites = SECTIONS.flatMap(s => final.brief[s]).flatMap(x => x.citations).filter(c => c.type === 'file');
     const reasoned = SECTIONS.flatMap(s => final.brief[s]).flatMap(x => x.citations).filter(saysWhy).length;
+    const keptClaims = SECTIONS.flatMap(s => final.brief[s]);
+    const tally = {
+      kept: keptClaims.length + (final.brief.successor?.contributor ? 1 : 0), thrownOut: final.rejected.length,
+      shown: keptClaims.filter(c => c.support === 'shown').length, partly: keptClaims.filter(c => c.support === 'partly').length,
+    };
     const read = { why: reasoned, files: seen.files.size, lines: [...seen.files.values()].reduce((n, s) => n + s.size, 0), fileCitations: fileCites.length, belowLine60: fileCites.filter(c => c.line > 60).length };
 
     root.setAttributes({
       'fault_line.turns': stats.turns, 'fault_line.tool_calls': stats.toolCalls, 'fault_line.input_tokens': usage.input, 'fault_line.output_tokens': usage.output,
       'fault_line.wait_ms': Math.round(stats.waitMs),
       'fault_line.lines_read': read.lines, 'fault_line.citations_with_a_reason': read.why, 'fault_line.files_read': read.files, 'fault_line.citations_below_line_60': read.belowLine60,
-      claims_total: final.counts.claims, claims_with_evidence: final.counts.accepted, claims_unsupported: final.counts.rejected,
+      claims_total: tally.kept + tally.thrownOut, claims_with_evidence: tally.kept, claims_unsupported: tally.thrownOut,
+      ...(checks.at(-1).support ? { claims_shown: tally.shown, claims_partly_shown: tally.partly } : {}),
     });
     return {
       v: 1, agentVersion: VERSION, repo, head: evidence.head, person: who.label, inactive: who.inactive, lastCommit: who.last, soleFiles: soleCount, files: evidence.fileCount,
       startedAt: new Date(started).toISOString(), ms: now() - started, models: [...used], ...stats, usage, checks,
-      brief: final.brief, rejected: final.rejected, read, steps, traceId, conversationId,
+      brief: final.brief, rejected: final.rejected.map(({ citations, ...rest }) => rest), tally, read, steps, traceId, conversationId,
     };
   };
 

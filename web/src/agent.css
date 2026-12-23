@@ -47,6 +47,7 @@
 .ag-claims { list-style: none; border-top: 2px solid var(--ink); }
 .ag-claim { padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
 .ag-claim > p { max-width: 74ch; }
+.ag-claim > .ag-partly { font-size: 0.82rem; color: var(--ink-2); }
 .ag-proofs { list-style: none; margin-top: 6px; display: grid; gap: 4px; }
 .ag-proof { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 2px 12px; align-items: baseline; padding: 4px 8px; background: var(--sheet); border-left: 3px solid var(--ok); font-size: 0.8rem; }
 .ag-proof a { font-family: var(--mono); font-size: 0.74rem; overflow-wrap: anywhere; }

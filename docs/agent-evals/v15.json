@@ -1,0 +1,119 @@
+{
+ "version": "v15",
+ "ranAt": "2026-12-23T02:37:35.452Z",
+ "rows": [
+  {
+   "repo": "pallets/click",
+   "commit": "656c391",
+   "traceId": "10b35e2fa9014c15a176457fd676e507",
+   "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+   ],
+   "totalMs": 12462,
+   "agentMs": 8266,
+   "waitMs": 0,
+   "modelCalls": 4,
+   "toolCalls": 6,
+   "inputTokens": 20158,
+   "outputTokens": 2385,
+   "claimsFirst": 9,
+   "unsupportedFirst": 1,
+   "claims": 9,
+   "unsupported": 8,
+   "successor": "Contributor 3",
+   "filesRead": 4,
+   "linesRead": 184,
+   "fileCitations": 0,
+   "belowLine60": 0,
+   "whyCitations": 0,
+   "atRisk": 0,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: questions: the quoted text is not in the lines read from src/click/utils.py: \"def echo( message: t.Any | None = None, file: t.IO[t.Any] | None = None, nl: boo\"",
+    "attempt 2: at_risk: that is not the subject of commit 0f4738d, which is \"Fix docs and changelog\". A commit citation quotes the subject; to quote what a file says, use a \"file\" citation with its path",
+    "attempt 2: at_risk: that is not the subject of commit 0f4738d, which is \"Fix docs and changelog\". A commit citation quotes the subject; to quote what a file says, use a \"file\" citation with its path",
+    "attempt 2: at_risk: that is not the subject of commit 0f4738d, which is \"Fix docs and changelog\". A commit citation quotes the subject; to quote what a file says, use a \"file\" citation with its path",
+    "attempt 2: at_risk: that is not the subject of commit 0f4738d, which is \"Fix docs and changelog\". A commit citation quotes the subject; to quote what a file says, use a \"file\" citation with its path",
+    "attempt 2: at_risk: that is not the subject of commit 0f4738d, which is \"Fix docs and changelog\". A commit citation quotes the subject; to quote what a file says, use a \"file\" citation with its path",
+    "attempt 2: at_risk: that is not the subject of commit 0f4738d, which is \"Fix docs and changelog\". A commit citation quotes the subject; to quote what a file says, use a \"file\" citation with its path",
+    "attempt 2: how_it_works: that is not the subject of commit 0f4738d, which is \"Fix docs and changelog\". A commit citation quotes the subject; to quote what a file says, use a \"file\" citation with its path",
+    "attempt 2: how_it_works: that is not the subject of commit 0f4738d, which is \"Fix docs and changelog\". A commit citation quotes the subject; to quote what a file says, use a \"file\" citation with its path",
+    "attempt 2: how_it_works: that is not the subject of commit 0f4738d, which is \"Fix docs and changelog\". A commit citation quotes the subject; to quote what a file says, use a \"file\" citation with its path",
+    "attempt 2: questions: that is not the subject of commit 0f4738d, which is \"Fix docs and changelog\". A commit citation quotes the subject; to quote what a file says, use a \"file\" citation with its path",
+    "attempt 2: questions: that is not the subject of commit 0f4738d, which is \"Fix docs and changelog\". A commit citation quotes the subject; to quote what a file says, use a \"file\" citation with its path",
+    "attempt 2: questions: that is not the subject of commit 0f4738d, which is \"Fix docs and changelog\". A commit citation quotes the subject; to quote what a file says, use a \"file\" citation with its path"
+   ]
+  },
+  {
+   "repo": "expressjs/express",
+   "commit": "43fca52",
+   "traceId": "4eecb34f5ab946a89a744da40b9655d7",
+   "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+   ],
+   "totalMs": 12173,
+   "agentMs": 7823,
+   "waitMs": 0,
+   "modelCalls": 5,
+   "toolCalls": 6,
+   "inputTokens": 17972,
+   "outputTokens": 1335,
+   "claimsFirst": 2,
+   "unsupportedFirst": 0,
+   "claims": 9,
+   "unsupported": 1,
+   "successor": null,
+   "filesRead": 5,
+   "linesRead": 218,
+   "fileCitations": 6,
+   "belowLine60": 1,
+   "whyCitations": 0,
+   "atRisk": 2,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: at_risk: a second reader says the quoted text does not show this (The code snippet shows Object.create but does not verify the 'app' property configuration.). Quote the line that does it, or claim less: \"Application instances create a request prototype with the app property configure\"",
+    "attempt 2: successor: no such contributor: ",
+    "attempt 2: how_it_works: a second reader says the quoted text does not show this (The quote uses 'mixin', not 'merge-descriptors', and describes an assignment, not inheritance via that specific library.). Quote the line that does it, or claim less: \"Applications inherit from EventEmitter using merge-descriptors.\"",
+    "attempt 2: how_it_works: a second reader says the quoted text does not show this (The quote only shows the function definition, not the implementation logic regarding MIME types or fallbacks.). Quote the line that does it, or claim less: \"NormalizeType handles MIME types and falls back to application/octet-stream.\""
+   ]
+  },
+  {
+   "repo": "spf13/cobra",
+   "commit": "7e34714",
+   "traceId": "79f5a6329a6247a2a2e031801d7d400e",
+   "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+   ],
+   "totalMs": 22392,
+   "agentMs": 19942,
+   "waitMs": 1500,
+   "modelCalls": 5,
+   "toolCalls": 7,
+   "inputTokens": 21081,
+   "outputTokens": 3222,
+   "claimsFirst": 12,
+   "unsupportedFirst": 1,
+   "claims": 12,
+   "unsupported": 0,
+   "successor": "Contributor 2",
+   "filesRead": 4,
+   "linesRead": 186,
+   "fileCitations": 15,
+   "belowLine60": 15,
+   "whyCitations": 9,
+   "atRisk": 3,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: at_risk: the quoted text is not in the lines read from .golangci.yml: \"- disable:\"",
+    "attempt 1: how_it_works: a second reader says the quoted text does not show this (The configuration snippet excludes linters, it doesn't demonstrate or explicitly state it's for \"common strings\".). Quote the line that does it, or claim less: \"Excludes test files from goconst checks for common strings.\"",
+    "attempt 2: how_it_works: a second reader says the quoted text does not show this (The quoted lines define version and structure, but do not show that these are rules for \"v2\".). Quote the line that does it, or claim less: \"Defines linting rules and version configuration for golangci-lint v2.\""
+   ]
+  }
+ ]
+}

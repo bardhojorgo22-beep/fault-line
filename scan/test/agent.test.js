@@ -9,8 +9,8 @@ import { makeScrubber, PEOPLE_FILES } from '../../api/_lib/agent/scrub.js';
 import { checkBrief } from '../../api/_lib/agent/check.js';
 import { classify } from '../../api/_lib/agent/gemini.js';
 import { makeGuard, makeTicket, visitor, regionBlocked, zeroBits } from '../../api/_lib/agent/guard.js';
-import { runAgent, resetPacing, scrubDeep, forModel } from '../../api/_lib/agent/run.js';
-import { makeEvidence } from '../../api/_lib/agent/evidence.js';
+import { runAgent, resetPacing, scrubDeep, forModel, fitMessages, mergeFilings } from '../../api/_lib/agent/run.js';
+import { makeEvidence, linesUnder } from '../../api/_lib/agent/evidence.js';
 import { startSentry, flushSentry, Sentry } from '../../api/_lib/agent/sentry.js';
 import handler, { runFor, traced } from '../../api/agent.js';
 import { analyzeRepo } from '../analyze.js';
@@ -57,6 +57,17 @@ const seenAll = () => ({
 const file = quote => ({ type: 'file', path: 'a.py', quote });
 const judge = async claims => checkBrief({ how_it_works: claims }, fakeEvidence(), seenAll(), { leaving: 0 });
 
+test('messages too long for a span are shortened and are still JSON Sentry can read', () => {
+  const list = [{ role: 'user', parts: [{ type: 'text', content: 'the task' }] }, ...Array.from({ length: 80 }, (_, i) => ({ role: 'tool', parts: [{ type: 'tool_call_response', id: `call${i}`, name: 'read_file', content: 'x"\n'.repeat(2000) }] }))];
+  for (const max of [30000, 12000, 3000]) {
+    const text = fitMessages(list, max);
+    assert.ok(text.length <= max, `${text.length} > ${max}`);
+    const back = JSON.parse(text);
+    assert.equal(back[0].parts[0].content, 'the task');
+    assert.equal(back.at(-1).parts[0].id, 'call79');
+  }
+});
+
 test('the check: a citation must be real, shown to the agent, and quoted word for word', async () => {
   const ok = [
     { claim: 'from a file', citations: [file('class A:')] },
@@ -89,6 +100,16 @@ test('the check: a citation must be real, shown to the agent, and quoted word fo
   }
 });
 
+test('the check: a citation names the line the quote begins on, not where the search began', async () => {
+  const source = ['import os', '', '# first', 'def save(self):', '    retry(', '        3)', '    return True'].join('\n');
+  const ev = { ...fakeEvidence(), text: async () => source };
+  const seen = { ...seenAll(), files: new Map([['a.py', new Set([1, 2, 3, 4, 5, 6, 7])]]) };
+  for (const [quote, line] of [['return True', 7], ['def save(self):', 4], ['retry( 3)', 5], ['import os', 1]]) {
+    const { brief } = await checkBrief({ how_it_works: [{ claim: 'c', citations: [file(quote)] }] }, ev, seen, { leaving: 0 });
+    assert.equal(brief.how_it_works[0]?.citations[0].line, line, quote);
+  }
+});
+
 test('the check: a signature spread over lines may be quoted on one, but it must still be that code', async () => {
   const source = 'def echo(\n    message,\n    nl=True,\n):\n    pass\n';
   const ev = { ...fakeEvidence(), text: async () => source };
@@ -96,6 +117,26 @@ test('the check: a signature spread over lines may be quoted on one, but it must
   const check = quote => checkBrief({ how_it_works: [{ claim: 'c', citations: [file(quote)] }] }, ev, seen(), { leaving: 0 });
   assert.equal((await check('def echo(message, nl=True):')).counts.rejected, 0);
   assert.equal((await check('def echo(message, nl=False):')).counts.rejected, 1);
+});
+
+test('the code under a definition: the docstring and blank lines are passed over', () => {
+  const lines = ['def echo(', '    message):', '    """Print it.', '    .. versionchanged:: 8', '    """', '', '    r"""one line"""', '    write(message)', '    flush()'];
+  assert.deepEqual(linesUnder(lines, 2), [[8, '    write(message)'], [9, '    flush()']]);
+  assert.equal(linesUnder(lines, 2, 1).length, 1);
+  assert.deepEqual(linesUnder(lines, 9), []);
+});
+
+test('a second filing cannot lose what the first one proved', () => {
+  const at = line => [{ type: 'file', path: 'a.py', line, quote: 'q' }];
+  const claim = (text, line) => ({ claim: text, citations: at(line) });
+  const first = { brief: { summary: 's', at_risk: [claim('The lock order matters for writes', 1)], how_it_works: [claim('It retries three times', 2)], questions: [], successor: { contributor: 'Contributor 2', reason: 'changed most files', citations: [] } },
+    rejected: [{ section: 'how_it_works', text: 'The cache expires after one hour', reasons: ['x'] }, { section: 'at_risk', text: 'Windows paths are special', reasons: ['x'] }], counts: {} };
+  const second = { brief: { summary: '', at_risk: [], how_it_works: [claim('The cache expires after one hour exactly', 7), claim('It retries three times', 9)], questions: [], successor: null }, rejected: [{ section: 'at_risk', text: 'Everything is a commit', reasons: ['y'] }], counts: {} };
+  const out = mergeFilings(first, second);
+  assert.equal(out.brief.at_risk.length, 1);
+  assert.deepEqual(out.brief.how_it_works.map(c => c.claim), ['It retries three times', 'The cache expires after one hour exactly']);
+  assert.equal(out.brief.successor.contributor, 'Contributor 2');
+  assert.deepEqual(out.rejected.map(r => r.text), ['Windows paths are special', 'Everything is a commit']); // the repaired one is not thrown out
 });
 
 test('the check: a successor must exist, not be the leaver, be active and have touched a cited file', async () => {
@@ -226,10 +267,17 @@ function github(fx, asked) {
 }
 
 /** A model that follows a script: each turn is a list of tool calls, or an HTTP status to fail with. */
-function model(script, seen) {
+function model(script, seen, { verdict = () => 'shown', judged = [] } = {}) {
   let turn = 0;
   return async (url, init) => {
     const body = JSON.parse(init.body);
+    if (body.tools[0].name === 'report') { // the second reader, not the agent
+      judged.push(body);
+      const items = body.input[0].content[0].text.split('\n\n');
+      const verdicts = items.map((text, i) => ({ item: i + 1, verdict: verdict(text, judged.length), why: 'because' }));
+      if (verdicts.some(v => typeof v.verdict === 'number')) return Response.json({ error: { message: 'high demand' } }, { status: 503 });
+      return Response.json({ status: 'requires_action', usage: { total_input_tokens: 200, total_output_tokens: 50 }, steps: [{ type: 'function_call', id: 'j', name: 'report', arguments: { verdicts } }] });
+    }
     seen.push(body);
     const next = script[Math.min(turn++, script.length - 1)];
     if (typeof next === 'number') return Response.json({ error: { message: 'high demand' } }, { status: next });
@@ -253,8 +301,10 @@ function fixtureWithPeople() {
 
 const goodBrief = who => ({
   summary: 'The core start routine rests on one person.',
-  at_risk: [{ claim: 'The ordering rule could be lost.', citations: [{ type: 'file', path: 'src/core.js', quote: 'NOTE: the order matters here' }] }],
-  how_it_works: [{ claim: 'start() reports readiness.', citations: [{ type: 'file', path: 'src/core.js', quote: "return 'ready';" }] }],
+  at_risk: [{ claim: 'The ordering rule could be lost.', citations: [{ type: 'file', path: 'src/core.js', quote: 'NOTE: the order matters here' }] },
+    { claim: 'Renaming the export would break callers.', citations: [{ type: 'file', path: 'src/core.js', quote: 'export function start()' }] }],
+  how_it_works: [{ claim: 'start() reports readiness.', citations: [{ type: 'file', path: 'src/core.js', quote: "return 'ready';" }] },
+    { claim: 'The module has a single entry point.', citations: [{ type: 'file', path: 'src/core.js', quote: 'function start() {' }] }],
   questions: [{ question: 'Why does the order matter?', citations: [{ type: 'file', path: 'src/core.js', quote: 'the order matters' }] }],
   successor: { contributor: 'none', reason: who, citations: [] },
 });
@@ -283,13 +333,14 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   await flushSentry(2000);
   const run = events.find(e => e.type === 'result').run;
 
-  assert.equal(run.brief.how_it_works.length, 1);
-  assert.deepEqual(run.checks.map(c => [c.claims, c.rejected]), [[4, 1], [3, 0]]);
-  assert.equal(run.usage.calls, 3);
-  assert.equal(run.usage.input, 3000);
+  assert.equal(run.brief.how_it_works.length, 1); // the other one stands on the same line as a risk
+  assert.deepEqual(run.checks.map(c => [c.claims, c.rejected]), [[6, 1], [5, 0]]);
+  assert.equal(run.usage.calls, 5); // three turns of the agent, and the second reader after each filing
+  assert.equal(run.usage.input, 3400);
   assert.ok(events.some(e => e.type === 'step' && e.step.status === 'error'), 'the missing file shows as a failed step');
   assert.match(bodies[1].input.at(-1).result[0].text, /no file/); // the model was told why the tool failed
   assert.match(JSON.stringify(bodies[2].input), /rejected_claims/);
+  assert.ok(bodies[2].generation_config.tool_choice, 'a wrong quote alone is put right without another reading turn');
 
   // Nothing about a person reached the model or Sentry, and no credential was sent to GitHub.
   const out = JSON.stringify(bodies) + JSON.stringify(SENT) + JSON.stringify(events);
@@ -304,16 +355,59 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   assert.ok(all.every(s => s.trace_id === request.trace_id), 'one request, one trace');
   assert.equal(agent.parent_span_id, request.span_id);
   assert.equal(byName('chat gemini-3.5-flash-lite').length, 3);
+  assert.equal(byName('chat gemini-3.1-flash-lite').length, 2);
+  assert.equal(byName('invoke_agent support-judge').length, 2);
   assert.equal(byName('scan repository').length, 1);
   const gen = all.filter(s => String(attr(s, 'sentry.op')).startsWith('gen_ai.'));
   assert.ok(gen.length >= 10);
   assert.ok(gen.every(s => attr(s, 'gen_ai.conversation.id') === run.conversationId), 'every AI span is in the conversation');
   const checks = byName('verify citations').sort((a, b) => a.start_timestamp - b.start_timestamp);
-  assert.deepEqual(checks.map(c => [attr(c, 'claims_total'), attr(c, 'claims_with_evidence'), attr(c, 'claims_unsupported')]), [[4, 3, 1], [3, 3, 0]]);
-  assert.equal(attr(byName('invoke_agent handover-agent')[0], 'claims_unsupported'), 0);
+  assert.deepEqual(checks.map(c => [attr(c, 'claims_total'), attr(c, 'claims_with_evidence'), attr(c, 'claims_unsupported')]), [[6, 5, 1], [5, 5, 0]]);
+  assert.equal(attr(byName('invoke_agent handover-agent')[0], 'claims_unsupported'), 1); // the invented claim, never repaired
+  assert.deepEqual([run.tally.kept, run.tally.thrownOut], [4, 1]);
   const submit = byName('execute_tool submit_brief')[0];
   assert.match(attr(submit, 'gen_ai.tool.call.arguments'), /"contributor":"none"/); // readable, not "[attribution line removed]"
   assert.equal(attr(byName('execute_tool read_file').find(s => attr(s, 'error.type')), 'error.type'), 'no_such_file');
+});
+
+test('the second reader: a claim its quote does not show is sent back with the code under it, then left out', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing(); SENT.length = 0;
+  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  const fx = fixtureWithPeople();
+  const gh = github(fx, []);
+  let seenByScan = null;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
+  const evidence = () => makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
+  const base = { person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_judge', sleep: async () => {} };
+  const script = [[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]];
+  const verdict = text => (/readiness/.test(text) ? 'not_shown' : /ordering rule/.test(text) ? 'partly' : 'shown');
+
+  const bodies = []; const judged = [];
+  const run = await runAgent({ ...base, evidence: evidence(), fetchImpl: model(script, bodies, { verdict, judged }) });
+  assert.equal(judged.length, 2);
+  assert.equal(judged[0].model, 'gemini-3.1-flash-lite'); // not the model that wrote the brief
+  assert.match(JSON.stringify(bodies.at(-1).input), /second reader says/);
+  assert.match(bodies.at(-1).input.at(-1).result[0].text, /Under src\/core\.js line 4:\n5\| \}/, 'the code under the weak quote is handed back');
+  assert.equal(bodies.at(-1).generation_config.tool_choice, undefined, 'too few claims are left, so it may read before filing again');
+
+  // A claim about a file that was never opened cannot be put right without opening it.
+  const unread = goodBrief('nobody'); unread.how_it_works.push({ claim: 'The page shell loads styles lazily.', citations: [{ type: 'file', path: 'src/a.js', quote: 'export const a = b;' }] });
+  const again = [];
+  await runAgent({ ...base, evidence: evidence(), fetchImpl: model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', unread]], [['submit_brief', goodBrief('nobody')]]], again) });
+  assert.equal(again.at(-1).generation_config.tool_choice, undefined, 'it may read before filing again');
+  assert.match(again.at(-1).input.at(-1).result[0].text, /call read_file first/);
+  assert.equal(run.brief.how_it_works.length, 0);
+  assert.equal(run.brief.at_risk[0].support, 'partly');
+  assert.equal(run.brief.questions[0].support, undefined, 'questions are not claims and are not judged');
+  assert.doesNotMatch(judged[0].input[0].content[0].text, /Question:/);
+  assert.deepEqual(run.checks.map(c => [c.rejected, c.support.notShown]), [[0, 1], [0, 1]]);
+  await Sentry.flush(1000);
+  assert.ok(spans().some(s => s.name === 'invoke_agent support-judge' && attr(s, 'claims_not_shown') === 1));
+
+  const down = await runAgent({ ...base, evidence: evidence(), fetchImpl: model(script, [], { verdict: () => 503 }) });
+  assert.equal(down.brief.how_it_works.length, 1, 'if the second reader cannot be asked, the git check stands alone');
+  assert.equal(down.checks.at(-1).support, null);
+  assert.ok(down.steps.some(s => s.label === 'Second reader unavailable'));
 });
 
 test('a busy model is retried once, then the next one takes over with the facts found so far', { skip: !hasGit() && 'git is not available' }, async () => {

@@ -1,0 +1,396 @@
+{
+ "label": "v9-saved",
+ "gradedAt": "2026-12-23T02:14:41.073Z",
+ "runs": [
+  {
+   "file": "pallets-click.json",
+   "repo": "pallets/click",
+   "agentVersion": "v9",
+   "traceId": "da51bde97fa4406098ac1e5511d67264",
+   "grader": "gemini-3.6-flash",
+   "shown": 3,
+   "partly": 2,
+   "notShown": 0,
+   "notGraded": 0,
+   "items": [
+    {
+     "section": "at_risk",
+     "text": "Colorama is no longer used for color handling on Windows platforms.",
+     "quotes": [
+      ".. versionchanged:: 8.5.0",
+      "Colorama is no longer used for color on Windows."
+     ],
+     "verdict": "shown",
+     "why": "The quote explicitly states 'Colorama is no longer used for color on Windows.'"
+    },
+    {
+     "section": "at_risk",
+     "text": "Stream misconfiguration handling forces Click to recover if encoding is ASCII.",
+     "quotes": [
+      "def _stream_is_misconfigured(stream: t.TextIO) -> bool:",
+      "return is_ascii_encoding(getattr(stream, \"encoding\", None) or \"ascii\")"
+     ],
+     "verdict": "partly",
+     "why": "Quotes show detection of ASCII encoding in stream misconfiguration check, but not forcing Click to recover."
+    },
+    {
+     "section": "how_it_works",
+     "text": "_find_binary_reader checks if a given stream or its buffer is already binary.",
+     "quotes": [
+      "def _find_binary_reader(stream: t.IO[t.Any]) -> t.BinaryIO | None:",
+      "if _is_binary_reader(stream, False):"
+     ],
+     "verdict": "partly",
+     "why": "Quote shows checking `_is_binary_reader(stream, False)`, but does not explicitly show checking its buffer."
+    },
+    {
+     "section": "how_it_works",
+     "text": "Colorama support was removed from Windows color utilities.",
+     "quotes": [
+      ".. versionchanged:: 8.5.0",
+      "Colorama is no longer used for color on Windows."
+     ],
+     "verdict": "shown",
+     "why": "The quote explicitly states 'Colorama is no longer used for color on Windows.'"
+    },
+    {
+     "section": "questions",
+     "text": "Why does _stream_is_misconfigured assume ASCII encoding when no encoding attribute is present?",
+     "quotes": [
+      "# If the stream does not have an encoding set, we assume it's set",
+      "# to ASCII. This appears to happen in certain unittest"
+     ],
+     "verdict": "shown",
+     "why": "Quotes directly address assuming ASCII encoding when no encoding set due to unittests."
+    }
+   ]
+  },
+  {
+   "file": "expressjs-express.json",
+   "repo": "expressjs/express",
+   "agentVersion": "v9",
+   "traceId": "ef2b53cfbc00451ebb9d85f0b2a9e8ed",
+   "grader": "gemini-3.6-flash",
+   "shown": 3,
+   "partly": 5,
+   "notShown": 0,
+   "notGraded": 0,
+   "items": [
+    {
+     "section": "at_risk",
+     "text": "Content-Length is only added automatically when there is no Transfer-Encoding header present.",
+     "quotes": [
+      "if (!this.get('Transfer-Encoding')) {"
+     ],
+     "verdict": "shown",
+     "why": "The quote explicitly checks if Transfer-Encoding is not set before doing logic."
+    },
+    {
+     "section": "at_risk",
+     "text": "Sub-apps inherit request, response, engines, and settings prototypes from their parent application on mount.",
+     "quotes": [
+      "Object.setPrototypeOf(this.request, parent.request)"
+     ],
+     "verdict": "partly",
+     "why": "The quote only shows setting prototype for this.request, not response, engines, or settings."
+    },
+    {
+     "section": "how_it_works",
+     "text": "res.json handles serializing objects using application settings for replacer, spaces, and escaping before sending.",
+     "quotes": [
+      "res.json = function json(obj) {"
+     ],
+     "verdict": "partly",
+     "why": "The quote only shows the function signature definition, not the serialization logic using settings."
+    },
+    {
+     "section": "how_it_works",
+     "text": "app.handle sets up request and response circular references and prototypes before pipeline processing.",
+     "quotes": [
+      "app.handle = function handle(req, res, callback) {"
+     ],
+     "verdict": "partly",
+     "why": "The quote only shows the function definition of app.handle, not what it sets up inside."
+    },
+    {
+     "section": "how_it_works",
+     "text": "req.range parses range headers using the size parameter and optional configuration.",
+     "quotes": [
+      "req.range = function range(size, options) {"
+     ],
+     "verdict": "partly",
+     "why": "The quote only shows the function signature for req.range."
+    },
+    {
+     "section": "questions",
+     "text": "Why are Content-Length and Transfer-Encoding mutually exclusive in res.send?",
+     "quotes": [
+      "if (!this.get('Transfer-Encoding')) {"
+     ],
+     "verdict": "shown",
+     "why": "The quote shows the check where Content-Length logic depends on Transfer-Encoding not being set."
+    },
+    {
+     "section": "questions",
+     "text": "How does prototype inheritance on mount affect parent-child application isolation?",
+     "quotes": [
+      "this.on('mount', function onmount(parent) {"
+     ],
+     "verdict": "shown",
+     "why": "The quote shows the mount event listener receiving parent app for prototype setup."
+    },
+    {
+     "section": "questions",
+     "text": "What edge cases exist when parsing inclusive HTTP range headers?",
+     "quotes": [
+      "req.range = function range(size, options) {"
+     ],
+     "verdict": "partly",
+     "why": "The quote only shows the function signature, not the parsing edge cases."
+    }
+   ]
+  },
+  {
+   "file": "pallets-flask.json",
+   "repo": "pallets/flask",
+   "agentVersion": "v9",
+   "traceId": "a780867ee0f94089b37f1f6a2f2962f1",
+   "grader": "gemini-3.6-flash",
+   "shown": 2,
+   "partly": 2,
+   "notShown": 3,
+   "notGraded": 0,
+   "items": [
+    {
+     "section": "at_risk",
+     "text": "Context argument decorators like remove_ctx and add_ctx manage signature differences when overriding base methods with new context arguments.",
+     "quotes": [
+      "# Other methods may call the overridden method with the new ctx arg. Remove it",
+      "# The overridden method may call super().base_method without the new ctx arg."
+     ],
+     "verdict": "shown",
+     "why": "Quotes explicitly describe managing signature differences when overriding methods with new ctx arg."
+    },
+    {
+     "section": "at_risk",
+     "text": "Recent fixes touch dev configuration and IPv6 server name parsing which require careful handling of networking and development settings.",
+     "quotes": [
+      "fix dev",
+      "Fix IPv6 server name parsing"
+     ],
+     "verdict": "shown",
+     "why": "Commit subjects match dev configuration fix and IPv6 server name parsing fix."
+    },
+    {
+     "section": "how_it_works",
+     "text": "stream_with_context wraps generators to ensure active request contexts are preserved during iteration.",
+     "quotes": [
+      "def generator() -> t.Iterator[t.AnyStr]:"
+     ],
+     "verdict": "not_shown",
+     "why": "Quote is just a type signature for generator() without context wrapping details."
+    },
+    {
+     "section": "how_it_works",
+     "text": "Request wrappers define configurable properties like max_content_length and max_form_memory_size falling back to application config.",
+     "quotes": [
+      "@property"
+     ],
+     "verdict": "not_shown",
+     "why": "Quote is just a bare @property decorator."
+    },
+    {
+     "section": "how_it_works",
+     "text": "Context signature helpers adjust argument lists dynamically when calling superclass methods.",
+     "quotes": [
+      "def remove_ctx(f: F) -> F:"
+     ],
+     "verdict": "partly",
+     "why": "Quote shows remove_ctx decorator definition, but not dynamic argument list adjustments for superclass calls."
+    },
+    {
+     "section": "questions",
+     "text": "How do remove_ctx and add_ctx interact with third-party subclasses overriding context-aware methods?",
+     "quotes": [
+      "def remove_ctx(f: F) -> F:"
+     ],
+     "verdict": "partly",
+     "why": "Quote defines remove_ctx function but evidence does not address third-party subclass interactions."
+    },
+    {
+     "section": "questions",
+     "text": "Are there any edge cases where generator cleanup fails to close underlying iterators properly?",
+     "quotes": [
+      "def generator() -> t.Iterator[t.AnyStr]:"
+     ],
+     "verdict": "not_shown",
+     "why": "Quote is just a generator function signature, not showing cleanup or iterator closing edge cases."
+    }
+   ]
+  },
+  {
+   "file": "psf-requests.json",
+   "repo": "psf/requests",
+   "agentVersion": "v9",
+   "traceId": "d465ded00a6142a4ab0a74f869f644b6",
+   "grader": "gemini-3.6-flash",
+   "shown": 5,
+   "partly": 3,
+   "notShown": 0,
+   "notGraded": 0,
+   "items": [
+    {
+     "section": "at_risk",
+     "text": "Encoding is imported early in models.py to avoid thread-related LookupErrors in embedded/ZIP environments.",
+     "quotes": [
+      "# Import encoding now, to avoid implicit import later.",
+      "# Implicit import within threads may cause LookupError when standard library is in a ZIP,"
+     ],
+     "verdict": "shown",
+     "why": "Quotes directly state encoding is imported to avoid LookupError when stdlib is in a ZIP during threads."
+    },
+    {
+     "section": "at_risk",
+     "text": "Authentication preparation must remain last among request prep steps so that OAuth and hooks function correctly.",
+     "quotes": [
+      "# Note that prepare_auth must be last to enable authentication schemes",
+      "# This MUST go after prepare_auth. Authenticators could add a hook"
+     ],
+     "verdict": "partly",
+     "why": "Quotes mention prepare_auth order for auth schemes, but contradict/note hooks going after prepare_auth."
+    },
+    {
+     "section": "how_it_works",
+     "text": "PreparedRequest provides a path_url property to build the request URI path and query string.",
+     "quotes": [
+      "def path_url(self) -> str:"
+     ],
+     "verdict": "shown",
+     "why": "The signature shows PreparedRequest has path_url property/method."
+    },
+    {
+     "section": "how_it_works",
+     "text": "_encode_params handles URL encoding for dictionary or list-of-tuples query parameters while respecting streams.",
+     "quotes": [
+      "@staticmethod def _encode_params( data: _t.EncodableDataType, ) -> str | bytes | _t.SupportsRead[str | bytes]:"
+     ],
+     "verdict": "partly",
+     "why": "Signature shows method name and types, but doesn't show URL encoding implementation or stream handling."
+    },
+    {
+     "section": "how_it_works",
+     "text": "PreparedRequest can be shallow-copied with deep copies of headers and cookie jars via its copy method.",
+     "quotes": [
+      "def copy(self) -> PreparedRequest:"
+     ],
+     "verdict": "partly",
+     "why": "Only method definition line is quoted, not the copy behavior (shallow copy with deep copy of headers/cookies)."
+    },
+    {
+     "section": "questions",
+     "text": "Why are hasattr checks required for remaining protocol isinstance checks in models.py?",
+     "quotes": [
+      "Add hasattr checks for remaining protocol isinstance checks (#7505)"
+     ],
+     "verdict": "shown",
+     "why": "Commit subject directly references adding hasattr checks for remaining protocol isinstance checks."
+    },
+    {
+     "section": "questions",
+     "text": "What motivated moving Request.headers back to Mapping?",
+     "quotes": [
+      "Move Request.headers back to Mapping (#7441)"
+     ],
+     "verdict": "shown",
+     "why": "Commit subject asks about moving Request.headers back to Mapping."
+    },
+    {
+     "section": "questions",
+     "text": "Why was Response.reason constrained specifically to str?",
+     "quotes": [
+      "Constrain Response.reason to str (#7437)"
+     ],
+     "verdict": "shown",
+     "why": "Commit subject asks about constraining Response.reason to str."
+    }
+   ]
+  },
+  {
+   "file": "spf13-cobra.json",
+   "repo": "spf13/cobra",
+   "agentVersion": "v9",
+   "traceId": "996b60f8498e4928955d4a9af0d89b67",
+   "grader": "gemini-3.6-flash",
+   "shown": 3,
+   "partly": 2,
+   "notShown": 2,
+   "notGraded": 0,
+   "items": [
+    {
+     "section": "at_risk",
+     "text": "Staticcheck nolints are explicitly allowed to be unused in test files to prevent build failures across different Go test matrix versions.",
+     "quotes": [
+      "# Some Go/staticcheck versions in the test matrix don't trigger staticcheck warnings",
+      "fix: resolve macOS test link failure and update lint rules (#2429)"
+     ],
+     "verdict": "shown",
+     "why": "The quote and commit subject directly mention allowing unused staticcheck nolints due to Go/staticcheck test matrix versions."
+    },
+    {
+     "section": "at_risk",
+     "text": "When a flag is provided by the user, viper binding will not override it with the config value for the author variable.",
+     "quotes": [
+      "**Note**: the variable `author` will not be set to the value from config,"
+     ],
+     "verdict": "partly",
+     "why": "Quote mentions author variable not being set to config value, but doesn't mention viper binding directly."
+    },
+    {
+     "section": "how_it_works",
+     "text": "The linter configuration disables the buildtag check to support dual build tag syntax for older Go compatibility.",
+     "quotes": [
+      "# Disable buildtag check to allow dual build tag syntax (both //go:build and // +build)."
+     ],
+     "verdict": "shown",
+     "why": "Quote explicitly states disabling buildtag check to allow dual build tag syntax for older Go compatibility."
+    },
+    {
+     "section": "how_it_works",
+     "text": "Cobra supports flag dependency groups and mutually exclusive flags through methods like MarkFlagsRequiredTogether and MarkFlagsMutuallyExclusive.",
+     "quotes": [
+      "Cobra can enforce that requirement:"
+     ],
+     "verdict": "partly",
+     "why": "Quote mentions enforcing requirements but doesn't show the specific method names MarkFlagsRequiredTogether or MarkFlagsMutuallyExclusive."
+    },
+    {
+     "section": "how_it_works",
+     "text": "Repeated flags can be implemented as count flags using CountVarP to increment a counter with each usage.",
+     "quotes": [
+      "For implementing verbose-style flags where repeated usage increases a counter (like SSH's `-v`, `-vv`, `-vvv`):"
+     ],
+     "verdict": "shown",
+     "why": "Quote explicitly introduces implementing verbose-style flags where repeated usage increases a counter."
+    },
+    {
+     "section": "questions",
+     "text": "Which specific Go versions in the test matrix still require allowing unused staticcheck nolints in test files?",
+     "quotes": [
+      "# Some Go/staticcheck versions in the test matrix don't trigger staticcheck warnings"
+     ],
+     "verdict": "not_shown",
+     "why": "Quote refers generally to some Go/staticcheck versions without naming specific Go versions."
+    },
+    {
+     "section": "questions",
+     "text": "Are there any plans to add automatic validation or grouping shortcuts for more than two interdependent flags?",
+     "quotes": [
+      "rootCmd.MarkFlagRequired(\"region\")"
+     ],
+     "verdict": "not_shown",
+     "why": "Quote is a single line marking a flag required, completely unrelated to future plans or shortcuts."
+    }
+   ]
+  }
+ ]
+}

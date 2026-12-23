@@ -2,6 +2,8 @@
 // repository AND was shown to the agent, and a quote must appear word for word. It checks that the evidence is real,
 // not that the conclusion follows from it.
 
+import { LINE_CHARS } from './evidence.js';
+
 export const SECTIONS = ['at_risk', 'how_it_works', 'questions'];
 const MIN_QUOTE = 8;
 const QUOTE_LINES = 12; // a quote may run over this many consecutive lines
@@ -44,12 +46,15 @@ async function checkCitation(c, evidence, seen) {
     if (fromJson.length < MIN_QUOTE) return { ok: false, reason: `the quote from ${path} is missing or too short to check` };
     const lines = (await evidence.text(path)).split('\n');
     // The quote may span a few lines; find where it starts among the lines that were actually shown.
+    const span = (from, to) => compact(lines.slice(from - 1, to).map(l => l.slice(0, LINE_CHARS)).join(' '));
     for (const n of [...shown].sort((a, b) => a - b)) {
-      let joined = '';
       for (let k = n; k < n + QUOTE_LINES && shown.has(k); k++) {
-        joined = squash(`${joined} ${(lines[k - 1] ?? '').slice(0, 200)}`);
-        const found = [plain, fromJson].find(q => q && compact(joined).includes(compact(q)));
-        if (found) return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: cut(found, 200), line: n } };
+        const found = [plain, fromJson].find(q => q && span(n, k).includes(compact(q)));
+        if (!found) continue;
+        // The search window opened on line n; the quote begins on the last line from which it can still be read whole.
+        let line = n;
+        while (line < k && span(line + 1, k).includes(compact(found))) line++;
+        return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: cut(found, 200), line } };
       }
     }
     return { ok: false, reason: `the quoted text is not in the lines read from ${path}: "${cut(plain, 80)}"` };
@@ -75,7 +80,7 @@ const unknownPeople = (text, evidence) => (String(text).match(/Contributor \d+/g
 export async function checkBrief(raw, evidence, seen, { leaving }) {
   const brief = { summary: cut(raw?.summary, 700), at_risk: [], how_it_works: [], questions: [], successor: null };
   const rejected = [];
-  const counts = { claims: 0, citations: 0, citationsFailed: 0, renamedFields: 0, escapedQuotes: 0 };
+  const counts = { claims: 0, citations: 0, citationsFailed: 0, renamedFields: 0, escapedQuotes: 0, inferredNames: 0 };
 
   const judge = async (section, text, cites, extra = [], field = 'claim') => {
     counts.claims++;
@@ -102,6 +107,7 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
       const from = sentence(item, field, section === 'questions' ? 'claim' : 'question', 'text');
       if (from && from !== field) counts.renamedFields++;
       const text = from ? item[from] : '';
+      if (!text && !item?.citations?.length) continue; // an empty entry is not a claim
       const cites = await judge(section, text, item?.citations, [], field);
       if (!cites) continue;
       const clean = { citations: cites, [section === 'questions' ? 'question' : 'claim']: cut(evidence.scrub(text), 500) };
@@ -122,7 +128,13 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
       extra.push(`none of the cited files shows that ${label} has worked on them`);
     }
     if (label) {
-      const cites = await judge('successor', s.reason, s.citations, extra);
+      // "Contributor 3 should take over; they changed this file" often omits the name in the citation. It is the successor's.
+      const filed = (Array.isArray(s.citations) ? s.citations : []).map(c => {
+        if (!c || c.contributor || !c.path || c.quote || c.sha || (c.type && c.type !== 'authorship')) return c;
+        counts.inferredNames++;
+        return { ...c, type: 'authorship', contributor: label };
+      });
+      const cites = await judge('successor', s.reason, filed, extra);
       if (cites) brief.successor = { contributor: label, reason: cut(evidence.scrub(s.reason), 500), citations: cites };
     } else brief.successor = { contributor: null, reason: cut(evidence.scrub(s.reason), 500), citations: [] };
   }

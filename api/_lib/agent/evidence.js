@@ -7,7 +7,7 @@ const RAW = 'https://raw.githubusercontent.com';
 const MAX_FILE = 400_000;
 const MAX_LINES = 140; // per read
 const MAX_CHARS = 5000; // per read
-const LINE_CHARS = 200;
+export const LINE_CHARS = 400; // prose puts a paragraph on one line
 const MIN_LINES = 80; // a narrower request still gets this much: a few lines are rarely enough to explain anything
 // What is worth looking at in a long file: definitions, and comments that explain or warn.
 const DEFINITION = /^\s*(export\s+)?(default\s+)?((public|private|protected|static|abstract|async|final|pub)\s+)*(function\b|class\b|def\b|fn\b|func\b|interface\b|struct\b|enum\b|impl\b|trait\b|type\s+\w+\s+(struct|interface)\b)|^\s*(export\s+)?(const|let|var)\s+\w+\s*=\s*(async\s*)?(\([^)]*\)|\w+)\s*=>|^\s*(module\.)?[\w$]+(\.[\w$]+)+\s*=\s*(async\s+)?function\b/;
@@ -23,6 +23,22 @@ export class ToolError extends Error {
 }
 
 /** ref: { owner, repo }; the rest is what analyzeRepo's `inspect` hook hands over, plus its result. */
+/**
+ * The next few lines of code under line n (1-based), as [number, text]. A definition says what exists; what it does is
+ * below. Blank lines and docstrings are passed over.
+ */
+export function linesUnder(lines, n, count = 14) {
+  const out = []; let closing = null;
+  for (let k = n + 1; k <= lines.length && out.length < count; k++) {
+    const t = lines[k - 1].trim();
+    if (closing) { if (t.includes(closing)) closing = null; continue; }
+    const opens = /^[rbu]?("""|''')/.exec(t);
+    if (opens) { if (!t.slice(opens[0].length).includes(opens[1])) closing = opens[1]; continue; }
+    if (t) out.push([k, lines[k - 1]]);
+  }
+  return out;
+}
+
 export function makeEvidence({ ref, result, walk, order, objects, identifier, head, fetchImpl = fetch, signal }) {
   const newIndex = new Map(order.map((old, n) => [old, n]));
   const everyone = identifier.everyone();
@@ -220,8 +236,18 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
     },
   };
 
+  /** For a rejected claim: the code under its quote, which then counts as shown to the agent. */
+  async function under(seen, path, line) {
+    const found = linesUnder((await text(path)).split('\n'), line);
+    if (!found.length) return '';
+    const p = pathOf(need(path));
+    if (!seen.files.has(p)) seen.files.set(p, new Set());
+    for (const [n] of found) seen.files.get(p).add(n);
+    return found.map(([n, t]) => `${n}| ${t.slice(0, 160)}`).join('\n');
+  }
+
   return {
-    head, result, scrub, text, newSeen, tools, soleOf, labelToIndex, person,
+    head, result, scrub, text, under, newSeen, tools, soleOf, labelToIndex, person,
     has: path => indexOf.has(path),
     isAuthorOrToucher: (path, who) => { const i = indexOf.get(path); return i !== undefined && [...authors[i], ...touched[i]].some(x => x.p === who); },
     commitTouches: (sha, path) => (byPath.get(path) || []).some(e => e.sha.startsWith(sha)),
