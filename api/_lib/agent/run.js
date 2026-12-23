@@ -25,7 +25,7 @@ Rules:
 - A claim with any citation that does not check out is thrown away.
 - Ask for several tools in one turn. You have at most ${LIMITS.turns} turns and ${LIMITS.toolCalls} tool calls, so read the most important files first.
 
-The brief: a two or three sentence summary; at_risk (2 to 5 things that could be lost); how_it_works (3 to 6 things the code in their files does, as a newcomer needs to hear them); questions (3 to 6 to ask them before they leave, each tied to something specific in the code or history); successor (an active contributor who has already worked on these files, with evidence, or "none" if nobody has).`;
+The brief: a two or three sentence summary; at_risk (2 to 5 things that could be lost); how_it_works (3 to 6 things the code in their files does, as a newcomer needs to hear them); questions (3 to 6 to ask them before they leave, each tied to something specific in the code or history); successor: one of the successor_candidates you were given, saying how many of the files they have changed, with authorship citations for one to three of the files listed for that person. Use "none" only if the candidates list is empty.`;
 
 const str = description => ({ type: 'string', description });
 const citation = {
@@ -51,9 +51,12 @@ export const TOOLS = [
     at_risk: claims('claim', 'What could be lost'),
     how_it_works: claims('claim', 'What the code does'),
     questions: claims('question', 'Questions to ask before they leave'),
-    successor: { type: 'object', properties: { contributor: str('A contributor label, or "none"'), reason: str('Why, or why nobody'), citations: { type: 'array', items: citation } }, required: ['contributor', 'reason'] },
+    successor: { type: 'object', properties: { contributor: str('A contributor label, or "none"'), reason: str('Why, or why nobody'), citations: { type: 'array', items: citation, description: 'For a named contributor: authorship citations for files they changed' } }, required: ['contributor', 'reason', 'citations'] },
   }, ['summary', 'at_risk', 'how_it_works', 'questions', 'successor']),
 ];
+
+// Tools run for the model before its first turn: it needs both answers every time, so asking would waste a turn.
+const GIVEN = { successor_candidates: 'Active contributors who have changed the files only the departing contributor wrote.' };
 
 const userStep = text => ({ type: 'user_input', content: [{ type: 'text', text }] });
 const clip = (s, n = 4000) => { const t = typeof s === 'string' ? s : JSON.stringify(s); return t.length > n ? `${t.slice(0, n)}…[${t.length - n} more characters]` : t; };
@@ -192,7 +195,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     op: 'gen_ai.execute_tool', name: `execute_tool ${call.name}`,
     attributes: {
       ...agentAttributes, 'gen_ai.operation.name': 'execute_tool', 'gen_ai.tool.name': call.name,
-      'gen_ai.tool.description': TOOLS.find(t => t.name === call.name)?.description || 'unknown',
+      'gen_ai.tool.description': TOOLS.find(t => t.name === call.name)?.description || GIVEN[call.name] || 'unknown',
       'gen_ai.tool.call.arguments': clip(scrubDeep(call.arguments ?? {}, evidence.scrub), 2000),
     },
   }, async span => {
@@ -246,11 +249,13 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
   const loop = async root => {
     const traceId = root.spanContext().traceId;
     const facts = await runTool({ name: 'list_sole_files', arguments: {} });
-    stats.toolCalls++;
+    const heirs = await runTool({ name: 'successor_candidates', arguments: {} });
+    stats.toolCalls += 2;
     const input = [userStep([
       `Repository: ${repo} (commit ${evidence.head.slice(0, 7)}), ${evidence.fileCount} files analysed.`,
       `The contributor who might leave: ${who.label} (last commit ${who.last}${who.inactive ? ', inactive: no commit for a year' : ''}).`,
       `list_sole_files already returned: ${JSON.stringify(facts.result)}`,
+      `successor_candidates already returned: ${JSON.stringify(heirs.result)}`,
       'Investigate, then file the brief with submit_brief.',
     ].join('\n'))];
 
@@ -327,6 +332,7 @@ function claimsDetail({ brief, rejected }) {
 function summarise(name, r) {
   if (name === 'list_sole_files') return `${r.total} files only they wrote`;
   if (name === 'read_file') return `lines ${r.lines}`;
+  if (name === 'successor_candidates') return r.candidates.length ? `${r.candidates.length} active ${r.candidates.length === 1 ? 'person has' : 'people have'} changed these files` : 'nobody active has changed these files';
   if (name === 'file_history') return `${r.commits_in_total} commits`;
   if (name === 'file_links') return `imports ${r.imports.length}, imported by ${r.imported_by_count}`;
   if (name === 'who_knows') return `${r.people.length} ${r.people.length === 1 ? 'person has' : 'people have'} changed it`;

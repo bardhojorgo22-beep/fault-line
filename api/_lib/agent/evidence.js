@@ -91,6 +91,28 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
       for (const i of page) sawAuthorship(seen, pathOf(i), who);
       return { only_author: person(who).label, total: all.length, shown: page.length, files: page.map(about) };
     },
+    // Active people who have changed the files only the leaver wrote: the only ones who could plausibly take over.
+    successor_candidates(seen, who) {
+      const sole = soleOf(who);
+      const theirs = new Map(); // person -> [{ i, changes }]
+      for (const i of sole) {
+        for (const t of touched[i]) {
+          if (t.p === who || person(t.p).inactive) continue;
+          if (!theirs.has(t.p)) theirs.set(t.p, []);
+          theirs.get(t.p).push({ i, changes: t.dl });
+        }
+      }
+      const total = list => list.reduce((n, x) => n + x.changes, 0);
+      const ranked = [...theirs].sort(([a, x], [b, y]) => y.length - x.length || total(y) - total(x) || a - b).slice(0, 4);
+      const candidates = ranked.map(([p, list]) => {
+        const files = list.sort((a, b) => b.changes - a.changes).slice(0, 5).map(({ i, changes }) => {
+          sawAuthorship(seen, pathOf(i), p);
+          return { path: pathOf(i), changes };
+        });
+        return { contributor: person(p).label, changed_this_many_of_those_files: list.length, last_commit: person(p).last, files };
+      });
+      return { files_only_they_wrote: sole.length, candidates, note: candidates.length ? undefined : 'No active contributor has changed any of those files.' };
+    },
     async read_file(seen, who, { path, start_line = 1, end_line } = {}) {
       const body = await text(path);
       const p = pathOf(need(path));
