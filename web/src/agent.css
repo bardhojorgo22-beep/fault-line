@@ -4,6 +4,7 @@
 .ag-ask, .ag-stage, .ag-live, .ag-how { max-width: 1320px; margin-inline: auto; padding-inline: var(--gutter); }
 .ag-ask { padding-block: clamp(16px, 2vw, 26px) 14px; }
 .ag-ask .pitch { max-width: 72ch; }
+.ag-jump { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; font-size: 0.92rem; }
 .chips button.chip { font: inherit; cursor: pointer; }
 .chips button.chip[aria-current] { background: var(--ink); border-color: var(--ink); color: #fff; }
 
