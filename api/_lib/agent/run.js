@@ -411,6 +411,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       }
     }
     const input = [userStep([
+      `Handover brief for ${who.label} of ${repo}.`, // Sentry titles the conversation with this line
       `Repository: ${repo}, ${evidence.fileCount} files analysed.`,
       `The contributor who might leave: ${who.label} (last commit ${who.last}${who.inactive ? ', inactive: no commit for a year' : ''}).`,
       `list_sole_files already returned: ${JSON.stringify(facts.result)}`,
