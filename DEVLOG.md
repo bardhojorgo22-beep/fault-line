@@ -3205,3 +3205,19 @@ $ node scan/scripts/investigate-truck-factor.mjs      # in three batches; GitHub
 No variant explains the misses, and no single coverage cut-off fits all six (netty needs more than 31.4%, requests at
 most 23.9%). The product was not changed. Written up in docs/TRUCK-FACTOR-INVESTIGATION.md; VALIDATION.md is left as it
 is until the video is recorded, because the video shows it.
+
+### Firefox (2026-12-23)
+
+A headless Firefox started by a script of my own (WebDriver BiDi, throwaway profile), against the live site:
+
+```
+  main  desk  {"overflow":0,"story":"If Contributor 1 leaves, 113 files stall and 33 slow down.","maps":5}  errors: []
+  agent desk  {"overflow":0,"brief":"Contributor 1 of pallets/click","stats":4}                            errors: []
+  main  phone (390 px) same story, overflow 0                                                              errors: []
+  agent phone (390 px) same brief, overflow 0                                                              errors: []
+  Map it pallets/markupsafe -> "35 files stall and 3 slow down"; span list opens; a saved follow-up answers;
+  Find its people -> 2 contributors                                                                        errors: []
+```
+
+Four content-security messages appeared before our page was first loaded: they came from Firefox's own home page.
+Not tried: sign-in, a live agent run and the plan download in Firefox; Safari.
