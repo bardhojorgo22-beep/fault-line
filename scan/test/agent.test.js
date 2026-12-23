@@ -943,7 +943,7 @@ test('a byte-order mark does not hide the first import', async () => {
   assert.ok(JSON.stringify(jsSpecifiers(decodeSource(Buffer.from('\ufeffimport a from "./a";\n')))).includes('./a'));
 });
 
-test("the claim detail avoids the word Sentry's default scrubbing blanks", { skip: !hasGit() && 'git is not available' }, async () => {
+test("each claim is its own attribute, so scrubbing one leaves the others", { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
   startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
   const fx = fixtureWithPeople();
@@ -954,7 +954,10 @@ test("the claim detail avoids the word Sentry's default scrubbing blanks", { ski
   await runAgent({ evidence, person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_detail', sleep: async () => {},
     fetchImpl: model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]], []) });
   await Sentry.flush(2000);
-  const details = spans().filter(s => s.name === 'verify citations' && attr(s, 'claims_detail')).map(s => String(attr(s, 'claims_detail')));
-  assert.ok(details.length);
-  assert.ok(details.every(d => !/auth/i.test(d)), details[0]);
+  const checks = spans().filter(s => s.name === 'verify citations' && attr(s, 'claim_01'));
+  assert.ok(checks.length);
+  const last = checks.at(-1);
+  const claims = [...Array(Number(attr(last, 'claims_total')))].map((_, i) => String(attr(last, `claim_${String(i + 1).padStart(2, '0')}`)));
+  assert.ok(claims.every(c => JSON.parse(c).section), claims[0]);
+  assert.ok(claims.every(c => !c.includes('authorship ')), claims.join());
 });

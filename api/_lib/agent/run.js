@@ -458,7 +458,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       const c = await checkBrief(args, evidence, seen, { leaving: person });
       verify.setAttributes({
         claims_total: c.counts.claims, claims_with_evidence: c.counts.accepted, claims_unsupported: c.counts.rejected,
-        claims_detail: clip(claimsDetail(c), 8000),
+        // One attribute per claim: Sentry's scrubbing blanks a whole value that mentions, say, 'auth' or a token.
+        ...Object.fromEntries(claimsDetail(c).slice(0, 40).map((d, i) => [`claim_${String(i + 1).padStart(2, '0')}`, clip(d, 600)])),
         'fault_line.verify.renamed_fields': c.counts.renamedFields, 'fault_line.verify.escaped_quotes': c.counts.escapedQuotes, 'fault_line.verify.citations': c.counts.citations, 'fault_line.verify.citations_failed': c.counts.citationsFailed,
         'fault_line.verify.reasons': clip(c.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`))),
       });
@@ -629,10 +630,7 @@ function claimsDetail({ brief, rejected }) {
   const cited = c => (c.type === 'file' ? `file ${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : `changes by ${c.contributor} ${c.path}`);
   const backed = [...SECTIONS, 'successor'].flatMap(section => [brief[section]].flat().filter(x => x?.citations?.length)
     .map(x => ({ section, claim: String(x.claim || x.question || x.reason || '').slice(0, 120), backed_by: x.citations.map(cited) })));
-  const all = [...rejected.map(r => ({ section: r.section, claim: r.text.slice(0, 120), unsupported_because: r.reasons })), ...backed];
-  // Sentry's default scrubbing blanks a whole string that contains "auth", so the citation type is not called by its
-  // name here. A claim that is itself about authentication or tokens is still blanked, and the counts remain.
-  return JSON.parse(JSON.stringify(all).replace(/authorship/gi, 'record of changes'));
+  return [...rejected.map(r => ({ section: r.section, claim: r.text.slice(0, 120), unsupported_because: r.reasons })), ...backed];
 }
 
 /** One line for the live view, from a tool's result. */
