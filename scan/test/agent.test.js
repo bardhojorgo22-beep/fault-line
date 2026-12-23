@@ -9,7 +9,7 @@ import { makeScrubber, PEOPLE_FILES } from '../../api/_lib/agent/scrub.js';
 import { checkBrief, completeSentence } from '../../api/_lib/agent/check.js';
 import { classify } from '../../api/_lib/agent/gemini.js';
 import { makeGuard, makeTicket, visitor, regionBlocked, zeroBits } from '../../api/_lib/agent/guard.js';
-import { runAgent, resetPacing, scrubDeep, forModel, fitMessages, mergeFilings, LIMITS } from '../../api/_lib/agent/run.js';
+import { runAgent, resetPacing, scrubDeep, forModel, fitMessages, mergeFilings, briefText, LIMITS } from '../../api/_lib/agent/run.js';
 import { makeEvidence, linesUnder } from '../../api/_lib/agent/evidence.js';
 import { startSentry, flushSentry, Sentry } from '../../api/_lib/agent/sentry.js';
 import handler, { runFor, traced } from '../../api/agent.js';
@@ -67,6 +67,20 @@ test('messages too long for a span are shortened and are still JSON Sentry can r
     assert.equal(back[0].parts[0].content, 'the task');
     assert.equal(back.at(-1).parts[0].id, 'call79');
   }
+  // When the program's long message comes first, the person's question after it is never among the dropped.
+  const asked = [{ role: 'system', parts: [{ type: 'text', content: 'facts '.repeat(3000) }] }, { role: 'user', parts: [{ type: 'text', content: 'What breaks first?' }] }, ...list.slice(1)];
+  const back = JSON.parse(fitMessages(asked, 3000));
+  assert.deepEqual([back[0].role, back[1].role, back[1].parts[0].content], ['system', 'user', 'What breaks first?']);
+  assert.equal(back.at(-1).parts[0].id, 'call79');
+});
+
+test('the brief as plain sentences: what passed, what was partly shown, and how much was left out', () => {
+  const brief = { summary: 'One small module.', at_risk: [{ claim: 'The order matters.', support: 'partly' }], how_it_works: [{ claim: 'start() reports readiness.' }], questions: [{ question: 'Why that order?' }], successor: { contributor: 'Contributor 2', reason: 'Changed it twice.', overlap: { files: 1, of: 4 } } };
+  const text = briefText({ brief, rejected: [{ text: 'It flies.' }] }, { who: 'Contributor 1', repo: 'octo/open', follow: null });
+  assert.equal(text, ['Handover brief for Contributor 1 of octo/open, after the program’s checks.', '', 'Summary (the agent’s own, not checked): One small module.', '', 'At risk:', '- The order matters. (the quotes show only part of this)', '', 'What the code does:', '- start() reports readiness.', '', 'Ask before they leave:', '- Why that order?', '', 'Who takes over: Contributor 2. Changed it twice. (Counted by the program: 1 of the 4 files.)', '', '1 claim the checks refused was left out.'].join('\n'));
+  // None of the program's own words trips Sentry's default scrubbing, which blanks a whole value that says, say, "author".
+  assert.doesNotMatch(briefText({ brief: { summary: '', at_risk: [], how_it_works: [], questions: [], successor: { contributor: null, reason: '' } }, rejected: [] }, { who: 'Contributor 1', repo: 'o/r', follow: null }), /password|secret|passwd|api[-_]key|apikey|auth|credentials|private[-_]?key|token/i);
+  assert.equal(briefText({ brief: { at_risk: [], how_it_works: [] }, rejected: [{}, {}] }, { follow: { id: 'careful' } }), 'Nothing that passed the checks.\n\n2 claims the checks refused were left out.');
 });
 
 test('the check: a citation must be real, shown to the agent, and quoted word for word', async () => {
@@ -418,6 +432,29 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   // The ranking for whoever takes over comes with the brief, counted from the history.
   assert.equal(run.holdings.total, run.soleFiles);
   assert.equal(run.holdings.files[0].rank, 1);
+  // What Sentry's conversation view reads: the turn is the last user message of a model call, the answer is text in an output.
+  const chats = byName('chat gemini-3.5-flash-lite').sort((a, b) => a.start_timestamp - b.start_timestamp);
+  const messagesOf = (s, key) => JSON.parse(attr(s, key));
+  for (const c of chats) {
+    const input = messagesOf(c, 'gen_ai.input.messages');
+    assert.deepEqual(input.filter(m => m.role === 'user').map(m => m.parts[0].content), [`Handover brief for ${run.person} of octo/open.`], 'the person asked one thing');
+    assert.ok(input[0].role === 'system' && /list_sole_files already returned/.test(input[0].parts[0].content), 'what the program wrote is not the person’s turn');
+  }
+  const textsOf = c => messagesOf(c, 'gen_ai.output.messages').flatMap(m => m.parts.filter(p => p.type === 'text').map(p => p.content));
+  assert.deepEqual(chats.map(c => textsOf(c).length), [0, 0, 1], 'one answer, on the filing the brief came from');
+  const [answer] = textsOf(chats[2]);
+  assert.match(answer, /^Handover brief for Contributor \d+ of octo\/open, after the program’s checks\./);
+  assert.match(answer, /The ordering rule could be lost\./);
+  assert.match(answer, /1 claim the checks refused was left out\./);
+  assert.ok(!answer.includes('rockets'), 'a refused claim is not in the answer');
+  assert.equal(messagesOf(agent, 'gen_ai.output.messages')[0].parts[0].content, answer);
+  assert.ok(!attr(chats[2], 'gen_ai.output.messages').includes('"arguments"'), 'the filing itself is on the tool span');
+  assert.ok(attr(chats[1], 'gen_ai.output.messages').includes('rockets'), 'the refused filing is still recorded as it was made');
+  // A span that waited for the checks still ends when the model answered: before the tool that checked it started.
+  const filings = byName('execute_tool submit_brief').sort((a, b) => a.start_timestamp - b.start_timestamp);
+  assert.ok(chats[2].end_timestamp <= filings[1].start_timestamp + 0.005, `${chats[2].end_timestamp} ${filings[1].start_timestamp}`);
+  assert.ok(chats[2].end_timestamp >= chats[2].start_timestamp);
+
   const submit = byName('execute_tool submit_brief')[0];
   assert.match(attr(submit, 'gen_ai.tool.call.arguments'), /"contributor":"none"/); // readable, not "[attribution line removed]"
   assert.equal(attr(byName('execute_tool read_file').find(s => attr(s, 'error.type')), 'error.type'), 'no_such_file');
@@ -723,6 +760,11 @@ test('a follow-up is the same conversation: the question and earlier claims are 
   const root = spans().find(s => s.name === 'invoke_agent handover-agent');
   assert.equal(attr(root, 'fault_line.follow_up'), 'careful');
   assert.equal(attr(root, 'gen_ai.conversation.id'), 'run_first');
+  // In the conversation the follow-up is its own turn, answered in sentences.
+  const chats = spans().filter(s => s.name.startsWith('chat ') && attr(s, 'gen_ai.conversation.id') === 'run_first').sort((a, b) => a.start_timestamp - b.start_timestamp);
+  assert.ok(chats.every(c => JSON.parse(attr(c, 'gen_ai.input.messages')).filter(m => m.role === 'user').at(-1).parts[0].content === 'What breaks first?'));
+  const said = JSON.parse(attr(chats.at(-1), 'gen_ai.output.messages')).at(-1).parts[0];
+  assert.deepEqual(said, { type: 'text', content: '- The order of the steps matters.' });
 });
 
 test('the endpoint refuses a follow-up it did not sign, before reaching GitHub or the model', async () => {
