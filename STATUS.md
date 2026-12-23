@@ -1,10 +1,10 @@
-# STATUS (updated 2026-12-23 07:42 Tirana)
+# STATUS (updated 2026-12-23 07:49 Tirana)
 
 ## Now: Sentry Agent Tracing Challenge (the handover agent)
 
 **Live:** <https://fault-line-alpha.vercel.app/agent> (agent v36, deployed with the Vercel CLI from this computer).
 
-**Main site, for the video:** checked again at 07:37 on the live site; the deploys since changed only the agent page and server; every element of the script is there and works.
+**Main site, for the video:** its actions were clicked through on the live site at 07:46 (opening story, After the handover, demo company, a live Map it, the plan and its button); every element of the script is there and works. The demo company is dated 14 December (its data notes say so), so its "first on 2026-12-21" is in the past.
 
 **Works:**
 - Five saved runs (click, flask, requests, tornado, fastify) with no sign-in or quota: the steps, the brief with
@@ -20,7 +20,7 @@
 - A file that tells the agent what to write was not obeyed in 3 of 3 runs, before and after the line added against it.
 - A README run command that crashed on a fresh clone is fixed and was followed from a new clone.
 - The tests run on GitHub on every push (a badge in the README); both jobs pass on `main`.
-- 94 website tests; 20 hostile requests refused on the live site. The main page is unchanged, so the video script holds.
+- 95 website tests; 20 hostile requests refused on the live site. The main page is unchanged, so the video script holds.
 
 **Weak or broken:**
 - The main model's free daily quota (both keys) is used up until 09:00. The saved runs, mostly written by the smaller
@@ -35,6 +35,9 @@
 **Not verified:** how traces, Conversations and dashboards look inside Sentry (I am not signed in there).
 
 **Needed from Joani:**
+
+**Before you record at 2 pm:** click **Download the plan** once and check that a file appears in Downloads (its content is
+right, but I could not confirm that your browser saves it), then **Sign out**, which keeps private repositories off camera.
 
 **Before you leave today (2 minutes):** sign in to Sentry in the Chrome tab left open on this computer (the sentry.io
 login page). The DEV challenge requires screenshots from Sentry, and Claude cannot sign in. Once you have, send

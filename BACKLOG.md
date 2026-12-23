@@ -27,7 +27,7 @@ In order, from the repository root, after `set -a; . ~/.config/fault-line/agent.
 4. Done: a tiny repository took 46 s and 8 model calls; now 9.6 s and 4 (AGENT_LOG 25).
 5. Claims about code often cite only a `def` line, which the second reader rightly marks "partly".
 6. The click saved run still shows the provider's raw quota message: fixed by re-recording.
-7. Judges may paste an SSH address (`git@github.com:owner/repo.git`): it is refused with a clear message.
+7. Done: an SSH address (`git@github.com:owner/repo.git`) is now accepted.
 8. Done in this review: thrown-out reasons written for the agent; "1 files"; no link preview; no cover for the post.
 
 ## Second judge's pass (05:20)
@@ -37,8 +37,7 @@ In order, from the repository root, after `set -a; . ~/.config/fault-line/agent.
 - Done: the download changed backticks in quotes; a very large repository did not say it was partly analysed; span rows
   hid the claim counts until opened.
 - Suggest to Joani: set the repository's "Website" field on GitHub to the /agent page (an account setting, not mine).
-- Not worth it: keeping scans in memory for follow-ups (the history objects are large, the gain a few seconds);
-  accepting SSH addresses (refused with a clear message).
+- Not worth it: keeping scans in memory for follow-ups (the history objects are large, the gain a few seconds).
 
 ## Third pass (05:30 to 05:47)
 
@@ -83,8 +82,8 @@ In order, from the repository root, after `set -a; . ~/.config/fault-line/agent.
 - Done: Firefox checked at both widths; counted lines above each run's spans; a brief prints as a document; the page's
   list of lessons now has the two the post had and it lacked (the trace itself was wrong; the page overstated its check).
 - Done on the branch, for after the video: keyboard focus on the person row, "1 files", placeholder, folder names.
-- At 320 px the live main page is 2 px wider than the screen (the plan's owner column, fixed on the branch: re-check
-  after the merge). `/agent` and the demo fit.
+- At 320 px the live main page is 2 px wider than the screen (the plan's owner column). The branch fixes it (checked
+  locally at 07:44). `/agent` and the demo fit. The branch has this morning's `main` merged in and passes 96 tests.
 - Idea for Joani: a "this claim is wrong" button sending Sentry user feedback tied to the trace. Not built: it lets any
   visitor write into the Sentry project.
 
