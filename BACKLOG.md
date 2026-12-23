@@ -66,6 +66,14 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
   chosen person and fixes "1 files slow down" (93 tests), shortens the input's placeholder and keeps folder names whole on
   a phone.
 
+## Sixth pass, as a judge (07:00 to 07:35)
+
+- Done: Firefox checked at both widths; counted lines above each run's spans; a brief prints as a document; the page's
+  list of lessons now has the two the post had and it lacked (the trace itself was wrong; the page overstated its check).
+- Done on the branch, for after the video: keyboard focus on the person row, "1 files", placeholder, folder names.
+- Idea for Joani: a "this claim is wrong" button sending Sentry user feedback tied to the trace. Not built: it lets any
+  visitor write into the Sentry project.
+
 ## Next
 
 9. Link to /agent from the main page: only after the Checkpoint video is recorded.

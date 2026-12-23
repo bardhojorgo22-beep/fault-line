@@ -61,6 +61,9 @@
       <li><h3>It read only the tops of files</h3>
         <p>Every read returned the first 50 lines, and none of 29 citations pointed below line 60. The agent now outlines a file and reads where the behaviour is.</p>
         <p class="mono muted">trace 6d19914fe98d4833b90ffdf8f891c417</p></li>
+      <li><h3>The trace itself was wrong</h3>
+        <p>In Sentry, a tool call’s arguments showed only <code>[attribution line removed]</code>. The program that strips names ran over the whole JSON, and a <code>"contributor":</code> key looked like an author line. It now cleans the text inside, one value at a time.</p>
+        <p class="mono muted">trace 947ea46d2e6d490eac4668a5b60ae484 and later show the arguments</p></li>
       <li><h3>Every citation was real, and many showed nothing</h3>
         <p>A claim about a request size limit cited the line <code>@property</code>. The check passed it. A second model now reads each claim beside its quotes, and claims they do not show are sent back or left out.</p></li>
       <li><h3>The links pointed to the wrong lines</h3>
@@ -83,6 +86,9 @@
       <li><h3>A silent model was asked twice</h3>
         <p>A live run failed after about 67 seconds, 60 of them spent waiting on a model that had already been silent once. A model that stalls is now left at once when another can be asked. The next run met the same stall, waited once and finished.</p>
         <p class="mono muted">traces a3bdb31151dc4208ace9203d4f11534d (failed), d5df3176de2041edb006ef1d774c3dea (finished)</p></li>
+      <li><h3>The page overstated its own check</h3>
+        <p>The model named on each call showed that the writer ran out of quota mid-run, and its replacement wrote the second attempt and then read it, while the page said a second model had. Each run now records who read what, and the page says so.</p>
+        <p class="mono muted">trace 6ccc9e7e15d642a597a7b3359cc13aeb</p></li>
     </ol>
     <p><a href="https://github.com/bardhojorgo22-beep/fault-line/blob/main/AGENT_LOG.md" target="_blank" rel="noreferrer">The full log, with every version’s numbers</a></p>
   </section>
