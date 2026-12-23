@@ -436,7 +436,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       try { res = await ask(input, force); } catch (e) {
         // What has already passed both checks is worth more than an error: if it cannot be improved, it stands.
         if (!firstFiling || !(e instanceof AgentError)) throw e;
-        step({ kind: 'switch', label: 'Kept the first filing', detail: `a second one could not be made: ${e.code}` });
+        step({ kind: 'switch', label: 'Kept the first filing', detail: `a second one could not be made: ${WHY[e.code] || 'the request failed'}` });
         break;
       }
       input.push(...res.steps);
