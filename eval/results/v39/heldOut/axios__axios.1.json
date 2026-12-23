@@ -1,0 +1,613 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "heldOut",
+ "repo": "axios/axios",
+ "commit": "c044b62edc4eca49a19928a12cd480d706054e9f",
+ "person": "c1",
+ "language": "JavaScript",
+ "n": 1,
+ "startedAt": "2026-12-23T10:15:52.060Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 12,
+  "claimsKept": 8,
+  "claimsLeftOut": 4,
+  "gradedClaims": 5,
+  "fullyShown": 2,
+  "partlyShown": 1,
+  "notShown": 2,
+  "shareFullyShown": 40,
+  "questionsGraded": 2,
+  "questionsShown": 1,
+  "ownReaderShown": 3,
+  "ownReaderPartly": 2,
+  "unsupportedFirst": 2,
+  "unsupportedFirstByGit": 2,
+  "unsupportedFirstByReader": 0,
+  "claimsFirst": 8,
+  "successorNamed": 1,
+  "inputTokens": 45856,
+  "outputTokens": 3424,
+  "modelCalls": 7,
+  "toolCalls": 9,
+  "agentSeconds": 27.207,
+  "waitSeconds": 1.5,
+  "totalSeconds": 29.993,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "ba12d9f766cb4fb5930b4e1c6aa9fcfb"
+ },
+ "requests": {
+  "requests": 9,
+  "writerRequests": 9,
+  "pacedMs": 0,
+  "failures": {
+   "overloaded": 2
+  },
+  "byModel": {
+   "gemini-3.5-flash-lite": 5,
+   "gemini-3.1-flash-lite": 4
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 33,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T10:16:22.328Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "Forcefully tearing down sockets in `tests/setup/server.js` with `closeAllConnections` can cause dangling RSTs and subsequent `EPIPE` errors in other tests.",
+    "verdict": "shown",
+    "why": "The comment explicitly links the use of closeAllConnections to the production of dangling RSTs and EPIPE errors."
+   },
+   {
+    "section": "at_risk",
+    "text": "`lib/helpers/shouldBypassProxy.js` uses a fail-safe mechanism where ambiguous or rejected IP forms trigger a non-bypass result.",
+    "verdict": "shown",
+    "why": "The comment directly states that the comparison layer falls through to non-bypass if either side rejects the form."
+   },
+   {
+    "section": "how_it_works",
+    "text": "`lib/helpers/shouldBypassProxy.js` canonicalizes IP addresses by parsing shorthand, octal, and hex forms into dotted-decimal.",
+    "verdict": "not_shown",
+    "why": "The quote only shows a regex for hexadecimal octets, not canonicalization logic for shorthand/octal or conversion to dotted-decimal."
+   },
+   {
+    "section": "how_it_works",
+    "text": "`tests/setup/server.js` manages test server lifecycles, using explicit stop functions to prevent cross-test socket interference.",
+    "verdict": "partly",
+    "why": "The evidence is only the first line of the function definition, which does not show that it prevents cross-test socket interference."
+   },
+   {
+    "section": "how_it_works",
+    "text": "`lib/helpers/proxyFromEnv.js` resolves proxy settings by parsing standard environment variables like `http_proxy` and `no_proxy`.",
+    "verdict": "not_shown",
+    "why": "The quote is only the function signature, not the logic that parses environment variables."
+   },
+   {
+    "section": "questions",
+    "text": "If `closeAllConnections` causes EPIPE, what alternative strategies were considered for teardown, and why was this approach chosen?",
+    "verdict": "not_shown",
+    "why": "The provided quote identifies the problem but does not discuss alternative strategies or the reasons for the choice."
+   },
+   {
+    "section": "questions",
+    "text": "Could the fail-safe mechanism in `shouldBypassProxy` lead to false negatives in proxy detection for valid but non-standard IP formats?",
+    "verdict": "shown",
+    "why": "The question asks about the fail-safe mechanism, and the quote defines that specific mechanism."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "axios/axios",
+  "head": "c044b62edc4eca49a19928a12cd480d706054e9f",
+  "person": "Contributor 1",
+  "inactive": false,
+  "lastCommit": "2026-12-21",
+  "soleFiles": 350,
+  "files": 509,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T10:15:54.970Z",
+  "ms": 27207,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 9,
+  "turns": 5,
+  "waitMs": 1500,
+  "retries": 1,
+  "usage": {
+   "calls": 7,
+   "input": 45856,
+   "cached": 0,
+   "output": 3424,
+   "thought": 1308,
+   "total": 49280
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 8,
+    "citations": 8,
+    "citationsFailed": 2,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 6,
+    "rejected": 2,
+    "support": {
+     "shown": 2,
+     "partly": 2,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": [
+     "at_risk: the quoted text is not in the lines read from lib/helpers/shouldBypassProxy.js: \"* decimal-looking parts that contain `8` or `9` are rejected to match Node's * U\"",
+     "questions: the quoted text is not in the lines read from lib/helpers/shouldBypassProxy.js: \"// Zero-prefixed // decimal-looking parts that contain `8` or `9` are rejected t\""
+    ]
+   },
+   {
+    "attempt": 2,
+    "claims": 7,
+    "citations": 7,
+    "citationsFailed": 3,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 4,
+    "rejected": 3,
+    "support": {
+     "shown": 1,
+     "partly": 0,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": [
+     "at_risk: the quoted text is not in the lines read from tests/setup/server.js: \"// Forcefully tearing down sockets // up-front (closeAllConnections) is what pro\"",
+     "at_risk: the quoted text is not in the lines read from lib/helpers/shouldBypassProxy.js: \"// Reject 1-part inputs to keep the helper predictable: the // fail-safe returns\"",
+     "questions: the quoted text is not in the lines read from lib/helpers/shouldBypassProxy.js: \"// Reject 1-part inputs to keep the helper predictable: the // fail-safe returns\""
+    ]
+   }
+  ],
+  "brief": {
+   "summary": "Contributor 1 maintained critical utilities for proxy environment handling, IP address normalization for proxy bypass rules, and stable test infrastructure. They ensured cross-platform consistency in request handling and resolved numerous socket-related issues in the test suite.",
+   "successor": {
+    "contributor": "Contributor 651",
+    "reason": "Contributor 651 has the highest overlap with the codebase and has actively maintained core documentation and release changelogs.",
+    "citations": [
+     {
+      "type": "commit",
+      "sha": "c044b62",
+      "subject": "fix(http): share one socket error listener across axios copies (#11555)",
+      "path": "PRE_RELEASE_CHANGELOG.md"
+     }
+    ],
+    "overlap": {
+     "files": 41,
+     "of": 350
+    }
+   },
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "tests/setup/server.js",
+       "quote": "// clients see clean FINs instead of RSTs. Forcefully tearing down sockets // up-front (closeAllConnections) is what produces dangling RSTs that the // next test on the same port can observe as EPIPE ",
+       "line": 115
+      }
+     ],
+     "claim": "Forcefully tearing down sockets in `tests/setup/server.js` with `closeAllConnections` can cause dangling RSTs and subsequent `EPIPE` errors in other tests.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "lib/helpers/shouldBypassProxy.js",
+       "quote": "* URL parser, and the comparison layer falls through to non-bypass if either * side rejects the form (fail-safe).",
+       "line": 39
+      }
+     ],
+     "claim": "`lib/helpers/shouldBypassProxy.js` uses a fail-safe mechanism where ambiguous or rejected IP forms trigger a non-bypass result.",
+     "support": "shown"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "lib/helpers/shouldBypassProxy.js",
+       "quote": "const parseIPv4Octet = (text) => { if (/^0[xX][0-9a-fA-F]+$/.test(text)) {",
+       "line": 45
+      }
+     ],
+     "claim": "`lib/helpers/shouldBypassProxy.js` canonicalizes IP addresses by parsing shorthand, octal, and hex forms into dotted-decimal.",
+     "support": "partly"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "tests/setup/server.js",
+       "quote": "export const stopHTTPServer = async (server, timeout = 10000) => {",
+       "line": 111
+      }
+     ],
+     "claim": "`tests/setup/server.js` manages test server lifecycles, using explicit stop functions to prevent cross-test socket interference.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "lib/helpers/proxyFromEnv.js",
+       "quote": "export function getProxyForUrl(url) {",
+       "line": 130
+      }
+     ],
+     "claim": "`lib/helpers/proxyFromEnv.js` resolves proxy settings by parsing standard environment variables like `http_proxy` and `no_proxy`.",
+     "support": "partly"
+    }
+   ],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "tests/setup/server.js",
+       "quote": "// clients see clean FINs instead of RSTs. Forcefully tearing down sockets // up-front (closeAllConnections) is what produces dangling RSTs that the // next test on the same port can observe as EPIPE ",
+       "line": 115
+      }
+     ],
+     "question": "If `closeAllConnections` causes EPIPE, what alternative strategies were considered for teardown, and why was this approach chosen?",
+     "why": "Understanding the constraints of the test infrastructure helps avoid regressions when modifying the server handling logic."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "lib/helpers/shouldBypassProxy.js",
+       "quote": "* URL parser, and the comparison layer falls through to non-bypass if either * side rejects the form (fail-safe).",
+       "line": 39
+      }
+     ],
+     "question": "Could the fail-safe mechanism in `shouldBypassProxy` lead to false negatives in proxy detection for valid but non-standard IP formats?",
+     "why": "Understanding if legitimate traffic is being incorrectly routed through the proxy is critical when modifying bypass logic."
+    }
+   ]
+  },
+  "rejected": [
+   {
+    "section": "at_risk",
+    "text": "`lib/helpers/shouldBypassProxy.js` implements a fail-safe mechanism where any rejection of malformed IP addresses leads to non-bypass.",
+    "reasons": [
+     "the quoted text is not in the lines read from lib/helpers/shouldBypassProxy.js: \"* decimal-looking parts that contain `8` or `9` are rejected to match Node's * U\""
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Are there specific scenarios where the fail-safe behavior in `shouldBypassProxy` for ambiguous IP octets causes false negatives in proxy detection?",
+    "reasons": [
+     "the quoted text is not in the lines read from lib/helpers/shouldBypassProxy.js: \"// Zero-prefixed // decimal-looking parts that contain `8` or `9` are rejected t\""
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "`lib/helpers/shouldBypassProxy.js` explicitly rejects 1-part inputs to maintain predictable behavior, causing them to fall through to non-bypass.",
+    "reasons": [
+     "the quoted text is not in the lines read from lib/helpers/shouldBypassProxy.js: \"// Reject 1-part inputs to keep the helper predictable: the // fail-safe returns\""
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "What specific risks were identified with 1-part IP inputs that necessitated rejecting them entirely?",
+    "reasons": [
+     "the quoted text is not in the lines read from lib/helpers/shouldBypassProxy.js: \"// Reject 1-part inputs to keep the helper predictable: the // fail-safe returns\""
+    ]
+   }
+  ],
+  "tally": {
+   "kept": 8,
+   "thrownOut": 4,
+   "shown": 3,
+   "partly": 2
+  },
+  "read": {
+   "why": 4,
+   "files": 3,
+   "lines": 178,
+   "fileCitations": 7,
+   "belowLine60": 4
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 2,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "350 files only they wrote",
+    "ms": 1
+   },
+   {
+    "n": 2,
+    "at": 3,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "4 active people have changed these files",
+    "ms": 1
+   },
+   {
+    "n": 3,
+    "at": 420,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "5 comments that explain or warn, 8 fix commits",
+    "ms": 417
+   },
+   {
+    "n": 4,
+    "at": 1500,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, file_history, who_knows",
+    "ms": 1080,
+    "tokens": {
+     "input": 4172,
+     "output": 89
+    }
+   },
+   {
+    "n": 5,
+    "at": 1501,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history lib/helpers/shouldBypassProxy.js",
+    "detail": "10 commits",
+    "ms": 1
+   },
+   {
+    "n": 6,
+    "at": 1501,
+    "status": "ok",
+    "kind": "tool",
+    "label": "who_knows lib/helpers/shouldBypassProxy.js",
+    "detail": "3 people have changed it",
+    "ms": 0
+   },
+   {
+    "n": 7,
+    "at": 1501,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file lib/helpers/shouldBypassProxy.js",
+    "detail": "lines 1-80 of 522",
+    "ms": 1
+   },
+   {
+    "n": 8,
+    "at": 3401,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 1900
+   },
+   {
+    "n": 9,
+    "at": 4902,
+    "status": "ok",
+    "kind": "wait",
+    "label": "Waited 1.5 s",
+    "detail": "gemini-3.5-flash-lite: overloaded, trying once more",
+    "ms": 1500
+   },
+   {
+    "n": 10,
+    "at": 7951,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 3048
+   },
+   {
+    "n": 11,
+    "at": 7951,
+    "status": "ok",
+    "kind": "switch",
+    "label": "Switched to gemini-3.1-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused"
+   },
+   {
+    "n": 12,
+    "at": 10216,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for outline, outline",
+    "ms": 2265,
+    "tokens": {
+     "input": 8181,
+     "output": 129
+    }
+   },
+   {
+    "n": 13,
+    "at": 10218,
+    "status": "ok",
+    "kind": "tool",
+    "label": "outline tests/setup/server.js",
+    "detail": "13 definitions and notes in 275 lines",
+    "ms": 2
+   },
+   {
+    "n": 14,
+    "at": 10218,
+    "status": "ok",
+    "kind": "tool",
+    "label": "outline lib/helpers/proxyFromEnv.js",
+    "detail": "6 definitions and notes in 159 lines",
+    "ms": 1
+   },
+   {
+    "n": 15,
+    "at": 18610,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 8392,
+    "tokens": {
+     "input": 8752,
+     "output": 1485
+    }
+   },
+   {
+    "n": 16,
+    "at": 18635,
+    "status": "error",
+    "kind": "check",
+    "label": "Checked 8 claims",
+    "detail": "6 hold up, 2 do not",
+    "ms": 25
+   },
+   {
+    "n": 17,
+    "at": 19430,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 4 claims",
+    "detail": "2 shown by their quotes, 2 partly, 0 not",
+    "ms": 795
+   },
+   {
+    "n": 18,
+    "at": 23146,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for read_file",
+    "ms": 3715,
+    "tokens": {
+     "input": 10519,
+     "output": 397
+    }
+   },
+   {
+    "n": 19,
+    "at": 23147,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file lib/helpers/shouldBypassProxy.js",
+    "detail": "lines 30-149 of 522",
+    "ms": 1
+   },
+   {
+    "n": 20,
+    "at": 26373,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 3226,
+    "tokens": {
+     "input": 13010,
+     "output": 1130
+    }
+   },
+   {
+    "n": 21,
+    "at": 26416,
+    "status": "error",
+    "kind": "check",
+    "label": "Checked 7 claims",
+    "detail": "4 hold up, 3 do not",
+    "ms": 43
+   },
+   {
+    "n": 22,
+    "at": 27205,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 1 claim",
+    "detail": "1 shown by their quotes, 0 partly, 0 not",
+    "ms": 788
+   }
+  ],
+  "traceId": "ba12d9f766cb4fb5930b4e1c6aa9fcfb",
+  "conversationId": "run_267b34810d18a3eec1"
+ },
+ "independent": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.6-flash",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T16:22:01.042Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "Forcefully tearing down sockets in `tests/setup/server.js` with `closeAllConnections` can cause dangling RSTs and subsequent `EPIPE` errors in other tests.",
+    "verdict": "shown",
+    "why": "The quoted comment explicitly describes how forcefully tearing down sockets with closeAllConnections produces dangling RSTs and EPIPE."
+   },
+   {
+    "section": "at_risk",
+    "text": "`lib/helpers/shouldBypassProxy.js` uses a fail-safe mechanism where ambiguous or rejected IP forms trigger a non-bypass result.",
+    "verdict": "shown",
+    "why": "The quote explicitly states that the comparison layer falls through to non-bypass if either side rejects (fail-safe)."
+   },
+   {
+    "section": "how_it_works",
+    "text": "`lib/helpers/shouldBypassProxy.js` canonicalizes IP addresses by parsing shorthand, octal, and hex forms into dotted-decimal.",
+    "verdict": "partly",
+    "why": "The quote shows parsing hex/octal octets, but doesn't show full canonicalization into dotted-decimal."
+   },
+   {
+    "section": "how_it_works",
+    "text": "`tests/setup/server.js` manages test server lifecycles, using explicit stop functions to prevent cross-test socket interference.",
+    "verdict": "partly",
+    "why": "Only shows export signature of stopHTTPServer without full implementation/lifecycle management logic."
+   },
+   {
+    "section": "how_it_works",
+    "text": "`lib/helpers/proxyFromEnv.js` resolves proxy settings by parsing standard environment variables like `http_proxy` and `no_proxy`.",
+    "verdict": "partly",
+    "why": "Only shows function signature getProxyForUrl, not parsing of http_proxy and no_proxy."
+   },
+   {
+    "section": "questions",
+    "text": "If `closeAllConnections` causes EPIPE, what alternative strategies were considered for teardown, and why was this approach chosen?",
+    "verdict": "partly",
+    "why": "Quote describes the issue with closeAllConnections, but does not detail alternative strategies considered."
+   },
+   {
+    "section": "questions",
+    "text": "Could the fail-safe mechanism in `shouldBypassProxy` lead to false negatives in proxy detection for valid but non-standard IP formats?",
+    "verdict": "shown",
+    "why": "Quote is from code/comment regarding the fail-safe mechanism in shouldBypassProxy that the question asks about."
+   }
+  ]
+ }
+}

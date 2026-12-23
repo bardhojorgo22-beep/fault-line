@@ -8,6 +8,10 @@ drafts the handover.
 **Website: <https://fault-line-alpha.vercel.app>** (public repositories need no account)\
 **Handover agent: <https://fault-line-alpha.vercel.app/agent>** (saved runs need nothing at all)
 
+**Entering the Sentry Agent Tracing Challenge:** the [handover agent](#the-handover-agent-traced-with-sentry) and its
+Sentry tracing, written from 23 December 2026. The website's scanner it builds on, and the Jira app further down, came
+before it.
+
 ![Before the week: the Jira app. After: the website mapping pallets/flask, today and without one contributor](docs/evidence/before-after.jpg)
 
 - **Paste any public GitHub repository.** It reads the full commit history, works out who has really written each file
@@ -23,9 +27,9 @@ drafts the handover.
 
 ## The handover agent, traced with Sentry
 
-![What leaves with them? A handover agent that has to prove every line: a cited claim, a claim thrown out, and the steps of a run](docs/evidence/dev-cover.png)
+![What leaves with them? A handover agent that shows the line behind each claim: a tornado code comment that says "I don't really understand why. This deadlock happens every time in CI", a claim the second reader struck out, and the steps of a run](docs/evidence/dev-cover.png)
 
-Pick a public repository and one contributor. An agent (Google Gemini, free tier) reads the files only they wrote,
+Pick a public repository and one contributor. An agent (Google Gemini, free tier) reads the files only they are counted as author of,
 their history, what imports them and who else has touched them, and writes a handover brief: what is at risk, what the
 code does, what to ask before they go and who should take over. **A program then checks every citation** against the
 repository: the file must have been read and the quote must be in it, the commit must exist and have been retrieved,
@@ -41,14 +45,17 @@ When only one model is available on the free tier it does the second reading its
   errors), each tool call (arguments, result, errors), each wait for the rate limit, and the check, with
   `claims_total`, `claims_with_evidence` and `claims_unsupported`, and the second reader as an agent of its own with
   `claims_shown` and `claims_not_shown`; each of its readings is a `gen_ai.decide` span. Runs carry a conversation ID for Sentry
-  Conversations, and the agent's version as the release, so versions can be compared.
+  Conversations, and the agent's version as the release, so versions can be compared. A refused claim also becomes a
+  warning Issue, and claims, refusals, runs and quota refusals are counted as metrics.
 - **What the traces led to:** [AGENT_LOG.md](AGENT_LOG.md), with trace IDs and the before/after table from a fixed set
   of three repositories (`node scripts/agent-testset.mjs`).
 - **Public repositories only.** The endpoint reads no cookie and holds no GitHub token, so a private repository is
-  simply "not found". Email addresses, and the names found in the history, are removed before anything reaches the model
-  or Sentry; from file paths, only full names and GitHub handles are. The repository's owner and name are sent as they
-  are, and a very short name, or one only a file has, can slip through (`scripts/agent-privacy-check.mjs` checks the tool
-  output). The free model tier may use what it is sent to improve Google's products.
+  simply "not found". Email addresses, and the names and handles found in the history, are removed before anything
+  reaches the model or Sentry; from file paths, only full names and GitHub handles are. A contributor's first name or
+  surname written on its own, in a file or a commit message, is **not** removed, and reaches both. The repository's
+  owner and name are sent as they are, and a very short name, or the name of someone who appears only inside a file,
+  can slip through (`scripts/agent-privacy-check.mjs` checks the tool output). The free model tier may use what it is
+  sent to improve Google's products.
 - **Guard rails:** a one-use signed ticket with a small proof of work, four live runs an hour and ten a day per visitor, 60 a day in all,
   one at a time, hard caps on turns, tool calls and tokens, waits and model fallback for the free tier's limits, and no
   live runs from the EU, UK or Switzerland (Google's terms for the free tier). The saved runs have no limits. The run
@@ -57,12 +64,45 @@ When only one model is available on the free tier it does the second reading its
 - **Code:** `api/agent.js`, `api/_lib/agent/`, `api/tunnel.js`, `web/agent.html`, `web/src/agent*.js`,
   `web/src/trace.js`, `scan/test/agent.test.js`, `scan/test/tunnel.test.js`.
 
+### Architecture
+
+```mermaid
+flowchart TB
+  B["Browser: the /agent page"]
+  subgraph V["Vercel functions, plain Node"]
+    SC["/api/scan: who wrote what"]
+    AG["/api/agent: the tool-calling loop"]
+    CK["Check 1, a program: are the quote and the commit real?"]
+    TU["/api/tunnel"]
+  end
+  GH[("GitHub: history and files over HTTPS")]
+  W["Gemini writer: 3.5 Flash-Lite, with fallbacks"]
+  J["Gemini judge, the second reader: 3.1 Flash-Lite"]
+  S[("Sentry: traces, Issues, metrics")]
+
+  B -->|"1: repository"| SC
+  B -->|"2: repository and contributor"| AG
+  AG -->|"steps, then the brief"| B
+  SC -->|"fetch"| GH
+  AG -->|"fetch"| GH
+  AG <-->|"tool calls and results"| W
+  AG -->|"what the writer filed"| CK
+  CK -->|"claims that passed"| J
+  J -->|"shown, partly, not shown"| AG
+  B -.->|"click span"| TU
+  TU -.-> S
+  AG -.->|"spans, refusal Issues, counters"| S
+```
+
+The website's map and handover plan use the same scanner through `/api/scan` (and `/api/private-scan` after a GitHub
+sign-in). Neither calls Gemini or Sentry.
+
 ## What was there before, and what is new
 
 | | When | What |
 |---|---|---|
-| Jira app | before 21 December 2026 (up to commit `50f221a`) | The cascade engine, the Atlassian Forge app, the demo company |
-| Website | 21 to 23 December 2026 | Public and private repository scanning, the map, the handover plan, deployed on Vercel |
+| Jira app | 11 to 13 December 2026 (up to commit `50f221a`) | The cascade engine, the Atlassian Forge app, the demo company |
+| Website | from 22 December 2026 | Public and private repository scanning, the map, the handover plan, deployed on Vercel |
 | Handover agent and Sentry tracing | from 23 December 2026 | Everything in the section above |
 
 The agent builds on the website's scanner (who wrote what, imports, contributor numbering).

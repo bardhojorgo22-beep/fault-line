@@ -1,0 +1,541 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "development",
+ "repo": "sindresorhus/ky",
+ "commit": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a",
+ "person": "c1",
+ "language": "TypeScript",
+ "n": 1,
+ "startedAt": "2026-12-23T10:28:31.814Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 11,
+  "claimsKept": 11,
+  "claimsLeftOut": 0,
+  "gradedClaims": 7,
+  "fullyShown": 5,
+  "partlyShown": 2,
+  "notShown": 0,
+  "shareFullyShown": 71.42857142857143,
+  "questionsGraded": 3,
+  "questionsShown": 1,
+  "ownReaderShown": 5,
+  "ownReaderPartly": 2,
+  "unsupportedFirst": 3,
+  "unsupportedFirstByGit": 3,
+  "unsupportedFirstByReader": 0,
+  "claimsFirst": 11,
+  "successorNamed": 1,
+  "inputTokens": 25940,
+  "outputTokens": 2086,
+  "modelCalls": 4,
+  "toolCalls": 7,
+  "agentSeconds": 8.532,
+  "waitSeconds": 0,
+  "totalSeconds": 10.847,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "158102e20ca341269af329e3ce8d579c"
+ },
+ "requests": {
+  "requests": 4,
+  "writerRequests": 3,
+  "pacedMs": 0,
+  "failures": {},
+  "byModel": {
+   "gemini-3.5-flash-lite": 3,
+   "gemini-3.1-flash-lite": 1
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 24,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T10:28:43.212Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "Errors while setting up the request reject the returned promise instead of throwing to provide a single error channel",
+    "verdict": "shown",
+    "why": "The comment explicitly states the behavior being claimed."
+   },
+   {
+    "section": "at_risk",
+    "text": "The replaceSymbol is registered globally so that duplicated dependencies still recognise replaced options",
+    "verdict": "shown",
+    "why": "The comment and the code using Symbol.for explain the global registration for duplicated dependency handling."
+   },
+   {
+    "section": "at_risk",
+    "text": "The `stop` symbol is registered globally so hooks from duplicated dependencies can stop retries",
+    "verdict": "shown",
+    "why": "The comment and the use of Symbol.for explicitly state this purpose."
+   },
+   {
+    "section": "at_risk",
+    "text": "Streaming request support feature-detection relies on checking the `duplex` option behavior in the Request constructor",
+    "verdict": "partly",
+    "why": "It shows the structure of the detection logic but not the actual implementation/logic using the Request constructor."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Ky wraps request creation and option merging into callable instances with HTTP method shortcuts",
+    "verdict": "partly",
+    "why": "Shows the function signature and a loop over methods, but not the actual creation or wrapping logic itself."
+   },
+   {
+    "section": "how_it_works",
+    "text": "`replaceOption` marks values to fully replace inherited properties during option extension rather than merging them",
+    "verdict": "shown",
+    "why": "The comment directly explains the purpose of `replaceOption` and its effect on merging."
+   },
+   {
+    "section": "how_it_works",
+    "text": "`getSupportedResponseTypes` dynamically checks whether the environment implements `.bytes()` on Response",
+    "verdict": "shown",
+    "why": "The code directly performs a check for `globalThis.Response.prototype.bytes`."
+   },
+   {
+    "section": "questions",
+    "text": "How reliable is the Bun/Deno check for request streams compared to environments that might evolve their duplex handling?",
+    "verdict": "shown",
+    "why": "The quote explicitly discusses the limitations of the check in Bun/Deno relative to the `duplex` option."
+   },
+   {
+    "section": "questions",
+    "text": "Are there any collision risks with global symbol registries when embedding Ky in complex host applications?",
+    "verdict": "partly",
+    "why": "The quote explains *why* the global registry is used, but doesn't discuss collision risks."
+   },
+   {
+    "section": "questions",
+    "text": "Why are response type helpers mocked on the rejected promise explicitly during setup errors?",
+    "verdict": "not_shown",
+    "why": "The quote talks about matching `Ky.create()` response types, not about mocking on rejected promises."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "sindresorhus/ky",
+  "head": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a",
+  "person": "Contributor 1",
+  "inactive": false,
+  "lastCommit": "2026-12-09",
+  "soleFiles": 89,
+  "files": 113,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T10:28:34.295Z",
+  "ms": 8532,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 7,
+  "turns": 3,
+  "waitMs": 0,
+  "retries": 0,
+  "usage": {
+   "calls": 4,
+   "input": 25940,
+   "cached": 4557,
+   "output": 2086,
+   "thought": 103,
+   "total": 28026
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 11,
+    "citations": 17,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 8,
+    "rejected": 3,
+    "support": {
+     "shown": 5,
+     "partly": 2,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": [
+     "questions: it cites nothing",
+     "questions: it cites nothing",
+     "questions: it cites nothing"
+    ]
+   },
+   {
+    "attempt": 2,
+    "claims": 3,
+    "citations": 3,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 3,
+    "rejected": 0,
+    "support": null,
+    "reasons": []
+   }
+  ],
+  "brief": {
+   "summary": "Contributor 1 maintains core request instantiation, option merging, and constant definitions for the Ky HTTP client library. Their code handles request setup error handling, deep merging of options with global replacement markers, and runtime feature detection for request streams and response types.",
+   "successor": {
+    "contributor": "Contributor 3",
+    "reason": "Contributor 3 has changed 19 of the files authored by Contributor 1.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "readme.md",
+      "contributor": "Contributor 3"
+     },
+     {
+      "type": "authorship",
+      "path": "source/core/Ky.ts",
+      "contributor": "Contributor 3"
+     },
+     {
+      "type": "authorship",
+      "path": "package.json",
+      "contributor": "Contributor 3"
+     }
+    ],
+    "overlap": {
+     "files": 19,
+     "of": 89
+    }
+   },
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "const createRequest = (input: Input, getOptions: () => Options): ResponsePromise => {",
+       "line": 17
+      },
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "// Errors while setting up the request, such as invalid options or a throwing `init` hook, reject the returned promise instead of throwing, the same way `fetch()` reports them, so callers only have on",
+       "line": 16
+      }
+     ],
+     "claim": "Errors while setting up the request reject the returned promise instead of throwing to provide a single error channel",
+     "support": "partly"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/utils/merge.ts",
+       "quote": "// Registered globally so that a wrapper created by a second copy of Ky, which happens with a duplicated dependency, is still recognised.",
+       "line": 6
+      },
+      {
+       "type": "file",
+       "path": "source/utils/merge.ts",
+       "quote": "const replaceSymbol: unique symbol = Symbol.for('ky.replaceOption');",
+       "line": 7
+      }
+     ],
+     "claim": "The replaceSymbol is registered globally so that duplicated dependencies still recognise replaced options",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/core/constants.ts",
+       "quote": "Registered globally so that a hook written against a second copy of Ky, which happens with a duplicated dependency, still stops the retries. A plain `Symbol` is per module, so the copies would not rec",
+       "line": 69
+      },
+      {
+       "type": "file",
+       "path": "source/core/constants.ts",
+       "quote": "export const stop = Symbol.for('ky.stop');",
+       "line": 71
+      }
+     ],
+     "claim": "The `stop` symbol is registered globally so hooks from duplicated dependencies can stop retries",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/core/constants.ts",
+       "quote": "export const supportsRequestStreams = (() => {",
+       "line": 4
+      },
+      {
+       "type": "file",
+       "path": "source/core/constants.ts",
+       "quote": "get duplex() {",
+       "line": 15
+      }
+     ],
+     "claim": "Streaming request support feature-detection relies on checking the `duplex` option behavior in the Request constructor",
+     "support": "shown"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "const createInstance = (defaults?: Partial<Options>): KyInstance => {",
+       "line": 33
+      },
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "for (const method of requestMethods) {",
+       "line": 37
+      }
+     ],
+     "claim": "Ky wraps request creation and option merging into callable instances with HTTP method shortcuts",
+     "support": "partly"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/utils/merge.ts",
+       "quote": "export const replaceOption = <T>(value: T): T => {",
+       "line": 53
+      },
+      {
+       "type": "file",
+       "path": "source/utils/merge.ts",
+       "quote": "Wraps a value so that `ky.extend()` will replace the parent value instead of merging with it. Works with hooks, headers, search parameters, context, and any other deep-merged option.",
+       "line": 32
+      }
+     ],
+     "claim": "`replaceOption` marks values to fully replace inherited properties during option extension rather than merging them",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/core/constants.ts",
+       "quote": "export const getSupportedResponseTypes = (): Array<keyof typeof responseTypes> =>",
+       "line": 56
+      },
+      {
+       "type": "file",
+       "path": "source/core/constants.ts",
+       "quote": "type !== 'bytes' || typeof (globalThis.Response?.prototype as unknown as {bytes?: unknown})?.bytes === 'function');",
+       "line": 58
+      }
+     ],
+     "claim": "`getSupportedResponseTypes` dynamically checks whether the environment implements `.bytes()` on Response",
+     "support": "shown"
+    }
+   ],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/core/constants.ts",
+       "quote": "// Bun and Deno support streaming request bodies but never read the `duplex` option, which the check relies on to tell streaming support apart from WebKit, where the `Request` constructor accepts a st",
+       "line": 21
+      }
+     ],
+     "question": "How reliable is the Bun/Deno check for request streams compared to environments that might evolve their duplex handling?",
+     "why": "It relies on environment name checks rather than purely feature detection."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/utils/merge.ts",
+       "quote": "// Registered globally so that a wrapper created by a second copy of Ky, which happens with a duplicated dependency, is still recognised.",
+       "line": 6
+      }
+     ],
+     "question": "Are there any collision risks with global symbol registries when embedding Ky in complex host applications?",
+     "why": "It uses `Symbol.for` globally."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "// Matches `Ky.create()`, which only exposes `.bytes()` when the environment implements it.",
+       "line": 23
+      }
+     ],
+     "question": "Why are response type helpers mocked on the rejected promise explicitly during setup errors?",
+     "why": "It prevents unhandled rejections when callers try to call response shortcuts on failed request setups."
+    }
+   ]
+  },
+  "rejected": [],
+  "tally": {
+   "kept": 11,
+   "thrownOut": 0,
+   "shown": 5,
+   "partly": 2
+  },
+  "read": {
+   "why": 5,
+   "files": 4,
+   "lines": 341,
+   "fileCitations": 17,
+   "belowLine60": 2
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 1,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "89 files only they wrote",
+    "ms": 0
+   },
+   {
+    "n": 2,
+    "at": 2,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "4 active people have changed these files",
+    "ms": 1
+   },
+   {
+    "n": 3,
+    "at": 513,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "14 comments that explain or warn, 8 fix commits",
+    "ms": 511
+   },
+   {
+    "n": 4,
+    "at": 1614,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, read_file, read_file, read_file",
+    "ms": 1100,
+    "tokens": {
+     "input": 4551,
+     "output": 138
+    }
+   },
+   {
+    "n": 5,
+    "at": 1615,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file source/index.ts",
+    "detail": "lines 1-80 of 115",
+    "ms": 1
+   },
+   {
+    "n": 6,
+    "at": 1615,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file source/utils/merge.ts",
+    "detail": "lines 1-80 of 500",
+    "ms": 1
+   },
+   {
+    "n": 7,
+    "at": 1615,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file source/types/options.ts",
+    "detail": "lines 1-80 of 556",
+    "ms": 1
+   },
+   {
+    "n": 8,
+    "at": 1615,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file source/core/constants.ts",
+    "detail": "lines 1-80 of 306",
+    "ms": 1
+   },
+   {
+    "n": 9,
+    "at": 5728,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 4112,
+    "tokens": {
+     "input": 9482,
+     "output": 1208
+    }
+   },
+   {
+    "n": 10,
+    "at": 5774,
+    "status": "error",
+    "kind": "check",
+    "label": "Checked 11 claims",
+    "detail": "8 hold up, 3 do not",
+    "ms": 45
+   },
+   {
+    "n": 11,
+    "at": 7270,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 7 claims",
+    "detail": "5 shown by their quotes, 2 partly, 0 not",
+    "ms": 1496
+   },
+   {
+    "n": 12,
+    "at": 8526,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 1255,
+    "tokens": {
+     "input": 10829,
+     "output": 368
+    }
+   },
+   {
+    "n": 13,
+    "at": 8531,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 3 claims",
+    "detail": "every citation holds up",
+    "ms": 4
+   }
+  ],
+  "traceId": "158102e20ca341269af329e3ce8d579c",
+  "conversationId": "run_68dfa6f088e344892b"
+ }
+}

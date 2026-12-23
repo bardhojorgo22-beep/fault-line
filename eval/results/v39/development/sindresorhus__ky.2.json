@@ -1,0 +1,597 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "development",
+ "repo": "sindresorhus/ky",
+ "commit": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a",
+ "person": "c1",
+ "language": "TypeScript",
+ "n": 2,
+ "startedAt": "2026-12-23T10:46:21.431Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 14,
+  "claimsKept": 11,
+  "claimsLeftOut": 3,
+  "gradedClaims": 7,
+  "fullyShown": 4,
+  "partlyShown": 3,
+  "notShown": 0,
+  "shareFullyShown": 57.142857142857146,
+  "questionsGraded": 3,
+  "questionsShown": 0,
+  "ownReaderShown": 6,
+  "ownReaderPartly": 1,
+  "unsupportedFirst": 5,
+  "unsupportedFirstByGit": 5,
+  "unsupportedFirstByReader": 0,
+  "claimsFirst": 12,
+  "successorNamed": 1,
+  "inputTokens": 44581,
+  "outputTokens": 4677,
+  "modelCalls": 6,
+  "toolCalls": 9,
+  "agentSeconds": 24.636,
+  "waitSeconds": 1.5,
+  "totalSeconds": 27.046,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "6b019fb03ec741ff85bbcc341f1e5786"
+ },
+ "requests": {
+  "requests": 8,
+  "writerRequests": 8,
+  "pacedMs": 0,
+  "failures": {
+   "overloaded": 2
+  },
+  "byModel": {
+   "gemini-3.5-flash-lite": 5,
+   "gemini-3.1-flash-lite": 3
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 32,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T10:46:48.826Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "Misuse of `replaceOption` can cause unexpected behavior because it overrides the default deep-merge behavior for options like hooks and headers, potentially breaking existing instance configurations.",
+    "verdict": "shown",
+    "why": "The quote demonstrates that replaceOption overrides the default behavior (appending) with a replacement."
+   },
+   {
+    "section": "at_risk",
+    "text": "`createRequest` rejects promises rather than throwing during setup, necessitating consistent error handling by callers to avoid unhandled promise rejections.",
+    "verdict": "shown",
+    "why": "The comment explicitly confirms setup errors reject the promise instead of throwing."
+   },
+   {
+    "section": "at_risk",
+    "text": "The deep-copying mechanism in `ky.extend` protects against configuration leakage, but complex nested objects might not be cloned correctly if they are not plain.",
+    "verdict": "partly",
+    "why": "The comment explains why deep copying is used, but doesn't mention the risks regarding complex non-plain objects."
+   },
+   {
+    "section": "at_risk",
+    "text": "Custom retry delays bypass jitter and `backoffLimit` calculations, which can cause rapid-fire retries if not configured properly.",
+    "verdict": "shown",
+    "why": "The note explicitly states custom delays bypass jitter and backoffLimit."
+   },
+   {
+    "section": "how_it_works",
+    "text": "`createRequest` acts as the primary wrapper for fetch, catching setup errors and returning a rejected promise to ensure callers have a single error channel.",
+    "verdict": "partly",
+    "why": "The code shows `createRequest` is a wrapper, but doesn't show the error catching logic described."
+   },
+   {
+    "section": "how_it_works",
+    "text": "`validateAndMerge` combines default configurations with user-provided options, enforcing strict validation on object types.",
+    "verdict": "partly",
+    "why": "The quote shows the function signature for `validateAndMerge` but not the internal validation logic."
+   },
+   {
+    "section": "how_it_works",
+    "text": "`replaceOption` allows users to override recursive merging by marking objects for full replacement during `deepMerge` operations.",
+    "verdict": "shown",
+    "why": "The quote shows `replaceOption` marks a value, which allows the merging logic to override recursive merging."
+   },
+   {
+    "section": "questions",
+    "text": "Are there edge cases where the promise rejection strategy in `createRequest` conflicts with native `fetch` behavior?",
+    "verdict": "partly",
+    "why": "The code snippet shows error handling but does not explicitly discuss conflicts with native fetch behavior."
+   },
+   {
+    "section": "questions",
+    "text": "Does `replaceOption` behave reliably when applied to deeply nested properties inside `json` or `context` objects?",
+    "verdict": "not_shown",
+    "why": "The quote describes how `json` is handled during serialization, not `replaceOption` behavior in nested objects."
+   },
+   {
+    "section": "questions",
+    "text": "What constraints exist on the `defaults` object to prevent performance regressions during the `cloneDeep` operations in `ky.extend`?",
+    "verdict": "not_shown",
+    "why": "The quote discusses mutation protection, not performance constraints on the defaults object."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "sindresorhus/ky",
+  "head": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a",
+  "person": "Contributor 1",
+  "inactive": false,
+  "lastCommit": "2026-12-09",
+  "soleFiles": 89,
+  "files": 113,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T10:46:24.045Z",
+  "ms": 24636,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 9,
+  "turns": 4,
+  "waitMs": 1500,
+  "retries": 1,
+  "usage": {
+   "calls": 6,
+   "input": 44581,
+   "cached": 8139,
+   "output": 4677,
+   "thought": 1466,
+   "total": 49258
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 12,
+    "citations": 12,
+    "citationsFailed": 5,
+    "renamedFields": 0,
+    "escapedQuotes": 1,
+    "inferredNames": 0,
+    "accepted": 7,
+    "rejected": 5,
+    "support": {
+     "shown": 3,
+     "partly": 1,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": [
+     "at_risk: the quoted text is not in the lines read from source/index.ts: \"// Pass a copy so mutations inside the callback cannot leak into this instance's\"",
+     "at_risk: the quoted text is not in the lines read from source/core/constants.ts: \"// Note: Custom delays bypass jitter and `backoffLimit`. This is intentional, as\"",
+     "at_risk: the quoted text is not in the lines read from source/index.ts: \"// Errors while setting up the request, such as invalid options or a throwing `i\"",
+     "how_it_works: the quoted text is not in the lines read from source/index.ts: \"ky.extend = (newDefaults?: Partial<Options> | ((parentDefaults: Partial<Options>\"",
+     "questions: the quoted text is not in the lines read from source/index.ts: \"// Pass a copy so mutations inside the callback cannot leak into this instance's\""
+    ]
+   },
+   {
+    "attempt": 2,
+    "claims": 12,
+    "citations": 13,
+    "citationsFailed": 1,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 11,
+    "rejected": 1,
+    "support": {
+     "shown": 6,
+     "partly": 1,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": [
+     "how_it_works: the quoted text is not in the lines read from source/index.ts: \"ky.extend = (newDefaults?: Partial<Options> | ((parentDefaults: Partial<Options>\""
+    ]
+   }
+  ],
+  "brief": {
+   "summary": "The contributor implemented the primary request orchestration pipeline, handling option merging, configuration extension, and standardized error management. Their work ensures that `ky` instances can reliably manage defaults and inherit configurations without leaking state.",
+   "successor": {
+    "contributor": "Contributor 3",
+    "reason": "They have made the most significant contributions to the files authored by the departing contributor, including changes to core logic and testing infrastructure.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "source/core/Ky.ts",
+      "contributor": "Contributor 3"
+     }
+    ],
+    "overlap": {
+     "files": 19,
+     "of": 89
+    }
+   },
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/utils/merge.ts",
+       "quote": "// Replaces instead of appending const extended = base.extend({ hooks: replaceOption({beforeRequest: [onlyThis]}),",
+       "line": 46
+      }
+     ],
+     "claim": "Misuse of `replaceOption` can cause unexpected behavior because it overrides the default deep-merge behavior for options like hooks and headers, potentially breaking existing instance configurations.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "// Errors while setting up the request, such as invalid options or a throwing `init` hook, reject the returned promise instead of throwing, the same way `fetch()` reports them, so callers only have on",
+       "line": 16
+      }
+     ],
+     "claim": "`createRequest` rejects promises rather than throwing during setup, necessitating consistent error handling by callers to avoid unhandled promise rejections.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "// Pass a copy so mutations inside the callback cannot leak into this instance's defaults. Deep, because options like `context` are merged shallowly, so a nested value would still point at the parent'",
+       "line": 45
+      }
+     ],
+     "claim": "The deep-copying mechanism in `ky.extend` protects against configuration leakage, but complex nested objects might not be cloned correctly if they are not plain.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/core/constants.ts",
+       "quote": "**Note:** Custom delays bypass jitter and `backoffLimit`. This is intentional, as custom delays often come from server responses (e.g., `Retry-After` headers) and should be respected exactly as specif",
+       "line": 82
+      }
+     ],
+     "claim": "Custom retry delays bypass jitter and `backoffLimit` calculations, which can cause rapid-fire retries if not configured properly.",
+     "support": "shown"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "const createRequest = (input: Input, getOptions: () => Options): ResponsePromise => { try { return Ky.create(input, getOptions());",
+       "line": 17
+      }
+     ],
+     "claim": "`createRequest` acts as the primary wrapper for fetch, catching setup errors and returning a rejected promise to ensure callers have a single error channel.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/utils/merge.ts",
+       "quote": "export const validateAndMerge = (...sources: Array<Partial<Options> | undefined>): Partial<Options> => { for (const source of sources) {",
+       "line": 63
+      }
+     ],
+     "claim": "`validateAndMerge` combines default configurations with user-provided options, enforcing strict validation on object types.",
+     "support": "partly"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/utils/merge.ts",
+       "quote": "export const replaceOption = <T>(value: T): T => { const markedValue: ReplaceMarked<T> = { [replaceSymbol]: true,",
+       "line": 53
+      }
+     ],
+     "claim": "`replaceOption` allows users to override recursive merging by marking objects for full replacement during `deepMerge` operations.",
+     "support": "shown"
+    }
+   ],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- A hook can throw any value, and it must be preserved exactly. const result = Promise.reject(error) as ResponsePromise;",
+       "line": 21
+      }
+     ],
+     "question": "Are there edge cases where the promise rejection strategy in `createRequest` conflicts with native `fetch` behavior?",
+     "why": "The implementation relies on preserving hook errors exactly, and understanding if native behavior varies helps maintain compatibility."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/utils/merge.ts",
+       "quote": "// The leftover pass below skips `json`, so a wrapper there with nothing to replace is unwrapped when the body is serialized. toJSON: () => value,",
+       "line": 57
+      }
+     ],
+     "question": "Does `replaceOption` behave reliably when applied to deeply nested properties inside `json` or `context` objects?",
+     "why": "The implementation notes suggest specific handling for `json` and `context` serialization that might be sensitive to nesting depth."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "source/index.ts",
+       "quote": "// Pass a copy so mutations inside the callback cannot leak into this instance's defaults. Deep, because options like `context` are merged shallowly, so a nested value would still point at the parent'",
+       "line": 45
+      }
+     ],
+     "question": "What constraints exist on the `defaults` object to prevent performance regressions during the `cloneDeep` operations in `ky.extend`?",
+     "why": "As configurations grow complex, cloning becomes a potential performance bottleneck, and knowing the design limits is crucial."
+    }
+   ]
+  },
+  "rejected": [
+   {
+    "section": "at_risk",
+    "text": "The deep-copying mechanism in `ky.extend` prevents configuration leakage, but improper handling of non-plain objects in defaults could cause unintended shared state or errors.",
+    "reasons": [
+     "the quoted text is not in the lines read from source/index.ts: \"// Pass a copy so mutations inside the callback cannot leak into this instance's\""
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "The `createRequest` error handling strategy rejects promises rather than throwing, which requires callers to handle rejections consistently to avoid unhandled promise errors.",
+    "reasons": [
+     "the quoted text is not in the lines read from source/index.ts: \"// Errors while setting up the request, such as invalid options or a throwing `i\""
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "`ky.extend` facilitates instance creation by performing deep copies of existing defaults, ensuring that nested configuration options do not leak across instances.",
+    "reasons": [
+     "the quoted text is not in the lines read from source/index.ts: \"ky.extend = (newDefaults?: Partial<Options> | ((parentDefaults: Partial<Options>\""
+    ]
+   }
+  ],
+  "tally": {
+   "kept": 11,
+   "thrownOut": 3,
+   "shown": 6,
+   "partly": 1
+  },
+  "read": {
+   "why": 7,
+   "files": 4,
+   "lines": 341,
+   "fileCitations": 10,
+   "belowLine60": 2
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 3,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "89 files only they wrote",
+    "ms": 1
+   },
+   {
+    "n": 2,
+    "at": 4,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "4 active people have changed these files",
+    "ms": 1
+   },
+   {
+    "n": 3,
+    "at": 413,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "14 comments that explain or warn, 8 fix commits",
+    "ms": 409
+   },
+   {
+    "n": 4,
+    "at": 1603,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, read_file",
+    "ms": 1188,
+    "tokens": {
+     "input": 4551,
+     "output": 68
+    }
+   },
+   {
+    "n": 5,
+    "at": 1604,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file source/index.ts",
+    "detail": "lines 1-80 of 115",
+    "ms": 1
+   },
+   {
+    "n": 6,
+    "at": 1604,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file source/utils/merge.ts",
+    "detail": "lines 1-80 of 500",
+    "ms": 0
+   },
+   {
+    "n": 7,
+    "at": 3962,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 2357
+   },
+   {
+    "n": 8,
+    "at": 5465,
+    "status": "ok",
+    "kind": "wait",
+    "label": "Waited 1.5 s",
+    "detail": "gemini-3.5-flash-lite: overloaded, trying once more",
+    "ms": 1500
+   },
+   {
+    "n": 9,
+    "at": 10847,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 5382
+   },
+   {
+    "n": 10,
+    "at": 10848,
+    "status": "ok",
+    "kind": "switch",
+    "label": "Switched to gemini-3.1-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused"
+   },
+   {
+    "n": 11,
+    "at": 17462,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 6614,
+    "tokens": {
+     "input": 9412,
+     "output": 2255
+    }
+   },
+   {
+    "n": 12,
+    "at": 17552,
+    "status": "error",
+    "kind": "check",
+    "label": "Checked 12 claims",
+    "detail": "7 hold up, 5 do not",
+    "ms": 89
+   },
+   {
+    "n": 13,
+    "at": 18389,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 4 claims",
+    "detail": "3 shown by their quotes, 1 partly, 0 not",
+    "ms": 836
+   },
+   {
+    "n": 14,
+    "at": 20004,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for read_file, read_file, read_file, read_file",
+    "ms": 1613,
+    "tokens": {
+     "input": 12162,
+     "output": 352
+    }
+   },
+   {
+    "n": 15,
+    "at": 20005,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file source/index.ts",
+    "detail": "lines 16-95 of 115",
+    "ms": 1
+   },
+   {
+    "n": 16,
+    "at": 20005,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file source/index.ts",
+    "detail": "lines 43-115 of 115",
+    "ms": 1
+   },
+   {
+    "n": 17,
+    "at": 20005,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file source/core/constants.ts",
+    "detail": "lines 80-159 of 306",
+    "ms": 1
+   },
+   {
+    "n": 18,
+    "at": 20005,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file source/utils/merge.ts",
+    "detail": "lines 46-125 of 500",
+    "ms": 1
+   },
+   {
+    "n": 19,
+    "at": 23707,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 3701,
+    "tokens": {
+     "input": 16949,
+     "output": 1724
+    }
+   },
+   {
+    "n": 20,
+    "at": 23779,
+    "status": "error",
+    "kind": "check",
+    "label": "Checked 12 claims",
+    "detail": "11 hold up, 1 do not",
+    "ms": 72
+   },
+   {
+    "n": 21,
+    "at": 24634,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 4 claims",
+    "detail": "6 shown by their quotes, 1 partly, 0 not",
+    "ms": 854
+   }
+  ],
+  "traceId": "6b019fb03ec741ff85bbcc341f1e5786",
+  "conversationId": "run_d61a60fcb1caad33d9"
+ }
+}

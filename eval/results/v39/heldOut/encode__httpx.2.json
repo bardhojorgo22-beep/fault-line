@@ -1,0 +1,527 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "heldOut",
+ "repo": "encode/httpx",
+ "commit": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+ "person": "c1",
+ "language": "Python",
+ "n": 2,
+ "startedAt": "2026-12-23T10:30:51.370Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 10,
+  "claimsKept": 8,
+  "claimsLeftOut": 2,
+  "gradedClaims": 5,
+  "fullyShown": 4,
+  "partlyShown": 1,
+  "notShown": 0,
+  "shareFullyShown": 80,
+  "questionsGraded": 3,
+  "questionsShown": 0,
+  "ownReaderShown": 5,
+  "ownReaderPartly": 0,
+  "unsupportedFirst": 2,
+  "unsupportedFirstByGit": 1,
+  "unsupportedFirstByReader": 1,
+  "claimsFirst": 11,
+  "successorNamed": 0,
+  "inputTokens": 23431,
+  "outputTokens": 2000,
+  "modelCalls": 5,
+  "toolCalls": 9,
+  "agentSeconds": 12.382,
+  "waitSeconds": 0,
+  "totalSeconds": 15.807,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "48d1db38bd7f481f908dcc9474f92edf"
+ },
+ "requests": {
+  "requests": 5,
+  "writerRequests": 3,
+  "pacedMs": 0,
+  "failures": {},
+  "byModel": {
+   "gemini-3.5-flash-lite": 3,
+   "gemini-3.1-flash-lite": 2
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 28,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T10:31:07.483Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "Empty query params are normalized to None to avoid trailing question marks in generated URLs.",
+    "verdict": "shown",
+    "why": "The code explicitly checks if params exist, setting query to None if empty, avoiding trailing question marks."
+   },
+   {
+    "section": "at_risk",
+    "text": "Environment proxy gathering avoids propagating unwanted non-HTTP proxies like TRAVIS_APT_PROXY.",
+    "verdict": "partly",
+    "why": "The comment mentions avoiding non-HTTP proxies, but the provided code does not show the filtering logic itself."
+   },
+   {
+    "section": "at_risk",
+    "text": "Requests initialized with a ByteStream call self.read immediately upon creation.",
+    "verdict": "shown",
+    "why": "The provided code snippet demonstrates that if a ByteStream is present, self.read() is called."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Request preparation automatically injects a Host header if one is missing and a host is present.",
+    "verdict": "shown",
+    "why": "The logic checks for a missing Host header and existing URL host, then appends the Host header."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Environment proxy configuration returns an empty dictionary if a wildcard no_proxy host is encountered.",
+    "verdict": "shown",
+    "why": "The code explicitly returns an empty dictionary when the hostname is \"*\"."
+   },
+   {
+    "section": "questions",
+    "text": "Why are ByteStream requests read immediately upon instantiation rather than lazily?",
+    "verdict": "not_shown",
+    "why": "The evidence shows that it happens, but does not provide the reasoning or motivation why."
+   },
+   {
+    "section": "questions",
+    "text": "What specific edge cases prompted the explicit check for empty params to set query to None?",
+    "verdict": "not_shown",
+    "why": "The code shows the check, but contains no explanation or context regarding the specific edge cases."
+   },
+   {
+    "section": "questions",
+    "text": "Which specific non-HTTP proxy variables besides TRAVIS_APT_PROXY caused issues before this filter was added?",
+    "verdict": "not_shown",
+    "why": "The comment mentions TRAVIS_APT_PROXY as an example but does not list other specific variables."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "encode/httpx",
+  "head": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+  "person": "Contributor 1",
+  "inactive": false,
+  "lastCommit": "2026-11-26",
+  "soleFiles": 80,
+  "files": 112,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T10:30:54.991Z",
+  "ms": 12382,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 9,
+  "turns": 3,
+  "waitMs": 0,
+  "retries": 0,
+  "usage": {
+   "calls": 5,
+   "input": 23431,
+   "cached": 6113,
+   "output": 2000,
+   "thought": 247,
+   "total": 25431
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 11,
+    "citations": 21,
+    "citationsFailed": 3,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 10,
+    "rejected": 1,
+    "support": {
+     "shown": 6,
+     "partly": 0,
+     "notShown": 1,
+     "sameModel": false
+    },
+    "reasons": [
+     "successor: .github/workflows/test-suite.yml was never read",
+     "successor: httpx/__version__.py was never read",
+     "successor: .github/workflows/publish.yml was never read",
+     "at_risk: a second reader says the quoted text does not show this (The code shows a check for ByteStream but not that it triggers immediate reading of content.). Quote the line that does it, or claim less: \"Requests initialized with a ByteStream automatically read their content immediat\""
+    ]
+   },
+   {
+    "attempt": 2,
+    "claims": 2,
+    "citations": 3,
+    "citationsFailed": 1,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 1,
+    "rejected": 1,
+    "support": {
+     "shown": 1,
+     "partly": 0,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": [
+     "successor: httpx/__version__.py was never read"
+    ]
+   }
+  ],
+  "brief": {
+   "summary": "This contributor authored core client models, URL parsing logic, utilities, and configuration modules for HTTPX. Their code handles request body streaming, automatic header preparation, environment proxy parsing, and URL manipulation.",
+   "successor": null,
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_urls.py",
+       "quote": "params = kwargs.pop(\"params\")",
+       "line": 113
+      },
+      {
+       "type": "file",
+       "path": "httpx/_urls.py",
+       "quote": "kwargs[\"query\"] = None if not params else str(QueryParams(params))",
+       "line": 114
+      }
+     ],
+     "claim": "Empty query params are normalized to None to avoid trailing question marks in generated URLs.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_utils.py",
+       "quote": "proxy_info = getproxies()",
+       "line": 37
+      },
+      {
+       "type": "file",
+       "path": "httpx/_utils.py",
+       "quote": "# We don't want to propagate non-HTTP proxies into our configuration such as 'TRAVIS_APT_PROXY'.",
+       "line": 35
+      }
+     ],
+     "claim": "Environment proxy gathering avoids propagating unwanted non-HTTP proxies like TRAVIS_APT_PROXY.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "if isinstance(stream, ByteStream):",
+       "line": 422
+      },
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "self.read()",
+       "line": 423
+      }
+     ],
+     "claim": "Requests initialized with a ByteStream call self.read immediately upon creation.",
+     "support": "shown"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "if not has_host and self.url.host:",
+       "line": 455
+      },
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "auto_headers.append((b\"Host\", self.url.netloc))",
+       "line": 456
+      }
+     ],
+     "claim": "Request preparation automatically injects a Host header if one is missing and a host is present.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_utils.py",
+       "quote": "if hostname == \"*\":",
+       "line": 51
+      },
+      {
+       "type": "file",
+       "path": "httpx/_utils.py",
+       "quote": "return {}",
+       "line": 56
+      }
+     ],
+     "claim": "Environment proxy configuration returns an empty dictionary if a wildcard no_proxy host is encountered.",
+     "support": "shown"
+    }
+   ],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "if isinstance(stream, ByteStream):",
+       "line": 422
+      },
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "self.read()",
+       "line": 423
+      }
+     ],
+     "question": "Why are ByteStream requests read immediately upon instantiation rather than lazily?",
+     "why": "It determines whether memory is allocated up-front for byte-based request streams."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_urls.py",
+       "quote": "kwargs[\"query\"] = None if not params else str(QueryParams(params))",
+       "line": 114
+      }
+     ],
+     "question": "What specific edge cases prompted the explicit check for empty params to set query to None?",
+     "why": "It explains why empty query strings might otherwise cause formatting issues in generated URLs."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_utils.py",
+       "quote": "# We don't want to propagate non-HTTP proxies into our configuration such as 'TRAVIS_APT_PROXY'.",
+       "line": 35
+      }
+     ],
+     "question": "Which specific non-HTTP proxy variables besides TRAVIS_APT_PROXY caused issues before this filter was added?",
+     "why": "It clarifies the scope of environment proxy exclusions."
+    }
+   ]
+  },
+  "rejected": [
+   {
+    "section": "successor",
+    "text": "Contributor 28 has changed 5 of the files exclusively authored by the departing contributor.",
+    "reasons": [
+     ".github/workflows/test-suite.yml was never read",
+     "httpx/__version__.py was never read",
+     ".github/workflows/publish.yml was never read"
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 28 has changed one of the files solely authored by the departing contributor.",
+    "reasons": [
+     "httpx/__version__.py was never read"
+    ]
+   }
+  ],
+  "tally": {
+   "kept": 8,
+   "thrownOut": 2,
+   "shown": 5,
+   "partly": 0
+  },
+  "read": {
+   "why": 2,
+   "files": 6,
+   "lines": 294,
+   "fileCitations": 14,
+   "belowLine60": 9
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 2,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "80 files only they wrote",
+    "ms": 1
+   },
+   {
+    "n": 2,
+    "at": 2,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "4 active people have changed these files",
+    "ms": 0
+   },
+   {
+    "n": 3,
+    "at": 421,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "9 comments that explain or warn, 8 fix commits",
+    "ms": 419
+   },
+   {
+    "n": 4,
+    "at": 1467,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, file_history, read_file, read_file",
+    "ms": 1045,
+    "tokens": {
+     "input": 3974,
+     "output": 130
+    }
+   },
+   {
+    "n": 5,
+    "at": 1468,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history httpx/_models.py",
+    "detail": "123 commits",
+    "ms": 1
+   },
+   {
+    "n": 6,
+    "at": 1468,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file httpx/_models.py",
+    "detail": "lines 420-499 of 1278",
+    "ms": 1
+   },
+   {
+    "n": 7,
+    "at": 1468,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file httpx/_urls.py",
+    "detail": "lines 100-179 of 642",
+    "ms": 0
+   },
+   {
+    "n": 8,
+    "at": 1468,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file httpx/_utils.py",
+    "detail": "lines 30-109 of 243",
+    "ms": 0
+   },
+   {
+    "n": 9,
+    "at": 6766,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 5297,
+    "tokens": {
+     "input": 8125,
+     "output": 1077
+    }
+   },
+   {
+    "n": 10,
+    "at": 6780,
+    "status": "error",
+    "kind": "check",
+    "label": "Checked 11 claims",
+    "detail": "10 hold up, 1 do not",
+    "ms": 14
+   },
+   {
+    "n": 11,
+    "at": 10061,
+    "status": "error",
+    "kind": "check",
+    "label": "Second reader: 7 claims",
+    "detail": "6 shown by their quotes, 0 partly, 1 not",
+    "ms": 3281
+   },
+   {
+    "n": 12,
+    "at": 11176,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, read_file, submit_brief",
+    "ms": 1114,
+    "tokens": {
+     "input": 9905,
+     "output": 265
+    }
+   },
+   {
+    "n": 13,
+    "at": 11177,
+    "status": "error",
+    "kind": "check",
+    "label": "Checked 2 claims",
+    "detail": "1 hold up, 1 do not",
+    "ms": 0
+   },
+   {
+    "n": 14,
+    "at": 12027,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 1 claim",
+    "detail": "1 shown by their quotes, 0 partly, 0 not",
+    "ms": 850
+   },
+   {
+    "n": 15,
+    "at": 12029,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file httpx/__version__.py",
+    "detail": "lines 1-4 of 4",
+    "ms": 1
+   },
+   {
+    "n": 16,
+    "at": 12382,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file .github/workflows/test-suite.yml",
+    "detail": "lines 1-35 of 35",
+    "ms": 354
+   }
+  ],
+  "traceId": "48d1db38bd7f481f908dcc9474f92edf",
+  "conversationId": "run_69a4cc901acb1f9300"
+ }
+}

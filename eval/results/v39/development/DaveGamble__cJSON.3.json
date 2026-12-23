@@ -1,0 +1,382 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "development",
+ "repo": "DaveGamble/cJSON",
+ "commit": "6d9f2443ab071f86e5d9b43025a40929ec41c46c",
+ "person": "c1",
+ "language": "C",
+ "n": 3,
+ "startedAt": "2026-12-23T16:15:21.023Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 7,
+  "claimsKept": 7,
+  "claimsLeftOut": 0,
+  "gradedClaims": 5,
+  "fullyShown": 1,
+  "partlyShown": 4,
+  "notShown": 0,
+  "shareFullyShown": 20,
+  "questionsGraded": 1,
+  "questionsShown": 0,
+  "ownReaderShown": 1,
+  "ownReaderPartly": 4,
+  "unsupportedFirst": 0,
+  "unsupportedFirstByGit": 0,
+  "unsupportedFirstByReader": 0,
+  "claimsFirst": 7,
+  "successorNamed": 1,
+  "inputTokens": 19708,
+  "outputTokens": 937,
+  "modelCalls": 4,
+  "toolCalls": 6,
+  "agentSeconds": 30.558,
+  "waitSeconds": 0,
+  "totalSeconds": 32.526,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "863e9f6d26494239837dec6a0423302e"
+ },
+ "requests": {
+  "requests": 5,
+  "writerRequests": 4,
+  "pacedMs": 0,
+  "failures": {},
+  "byModel": {
+   "gemini-3.5-flash-lite": 4,
+   "gemini-3.1-flash-lite": 1
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 22,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T16:15:53.969Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "Nesting limit defaults to 1000 to prevent stack overflows during parsing.",
+    "verdict": "partly",
+    "why": "The quote shows the default value is 1000, but not its purpose regarding stack overflows."
+   },
+   {
+    "section": "at_risk",
+    "text": "Circular reference limits default to 10000 to prevent stack overflows.",
+    "verdict": "partly",
+    "why": "The quote shows the default value is 10000, but not its purpose regarding stack overflows."
+   },
+   {
+    "section": "how_it_works",
+    "text": "cJSON_Parse supplies a block of JSON and returns a cJSON object you can interrogate.",
+    "verdict": "shown",
+    "why": "The function signature matches the described purpose of parsing input and returning a cJSON object."
+   },
+   {
+    "section": "how_it_works",
+    "text": "cJSON_Delete deletes a cJSON entity and all subentities.",
+    "verdict": "partly",
+    "why": "The signature shows the function exists, but not that it deletes subentities."
+   },
+   {
+    "section": "how_it_works",
+    "text": "cJSON_Print renders a cJSON entity to text for transfer or storage.",
+    "verdict": "partly",
+    "why": "The signature shows the function exists, but not that it renders to text for storage/transfer."
+   },
+   {
+    "section": "questions",
+    "text": "Why was the nesting limit specifically chosen to be 1000?",
+    "verdict": "not_shown",
+    "why": "The quote defines the limit but offers no explanation for why 1000 was chosen."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "DaveGamble/cJSON",
+  "head": "6d9f2443ab071f86e5d9b43025a40929ec41c46c",
+  "person": "Contributor 1",
+  "inactive": true,
+  "lastCommit": "2019-05-16",
+  "soleFiles": 83,
+  "files": 101,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T16:15:23.211Z",
+  "ms": 30558,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 6,
+  "turns": 3,
+  "waitMs": 0,
+  "retries": 0,
+  "usage": {
+   "calls": 4,
+   "input": 19708,
+   "cached": 8807,
+   "output": 937,
+   "thought": 147,
+   "total": 20645
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 7,
+    "citations": 7,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 1,
+    "accepted": 7,
+    "rejected": 0,
+    "support": {
+     "shown": 1,
+     "partly": 4,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": []
+   }
+  ],
+  "brief": {
+   "summary": "This code is a lightweight JSON parser and generator written in C, providing functions to parse, print, manipulate, and query JSON structures. It manages memory and structure limits to ensure safe and robust operations on embedded and standard platforms.",
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "cJSON.h",
+       "quote": "#ifndef CJSON_NESTING_LIMIT define CJSON_NESTING_LIMIT 1000 endif",
+       "line": 136
+      }
+     ],
+     "claim": "Nesting limit defaults to 1000 to prevent stack overflows during parsing.",
+     "support": "partly"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "cJSON.h",
+       "quote": "#ifndef CJSON_CIRCULAR_LIMIT define CJSON_CIRCULAR_LIMIT 10000 endif",
+       "line": 142
+      }
+     ],
+     "claim": "Circular reference limits default to 10000 to prevent stack overflows.",
+     "support": "partly"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "cJSON.h",
+       "quote": "CJSON_PUBLIC(cJSON *) cJSON_Parse(const char *value);",
+       "line": 154
+      }
+     ],
+     "claim": "cJSON_Parse supplies a block of JSON and returns a cJSON object you can interrogate.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "cJSON.h",
+       "quote": "CJSON_PUBLIC(void) cJSON_Delete(cJSON *item);",
+       "line": 171
+      }
+     ],
+     "claim": "cJSON_Delete deletes a cJSON entity and all subentities.",
+     "support": "partly"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "cJSON.h",
+       "quote": "CJSON_PUBLIC(char *) cJSON_Print(const cJSON *item);",
+       "line": 162
+      }
+     ],
+     "claim": "cJSON_Print renders a cJSON entity to text for transfer or storage.",
+     "support": "partly"
+    }
+   ],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "cJSON.h",
+       "quote": "#ifndef CJSON_NESTING_LIMIT define CJSON_NESTING_LIMIT 1000 endif",
+       "line": 136
+      }
+     ],
+     "question": "Why was the nesting limit specifically chosen to be 1000?",
+     "why": "It helps determine if deeply nested documents might fail unexpectedly."
+    }
+   ],
+   "successor": {
+    "contributor": "Contributor 12",
+    "reason": "Contributor 12 has changed 6 of the files originally authored by Contributor 1.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "cJSON.c",
+      "contributor": "Contributor 12"
+     }
+    ],
+    "overlap": {
+     "files": 6,
+     "of": 83
+    }
+   }
+  },
+  "rejected": [],
+  "tally": {
+   "kept": 7,
+   "thrownOut": 0,
+   "shown": 1,
+   "partly": 4
+  },
+  "read": {
+   "why": 3,
+   "files": 4,
+   "lines": 117,
+   "fileCitations": 6,
+   "belowLine60": 6
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 2,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "83 files only they wrote",
+    "ms": 0
+   },
+   {
+    "n": 2,
+    "at": 3,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "4 active people have changed these files",
+    "ms": 0
+   },
+   {
+    "n": 3,
+    "at": 1085,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "14 comments that explain or warn, 8 fix commits",
+    "ms": 1082
+   },
+   {
+    "n": 4,
+    "at": 3783,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, file_history",
+    "ms": 2696,
+    "tokens": {
+     "input": 4320,
+     "output": 54
+    }
+   },
+   {
+    "n": 5,
+    "at": 3784,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history cJSON.h",
+    "detail": "142 commits",
+    "ms": 1
+   },
+   {
+    "n": 6,
+    "at": 3784,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file cJSON.h",
+    "detail": "lines 120-192 of 307",
+    "ms": 1
+   },
+   {
+    "n": 7,
+    "at": 15094,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file",
+    "ms": 11309,
+    "tokens": {
+     "input": 6503,
+     "output": 35
+    }
+   },
+   {
+    "n": 8,
+    "at": 15095,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file cJSON.h",
+    "detail": "lines 133-200 of 307",
+    "ms": 0
+   },
+   {
+    "n": 9,
+    "at": 28132,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 13037,
+    "tokens": {
+     "input": 8201,
+     "output": 527
+    }
+   },
+   {
+    "n": 10,
+    "at": 28167,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 7 claims",
+    "detail": "every citation holds up",
+    "ms": 32
+   },
+   {
+    "n": 11,
+    "at": 30557,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 5 claims",
+    "detail": "1 shown by their quotes, 4 partly, 0 not",
+    "ms": 2390
+   }
+  ],
+  "traceId": "863e9f6d26494239837dec6a0423302e",
+  "conversationId": "run_14da1dc307dbc54483"
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "about": "Repositories for the handover agent's evaluation. Chosen by hand, each pinned to a commit, one departing contributor per repository.",
+ "heldOutRule": "HELD-OUT: NOBODY MAY TUNE ON THE heldOut REPOSITORIES. Do not read their briefs, verdicts or errors while changing the agent's prompt, tools, checks or limits, and do not add them to any test or saved run. Look only at the aggregate numbers for the set. If someone does look in detail or changes the agent because of one of them, it stops being held out: move it to development and pick a new one.",
+ "personRule": "The active contributor who is the only author of the most files (the rule used to record the page's saved runs). Exception: pallets/click, expressjs/express and spf13/cobra keep the commit and contributor c1 of the older fixed test set (scripts/agent-testset.mjs), so that rows can be compared with it.",
+ "runsPerRepo": 3,
+ "development": [
+  { "repo": "pallets/click", "commit": "656c391b60c93f2cb052967f7e9c66a8d678900d", "person": "c1", "language": "Python" },
+  { "repo": "expressjs/express", "commit": "43fca52d28a422c8be48fd489cbd4f2d6152bab6", "person": "c1", "language": "JavaScript" },
+  { "repo": "spf13/cobra", "commit": "7e347144575b042e329f09a3d14110197f6d293a", "person": "c1", "language": "Go" },
+  { "repo": "google/gson", "commit": "e44a74aa314719656369f5f6773fe0d358f8a8cd", "person": "c1", "language": "Java" },
+  { "repo": "sharkdp/fd", "commit": "d5e53849ce96ee1dd8a9a8daa50942bc820d7811", "person": "c2", "language": "Rust" },
+  { "repo": "DaveGamble/cJSON", "commit": "6d9f2443ab071f86e5d9b43025a40929ec41c46c", "person": "c1", "language": "C" },
+  { "repo": "sinatra/sinatra", "commit": "2e3f79139154b8bfdaad7ad516f35dcb0e70446a", "person": "c1", "language": "Ruby" },
+  { "repo": "sindresorhus/ky", "commit": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a", "person": "c1", "language": "TypeScript" }
+ ],
+ "heldOut": [
+  { "repo": "encode/httpx", "commit": "e347fb5e93b91f7cf63a575f595f33db8d90fe20", "person": "c1", "language": "Python" },
+  { "repo": "axios/axios", "commit": "c044b62edc4eca49a19928a12cd480d706054e9f", "person": "c1", "language": "JavaScript" },
+  { "repo": "urfave/cli", "commit": "9a0fa374c6fae09887236a52febcdab968f4175e", "person": "c1", "language": "Go" },
+  { "repo": "serde-rs/json", "commit": "fb0e0849a5f39efdf2847519d762fd130ec9f290", "person": "c1", "language": "Rust" },
+  { "repo": "square/retrofit", "commit": "15c73375c1bd118fcb8ddab24b77c95585b13269", "person": "c1", "language": "Java" },
+  { "repo": "guzzle/guzzle", "commit": "fbc5dc33a2e3acbac915b72caa9a61340c4103e4", "person": "c1", "language": "PHP" }
+ ]
+}

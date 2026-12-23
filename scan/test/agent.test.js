@@ -697,6 +697,22 @@ test('if the second filing cannot be made, what passed the first time is handed 
   assert.ok(run.steps.some(s => s.label === 'Kept the first filing'));
 });
 
+test('a second filing with no claims in it does not make the second reader look absent', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing();
+  const fx = fixtureWithPeople();
+  const gh = github(fx, []);
+  let seenByScan = null;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
+  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
+  const bad = goodBrief('nobody'); bad.how_it_works.push({ claim: 'It also launches rockets.', citations: [{ type: 'file', path: 'src/core.js', quote: 'launch the rockets now' }] });
+  const questionsOnly = { ...goodBrief('nobody'), at_risk: [], how_it_works: [] };
+  const run = await runAgent({ evidence, person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_questions', fetchImpl: model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', bad]], [['submit_brief', questionsOnly]]], []), sleep: async () => {} });
+  assert.equal(run.checks.length, 2);
+  assert.ok(run.tally.shown > 0, 'what the second reader passed the first time is kept');
+  // The page and the download read the last check to know whether a second reader read the claims at all.
+  assert.ok(run.checks.at(-1).support);
+});
+
 test('explanations are read from several files at once, and one that cannot be fetched is passed over', { skip: !hasGit() && 'git is not available' }, async () => {
   const fx = fixtureWithPeople();
   const gh = github(fx, []);
@@ -1094,6 +1110,7 @@ test('a refused claim is a warning grouped by the kind of refusal, linked to the
   assert.deepEqual(warnings.map(e => e.fingerprint).sort(), [['claim-refused', 'quote_does_not_show'], ['claim-refused', 'quote_not_found']]);
   const found = warnings.find(e => e.tags.refusal === 'quote_not_found');
   assert.equal(found.message, 'Claim refused: its quote is not in the lines the agent read');
+  assert.ok(!found.exception && !found.stacktrace && !found.threads, 'no stack: Sentry would title the Issue after it');
   assert.deepEqual([found.tags.checker, found.tags.section, found.tags.repo], ['program', 'how_it_works', 'octo/open']);
   assert.equal(found.contexts.refused_claim.of_this_kind_in_this_filing, 2);
   assert.equal(found.environment, 'development');
