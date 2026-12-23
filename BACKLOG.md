@@ -2,6 +2,11 @@
 
 Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 December 13:00). Code freeze 26 December 20:00.
 
+**Only if Joani reports that "Download the plan" saves no file** (frozen until the video; a fix for something broken is
+allowed): the main page's `download()` in `web/src/main.js` clicks a link that is not in the page and frees it after 1 s.
+The agent page's version adds the link to the page and waits 10 s; make them the same. First check Chrome's own settings
+and downloads list: the content and filename were right on the live site, and no cause has been reproduced.
+
 ## After the free quota resets (09:00 Tirana, 23 December)
 
 In order, from the repository root, after `set -a; . ~/.config/fault-line/agent.env; set +a`:
