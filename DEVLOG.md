@@ -3221,3 +3221,16 @@ A headless Firefox started by a script of my own (WebDriver BiDi, throwaway prof
 
 Four content-security messages appeared before our page was first loaded: they came from Firefox's own home page.
 Not tried: sign-in, a live agent run and the plan download in Firefox; Safari.
+
+### No secrets in the history (2026-12-23)
+
+`git log -p --all` (393 commits, 5.5 million characters), searched by pattern and for the two real values in the local
+agent file, compared without printing them:
+
+```
+Google API key: 0 · Google AQ-style key: 0 · Sentry DSN: 0 · GitHub token: 0 · Sentry token: 0 · Vercel token: 0
+private key: 0 · Atlassian token: 0 · the real key or DSN values: 0
+assigned secret: 9, all in scan/test/*.test.js and invented (a test DSN off sentry.io, a test client ID and secret)
+```
+
+This covers what is in git. The GitHub App secret and SESSION_SECRET that were pasted into a chat still need replacing.
