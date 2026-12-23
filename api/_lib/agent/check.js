@@ -70,8 +70,11 @@ async function checkCitation(c, evidence, seen) {
     if (!/^[0-9a-f]{7}$/.test(sha) || !commit) return no('commit_not_retrieved', `commit ${cut(c.sha, 12) || '(none)'} was never retrieved`);
     if (path && !evidence.commitTouches(sha, path)) return no('commit_did_not_change', `commit ${sha} did not change ${cut(named, 100)}`);
     const quote = squash(c.quote);
-    if (quote && !squash(commit.subject).includes(quote)) return no('commit_subject', `that is not the subject of commit ${sha}, which is "${cut(commit.subject, 60)}". A commit citation quotes the subject; to quote what a file says, use a "file" citation with its path`);
-    return { ok: true, citation: { type: 'commit', sha, subject: commit.subject, ...(path ? { path } : {}) } };
+    const found = !quote || squash(commit.subject).includes(quote);
+    // The model was sent the subject inside JSON, so it may come back with its escapes, as a file quote may.
+    const fromJson = squash(unescaped(String(c.quote ?? '')));
+    if (!found && !(fromJson && squash(commit.subject).includes(fromJson))) return no('commit_subject', `that is not the subject of commit ${sha}, which is "${cut(commit.subject, 60)}". A commit citation quotes the subject; to quote what a file says, use a "file" citation with its path`);
+    return { ok: true, escaped: !found, citation: { type: 'commit', sha, subject: commit.subject, ...(path ? { path } : {}) } };
   }
   return no('unknown_citation_type', c.type ? `unknown citation type: ${cut(c.type, 20)}` : 'a citation has no type and nothing to tell it by');
 }

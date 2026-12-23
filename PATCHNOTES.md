@@ -120,6 +120,8 @@ leave, and download a plan for handing it over.
 - One commit dated in the future (a broken clock) counted as the newest day: everybody else then looked inactive,
   nothing looked changed in the last year, and the year-by-year charts ran to that date. Such dates are now ignored
   there, as dates before 1980 already were.
+- The agent's check refused a commit citation whose subject holds a quotation mark (`Revert "…"`) when the model
+  copied it with JSON's escapes. File quotes already allowed for that; commit subjects now do too.
 
 In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_LOG.md)):
 - A claim could pass with a real quote that showed nothing; the second reader was added for this.
