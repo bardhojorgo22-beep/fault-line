@@ -500,7 +500,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
     if (state.seen || !entries.some(e => e.intersectionRatio >= MOSTLY - 0.01 || e.intersectionRect.height >= MOSTLY * window.innerHeight)) return;
     watched();
     timers.push(setTimeout(() => playAfter(true), 900));
-  }, { threshold: [0, 0.25, 0.5, MOSTLY] });
+  }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }); // often enough for a map taller than the screen
   observer.observe(afterBox);
 
   // Rank the candidates in the background, a step at a time, so the page stays responsive.
