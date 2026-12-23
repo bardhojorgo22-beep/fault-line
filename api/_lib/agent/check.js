@@ -1,0 +1,133 @@
+// The verification step. Plain code, no model: every citation in a brief must point at something that exists in the
+// repository AND was shown to the agent, and a quote must appear word for word. It checks that the evidence is real,
+// not that the conclusion follows from it.
+
+export const SECTIONS = ['at_risk', 'how_it_works', 'questions'];
+const MIN_QUOTE = 8;
+const QUOTE_LINES = 12; // a quote may run over this many consecutive lines
+const squash = s => String(s ?? '').replace(/\s+/g, ' ').trim();
+/** The first of these fields that holds a sentence. Models sometimes file a question as a "claim". */
+const sentence = (item, ...fields) => fields.find(f => typeof item?.[f] === 'string' && item[f].trim()) || null;
+// Code split over several lines is often quoted on one, so spacing and a trailing comma just inside brackets do not count.
+const compact = s => squash(s).replace(/([([{]) /g, '$1').replace(/,? ?([)\]}])/g, '$1');
+const stripNumber = s => String(s ?? '').replace(/^\s*\d+\|\s?/, '');
+const cut = (s, n) => String(s ?? '').slice(0, n);
+
+// A quote copied from JSON-encoded text carries its escapes ("\n", "\""), so that form is tried as well as the plain one.
+const unescaped = s => s.replace(/\\([ntr"'\\])/g, (_, c) => ({ n: '\n', t: ' ', r: '' }[c] ?? c));
+const quoteForms = raw => {
+  const s = String(raw ?? '');
+  return [s, unescaped(s)].map(f => squash(f.split('\n').map(stripNumber).join(' ')));
+};
+
+// Models sometimes leave the type out. It follows from the fields, and the citation is then checked as that type.
+const typeOf = c => c.type || (c.sha ? 'commit' : c.contributor ? 'authorship' : c.quote && c.path ? 'file' : undefined);
+
+/** One citation -> { ok: true, citation } or { ok: false, reason }. */
+async function checkCitation(c, evidence, seen) {
+  if (!c || typeof c !== 'object') return { ok: false, reason: 'not a citation' };
+  const path = String(c.path ?? '').replace(/^\.?\//, '');
+  const type = typeOf(c);
+  if (type === 'authorship') {
+    const who = evidence.labelToIndex.get(c.contributor);
+    if (!evidence.has(path)) return { ok: false, reason: `no such file: ${cut(path, 100)}` };
+    if (who === undefined) return { ok: false, reason: `no such contributor: ${cut(c.contributor, 40)}` };
+    if (!evidence.isAuthorOrToucher(path, who)) return { ok: false, reason: `${c.contributor} never changed ${path}` };
+    if (!seen.authorship.has(`${path}\0${c.contributor}`)) return { ok: false, reason: `authorship of ${path} was never retrieved` };
+    return { ok: true, citation: { type: 'authorship', path, contributor: c.contributor } };
+  }
+  if (type === 'file') {
+    if (!evidence.has(path)) return { ok: false, reason: `no such file: ${cut(path, 100)}` };
+    const shown = seen.files.get(path);
+    if (!shown) return { ok: false, reason: `${path} was never read` };
+    const [plain, fromJson] = quoteForms(c.quote);
+    if (fromJson.length < MIN_QUOTE) return { ok: false, reason: `the quote from ${path} is missing or too short to check` };
+    const lines = (await evidence.text(path)).split('\n');
+    // The quote may span a few lines; find where it starts among the lines that were actually shown.
+    for (const n of [...shown].sort((a, b) => a - b)) {
+      let joined = '';
+      for (let k = n; k < n + QUOTE_LINES && shown.has(k); k++) {
+        joined = squash(`${joined} ${(lines[k - 1] ?? '').slice(0, 200)}`);
+        const found = [plain, fromJson].find(q => q && compact(joined).includes(compact(q)));
+        if (found) return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: cut(found, 200), line: n } };
+      }
+    }
+    return { ok: false, reason: `the quoted text is not in the lines read from ${path}: "${cut(plain, 80)}"` };
+  }
+  if (type === 'commit') {
+    const sha = String(c.sha ?? '').toLowerCase().slice(0, 7);
+    const commit = seen.commits.get(sha);
+    if (!/^[0-9a-f]{7}$/.test(sha) || !commit) return { ok: false, reason: `commit ${cut(c.sha, 12) || '(none)'} was never retrieved` };
+    if (path && !evidence.commitTouches(sha, path)) return { ok: false, reason: `commit ${sha} did not change ${cut(path, 100)}` };
+    const quote = squash(c.quote);
+    if (quote && !squash(commit.subject).includes(quote)) return { ok: false, reason: `that is not the subject of commit ${sha}, which is "${cut(commit.subject, 60)}". A commit citation quotes the subject; to quote what a file says, use a "file" citation with its path` };
+    return { ok: true, citation: { type: 'commit', sha, subject: commit.subject, ...(path ? { path } : {}) } };
+  }
+  return { ok: false, reason: c.type ? `unknown citation type: ${cut(c.type, 20)}` : 'a citation has no type and nothing to tell it by' };
+}
+
+const unknownPeople = (text, evidence) => (String(text).match(/Contributor \d+/g) || []).filter(l => !evidence.labelToIndex.has(l));
+
+/**
+ * brief (as the model filed it) -> { brief: only what holds up, rejected: [{ section, text, reasons }], counts }.
+ * A claim stands only if it has at least one citation and every one of its citations holds.
+ */
+export async function checkBrief(raw, evidence, seen, { leaving }) {
+  const brief = { summary: cut(raw?.summary, 700), at_risk: [], how_it_works: [], questions: [], successor: null };
+  const rejected = [];
+  const counts = { claims: 0, citations: 0, citationsFailed: 0, renamedFields: 0, escapedQuotes: 0 };
+
+  const judge = async (section, text, cites, extra = [], field = 'claim') => {
+    counts.claims++;
+    const reasons = [...extra];
+    const good = [];
+    if (!squash(text)) reasons.push(`there is no text: put one sentence in the "${field}" field`);
+    if (!Array.isArray(cites) || !cites.length) reasons.push('it cites nothing');
+    for (const c of Array.isArray(cites) ? cites.slice(0, 6) : []) {
+      counts.citations++;
+      const r = await checkCitation(c, evidence, seen);
+      if (r.ok) { good.push(r.citation); if (r.escaped) counts.escapedQuotes++; } else { counts.citationsFailed++; reasons.push(r.reason); }
+    }
+    // Who wrote a file says nothing about what is in it. Only the successor can rest on authorship alone.
+    if (section !== 'successor' && good.length && good.every(c => c.type === 'authorship')) reasons.push('authorship shows who wrote a file, not what is in it: cite a line or a commit');
+    const ghosts = unknownPeople(text, evidence);
+    if (ghosts.length) reasons.push(`names a contributor that does not exist: ${ghosts[0]}`);
+    if (reasons.length) { rejected.push({ section, text: cut(evidence.scrub(text), 400), reasons }); return null; }
+    return good;
+  };
+
+  for (const section of SECTIONS) {
+    for (const item of (Array.isArray(raw?.[section]) ? raw[section] : []).slice(0, 8)) {
+      const field = section === 'questions' ? 'question' : 'claim';
+      const from = sentence(item, field, section === 'questions' ? 'claim' : 'question', 'text');
+      if (from && from !== field) counts.renamedFields++;
+      const text = from ? item[from] : '';
+      const cites = await judge(section, text, item?.citations, [], field);
+      if (!cites) continue;
+      const clean = { citations: cites, [section === 'questions' ? 'question' : 'claim']: cut(evidence.scrub(text), 500) };
+      if (section === 'questions' && item.why) clean.why = cut(evidence.scrub(item.why), 300);
+      brief[section].push(clean);
+    }
+  }
+
+  const s = raw?.successor;
+  if (s) {
+    const label = s.contributor && s.contributor !== 'none' ? String(s.contributor) : null;
+    const who = label ? evidence.labelToIndex.get(label) : undefined;
+    const extra = [];
+    if (label && who === undefined) extra.push(`no such contributor: ${cut(label, 40)}`);
+    else if (label && who === leaving) extra.push('the suggested successor is the person who is leaving');
+    else if (label && evidence.person(who).inactive) extra.push(`${label} is inactive (no commit for a year), so cannot take over`);
+    if (label && who !== undefined && !(s.citations || []).some(c => c?.path && evidence.isAuthorOrToucher(String(c.path).replace(/^\.?\//, ''), who))) {
+      extra.push(`none of the cited files shows that ${label} has worked on them`);
+    }
+    if (label) {
+      const cites = await judge('successor', s.reason, s.citations, extra);
+      if (cites) brief.successor = { contributor: label, reason: cut(evidence.scrub(s.reason), 500), citations: cites };
+    } else brief.successor = { contributor: null, reason: cut(evidence.scrub(s.reason), 500), citations: [] };
+  }
+
+  counts.accepted = counts.claims - rejected.length;
+  counts.rejected = rejected.length;
+  return { brief, rejected, counts };
+}

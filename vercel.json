@@ -1,14 +1,23 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm --prefix web ci",
+  "installCommand": "npm ci --prefix api && npm ci --prefix web",
   "buildCommand": "npm --prefix web run build",
   "outputDirectory": "web/dist",
   "functions": {
+    "api/agent.js": {
+      "maxDuration": 300
+    },
     "api/*.js": {
       "maxDuration": 60
     }
   },
+  "rewrites": [
+    {
+      "source": "/agent",
+      "destination": "/agent.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

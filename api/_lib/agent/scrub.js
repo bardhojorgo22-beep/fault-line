@@ -1,0 +1,50 @@
+// Take people out of text before it goes to the model or to Sentry: email addresses, the names and handles found in
+// the repository's own history (replaced by that person's "Contributor N" label), commit trailers, "thanks to …" and
+// copyright or author lines. A name that appears only inside a file and never in the history can get through: the
+// privacy note on the page says so.
+
+const EMAIL = /[^\s<>()[\]"'`,;:]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+const TRAILER = /^[ \t]*(co-authored-by|signed-off-by|reviewed-by|acked-by|reported-by|tested-by|suggested-by|helped-by|authored-by|cc|thanks)[ \t]*:.*$/gim;
+const ATTRIBUTION = /^.*(\bcopyright\b|\(c\)[ \t]*\d{4}|©|@author\b|\b(authors?|maintainers?|contributors?)["']?[ \t]*[:=]).*$/gim;
+const THANKS = /\b([Tt]hanks|[Tt]hank you|[Tt]hx|[Cc]redits?(?: to)?|(?:[Rr]eported|[Ss]uggested|[Cc]ontributed|[Pp]atch(?:ed)?|[Ff]ix(?:ed)?) by)(\s*:?\s*(?:to\s+)?)(@[\w-]+|\p{Lu}[\p{L}'.-]+(?:[ \t]+\p{Lu}[\p{L}'.-]+){0,3})/gu;
+const AT_HANDLE = /(^|[\s(])@[A-Za-z0-9][\w-]{1,38}\b/g;
+/** Files that are lists of people. The agent is not allowed to read them at all. */
+export const PEOPLE_FILES = /(^|\/)(authors|contributors|maintainers|credits|thanks|humans|codeowners|funding)(\.[a-z]+)?$|(^|\/)\.mailmap$/i;
+
+// Words that are someone's git name but mean something else in code.
+const COMMON = new Set(['test', 'tests', 'user', 'admin', 'root', 'code', 'main', 'master', 'none', 'null', 'unknown', 'build', 'data', 'name', 'info', 'docs', 'core', 'team', 'github', 'python', 'node', 'developer', 'server', 'client', 'will', 'mark']);
+// Mailbox names that are words, not people: "public@...", "hello@...". One of these erased the word "public" from a brief.
+const MAILBOX_WORDS = new Set(['public', 'private', 'personal', 'hello', 'contact', 'mail', 'email', 'info', 'post', 'inbox', 'github', 'commit', 'commits', 'code', 'coding', 'work', 'office', 'support', 'opensource', 'developer', 'developers', 'anonymous', 'nobody', 'noreply', 'no-reply', 'python', 'software']);
+const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const bounded = (list, flags) => (list.length ? new RegExp(`(?<![\\p{L}\\p{N}_])(?:${list.sort((a, b) => b.length - a.length).map(escape).join('|')})(?![\\p{L}\\p{N}_])`, flags) : null);
+
+/**
+ * people: [{ label, names: [], handles: [], mailboxes: [] }]; keep: words never to replace (the repository's own owner and name).
+ * Returns scrub(text, { subject }): pass subject: true for a commit subject, where "@someone" is always a person.
+ */
+export function makeScrubber(people = [], { keep = [] } = {}) {
+  const spared = new Set([...COMMON, ...keep.map(k => k.toLowerCase())]);
+  const loose = new Map(); // lower-cased full name or long handle -> label (matched in any capitalisation)
+  const exact = new Map(); // short single word -> label (matched only as written)
+  for (const p of people) {
+    const mailboxes = (p.mailboxes || []).filter(m => String(m).length >= 5 && !MAILBOX_WORDS.has(String(m).toLowerCase()));
+    for (const raw of [...(p.names || []), ...(p.handles || []), ...mailboxes]) {
+      const n = String(raw || '').trim();
+      if (n.length < 4 || n.includes('@') || spared.has(n.toLowerCase())) continue;
+      if (n.includes(' ') || n.length >= 7) loose.set(n.toLowerCase(), p.label);
+      else exact.set(n, p.label);
+    }
+  }
+  const looseRe = bounded([...loose.keys()], 'giu');
+  const exactRe = bounded([...exact.keys()], 'gu');
+
+  return function scrub(text, { subject = false } = {}) {
+    let s = String(text ?? '');
+    s = s.replace(TRAILER, '').replace(ATTRIBUTION, '[attribution line removed]').replace(EMAIL, '[email]');
+    s = s.replace(THANKS, '$1$2[person]');
+    if (subject) s = s.replace(AT_HANDLE, '$1@[person]');
+    if (looseRe) s = s.replace(looseRe, m => loose.get(m.toLowerCase()) ?? '[person]');
+    if (exactRe) s = s.replace(exactRe, m => exact.get(m) ?? '[person]');
+    return s;
+  };
+}

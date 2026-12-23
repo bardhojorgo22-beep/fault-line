@@ -19,7 +19,7 @@ const r3 = x => Math.round(x * 1000) / 1000;
  * Pure: walked history -> scan result.
  *  exclude: paths to leave out (files whose contents say they are generated).
  */
-export function summarise(walk, identifier, { head, repo, branch = null, names = false, exclude = new Set(), maxFiles = 6000, contents = null, extras = null } = {}) {
+export function summarise(walk, identifier, { head, repo, branch = null, names = false, exclude = new Set(), maxFiles = 6000, contents = null, extras = null, inspect = null } = {}) {
   const headCommit = walk.commits.get(head);
   if (!headCommit) throw new ScanError('github', 'HEAD commit missing from the history GitHub sent');
   const headFiles = listFiles(walk.readTree, headCommit.tree);
@@ -53,6 +53,7 @@ export function summarise(walk, identifier, { head, repo, branch = null, names =
   const commitsOf = p => walk.people.get(p)?.commits || 0;
   const order = [...touchedBy.keys()].sort((a, b) => (authoredBy.get(b) || 0) - (authoredBy.get(a) || 0) || commitsOf(b) - commitsOf(a) || a - b);
   const newIdx = new Map(order.map((old, n) => [old, n]));
+  inspect?.({ walk, order }); // server-side use only: the handover agent reads commit history from here
   const people = order.map((old, n) => {
     const s = walk.people.get(old);
     const o = {
@@ -146,7 +147,7 @@ const utf8 = buf => buf.toString('utf8');
  *  at: scan as of this commit id instead of the newest (used to reproduce published measurements).
  *  auth: a signed-in visitor's token, for a private repository. It is only passed to the git client.
  */
-export async function analyzeRepo(ref, { at = null, names = false, imports = true, maxFiles = 6000, onProgress = () => {}, fetchImpl, signal, maxBytes = 60e6, maxSources = 2500, sourceBytes = 8e6, auth = null } = {}) {
+export async function analyzeRepo(ref, { at = null, names = false, imports = true, maxFiles = 6000, onProgress = () => {}, fetchImpl, signal, maxBytes = 60e6, maxSources = 2500, sourceBytes = 8e6, auth = null, inspect = null } = {}) {
   const net = { fetchImpl, signal, auth };
   const started = Date.now();
   onProgress({ stage: 'refs', message: 'Asking GitHub for the default branch' });
@@ -210,7 +211,10 @@ export async function analyzeRepo(ref, { at = null, names = false, imports = tru
     if (contents.size + exclude.size < candidates.length) sourcesTruncated = true;
   }
   onProgress({ stage: 'graph', message: 'Working out who holds what' });
-  const result = summarise(walk, identifier, { head, repo: ref, branch, names, exclude, maxFiles, contents, extras });
+  const result = summarise(walk, identifier, {
+    head, repo: ref, branch, names, exclude, maxFiles, contents, extras,
+    inspect: inspect && (seen => inspect({ ...seen, objects: h.objects, identifier, head })),
+  });
   result.fetch = { packBytes: h.packBytes, objects: h.objectCount, ms: Date.now() - started, sourcesRead: contents?.size ?? 0, sourcesTruncated };
   return result;
 }

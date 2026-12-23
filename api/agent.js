@@ -1,0 +1,110 @@
+// The handover agent, for PUBLIC repositories only.
+//  GET  /api/agent  -> whether live runs are possible here, and a one-use ticket.
+//  POST /api/agent  {repo, person, ticket, solution} -> the run as JSON lines, step by step.
+// This endpoint never reads cookies and never has a token: the repository is read anonymously, so a private one is
+// simply not found, and nothing private can reach the model or Sentry.
+import { randomBytes } from 'node:crypto';
+import { parseRepo } from '../scan/repo-url.js';
+import { analyzeRepo } from '../scan/analyze.js';
+import { lsRefs, ScanError } from '../scan/gitclient.js';
+import { send, refuse, sameOrigin, readJson } from './_lib/http.js';
+import { makeGuard, makeTicket, visitor, regionBlocked } from './_lib/agent/guard.js';
+import { makeEvidence } from './_lib/agent/evidence.js';
+import { runAgent, AgentError } from './_lib/agent/run.js';
+import { DEFAULT_MODELS } from './_lib/agent/gemini.js';
+import { startSentry, flushSentry, Sentry } from './_lib/agent/sentry.js';
+
+const MAX_BYTES = 60e6;
+const RUN_MS = 240_000; // inside the function's 300 s, so the visitor still gets a message
+const guard = makeGuard();
+const finished = new Map(); // "owner/repo@head#person" -> run, so the same question costs no quota twice
+const localSecret = randomBytes(32).toString('hex');
+
+export function agentConfig(env = process.env) {
+  return {
+    key: env.GEMINI_API_KEY || null,
+    secret: env.SESSION_SECRET || localSecret,
+    models: env.GEMINI_MODELS ? env.GEMINI_MODELS.split(',').map(s => s.trim()).filter(Boolean) : DEFAULT_MODELS,
+  };
+}
+
+export default async function handler(req, res) {
+  const cfg = agentConfig();
+  if (req.method === 'GET') {
+    const blocked = regionBlocked(req);
+    return send(res, 200, {
+      available: !!cfg.key, blocked, models: cfg.models, difficulty: guard.difficulty,
+      ...(cfg.key && !blocked ? { ticket: makeTicket(cfg.secret, visitor(req, cfg.secret)) } : {}),
+    });
+  }
+  if (req.method !== 'POST') return refuse(res, 405, 'method', 'Use GET or POST.');
+  if (!sameOrigin(req)) return refuse(res, 403, 'origin', 'Start the agent from the Fault Line page.');
+  if (!cfg.key) return refuse(res, 503, 'off', 'The agent is not set up on this copy of the site.');
+  if (regionBlocked(req)) return refuse(res, 451, 'region', 'Live runs are not offered in the EU, UK or Switzerland: Google’s free tier does not allow it. The saved runs work everywhere.');
+  const body = await readJson(req).catch(() => null); // not JSON, broken or too long: refused below as bad input
+  const ref = parseRepo(body?.repo);
+  const personId = typeof body?.person === 'string' && /^c\d{1,5}$/.test(body.person) ? body.person : null;
+  if (!ref || !personId) return refuse(res, 400, 'bad_input', 'Choose a public repository and a contributor.');
+  const no = guard.admit({ secret: cfg.secret, who: visitor(req, cfg.secret), ticket: body.ticket, solution: body.solution });
+  if (no) return refuse(res, no.status, no.code, no.message);
+
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  const write = message => res.write(`${JSON.stringify(message)}\n`);
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(new AgentError('timeout', 'The run took too long. Try a smaller repository, or a saved run.')), RUN_MS);
+  res.on('close', () => abort.abort(new AgentError('left', 'The visitor left.')));
+  startSentry();
+  try {
+    await traced(req.headers, () => runFor({ cfg, ref, personId, write, signal: abort.signal }));
+  } catch (e) {
+    const known = e instanceof AgentError || e instanceof ScanError;
+    if (!known) { console.error('agent failed:', e?.name, e?.stack?.split('\n')[1]?.trim()); Sentry.captureException(e, { tags: { agent_error: 'server' } }); }
+    write({ type: 'error', code: known ? e.code : 'server', message: known ? e.message : 'The agent failed on our side. The saved runs still work.', traceId: e?.traceId });
+  } finally {
+    clearTimeout(timer);
+    guard.done();
+    await flushSentry();
+    res.end();
+  }
+}
+
+/**
+ * One request = one trace: the website's span (when the browser sent its trace headers) -> this request -> the scan,
+ * the agent, its model calls, tool calls and check.
+ */
+export function traced(headers, fn) {
+  return Sentry.withIsolationScope(() => Sentry.continueTrace(
+    { sentryTrace: headers['sentry-trace'], baggage: headers.baggage },
+    () => Sentry.startSpan({ op: 'http.server', name: 'POST /api/agent', forceTransaction: true, attributes: { 'http.request.method': 'POST', 'http.route': '/api/agent' } }, fn)));
+}
+
+/** Scan the repository anonymously, then run the agent on it. at: a fixed commit, used by the test set only. */
+export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at = null }) {
+  write({ type: 'progress', message: 'Reading the public repository' });
+  const net = { fetchImpl, signal };
+  const head = at || (await lsRefs(ref, net)).head; // anonymous: a private repository is "not found" here and nothing follows
+  const cacheKey = `${ref.owner}/${ref.repo}@${head}#${personId}`.toLowerCase();
+  if (finished.has(cacheKey)) { write({ type: 'result', run: { ...finished.get(cacheKey), cached: true } }); return; }
+
+  let seenByScan = null;
+  const result = await Sentry.startSpan({ op: 'fault_line.scan', name: 'scan repository', attributes: { 'fault_line.repo': `${ref.owner}/${ref.repo}` } }, () => analyzeRepo(ref, {
+    at: head, fetchImpl, signal, maxBytes: MAX_BYTES,
+    onProgress: p => write({ type: 'progress', message: p.message }),
+    inspect: x => { seenByScan = x; },
+  }));
+  const person = result.people.findIndex(p => p.id === personId);
+  if (person < 0) throw new AgentError('bad_person', 'That contributor is not in this repository.');
+  const evidence = makeEvidence({ ref, result, ...seenByScan, fetchImpl, signal });
+
+  const run = await runAgent({
+    evidence, person, key: cfg.key, models: cfg.models, repo: `${ref.owner}/${ref.repo}`, signal, fetchImpl,
+    conversationId: `run_${randomBytes(9).toString('hex')}`,
+    emit: step => write(step.doing ? { type: 'doing', message: step.doing } : { type: 'step', step }),
+  });
+  finished.set(cacheKey, run);
+  if (finished.size > 30) finished.delete(finished.keys().next().value);
+  write({ type: 'result', run });
+}

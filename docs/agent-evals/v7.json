@@ -1,0 +1,89 @@
+{
+ "version": "v7",
+ "ranAt": "2026-12-23T01:50:11.549Z",
+ "rows": [
+  {
+   "repo": "pallets/click",
+   "commit": "656c391",
+   "traceId": "6e7eaeeeb5ac434e878acd0a856c999c",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 9325,
+   "agentMs": 6224,
+   "waitMs": 0,
+   "modelCalls": 3,
+   "toolCalls": 10,
+   "inputTokens": 14334,
+   "outputTokens": 797,
+   "claimsFirst": 8,
+   "unsupportedFirst": 0,
+   "claims": 8,
+   "unsupported": 0,
+   "successor": "Contributor 3",
+   "filesRead": 2,
+   "linesRead": 130,
+   "fileCitations": 3,
+   "belowLine60": 2,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": []
+  },
+  {
+   "repo": "expressjs/express",
+   "commit": "43fca52",
+   "traceId": "16562e9f3e0141b99af1bc452e9fd21d",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 10517,
+   "agentMs": 4868,
+   "waitMs": 0,
+   "modelCalls": 4,
+   "toolCalls": 10,
+   "inputTokens": 17914,
+   "outputTokens": 845,
+   "claimsFirst": 9,
+   "unsupportedFirst": 0,
+   "claims": 9,
+   "unsupported": 0,
+   "successor": "Contributor 25",
+   "filesRead": 2,
+   "linesRead": 217,
+   "fileCitations": 9,
+   "belowLine60": 8,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": []
+  },
+  {
+   "repo": "spf13/cobra",
+   "commit": "7e34714",
+   "traceId": "d7a73157a3644132b8ae52958c06eb39",
+   "models": [
+    "gemini-3.1-flash-lite"
+   ],
+   "totalMs": 12884,
+   "agentMs": 10953,
+   "waitMs": 1500,
+   "modelCalls": 3,
+   "toolCalls": 5,
+   "inputTokens": 13059,
+   "outputTokens": 2760,
+   "claimsFirst": 10,
+   "unsupportedFirst": 1,
+   "claims": 10,
+   "unsupported": 0,
+   "successor": "Contributor 2",
+   "filesRead": 2,
+   "linesRead": 151,
+   "fileCitations": 5,
+   "belowLine60": 1,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: questions: the quote from go.mod is missing or too short to check"
+   ]
+  }
+ ]
+}

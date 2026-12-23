@@ -83,6 +83,18 @@ export function makeIdentifier(mailmap = parseMailmap('')) {
     // Some people set their git name to their address; such a name is never returned.
     nameOf: i => [...(names[i] || [])].filter(([n]) => !n.includes('@') && !looksLikeEmail(n)).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] || null,
     mergedAliases: () => Math.max(0, primaries.size - names.length),
+    /** Everything the history calls each person, so the agent can REMOVE it from text. Never part of a result. */
+    everyone: () => {
+      const out = names.map(seen => ({ names: [...seen.keys()], handles: [], mailboxes: [] }));
+      for (const k of parent.keys()) {
+        const i = index.get(find(k));
+        if (i === undefined) continue;
+        if (k.startsWith('gh:')) out[i].handles.push(k.slice(3));
+        else if (k.startsWith('e:')) out[i].mailboxes.push(k.slice(2).split('@')[0]);
+        else out[i].names.push(k.slice(2));
+      }
+      return out;
+    },
     count: () => names.length,
   };
 }

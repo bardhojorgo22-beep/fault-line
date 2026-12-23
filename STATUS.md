@@ -1,4 +1,19 @@
-# STATUS (updated 2026-12-13 19:55 Tirana)
+# STATUS (updated 2026-12-23 03:00 Tirana)
+
+## Now: Sentry Agent Tracing Challenge (the handover agent)
+Overnight work is in progress on branch `feature/handover-agent`. Sections below this one are older history.
+
+**Works:** the agent end to end on real public repositories from this machine, with every run traced (Sentry's ingest
+answers 200); citation checking; the fixed three-repository test set with before/after numbers in AGENT_LOG.md; 65
+website tests and 121 Forge tests.
+**In progress:** the /agent page, saved runs, deploy, stress tests.
+**Not yet verified:** that the traces look right inside Sentry's interface (I am not signed in there).
+
+**Needed from Joani:** sign in to Sentry (the tab left open in Chrome) and take the screenshots; see
+docs/SENTRY-SCREENSHOTS.md once written. Before entering the DEV challenge, check the age rule: DEV's contest rules and
+Google's Gemini API terms both require 18 or older.
+
+---
 
 ## UPDATE 2026-12-13 19:55: PRODUCTION 2.5.0 SHIPPED (visual upgrade); feature freeze for the app code
 - **Release:** production 2.5.0 from tag `v1.3.0` (`9650953`), `feat/visual` merged into main. Fresh clone: 121/121 tests, build ok, `forge lint` "No issues found.", 12 scopes, eligible, no-outbound check clean (no web font, CDN script or remote image in the bundle).

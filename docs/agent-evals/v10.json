@@ -1,0 +1,99 @@
+{
+ "version": "v10",
+ "ranAt": "2026-12-23T02:02:58.916Z",
+ "rows": [
+  {
+   "repo": "pallets/click",
+   "commit": "656c391",
+   "traceId": "c3c6979458154f6eb478459db37c8ed9",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 13153,
+   "agentMs": 8094,
+   "waitMs": 0,
+   "modelCalls": 4,
+   "toolCalls": 7,
+   "inputTokens": 25176,
+   "outputTokens": 1138,
+   "claimsFirst": 7,
+   "unsupportedFirst": 0,
+   "claims": 7,
+   "unsupported": 0,
+   "successor": "Contributor 3",
+   "filesRead": 4,
+   "linesRead": 194,
+   "fileCitations": 6,
+   "belowLine60": 6,
+   "whyCitations": 2,
+   "atRisk": 2,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": []
+  },
+  {
+   "repo": "expressjs/express",
+   "commit": "43fca52",
+   "traceId": "8b20ce57564b4789b97e9f083c34074d",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 19535,
+   "agentMs": 14694,
+   "waitMs": 0,
+   "modelCalls": 6,
+   "toolCalls": 10,
+   "inputTokens": 42090,
+   "outputTokens": 1515,
+   "claimsFirst": 8,
+   "unsupportedFirst": 1,
+   "claims": 8,
+   "unsupported": 0,
+   "successor": "Contributor 25",
+   "filesRead": 3,
+   "linesRead": 242,
+   "fileCitations": 9,
+   "belowLine60": 7,
+   "whyCitations": 4,
+   "atRisk": 2,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: at_risk: the quoted text is not in the lines read from lib/application.js: \"// Variable for trust proxy inheritance back-compat\""
+   ]
+  },
+  {
+   "repo": "spf13/cobra",
+   "commit": "7e34714",
+   "traceId": "6c21ce262a1a4f53a63ac8d2dc6db29a",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 14423,
+   "agentMs": 11189,
+   "waitMs": 0,
+   "modelCalls": 4,
+   "toolCalls": 5,
+   "inputTokens": 19486,
+   "outputTokens": 1187,
+   "claimsFirst": 7,
+   "unsupportedFirst": 2,
+   "claims": 6,
+   "unsupported": 1,
+   "successor": "Contributor 2",
+   "filesRead": 4,
+   "linesRead": 112,
+   "fileCitations": 4,
+   "belowLine60": 2,
+   "whyCitations": 5,
+   "atRisk": 2,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: how_it_works: the quote from .golangci.yml is missing or too short to check",
+    "attempt 1: how_it_works: the quote from .golangci.yml is missing or too short to check",
+    "attempt 2: how_it_works: the quote from .golangci.yml is missing or too short to check"
+   ]
+  }
+ ]
+}

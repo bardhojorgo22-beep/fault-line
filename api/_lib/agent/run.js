@@ -1,0 +1,369 @@
+// The handover agent: a tool-calling loop over one public repository, with every model call, tool call, wait and
+// check recorded as a Sentry Agent Tracing span (gen_ai.invoke_agent > gen_ai.chat / gen_ai.execute_tool).
+import { Sentry } from './sentry.js';
+import { interact, usageOf, ModelError, RPM, DEFAULT_MODELS } from './gemini.js';
+import { checkBrief, SECTIONS } from './check.js';
+import { VERSION } from './version.js';
+
+export const AGENT = 'handover-agent';
+export { VERSION };
+export const LIMITS = { turns: 7, toolCalls: 16, outputTokens: 4000, inputBudget: 90000, checkRetries: 1, longestWait: 45000, callTimeout: 30000 };
+
+export class AgentError extends Error {
+  constructor(code, message) { super(message); this.name = 'AgentError'; this.code = code; }
+}
+
+export const SYSTEM = `You are the handover agent of Fault Line. One contributor to a public repository might leave. Investigate with the tools, then file a handover brief by calling submit_brief.
+
+Rules:
+- Use only what the tools return. Do not use anything you know about this project or its people from elsewhere.
+- Never name a person. Refer to people only by labels like "Contributor 3".
+- Every claim needs at least one citation, and each citation is checked by a program against the repository:
+  - file: {"type":"file","path":...,"quote":...}. The quote is copied character for character from lines read_file or outline showed you, without the line number, 10 to 120 characters, preferably one line. An outline shows only some lines: read_file before quoting anything else.
+  - commit: {"type":"commit","sha":...,"quote":...}. The sha and a part of the subject exactly as file_history returned them.
+  - authorship: {"type":"authorship","path":...,"contributor":...}. Only for facts returned by list_sole_files or who_knows. It supports the successor; every other claim also needs a file or commit citation.
+- A claim with any citation that does not check out is thrown away.
+- For a file over 80 lines, call outline first, then read_file where the behaviour is. Do not stop at the imports at the top.
+- Write what a newcomer could not guess from file names: behaviour, special cases, platform workarounds, reasons given in comments or commit subjects. Quote the line that shows it, not an import or a bare function signature.
+- Ask for several tools in one turn. You have at most ${LIMITS.turns} turns and ${LIMITS.toolCalls} tool calls, so read the most important files first.
+
+The brief: a two or three sentence summary; at_risk (2 to 5 things a successor would not know and could break: start from the comments and fix commits you were given, which are why the code is the way it is; each cites a line or a commit, never authorship alone); how_it_works (3 to 6 things the code in their files does, as a newcomer needs to hear them); questions (3 to 6 to ask them before they leave, each tied to something specific in the code or history); successor: one of the successor_candidates you were given, saying how many of the files they have changed, with authorship citations for one to three of the files listed for that person. Use "none" only if the candidates list is empty.`;
+
+const str = description => ({ type: 'string', description });
+const citation = {
+  type: 'object',
+  properties: {
+    type: { type: 'string', enum: ['file', 'commit', 'authorship'] }, path: str('File path'),
+    quote: str('file citation: text copied from read_file. commit citation: words from that commit’s subject in file_history'),
+    sha: str('commit citation only: a 7-character id listed by file_history'), contributor: str('authorship citation only: a contributor label'),
+  },
+  required: ['type'],
+};
+const claims = (key, description) => ({
+  type: 'array', description,
+  items: { type: 'object', properties: { [key]: str('One plain sentence'), ...(key === 'question' ? { why: str('Why it matters') } : {}), citations: { type: 'array', items: citation } }, required: [key, 'citations'] },
+});
+const tool = (name, description, properties = {}, required = []) => ({ type: 'function', name, description, parameters: { type: 'object', properties, required } });
+const pathArg = { path: str('A file path exactly as a tool returned it') };
+
+export const TOOLS = [
+  tool('list_sole_files', 'Files that only the departing contributor is an author of, most depended-on first, 15 at a time.', { offset: { type: 'integer', description: 'How many to skip' } }),
+  tool('outline', 'The definitions, and the comments that explain or warn, in one file, with line numbers. Use it to choose what to read.', pathArg, ['path']),
+  tool('read_file', 'Read a file (80 to 140 lines at a time, numbered).', { ...pathArg, start_line: { type: 'integer' }, end_line: { type: 'integer' } }, ['path']),
+  tool('file_history', 'The newest commits that changed a file: id, date, contributor label, subject.', pathArg, ['path']),
+  tool('file_links', 'What a file imports, and which files import it.', pathArg, ['path']),
+  tool('who_knows', 'Every contributor who has changed a file: whether they count as an author, changes, last commit.', pathArg, ['path']),
+  tool('submit_brief', 'File the finished handover brief. Citations are checked; rejected claims come back with the reason.', {
+    summary: str('Two or three sentences'),
+    at_risk: claims('claim', 'What could be lost'),
+    how_it_works: claims('claim', 'What the code does'),
+    questions: claims('question', 'Questions to ask before they leave'),
+    successor: { type: 'object', properties: { contributor: str('A contributor label, or "none"'), reason: str('Why, or why nobody'), citations: { type: 'array', items: citation, description: 'For a named contributor: authorship citations for files they changed' } }, required: ['contributor', 'reason', 'citations'] },
+  }, ['summary', 'at_risk', 'how_it_works', 'questions', 'successor']),
+];
+
+// Tools run for the model before its first turn: it needs both answers every time, so asking would waste a turn.
+const GIVEN = {
+  successor_candidates: 'Active contributors who have changed the files only the departing contributor wrote.',
+  caveats: 'Explanatory and warning comments, and fix commits, in the files only the departing contributor wrote.',
+};
+
+const userStep = text => ({ type: 'user_input', content: [{ type: 'text', text }] });
+/** A citation that says why: a commit, or a line that is a comment. */
+export const saysWhy = c => c.type === 'commit' || (c.type === 'file' && /^\s*(#|\/\/|\/\*|\*|\.\.)/.test(c.quote));
+
+const clip = (s, n = 4000) => { const t = typeof s === 'string' ? s : JSON.stringify(s); return t.length > n ? `${t.slice(0, n)}…[${t.length - n} more characters]` : t; };
+/** Scrubs the text inside a tool call's arguments, not their JSON: a key like "contributor": is not an attribution line. */
+export function scrubDeep(value, scrub) {
+  if (typeof value === 'string') return scrub(value);
+  if (Array.isArray(value)) return value.map(v => scrubDeep(v, scrub));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, scrubDeep(v, scrub)]));
+  return value;
+}
+
+/** What the model is sent back. File text goes as text: inside JSON it would arrive escaped, and be quoted that way. */
+export function forModel(result) {
+  if (typeof result?.content !== 'string') return JSON.stringify(result);
+  const { content, ...head } = result;
+  return `${JSON.stringify(head)}\n${content}`;
+}
+
+const textOf = content => (Array.isArray(content) ? content.map(c => c.text || '').join('') : String(content ?? ''));
+
+/** Interaction steps -> the message format Sentry reads. */
+function messages(steps, scrub) {
+  const out = [];
+  for (const s of steps) {
+    if (s.type === 'user_input') out.push({ role: 'user', parts: [{ type: 'text', content: clip(textOf(s.content)) }] });
+    else if (s.type === 'model_output') out.push({ role: 'assistant', parts: [{ type: 'text', content: clip(scrub(textOf(s.content))) }] });
+    else if (s.type === 'function_call') out.push({ role: 'assistant', parts: [{ type: 'tool_call', id: s.id, name: s.name, arguments: clip(scrubDeep(s.arguments ?? {}, scrub), 2000) }] });
+    else if (s.type === 'function_result') out.push({ role: 'tool', parts: [{ type: 'tool_call_response', id: s.call_id, result: clip(textOf(s.result), 1500) }] });
+  }
+  return out;
+}
+
+const recent = new Map(); // model -> start times in the last minute, for this server instance
+const spent = new Map(); // model -> do not try again before this time (daily quota)
+export const resetPacing = () => { recent.clear(); spent.clear(); };
+
+/**
+ * evidence: from makeEvidence. person: index of the contributor who might leave. emit(step) reports progress.
+ * Returns the finished run (brief, checks, usage, steps, trace id).
+ */
+export async function runAgent({ evidence, person, key, repo, models = DEFAULT_MODELS, emit = () => {}, signal, conversationId, fetchImpl, now = Date.now, sleep, limits = LIMITS }) {
+  const pauseFor = sleep || (ms => new Promise((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal?.addEventListener('abort', () => { clearTimeout(t); reject(signal.reason); }, { once: true });
+  }));
+  const who = evidence.person(person);
+  const soleCount = evidence.soleOf(person).length;
+  if (!soleCount) throw new AgentError('nothing_to_hand_over', `${who.label} is not the only author of any file, so there is nothing to hand over.`);
+
+  const started = now();
+  const steps = [];
+  const step = s => { const full = { n: steps.length + 1, at: now() - started, status: 'ok', ...s }; steps.push(full); emit(full); return full; };
+  const usage = { calls: 0, input: 0, cached: 0, output: 0, thought: 0, total: 0 };
+  const stats = { toolCalls: 0, turns: 0, waitMs: 0, retries: 0 };
+  const checks = [];
+  const used = new Set();
+  const seen = evidence.newSeen();
+  const gathered = []; // tool results, kept in case the history has to be rebuilt for another model
+
+  const usable = () => models.filter(m => !(spent.get(m) > now()));
+  let model = usable()[0];
+  if (!model) throw new AgentError('quota', 'Today’s free model quota is used up. The saved runs still work.');
+
+  const agentAttributes = { 'gen_ai.agent.name': AGENT, 'gen_ai.provider.name': 'gcp.gemini', 'gen_ai.conversation.id': conversationId };
+
+  const wait = async (ms, reason) => {
+    await Sentry.startSpan({ op: 'fault_line.wait', name: `wait: ${reason}`, attributes: { ...agentAttributes, 'fault_line.wait.reason': reason, 'fault_line.wait.ms': Math.round(ms) } }, () => pauseFor(ms));
+    stats.waitMs += ms;
+    step({ kind: 'wait', label: `Waited ${(ms / 1000).toFixed(1)} s`, detail: reason, ms: Math.round(ms) });
+  };
+
+  /** One request to one model, as a gen_ai.chat span. */
+  const chat = (name, input, force) => Sentry.startSpan({
+    op: 'gen_ai.chat', name: `chat ${name}`,
+    attributes: {
+      ...agentAttributes, 'gen_ai.operation.name': 'chat', 'gen_ai.request.model': name,
+      'gen_ai.system_instructions': SYSTEM, 'gen_ai.input.messages': clip(messages(input, evidence.scrub), 30000),
+      'gen_ai.tool.definitions': JSON.stringify(TOOLS.map(({ type, name: n, description }) => ({ type, name: n, description }))),
+    },
+  }, async span => {
+    const t0 = now();
+    emit({ doing: `Asking ${name}` });
+    const times = recent.get(name) || [];
+    recent.set(name, [...times.filter(t => now() - t < 60000), now()]);
+    try {
+      const res = await interact({
+        model: name, store: false, system_instruction: SYSTEM, input, tools: TOOLS,
+        generation_config: { thinking_level: 'low', max_output_tokens: limits.outputTokens, ...(force ? { tool_choice: { allowed_tools: { mode: 'any', tools: ['submit_brief'] } } } : {}) },
+      }, { key, fetchImpl, signal, timeoutMs: limits.callTimeout });
+      const u = usageOf(res);
+      usage.calls++; for (const k of ['input', 'cached', 'output', 'thought', 'total']) usage[k] += u[k];
+      used.add(name);
+      const calls = res.steps.filter(s => s.type === 'function_call').map(s => s.name);
+      span.setAttributes({
+        'gen_ai.response.model': res.model || name, ...(res.id ? { 'gen_ai.response.id': res.id } : {}),
+        'gen_ai.response.finish_reasons': JSON.stringify([res.status]), 'gen_ai.output.messages': clip(messages(res.steps, evidence.scrub), 12000),
+        'gen_ai.usage.input_tokens': u.input, 'gen_ai.usage.cache_read.input_tokens': u.cached, 'gen_ai.usage.output_tokens': u.output,
+        'gen_ai.usage.reasoning.output_tokens': u.thought, 'gen_ai.usage.total_tokens': u.total,
+      });
+      step({ kind: 'model', label: name, detail: calls.length ? `asked for ${calls.join(', ')}` : 'answered in text', ms: now() - t0, tokens: { input: u.input, output: u.output } });
+      return res;
+    } catch (e) {
+      const code = e instanceof ModelError ? e.code : 'internal_error';
+      span.setStatus({ code: 2, message: code });
+      span.setAttribute('error.type', code);
+      if (e instanceof ModelError) span.setAttribute('http.response.status_code', e.status);
+      step({ kind: 'model', label: name, detail: `${code}: ${e.message}`.slice(0, 200), ms: now() - t0, status: 'error' });
+      throw e;
+    }
+  });
+
+  /** A request that survives the free tier: paces itself, waits out short limits, and falls back to another model. */
+  const ask = async (input, force) => {
+    const tries = new Map();
+    let switched = false;
+    for (;;) {
+      const times = (recent.get(model) || []).filter(t => now() - t < 60000);
+      const limit = RPM[model] || 5;
+      if (times.length >= limit) await wait(60000 - (now() - times[times.length - limit]) + 250, `${model} allows ${limit} requests a minute on the free tier`);
+      try {
+        return await chat(model, input, force);
+      } catch (e) {
+        if (!(e instanceof ModelError)) throw e;
+        if (e.code === 'auth') throw new AgentError('config', 'The model API refused the server’s key.');
+        const n = (tries.get(model) || 0) + 1;
+        tries.set(model, n);
+        const delay = (e.retryAfter || 10) * 1000;
+        if (e.code === 'rate_limit' && n <= 2 && delay <= limits.longestWait) { stats.retries++; await wait(delay, `${model} rate limit`); continue; }
+        if (['overloaded', 'timeout', 'network'].includes(e.code) && n === 1) { stats.retries++; await wait(1500, `${model}: ${e.code}, trying once more`); continue; }
+        if (e.code === 'bad_request' && !switched) throw new AgentError('model', 'The model rejected the request.');
+        if (e.code === 'daily_quota') spent.set(model, now() + 3600_000);
+        const next = usable().find(m => !tries.has(m));
+        if (!next) throw new AgentError(e.code === 'daily_quota' || e.code === 'rate_limit' ? 'quota' : 'model_unavailable', 'The free model is not available right now. The saved runs still work.');
+        step({ kind: 'switch', label: `Switched to ${next}`, detail: `${model}: ${e.code}` });
+        model = next; switched = true;
+        // Thought signatures belong to the model that made them: give the new model the facts, not the old history.
+        if (input.length > 1) input.splice(1, input.length - 1, userStep(`What the tools have returned so far:\n${clip(gathered, 24000)}\nUse more tools if something is missing, then call submit_brief.`));
+      }
+    }
+  };
+
+  const runTool = call => Sentry.startSpan({
+    op: 'gen_ai.execute_tool', name: `execute_tool ${call.name}`,
+    attributes: {
+      ...agentAttributes, 'gen_ai.operation.name': 'execute_tool', 'gen_ai.tool.name': call.name,
+      'gen_ai.tool.description': TOOLS.find(t => t.name === call.name)?.description || GIVEN[call.name] || 'unknown',
+      'gen_ai.tool.call.arguments': clip(scrubDeep(call.arguments ?? {}, evidence.scrub), 2000),
+    },
+  }, async span => {
+    const t0 = now();
+    const label = `${call.name}${call.arguments?.path ? ` ${String(call.arguments.path).slice(0, 120)}` : ''}`;
+    try {
+      const fn = Object.hasOwn(evidence.tools, call.name) ? evidence.tools[call.name] : null;
+      if (!fn) throw Object.assign(new Error(`There is no tool called ${String(call.name).slice(0, 40)}.`), { code: 'unknown_tool', safe: true });
+      const result = await fn(seen, person, call.arguments || {});
+      const json = JSON.stringify(result);
+      span.setAttributes({ 'gen_ai.tool.call.result': clip(json), 'fault_line.tool.result_chars': json.length });
+      gathered.push({ tool: call.name, arguments: call.arguments, result });
+      step({ kind: 'tool', label, detail: summarise(call.name, result), ms: now() - t0 });
+      return { result };
+    } catch (e) {
+      const code = e.code || 'tool_error';
+      const message = e.name === 'ToolError' || e.safe ? e.message : 'The tool failed.';
+      span.setStatus({ code: 2, message: 'internal_error' });
+      span.setAttributes({ 'error.type': code, 'gen_ai.tool.call.result': message });
+      if (e.name !== 'ToolError' && !e.safe) Sentry.captureException(e, { tags: { tool: call.name } });
+      step({ kind: 'tool', label, detail: message, ms: now() - t0, status: 'error' });
+      return { result: { error: message }, isError: true };
+    }
+  });
+
+  const submit = (args, canRetry) => Sentry.startSpan({
+    op: 'gen_ai.execute_tool', name: 'execute_tool submit_brief',
+    attributes: { ...agentAttributes, 'gen_ai.operation.name': 'execute_tool', 'gen_ai.tool.name': 'submit_brief', 'gen_ai.tool.call.arguments': clip(scrubDeep(args ?? {}, evidence.scrub), 12000) },
+  }, async span => {
+    const t0 = now();
+    const checked = await Sentry.startSpan({ op: 'fault_line.verify', name: 'verify citations', attributes: agentAttributes }, async verify => {
+      const c = await checkBrief(args, evidence, seen, { leaving: person });
+      verify.setAttributes({
+        claims_total: c.counts.claims, claims_with_evidence: c.counts.accepted, claims_unsupported: c.counts.rejected,
+        claims_detail: clip(claimsDetail(c), 8000),
+        'fault_line.verify.renamed_fields': c.counts.renamedFields, 'fault_line.verify.escaped_quotes': c.counts.escapedQuotes, 'fault_line.verify.citations': c.counts.citations, 'fault_line.verify.citations_failed': c.counts.citationsFailed,
+        'fault_line.verify.reasons': clip(c.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`))),
+      });
+      if (c.counts.rejected) verify.setStatus({ code: 2, message: 'invalid_argument' });
+      return c;
+    });
+    checks.push({ attempt: checks.length + 1, ...checked.counts, reasons: checked.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`)) });
+    const { claims: total, accepted, rejected } = checked.counts;
+    const again = canRetry && (rejected > 0 || !total);
+    step({ kind: 'check', label: `Checked ${total} claims`, detail: rejected ? `${accepted} hold up, ${rejected} do not${again ? ': sent back to the model' : ': left out'}` : 'every citation holds up', ms: now() - t0, status: rejected ? 'error' : 'ok' });
+    if (again) { span.setStatus({ code: 2, message: 'invalid_argument' }); span.setAttribute('error.type', 'citation_rejected'); }
+    span.setAttribute('gen_ai.tool.call.result', clip({ accepted, rejected, returned_to_model: again }));
+    return { checked, again };
+  });
+
+  const loop = async root => {
+    const traceId = root.spanContext().traceId;
+    const facts = await runTool({ name: 'list_sole_files', arguments: {} });
+    const heirs = await runTool({ name: 'successor_candidates', arguments: {} });
+    const why = await runTool({ name: 'caveats', arguments: {} });
+    stats.toolCalls += 3;
+    const input = [userStep([
+      `Repository: ${repo}, ${evidence.fileCount} files analysed.`,
+      `The contributor who might leave: ${who.label} (last commit ${who.last}${who.inactive ? ', inactive: no commit for a year' : ''}).`,
+      `list_sole_files already returned: ${JSON.stringify(facts.result)}`,
+      `successor_candidates already returned: ${JSON.stringify(heirs.result)}`,
+      `caveats already returned: ${JSON.stringify(why.result)}`,
+      'Investigate, then file the brief with submit_brief.',
+    ].join('\n'))];
+
+    let final = null;
+    let retries = 0;
+    for (let turn = 1; turn <= limits.turns && !final; turn++) {
+      stats.turns = turn;
+      // Out of turns, tools or tokens: the model may only file the brief now.
+      const force = turn >= limits.turns - 1 || stats.toolCalls >= limits.toolCalls || usage.input > limits.inputBudget || retries > 0;
+      const res = await ask(input, force);
+      input.push(...res.steps);
+      const calls = res.steps.filter(s => s.type === 'function_call');
+      if (!calls.length) { input.push(userStep('Use a tool, or call submit_brief with your findings.')); continue; }
+      const results = await Promise.all(calls.map(async call => {
+        let out;
+        if (call.name === 'submit_brief') {
+          const canRetry = retries < limits.checkRetries && turn < limits.turns;
+          const { checked, again } = await submit(call.arguments, canRetry);
+          if (again) {
+            retries++;
+            out = { result: { accepted: false, rejected_claims: checked.rejected.map(r => ({ section: r.section, claim: r.text, reasons: r.reasons })), instruction: 'Fix or replace only what was rejected, then call submit_brief again with the whole brief.' } };
+          } else { final = checked; out = { result: { accepted: true } }; }
+        } else if (stats.toolCalls >= limits.toolCalls) out = { result: { error: 'No tool calls left. Call submit_brief.' }, isError: true };
+        else { stats.toolCalls++; out = await runTool(call); }
+        return { type: 'function_result', name: call.name, call_id: call.id, ...(out.isError ? { is_error: true } : {}), result: [{ type: 'text', text: forModel(out.result) }] };
+      }));
+      input.push(...results);
+    }
+    if (!final) throw new AgentError('no_brief', 'The agent ran out of turns before filing a brief.');
+    // How much of the code the agent actually saw, and how much of the brief rests on more than the top of a file.
+    const fileCites = SECTIONS.flatMap(s => final.brief[s]).flatMap(x => x.citations).filter(c => c.type === 'file');
+    const reasoned = SECTIONS.flatMap(s => final.brief[s]).flatMap(x => x.citations).filter(saysWhy).length;
+    const read = { why: reasoned, files: seen.files.size, lines: [...seen.files.values()].reduce((n, s) => n + s.size, 0), fileCitations: fileCites.length, belowLine60: fileCites.filter(c => c.line > 60).length };
+
+    root.setAttributes({
+      'fault_line.turns': stats.turns, 'fault_line.tool_calls': stats.toolCalls, 'fault_line.input_tokens': usage.input, 'fault_line.output_tokens': usage.output,
+      'fault_line.wait_ms': Math.round(stats.waitMs),
+      'fault_line.lines_read': read.lines, 'fault_line.citations_with_a_reason': read.why, 'fault_line.files_read': read.files, 'fault_line.citations_below_line_60': read.belowLine60,
+      claims_total: final.counts.claims, claims_with_evidence: final.counts.accepted, claims_unsupported: final.counts.rejected,
+    });
+    return {
+      v: 1, agentVersion: VERSION, repo, head: evidence.head, person: who.label, inactive: who.inactive, lastCommit: who.last, soleFiles: soleCount, files: evidence.fileCount,
+      startedAt: new Date(started).toISOString(), ms: now() - started, models: [...used], ...stats, usage, checks,
+      brief: final.brief, rejected: final.rejected, read, steps, traceId, conversationId,
+    };
+  };
+
+  const inRequest = !!Sentry.getActiveSpan(); // started by the website's request: stay in its trace
+  const own = fn => (inRequest ? fn() : Sentry.startNewTrace(fn));
+  return Sentry.withIsolationScope(() => own(() => {
+    Sentry.setConversationId(conversationId);
+    return Sentry.startSpan({
+      op: 'gen_ai.invoke_agent', name: `invoke_agent ${AGENT}`,
+      attributes: { ...agentAttributes, 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.request.model': model, 'fault_line.repo': repo, 'fault_line.commit': evidence.head.slice(0, 7), 'fault_line.person': who.label, 'fault_line.agent_version': VERSION },
+    }, async root => {
+      try { return await loop(root); } catch (e) {
+        const code = e.code || 'internal_error';
+        root.setStatus({ code: 2, message: 'internal_error' });
+        root.setAttribute('error.type', code);
+        // Only the error's kind and message from our own classes: nothing quoted from the repository.
+        Sentry.captureException(e, { tags: { agent_error: code, repo, model } });
+        e.traceId = root.spanContext().traceId;
+        e.steps = steps;
+        throw e;
+      }
+    });
+  }));
+}
+
+/** Every claim of one submission, with the git data behind it or the reason it has none. */
+function claimsDetail({ brief, rejected }) {
+  const cited = c => (c.type === 'file' ? `file ${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : `authorship ${c.contributor} ${c.path}`);
+  const backed = [...SECTIONS, 'successor'].flatMap(section => [brief[section]].flat().filter(x => x?.citations?.length)
+    .map(x => ({ section, claim: String(x.claim || x.question || x.reason || '').slice(0, 120), backed_by: x.citations.map(cited) })));
+  return [...rejected.map(r => ({ section: r.section, claim: r.text.slice(0, 120), unsupported_because: r.reasons })), ...backed];
+}
+
+/** One line for the live view, from a tool's result. */
+function summarise(name, r) {
+  if (name === 'list_sole_files') return `${r.total} files only they wrote`;
+  if (name === 'read_file') return `lines ${r.lines}`;
+  if (name === 'caveats') return `${r.comments_that_explain_or_warn.length} comments that explain or warn, ${r.commits_that_put_something_right.length} fix commits`;
+  if (name === 'outline') return `${r.matching_lines} definitions and notes in ${r.total_lines} lines`;
+  if (name === 'successor_candidates') return r.candidates.length ? `${r.candidates.length} active ${r.candidates.length === 1 ? 'person has' : 'people have'} changed these files` : 'nobody active has changed these files';
+  if (name === 'file_history') return `${r.commits_in_total} commits`;
+  if (name === 'file_links') return `imports ${r.imports.length}, imported by ${r.imported_by_count}`;
+  if (name === 'who_knows') return `${r.people.length} ${r.people.length === 1 ? 'person has' : 'people have'} changed it`;
+  return '';
+}

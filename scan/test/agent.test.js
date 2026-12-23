@@ -1,0 +1,357 @@
+// The handover agent with everything outside it faked: GitHub (over a real git pack of an invented repository), the
+// model, and Sentry's transport. Nothing uses the network, and every name, address and key is made up.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { writeFileSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { makeScrubber, PEOPLE_FILES } from '../../api/_lib/agent/scrub.js';
+import { checkBrief } from '../../api/_lib/agent/check.js';
+import { classify } from '../../api/_lib/agent/gemini.js';
+import { makeGuard, makeTicket, visitor, regionBlocked, zeroBits } from '../../api/_lib/agent/guard.js';
+import { runAgent, resetPacing, scrubDeep, forModel } from '../../api/_lib/agent/run.js';
+import { makeEvidence } from '../../api/_lib/agent/evidence.js';
+import { startSentry, flushSentry, Sentry } from '../../api/_lib/agent/sentry.js';
+import handler, { runFor, traced } from '../../api/agent.js';
+import { analyzeRepo } from '../analyze.js';
+import { ScanError } from '../gitclient.js';
+import { pkt, FLUSH, concat } from '../pkt.js';
+import { buildFixture, hasGit, PEOPLE } from './fixture.js';
+
+// ---- the pieces -------------------------------------------------------------------------------------------------
+
+test('names, handles and addresses are removed; ordinary words are not', () => {
+  const scrub = makeScrubber([
+    { label: 'Contributor 1', names: ['Ada Synthetic'], handles: ['adasynth'], mailboxes: ['public'] },
+    { label: 'Contributor 2', names: ['Quillon'], handles: [], mailboxes: ['qrsmith'] },
+  ], { keep: ['octo', 'open'] });
+  const out = scrub('Ada Synthetic (adasynth, ada@example.com) wrote the public API with Quillon and qrsmith in octo/open.');
+  assert.equal(out, 'Contributor 1 (Contributor 1, [email]) wrote the public API with Contributor 2 and Contributor 2 in octo/open.');
+  assert.ok(!scrub('# Copyright (c) 2020 Some Body\nx = 1').includes('Some Body'));
+  assert.ok(!scrub('Fixed by Jane Roe, thanks @someone', { subject: true }).match(/Jane|someone/));
+  for (const p of ['AUTHORS.md', 'docs/CONTRIBUTORS', '.mailmap', '.github/CODEOWNERS']) assert.match(p, PEOPLE_FILES);
+  assert.ok(!PEOPLE_FILES.test('src/authors_view.py'));
+});
+
+test('tool arguments are cleaned string by string, so a "contributor" key is not read as an attribution line', () => {
+  const scrub = makeScrubber([{ label: 'Contributor 1', names: ['Ada Synthetic'] }]);
+  const args = { successor: { contributor: 'Contributor 3', reason: 'works with Ada Synthetic' }, list: ['a@b.co'] };
+  assert.deepEqual(scrubDeep(args, scrub), { successor: { contributor: 'Contributor 3', reason: 'works with Contributor 1' }, list: ['[email]'] });
+  assert.equal(forModel({ path: 'a.py', lines: '1-2 of 2', content: '1| say("hi")\n2| x\n' }), '{"path":"a.py","lines":"1-2 of 2"}\n1| say("hi")\n2| x\n');
+  assert.equal(forModel({ total: 3 }), '{"total":3}');
+});
+
+function fakeEvidence() {
+  const files = { 'a.py': 'class A:\n    """Wraps a thing."""\n    def run(self):\n        return 1\n' };
+  const people = { 'Contributor 1': 0, 'Contributor 2': 1, 'Contributor 3': 2 };
+  return {
+    has: p => p in files, text: async p => files[p], scrub: s => String(s), labelToIndex: new Map(Object.entries(people)),
+    person: i => ({ label: `Contributor ${i + 1}`, inactive: i === 2 }),
+    isAuthorOrToucher: (p, who) => p === 'a.py' && who !== 9, commitTouches: (sha, p) => sha === 'abc1234' && p === 'a.py',
+  };
+}
+const seenAll = () => ({
+  files: new Map([['a.py', new Set([1, 2, 3])]]), commits: new Map([['abc1234', { subject: 'Fix the run loop' }]]),
+  authorship: new Set(['a.py\0Contributor 1', 'a.py\0Contributor 2', 'a.py\0Contributor 3']),
+});
+const file = quote => ({ type: 'file', path: 'a.py', quote });
+const judge = async claims => checkBrief({ how_it_works: claims }, fakeEvidence(), seenAll(), { leaving: 0 });
+
+test('the check: a citation must be real, shown to the agent, and quoted word for word', async () => {
+  const ok = [
+    { claim: 'from a file', citations: [file('class A:')] },
+    { claim: 'from a commit', citations: [{ type: 'commit', sha: 'abc1234', quote: 'run loop' }] },
+    { claim: 'from history and a line', citations: [{ type: 'authorship', path: 'a.py', contributor: 'Contributor 2' }, file('class A:')] },
+    { claim: 'quote copied from JSON', citations: [file('class A:\\n \\"\\"\\"Wraps')] },
+    { claim: 'quote with line numbers', citations: [file('1| class A:\n2|     """Wraps')] },
+    { claim: 'type left out', citations: [{ path: 'a.py', quote: 'class A:' }] },
+  ];
+  const good = await judge(ok);
+  assert.deepEqual(good.rejected, []);
+  assert.equal(good.counts.escapedQuotes, 1);
+
+  const bad = [
+    [{ claim: 'nothing cited', citations: [] }, /cites nothing/],
+    [{ claim: 'no such file', citations: [{ type: 'file', path: 'b.py', quote: 'class B:' }] }, /no such file/],
+    [{ claim: 'invented quote', citations: [file('def explode(self):')] }, /not in the lines read/],
+    [{ claim: 'a line never shown', citations: [file('        return 1')] }, /too short|not in the lines read/],
+    [{ claim: 'commit never retrieved', citations: [{ type: 'commit', sha: 'fffffff', quote: 'x' }] }, /never retrieved/],
+    [{ claim: 'file text as a commit subject', citations: [{ type: 'commit', sha: 'abc1234', quote: 'class A:' }] }, /quotes the subject/],
+    [{ claim: 'one good and one bad', citations: [file('class A:'), file('nothing like it')] }, /not in the lines read/],
+    [{ claim: 'Contributor 77 knows this', citations: [file('class A:')] }, /does not exist/],
+    [{ claim: 'who wrote it is not what it does', citations: [{ type: 'authorship', path: 'a.py', contributor: 'Contributor 2' }] }, /not what is in it/],
+  ];
+  for (const [claim, why] of bad) {
+    const r = await judge([claim]);
+    assert.equal(r.counts.rejected, 1, claim.claim);
+    assert.match(r.rejected[0].reasons.join('; '), why, claim.claim);
+    assert.equal(r.brief.how_it_works.length, 0, claim.claim);
+  }
+});
+
+test('the check: a signature spread over lines may be quoted on one, but it must still be that code', async () => {
+  const source = 'def echo(\n    message,\n    nl=True,\n):\n    pass\n';
+  const ev = { ...fakeEvidence(), text: async () => source };
+  const seen = () => ({ ...seenAll(), files: new Map([['a.py', new Set([1, 2, 3, 4, 5])]]) });
+  const check = quote => checkBrief({ how_it_works: [{ claim: 'c', citations: [file(quote)] }] }, ev, seen(), { leaving: 0 });
+  assert.equal((await check('def echo(message, nl=True):')).counts.rejected, 0);
+  assert.equal((await check('def echo(message, nl=False):')).counts.rejected, 1);
+});
+
+test('the check: a successor must exist, not be the leaver, be active and have touched a cited file', async () => {
+  const cite = who => [{ type: 'authorship', path: 'a.py', contributor: who }];
+  const run = async successor => (await checkBrief({ successor }, fakeEvidence(), seenAll(), { leaving: 0 }));
+  assert.equal((await run({ contributor: 'Contributor 2', reason: 'r', citations: cite('Contributor 2') })).brief.successor.contributor, 'Contributor 2');
+  for (const [who, why] of [['Contributor 1', /is leaving/], ['Contributor 3', /inactive/], ['Contributor 8', /no such contributor/]]) {
+    const r = await run({ contributor: who, reason: 'r', citations: cite(who) });
+    assert.equal(r.brief.successor, null, who);
+    assert.match(r.rejected[0].reasons.join('; '), why, who);
+  }
+  assert.equal((await run({ contributor: 'Contributor 2', reason: 'r' })).brief.successor, null); // no evidence
+  assert.equal((await run({ contributor: 'none', reason: 'nobody' })).brief.successor.contributor, null);
+});
+
+test('the check: a question filed as a claim is still read', async () => {
+  const r = await checkBrief({ questions: [{ claim: 'Why is this so?', citations: [file('class A:')] }, { citations: [file('class A:')] }] }, fakeEvidence(), seenAll(), { leaving: 0 });
+  assert.equal(r.brief.questions[0].question, 'Why is this so?');
+  assert.equal(r.counts.renamedFields, 1);
+  assert.match(r.rejected[0].reasons[0], /"question" field/);
+});
+
+test('model errors are told apart: a short limit, the day’s quota, an outage, a bad key', () => {
+  assert.equal(classify(429, { error: { message: 'retry in 12s' } }).code, 'rate_limit');
+  assert.equal(classify(429, { error: { message: 'retry in 12s' } }).retryAfter, 12);
+  assert.equal(classify(429, { error: { details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }).code, 'daily_quota');
+  assert.equal(classify(503, {}).code, 'overloaded');
+  assert.equal(classify(403, {}).code, 'auth');
+});
+
+// A ticket is solved the way the browser does it.
+const solve = (ticket, difficulty) => { for (let n = 0; ; n++) if (zeroBits(createHash('sha256').update(`${ticket}:${n}`).digest()) >= difficulty) return String(n); };
+
+test('the guard: one-use signed tickets, proof of work, one run at a time, hourly and daily caps', () => {
+  const guard = makeGuard({ perHour: 2, perDay: 3, difficulty: 8 });
+  const admit = (who, ticket, solution = solve(ticket, 8), now) => guard.admit({ secret: 's', who, ticket, solution, now });
+  const t = () => makeTicket('s', 'v1');
+  const first = t();
+  assert.equal(admit('v1', first), null);
+  assert.equal(admit('v1', t()).code, 'busy');
+  guard.done();
+  assert.equal(admit('v1', first).code, 'ticket'); // used
+  assert.equal(admit('someone else', t()).code, 'ticket'); // signed for another visitor
+  assert.equal(admit('v1', `${Date.now() + 60_000}.abc.forged`, '1').code, 'ticket');
+  assert.equal(admit('v1', makeTicket('s', 'v1', Date.now() - 3600_000)).code, 'ticket'); // expired
+  const lazy = t();
+  let wrong = 0; while (zeroBits(createHash('sha256').update(`${lazy}:${wrong}`).digest()) >= 8) wrong++;
+  assert.equal(admit('v1', lazy, String(wrong)).code, 'proof');
+  assert.equal(admit('v1', t()), null); guard.done();
+  assert.equal(admit('v1', t()).code, 'visitor'); // two an hour
+  const other = makeTicket('s', 'v2');
+  assert.equal(admit('v2', other), null); guard.done();
+  assert.equal(admit('v3', makeTicket('s', 'v3')).code, 'daily'); // three a day
+});
+
+test('visitors are a keyed hash, and live runs are closed in the EEA, UK and Switzerland', () => {
+  const req = country => ({ headers: { 'x-real-ip': '203.0.113.7', 'x-vercel-ip-country': country }, socket: {} });
+  assert.ok(!visitor(req('AL'), 's').includes('203'));
+  assert.notEqual(visitor(req('AL'), 's'), visitor(req('AL'), 'other'));
+  for (const c of ['AT', 'DE', 'CH', 'GB', 'NO']) assert.equal(regionBlocked(req(c), {}), true, c);
+  for (const c of ['AL', 'US', 'IN', '']) assert.equal(regionBlocked(req(c), {}), false, c);
+});
+
+// ---- the endpoint -----------------------------------------------------------------------------------------------
+
+async function call(opts) {
+  const res = { statusCode: 200, headers: {}, body: '', setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, write(s) { this.body += s; }, end(s = '') { this.body += s; }, on() {} };
+  await handler({ url: '/api/agent', method: 'POST', socket: {}, ...opts, headers: { host: 'site.test', ...opts.headers } }, res);
+  return res;
+}
+const json = { origin: 'https://site.test', 'content-type': 'application/json' };
+
+test('the endpoint refuses bad requests without reaching GitHub or the model', async () => {
+  const realFetch = globalThis.fetch; let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error('no network in this test'); };
+  const before = process.env.GEMINI_API_KEY; process.env.GEMINI_API_KEY = 'test-key-not-real';
+  try {
+    const cases = [
+      ['wrong method', { method: 'PUT', headers: json }, 405],
+      ['another site', { headers: { ...json, origin: 'https://evil.test' } }, 403],
+      ['no origin', { headers: { 'content-type': 'application/json' } }, 403],
+      ['not JSON', { headers: { ...json, 'content-type': 'text/plain' }, body: 'repo=x' }, 400],
+      ['broken JSON', { headers: json, body: '{"repo":' }, 400],
+      ['no body', { headers: json, body: null }, 400],
+      ['not a repository', { headers: json, body: { repo: 'https://evil.test/a/b', person: 'c1' } }, 400],
+      ['path tricks', { headers: json, body: { repo: '../../etc/passwd', person: 'c1' } }, 400],
+      ['bad contributor', { headers: json, body: { repo: 'octo/open', person: 'c1; rm' } }, 400],
+      ['no ticket', { headers: json, body: { repo: 'octo/open', person: 'c1' } }, 403],
+      ['EU visitor', { headers: { ...json, 'x-vercel-ip-country': 'AT' }, body: { repo: 'octo/open', person: 'c1' } }, 451],
+    ];
+    for (const [name, opts, status] of cases) {
+      const res = await call(opts);
+      assert.equal(res.statusCode, status, name);
+      assert.equal(res.headers['cache-control'], 'no-store', name);
+    }
+    const get = await call({ method: 'GET', headers: {} });
+    assert.equal(JSON.parse(get.body).available, true);
+    assert.ok(!get.body.includes('test-key-not-real'));
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = realFetch;
+    if (before === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = before;
+  }
+});
+
+// ---- a whole run ------------------------------------------------------------------------------------------------
+
+const SENT = []; // every envelope item Sentry was given
+const captured = { send: async envelope => { for (const [header, payload] of envelope[1]) SENT.push({ type: header.type, payload }); return { statusCode: 200 }; }, flush: async () => true };
+const spans = () => SENT.filter(s => s.type === 'span').flatMap(s => s.payload.items);
+const attr = (span, key) => span.attributes[key]?.value ?? span.attributes[key];
+
+/** GitHub as the agent sees it: octo/open is public, everything else is not there for an anonymous visitor. */
+function github(fx, asked) {
+  return async (url, init = {}) => {
+    asked.push({ url: String(url), headers: init.headers || {} });
+    const raw = `https://raw.githubusercontent.com/octo/open/${fx.head}/`;
+    if (String(url).startsWith(raw)) {
+      const path = decodeURIComponent(String(url).slice(raw.length));
+      try { return new Response(execFileSync('git', ['show', `${fx.head}:${path}`], { cwd: fx.dir })); } catch { return new Response('', { status: 404 }); }
+    }
+    if (!String(url).startsWith('https://github.com/octo/open.git/')) return new Response('', { status: 401 });
+    if (Buffer.from(init.body).includes('command=ls-refs')) return new Response(concat([pkt(`${fx.head} HEAD symref-target:refs/heads/main\n`), FLUSH]));
+    const parts = [pkt('packfile\n')];
+    for (let i = 0; i < fx.pack.length; i += 60000) parts.push(pkt(Buffer.concat([Buffer.from([1]), fx.pack.subarray(i, i + 60000)])));
+    return new Response(concat([...parts, FLUSH]));
+  };
+}
+
+/** A model that follows a script: each turn is a list of tool calls, or an HTTP status to fail with. */
+function model(script, seen) {
+  let turn = 0;
+  return async (url, init) => {
+    const body = JSON.parse(init.body);
+    seen.push(body);
+    const next = script[Math.min(turn++, script.length - 1)];
+    if (typeof next === 'number') return Response.json({ error: { message: 'high demand' } }, { status: next });
+    return Response.json({
+      id: `int-${turn}`, status: 'requires_action', usage: { total_input_tokens: 1000, total_output_tokens: 100, total_thought_tokens: 20 },
+      steps: [{ type: 'thought', signature: 'sig' }, ...next.map((c, i) => ({ type: 'function_call', id: `c${turn}-${i}`, name: c[0], arguments: c[1] }))],
+    });
+  };
+}
+const withModel = (gh, m) => async (url, init) => (String(url).startsWith('https://generativelanguage.googleapis.com/') ? m(url, init) : gh(url, init));
+
+function fixtureWithPeople() {
+  const fx = buildFixture();
+  writeFileSync(`${fx.dir}/src/core.js`, `// Copyright (c) 2024 Ada Synthetic <ada@example.com>\n// NOTE: the order matters here\nexport function start() {\n  return 'ready';\n}\n`);
+  fx.git(['add', '-A']);
+  fx.git(['commit', '-q', '-m', 'add the core, thanks to Bo Synthetic']);
+  fx.head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir }).toString().trim();
+  fx.pack = fx.git(['pack-objects', '-q', '--stdout', '--revs', '--delta-base-offset', '--filter=blob:none'], 'ada', `${fx.head}\n`);
+  return fx;
+}
+
+const goodBrief = who => ({
+  summary: 'The core start routine rests on one person.',
+  at_risk: [{ claim: 'The ordering rule could be lost.', citations: [{ type: 'file', path: 'src/core.js', quote: 'NOTE: the order matters here' }] }],
+  how_it_works: [{ claim: 'start() reports readiness.', citations: [{ type: 'file', path: 'src/core.js', quote: "return 'ready';" }] }],
+  questions: [{ question: 'Why does the order matter?', citations: [{ type: 'file', path: 'src/core.js', quote: 'the order matters' }] }],
+  successor: { contributor: 'none', reason: who, citations: [] },
+});
+
+test('a whole run: scan, tools, a rejected claim sent back, the finished brief, and the trace of it', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing(); SENT.length = 0;
+  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  const fx = fixtureWithPeople();
+  const asked = []; const bodies = [];
+  const gh = github(fx, asked);
+  const scanned = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh });
+  const leaver = scanned.people[0];
+
+  const bad = goodBrief('nobody');
+  bad.how_it_works.push({ claim: 'It also launches rockets.', citations: [{ type: 'file', path: 'src/core.js', quote: 'launch the rockets now' }] });
+  const script = [
+    [['outline', { path: 'src/core.js' }], ['read_file', { path: 'src/core.js' }], ['file_history', { path: 'src/core.js' }], ['read_file', { path: 'nope.js' }]],
+    [['submit_brief', bad]],
+    [['submit_brief', goodBrief('nobody else has changed these files')]],
+  ];
+  const events = [];
+  await traced({}, () => runFor({
+    cfg: { key: 'test-key-not-real', models: ['gemini-3.5-flash-lite'] }, ref: { owner: 'octo', repo: 'open' }, personId: leaver.id,
+    fetchImpl: withModel(gh, model(script, bodies)), write: m => events.push(m),
+  }));
+  await flushSentry(2000);
+  const run = events.find(e => e.type === 'result').run;
+
+  assert.equal(run.brief.how_it_works.length, 1);
+  assert.deepEqual(run.checks.map(c => [c.claims, c.rejected]), [[4, 1], [3, 0]]);
+  assert.equal(run.usage.calls, 3);
+  assert.equal(run.usage.input, 3000);
+  assert.ok(events.some(e => e.type === 'step' && e.step.status === 'error'), 'the missing file shows as a failed step');
+  assert.match(bodies[1].input.at(-1).result[0].text, /no file/); // the model was told why the tool failed
+  assert.match(JSON.stringify(bodies[2].input), /rejected_claims/);
+
+  // Nothing about a person reached the model or Sentry, and no credential was sent to GitHub.
+  const out = JSON.stringify(bodies) + JSON.stringify(SENT) + JSON.stringify(events);
+  for (const [name, email] of Object.values(PEOPLE).slice(0, 4)) { assert.ok(!out.includes(name), name); assert.ok(!out.includes(email), email); }
+  assert.ok(!out.includes('test-key-not-real'));
+  assert.ok(asked.every(a => !a.headers.Authorization), 'the agent never authenticates to GitHub');
+
+  const all = spans();
+  const byName = name => all.filter(s => s.name === name);
+  const [request] = byName('POST /api/agent'); const [agent] = byName('invoke_agent handover-agent');
+  assert.ok(request && agent);
+  assert.ok(all.every(s => s.trace_id === request.trace_id), 'one request, one trace');
+  assert.equal(agent.parent_span_id, request.span_id);
+  assert.equal(byName('chat gemini-3.5-flash-lite').length, 3);
+  assert.equal(byName('scan repository').length, 1);
+  const gen = all.filter(s => String(attr(s, 'sentry.op')).startsWith('gen_ai.'));
+  assert.ok(gen.length >= 10);
+  assert.ok(gen.every(s => attr(s, 'gen_ai.conversation.id') === run.conversationId), 'every AI span is in the conversation');
+  const checks = byName('verify citations').sort((a, b) => a.start_timestamp - b.start_timestamp);
+  assert.deepEqual(checks.map(c => [attr(c, 'claims_total'), attr(c, 'claims_with_evidence'), attr(c, 'claims_unsupported')]), [[4, 3, 1], [3, 3, 0]]);
+  assert.equal(attr(byName('invoke_agent handover-agent')[0], 'claims_unsupported'), 0);
+  const submit = byName('execute_tool submit_brief')[0];
+  assert.match(attr(submit, 'gen_ai.tool.call.arguments'), /"contributor":"none"/); // readable, not "[attribution line removed]"
+  assert.equal(attr(byName('execute_tool read_file').find(s => attr(s, 'error.type')), 'error.type'), 'no_such_file');
+});
+
+test('a busy model is retried once, then the next one takes over with the facts found so far', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing();
+  const fx = fixtureWithPeople();
+  const gh = github(fx, []);
+  let seenByScan = null;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
+  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
+  const bodies = [];
+  const script = [[['read_file', { path: 'src/core.js' }]], 503, 503, [['submit_brief', goodBrief('nobody')]]];
+  const waits = [];
+  const run = await runAgent({
+    evidence, person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'], conversationId: 'run_test',
+    fetchImpl: model(script, bodies), sleep: async ms => { waits.push(ms); },
+  });
+  assert.deepEqual(waits, [1500]);
+  assert.equal(run.retries, 1);
+  assert.deepEqual(run.models, ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
+  assert.equal(bodies.at(-1).model, 'gemini-3.1-flash-lite');
+  assert.equal(bodies.at(-1).input.length, 2); // the task, and what the tools returned: no other model's thought signatures
+  assert.ok(run.steps.some(s => s.kind === 'switch'));
+});
+
+test('a repository that is private or missing is refused before any model call or file read', { skip: !hasGit() && 'git is not available' }, async () => {
+  const fx = { head: 'a'.repeat(40), pack: Buffer.alloc(0), dir: '.' };
+  const asked = []; let modelCalls = 0;
+  const fetchImpl = withModel(github(fx, asked), async () => { modelCalls++; return Response.json({}); });
+  await assert.rejects(
+    traced({}, () => runFor({ cfg: { key: 'k', models: ['gemini-3.5-flash-lite'] }, ref: { owner: 'octo', repo: 'secret' }, personId: 'c1', fetchImpl, write: () => {} })),
+    e => e instanceof ScanError);
+  assert.equal(modelCalls, 0);
+  assert.equal(asked.length, 1);
+  assert.ok(!asked[0].headers.Authorization);
+  await Sentry.flush(1000);
+});
+
+test('the model is given no tool that reaches outside the repository it was asked about', () => {
+  const source = readFileSync(new URL('../../api/agent.js', import.meta.url), 'utf8');
+  assert.ok(!/cookie|Authorization|private-scan|unseal/i.test(source.replace(/^\s*\/\/.*$/gm, '')), 'the agent endpoint reads no cookie and sends no token');
+});

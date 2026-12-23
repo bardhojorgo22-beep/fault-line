@@ -1,0 +1,66 @@
+{
+ "version": "v1",
+ "ranAt": "2026-12-23T01:33:24.484Z",
+ "rows": [
+  {
+   "repo": "pallets/click",
+   "commit": "656c391",
+   "traceId": "630e95c66b554b7baac01252d51fb96d",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 10168,
+   "agentMs": 7183,
+   "waitMs": 0,
+   "modelCalls": 4,
+   "toolCalls": 8,
+   "inputTokens": 19072,
+   "outputTokens": 1494,
+   "claimsFirst": 8,
+   "unsupportedFirst": 6,
+   "claims": 7,
+   "unsupported": 5,
+   "successor": null
+  },
+  {
+   "repo": "expressjs/express",
+   "commit": "43fca52",
+   "traceId": "d59d7dab61b34eaeab3f0450a95153cb",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 19668,
+   "agentMs": 13828,
+   "waitMs": 0,
+   "modelCalls": 7,
+   "toolCalls": 12,
+   "inputTokens": 34301,
+   "outputTokens": 1945,
+   "claimsFirst": 9,
+   "unsupportedFirst": 4,
+   "claims": 8,
+   "unsupported": 0,
+   "successor": null
+  },
+  {
+   "repo": "spf13/cobra",
+   "commit": "7e34714",
+   "traceId": "d12146de700f45559a608c5e70ea4ef8",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 36374,
+   "agentMs": 33496,
+   "waitMs": 19380,
+   "modelCalls": 5,
+   "toolCalls": 10,
+   "inputTokens": 24148,
+   "outputTokens": 1946,
+   "claimsFirst": 10,
+   "unsupportedFirst": 1,
+   "claims": 9,
+   "unsupported": 0,
+   "successor": null
+  }
+ ]
+}

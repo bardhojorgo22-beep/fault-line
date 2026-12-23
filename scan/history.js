@@ -160,7 +160,7 @@ export function walkHistory({ objects, head, identify, keepPath, pairMax = 30, r
       if (c.ts > p.last) p.last = c.ts;
     }
     const touched = [];
-    const entry = { ts: c.ts, who, changes: [] };
+    const entry = { sha, ts: c.ts, who, changes: [] };
     log.push(entry);
     for (const ch of changes) {
       if (!keepPath(ch.path)) continue;

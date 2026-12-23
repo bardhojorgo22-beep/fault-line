@@ -1,0 +1,100 @@
+{
+ "version": "v9",
+ "ranAt": "2026-12-23T02:00:52.648Z",
+ "rows": [
+  {
+   "repo": "pallets/click",
+   "commit": "656c391",
+   "traceId": "627385a3d4ab40e990a1f67ef7284b54",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 17473,
+   "agentMs": 13447,
+   "waitMs": 1500,
+   "modelCalls": 3,
+   "toolCalls": 6,
+   "inputTokens": 20557,
+   "outputTokens": 1891,
+   "claimsFirst": 10,
+   "unsupportedFirst": 1,
+   "claims": 10,
+   "unsupported": 1,
+   "successor": "Contributor 3",
+   "filesRead": 4,
+   "linesRead": 261,
+   "fileCitations": 9,
+   "belowLine60": 9,
+   "whyCitations": 5,
+   "atRisk": 3,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: how_it_works: the quoted text is not in the lines read from src/click/utils.py: \"def echo(message: t.Any | None = None, file: t.IO[t.Any] | None = None, nl: bool\"",
+    "attempt 2: how_it_works: the quoted text is not in the lines read from src/click/utils.py: \"def echo(message: t.Any | None = None, file: t.IO[t.Any] | None = None, nl: bool\""
+   ]
+  },
+  {
+   "repo": "expressjs/express",
+   "commit": "43fca52",
+   "traceId": "1a1171b4cf5d4ebfbbaadbe9342138f8",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 18038,
+   "agentMs": 12727,
+   "waitMs": 0,
+   "modelCalls": 4,
+   "toolCalls": 9,
+   "inputTokens": 22466,
+   "outputTokens": 2006,
+   "claimsFirst": 9,
+   "unsupportedFirst": 3,
+   "claims": 9,
+   "unsupported": 0,
+   "successor": "Contributor 25",
+   "filesRead": 3,
+   "linesRead": 153,
+   "fileCitations": 13,
+   "belowLine60": 13,
+   "whyCitations": 1,
+   "atRisk": 2,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: questions: it cites nothing",
+    "attempt 1: questions: it cites nothing",
+    "attempt 1: questions: it cites nothing"
+   ]
+  },
+  {
+   "repo": "spf13/cobra",
+   "commit": "7e34714",
+   "traceId": "90e946d7bc5c4996a4e86ed9185f6951",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 12523,
+   "agentMs": 9992,
+   "waitMs": 0,
+   "modelCalls": 2,
+   "toolCalls": 7,
+   "inputTokens": 10344,
+   "outputTokens": 897,
+   "claimsFirst": 8,
+   "unsupportedFirst": 0,
+   "claims": 8,
+   "unsupported": 0,
+   "successor": "Contributor 2",
+   "filesRead": 4,
+   "linesRead": 184,
+   "fileCitations": 9,
+   "belowLine60": 4,
+   "whyCitations": 7,
+   "atRisk": 2,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": []
+  }
+ ]
+}

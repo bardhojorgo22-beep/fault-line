@@ -1,0 +1,93 @@
+{
+ "version": "v3",
+ "ranAt": "2026-12-23T01:44:21.055Z",
+ "rows": [
+  {
+   "repo": "pallets/click",
+   "commit": "656c391",
+   "traceId": "731200e783444ebdb4b971458376107c",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 9433,
+   "agentMs": 6332,
+   "waitMs": 0,
+   "modelCalls": 4,
+   "toolCalls": 8,
+   "inputTokens": 18894,
+   "outputTokens": 1481,
+   "claimsFirst": 8,
+   "unsupportedFirst": 3,
+   "claims": 8,
+   "unsupported": 2,
+   "successor": "Contributor 3",
+   "renamedFields": 0,
+   "reasons": [
+    "attempt 1: how_it_works: that is not the subject of commit 4b302e6: \"from .core import Argument as Argument\"",
+    "attempt 1: how_it_works: that is not the subject of commit b55b5e2: \"def _posixify(name: str) -> str:\"",
+    "attempt 1: how_it_works: that is not the subject of commit b55b5e2: \"def make_str(value: t.Any) -> str:\"",
+    "attempt 2: how_it_works: that is not the subject of commit 4b302e6: \"from .core import Argument as Argument\"",
+    "attempt 2: how_it_works: the quoted text is not in the lines read from src/click/utils.py: \"def make_str(value: t.Any) -> str: \\\"\\\"\\\"Converts a value into a valid string.\\\"\""
+   ]
+  },
+  {
+   "repo": "expressjs/express",
+   "commit": "43fca52",
+   "traceId": "2872e76113cc42cfb665e0d22309f749",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 18976,
+   "agentMs": 12454,
+   "waitMs": 0,
+   "modelCalls": 5,
+   "toolCalls": 16,
+   "inputTokens": 26194,
+   "outputTokens": 1833,
+   "claimsFirst": 9,
+   "unsupportedFirst": 0,
+   "claims": 9,
+   "unsupported": 0,
+   "successor": "Contributor 26",
+   "renamedFields": 0,
+   "reasons": []
+  },
+  {
+   "repo": "spf13/cobra",
+   "commit": "7e34714",
+   "traceId": "4b6d2ca53da84968a2b764aa1dd124e1",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 13981,
+   "agentMs": 11905,
+   "waitMs": 0,
+   "modelCalls": 4,
+   "toolCalls": 9,
+   "inputTokens": 17948,
+   "outputTokens": 2372,
+   "claimsFirst": 11,
+   "unsupportedFirst": 7,
+   "claims": 11,
+   "unsupported": 7,
+   "successor": "Contributor 2",
+   "renamedFields": 0,
+   "reasons": [
+    "attempt 1: how_it_works: that is not the subject of commit 88b30ab: \"module github.com/spf13/cobra\"",
+    "attempt 1: how_it_works: that is not the subject of commit adbc881: \"formatters:\\n enable:\\n - gofmt\\n - goimports\"",
+    "attempt 1: how_it_works: that is not the subject of commit adbc881: \"linters:\\n default: none\\n enable:\\n #- bodyclose\\n #- depguard\\n #- dogsled\\n #\"",
+    "attempt 1: how_it_works: commit 7e34714 was never retrieved",
+    "attempt 1: questions: that is not the subject of commit 88b30ab: \"require (\\n\\tgithub.com/cpuguy83/go-md2man/v2 v2.0.6\\n\\tgithub.com/inconshreveab\"",
+    "attempt 1: questions: that is not the subject of commit adbc881: \"version: \\\"2\\\"\\n\"",
+    "attempt 1: questions: commit 7e34714 was never retrieved",
+    "attempt 2: how_it_works: commit 7e34714 was never retrieved",
+    "attempt 2: how_it_works: commit 7e34714 was never retrieved",
+    "attempt 2: how_it_works: commit 7e34714 was never retrieved",
+    "attempt 2: how_it_works: commit 7e34714 was never retrieved",
+    "attempt 2: questions: commit 7e34714 was never retrieved",
+    "attempt 2: questions: commit 7e34714 was never retrieved",
+    "attempt 2: questions: commit 7e34714 was never retrieved"
+   ]
+  }
+ ]
+}

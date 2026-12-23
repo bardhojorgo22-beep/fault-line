@@ -1,0 +1,87 @@
+{
+ "version": "v5",
+ "ranAt": "2026-12-23T01:47:57.924Z",
+ "rows": [
+  {
+   "repo": "pallets/click",
+   "commit": "656c391",
+   "traceId": "6d19914fe98d4833b90ffdf8f891c417",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 24097,
+   "agentMs": 19608,
+   "waitMs": 0,
+   "modelCalls": 6,
+   "toolCalls": 14,
+   "inputTokens": 35865,
+   "outputTokens": 2059,
+   "claimsFirst": 9,
+   "unsupportedFirst": 0,
+   "claims": 9,
+   "unsupported": 0,
+   "successor": "Contributor 3",
+   "filesRead": 4,
+   "linesRead": 170,
+   "fileCitations": 10,
+   "belowLine60": 0,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": []
+  },
+  {
+   "repo": "expressjs/express",
+   "commit": "43fca52",
+   "traceId": "2c18109e0bea4f3db3abac2e50463d85",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 9019,
+   "agentMs": 5664,
+   "waitMs": 1500,
+   "modelCalls": 2,
+   "toolCalls": 8,
+   "inputTokens": 7241,
+   "outputTokens": 876,
+   "claimsFirst": 8,
+   "unsupportedFirst": 0,
+   "claims": 8,
+   "unsupported": 0,
+   "successor": "Contributor 25",
+   "filesRead": 2,
+   "linesRead": 100,
+   "fileCitations": 9,
+   "belowLine60": 0,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": []
+  },
+  {
+   "repo": "spf13/cobra",
+   "commit": "7e34714",
+   "traceId": "3d3918d6f39a4e3e90045f4664b124a6",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 13420,
+   "agentMs": 11252,
+   "waitMs": 0,
+   "modelCalls": 6,
+   "toolCalls": 16,
+   "inputTokens": 29861,
+   "outputTokens": 2634,
+   "claimsFirst": 11,
+   "unsupportedFirst": 0,
+   "claims": 11,
+   "unsupported": 0,
+   "successor": "Contributor 2",
+   "filesRead": 4,
+   "linesRead": 111,
+   "fileCitations": 10,
+   "belowLine60": 0,
+   "renamedFields": 0,
+   "escapedQuotes": 0,
+   "reasons": []
+  }
+ ]
+}
