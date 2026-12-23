@@ -9,11 +9,14 @@ import { makeScrubber, PEOPLE_FILES } from '../../api/_lib/agent/scrub.js';
 import { checkBrief, completeSentence } from '../../api/_lib/agent/check.js';
 import { classify } from '../../api/_lib/agent/gemini.js';
 import { makeGuard, makeTicket, visitor, regionBlocked, zeroBits } from '../../api/_lib/agent/guard.js';
-import { runAgent, resetPacing, scrubDeep, forModel, fitMessages, mergeFilings, LIMITS } from '../../api/_lib/agent/run.js';
+import { runAgent, resetPacing, scrubDeep, forModel, fitMessages, mergeFilings, briefText, LIMITS } from '../../api/_lib/agent/run.js';
 import { makeEvidence, linesUnder } from '../../api/_lib/agent/evidence.js';
+import { REFUSALS, CAPS, refusalReporter } from '../../api/_lib/agent/signals.js';
+import { VERSION, sentryEnvironment, sentryRelease } from '../../api/_lib/agent/version.js';
 import { startSentry, flushSentry, Sentry } from '../../api/_lib/agent/sentry.js';
 import handler, { runFor, traced } from '../../api/agent.js';
 import { analyzeRepo } from '../analyze.js';
+import { holdings } from '../holdings.js';
 import { ScanError } from '../gitclient.js';
 import { pkt, FLUSH, concat } from '../pkt.js';
 import { buildFixture, hasGit, PEOPLE } from './fixture.js';
@@ -41,11 +44,14 @@ test('tool arguments are cleaned string by string, so a "contributor" key is not
   assert.equal(forModel({ total: 3 }), '{"total":3}');
 });
 
+// No file here is named after a person, so what the model calls each one is its path.
+const samePaths = { real: p => String(p ?? '').replace(/^\.?\//, ''), shown: p => p };
+
 function fakeEvidence() {
   const files = { 'a.py': 'class A:\n    """Wraps a thing."""\n    def run(self):\n        return 1\n' };
   const people = { 'Contributor 1': 0, 'Contributor 2': 1, 'Contributor 3': 2 };
   return {
-    has: p => p in files, text: async p => files[p], scrub: s => String(s), labelToIndex: new Map(Object.entries(people)),
+    has: p => p in files, text: async p => files[p], scrub: s => String(s), labelToIndex: new Map(Object.entries(people)), ...samePaths,
     person: i => ({ label: `Contributor ${i + 1}`, inactive: i === 2 }),
     isAuthorOrToucher: (p, who) => p === 'a.py' && who !== 9, commitTouches: (sha, p) => sha === 'abc1234' && p === 'a.py',
   };
@@ -66,6 +72,20 @@ test('messages too long for a span are shortened and are still JSON Sentry can r
     assert.equal(back[0].parts[0].content, 'the task');
     assert.equal(back.at(-1).parts[0].id, 'call79');
   }
+  // When the program's long message comes first, the person's question after it is never among the dropped.
+  const asked = [{ role: 'system', parts: [{ type: 'text', content: 'facts '.repeat(3000) }] }, { role: 'user', parts: [{ type: 'text', content: 'What breaks first?' }] }, ...list.slice(1)];
+  const back = JSON.parse(fitMessages(asked, 3000));
+  assert.deepEqual([back[0].role, back[1].role, back[1].parts[0].content], ['system', 'user', 'What breaks first?']);
+  assert.equal(back.at(-1).parts[0].id, 'call79');
+});
+
+test('the brief as plain sentences: what passed, what was partly shown, and how much was left out', () => {
+  const brief = { summary: 'One small module.', at_risk: [{ claim: 'The order matters.', support: 'partly' }], how_it_works: [{ claim: 'start() reports readiness.' }], questions: [{ question: 'Why that order?' }], successor: { contributor: 'Contributor 2', reason: 'Changed it twice.', overlap: { files: 1, of: 4 } } };
+  const text = briefText({ brief, rejected: [{ text: 'It flies.' }] }, { who: 'Contributor 1', repo: 'octo/open', follow: null });
+  assert.equal(text, ['Handover brief for Contributor 1 of octo/open, after the program’s checks.', '', 'Summary (the agent’s own, not checked): One small module.', '', 'At risk:', '- The order matters. (the quotes show only part of this)', '', 'What the code does:', '- start() reports readiness.', '', 'Ask before they leave:', '- Why that order?', '', 'Who takes over: Contributor 2. Changed it twice. (Counted by the program: 1 of the 4 files.)', '', '1 claim the checks refused was left out.'].join('\n'));
+  // None of the program's own words trips Sentry's default scrubbing, which blanks a whole value that says, say, "author".
+  assert.doesNotMatch(briefText({ brief: { summary: '', at_risk: [], how_it_works: [], questions: [], successor: { contributor: null, reason: '' } }, rejected: [] }, { who: 'Contributor 1', repo: 'o/r', follow: null }), /password|secret|passwd|api[-_]key|apikey|auth|credentials|private[-_]?key|token/i);
+  assert.equal(briefText({ brief: { at_risk: [], how_it_works: [] }, rejected: [{}, {}] }, { follow: { id: 'careful' } }), 'Nothing that passed the checks.\n\n2 claims the checks refused were left out.');
 });
 
 test('the check: a citation must be real, shown to the agent, and quoted word for word', async () => {
@@ -407,7 +427,43 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   const checks = byName('verify citations').sort((a, b) => a.start_timestamp - b.start_timestamp);
   assert.deepEqual(checks.map(c => [attr(c, 'claims_total'), attr(c, 'claims_with_evidence'), attr(c, 'claims_unsupported')]), [[6, 5, 1], [5, 5, 0]]);
   assert.equal(attr(byName('invoke_agent handover-agent')[0], 'claims_unsupported'), 1); // the invented claim, never repaired
+  // The run's token totals are on the agent span under the standard names...
+  assert.equal(attr(agent, 'gen_ai.usage.input_tokens'), run.usage.input);
+  assert.equal(attr(agent, 'gen_ai.usage.output_tokens'), run.usage.output);
+  // ...and no other attribute has a name that Sentry's default scrubbing would drop.
+  const scrubbed = all.flatMap(s => Object.keys(s.attributes)).filter(k => !k.startsWith('gen_ai.usage.') && /token|password|secret|passwd|api[-_]key|apikey|auth|credentials|private[-_]?key/i.test(k));
+  assert.deepEqual(scrubbed, []);
   assert.deepEqual([run.tally.kept, run.tally.thrownOut], [4, 1]);
+  // The ranking for whoever takes over comes with the brief, counted from the history.
+  assert.equal(run.holdings.total, run.soleFiles);
+  assert.equal(run.holdings.files[0].rank, 1);
+  // So do the doubts.
+  assert.equal(run.doubts.read.soleFiles, run.soleFiles);
+  assert.equal(run.doubts.read.partial, true); // this fake GitHub serves no file contents to the scan, and it says so
+  assert.equal(run.doubts.items.length, Math.min(20, run.doubts.found));
+  // What Sentry's conversation view reads: the turn is the last user message of a model call, the answer is text in an output.
+  const chats = byName('chat gemini-3.5-flash-lite').sort((a, b) => a.start_timestamp - b.start_timestamp);
+  const messagesOf = (s, key) => JSON.parse(attr(s, key));
+  for (const c of chats) {
+    const input = messagesOf(c, 'gen_ai.input.messages');
+    assert.deepEqual(input.filter(m => m.role === 'user').map(m => m.parts[0].content), [`Handover brief for ${run.person} of octo/open.`], 'the person asked one thing');
+    assert.ok(input[0].role === 'system' && /list_sole_files already returned/.test(input[0].parts[0].content), 'what the program wrote is not the person’s turn');
+  }
+  const textsOf = c => messagesOf(c, 'gen_ai.output.messages').flatMap(m => m.parts.filter(p => p.type === 'text').map(p => p.content));
+  assert.deepEqual(chats.map(c => textsOf(c).length), [0, 0, 1], 'one answer, on the filing the brief came from');
+  const [answer] = textsOf(chats[2]);
+  assert.match(answer, /^Handover brief for Contributor \d+ of octo\/open, after the program’s checks\./);
+  assert.match(answer, /The ordering rule could be lost\./);
+  assert.match(answer, /1 claim the checks refused was left out\./);
+  assert.ok(!answer.includes('rockets'), 'a refused claim is not in the answer');
+  assert.equal(messagesOf(agent, 'gen_ai.output.messages')[0].parts[0].content, answer);
+  assert.ok(!attr(chats[2], 'gen_ai.output.messages').includes('"arguments"'), 'the filing itself is on the tool span');
+  assert.ok(attr(chats[1], 'gen_ai.output.messages').includes('rockets'), 'the refused filing is still recorded as it was made');
+  // A span that waited for the checks still ends when the model answered: before the tool that checked it started.
+  const filings = byName('execute_tool submit_brief').sort((a, b) => a.start_timestamp - b.start_timestamp);
+  assert.ok(chats[2].end_timestamp <= filings[1].start_timestamp + 0.005, `${chats[2].end_timestamp} ${filings[1].start_timestamp}`);
+  assert.ok(chats[2].end_timestamp >= chats[2].start_timestamp);
+
   const submit = byName('execute_tool submit_brief')[0];
   assert.match(attr(submit, 'gen_ai.tool.call.arguments'), /"contributor":"none"/); // readable, not "[attribution line removed]"
   assert.equal(attr(byName('execute_tool read_file').find(s => attr(s, 'error.type')), 'error.type'), 'no_such_file');
@@ -631,6 +687,22 @@ test('if the second filing cannot be made, what passed the first time is handed 
   assert.ok(run.steps.some(s => s.label === 'Kept the first filing'));
 });
 
+test('a second filing with no claims in it does not make the second reader look absent', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing();
+  const fx = fixtureWithPeople();
+  const gh = github(fx, []);
+  let seenByScan = null;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
+  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
+  const bad = goodBrief('nobody'); bad.how_it_works.push({ claim: 'It also launches rockets.', citations: [{ type: 'file', path: 'src/core.js', quote: 'launch the rockets now' }] });
+  const questionsOnly = { ...goodBrief('nobody'), at_risk: [], how_it_works: [] };
+  const run = await runAgent({ evidence, person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_questions', fetchImpl: model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', bad]], [['submit_brief', questionsOnly]]], []), sleep: async () => {} });
+  assert.equal(run.checks.length, 2);
+  assert.ok(run.tally.shown > 0, 'what the second reader passed the first time is kept');
+  // The page and the download read the last check to know whether a second reader read the claims at all.
+  assert.ok(run.checks.at(-1).support);
+});
+
 test('explanations are read from several files at once, and one that cannot be fetched is passed over', { skip: !hasGit() && 'git is not available' }, async () => {
   const fx = fixtureWithPeople();
   const gh = github(fx, []);
@@ -664,7 +736,7 @@ test('the spans shown on the page: one run only, only what the agent wrote, long
 });
 
 test('the check: a brief with fields of the wrong shape is rejected, not crashed on', async () => {
-  const evidence = { labelToIndex: new Map([['Contributor 2', 1]]), has: () => true, isAuthorOrToucher: () => true, person: () => ({ inactive: false }), scrub: x => String(x ?? ''), text: async () => '', commitTouches: () => true };
+  const evidence = { ...samePaths, labelToIndex: new Map([['Contributor 2', 1]]), has: () => true, isAuthorOrToucher: () => true, person: () => ({ inactive: false }), scrub: x => String(x ?? ''), text: async () => '', commitTouches: () => true };
   const seen = { files: new Map(), commits: new Map(), authorship: new Set() };
   for (const citations of [{ path: 'a.js' }, 'a.js', 7, [null], undefined]) {
     const out = await checkBrief({ at_risk: 'all of it', questions: [7, null, 'why'], successor: { contributor: 'Contributor 2', reason: 'knows it', citations } }, evidence, seen, { leaving: 0 });
@@ -713,6 +785,11 @@ test('a follow-up is the same conversation: the question and earlier claims are 
   const root = spans().find(s => s.name === 'invoke_agent handover-agent');
   assert.equal(attr(root, 'fault_line.follow_up'), 'careful');
   assert.equal(attr(root, 'gen_ai.conversation.id'), 'run_first');
+  // In the conversation the follow-up is its own turn, answered in sentences.
+  const chats = spans().filter(s => s.name.startsWith('chat ') && attr(s, 'gen_ai.conversation.id') === 'run_first').sort((a, b) => a.start_timestamp - b.start_timestamp);
+  assert.ok(chats.every(c => JSON.parse(attr(c, 'gen_ai.input.messages')).filter(m => m.role === 'user').at(-1).parts[0].content === 'What breaks first?'));
+  const said = JSON.parse(attr(chats.at(-1), 'gen_ai.output.messages')).at(-1).parts[0];
+  assert.deepEqual(said, { type: 'text', content: '- The order of the steps matters.' });
 });
 
 test('the endpoint refuses a follow-up it did not sign, before reaching GitHub or the model', async () => {
@@ -735,7 +812,7 @@ test('the endpoint refuses a follow-up it did not sign, before reaching GitHub o
 });
 
 test('the check: a quote labelled as authorship is checked as a quote, and the successor still rests on authorship', async () => {
-  const evidence = { labelToIndex: new Map([['Contributor 2', 1]]), has: p => p === 'a.js', isAuthorOrToucher: () => true, person: () => ({ inactive: false }), scrub: x => String(x ?? ''), text: async () => 'retry after a conflict\n', commitTouches: () => true };
+  const evidence = { ...samePaths, labelToIndex: new Map([['Contributor 2', 1]]), has: p => p === 'a.js', isAuthorOrToucher: () => true, person: () => ({ inactive: false }), scrub: x => String(x ?? ''), text: async () => 'retry after a conflict\n', commitTouches: () => true };
   const seen = { files: new Map([['a.js', new Set([1])]]), commits: new Map(), authorship: new Set(['a.js\0Contributor 2']) };
   const mislabelled = quote => ({ type: 'authorship', contributor: 'Contributor 2', path: 'a.js', quote });
   const out = await checkBrief({ how_it_works: [{ claim: 'It retries.', citations: [mislabelled('retry after a conflict')] }, { claim: 'It flies.', citations: [mislabelled('launch the rockets now')] }],
@@ -777,6 +854,18 @@ test('a repository that is private or missing is refused before any model call o
   assert.equal(asked.length, 1);
   assert.ok(!asked[0].headers.Authorization);
   await Sentry.flush(1000);
+});
+
+test('a caller’s trace header links the run to their trace but cannot switch tracing off', async () => {
+  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  const id = 'a'.repeat(32);
+  for (const headers of [{ 'sentry-trace': `${id}-${'b'.repeat(16)}-0` }, { 'sentry-trace': `${id}-${'b'.repeat(16)}-0`, baggage: `sentry-trace_id=${id},sentry-sampled=false,sentry-sample_rate=0` }]) {
+    SENT.length = 0;
+    await traced(headers, async () => Sentry.startSpan({ op: 'gen_ai.chat', name: 'chat kept' }, () => {}));
+    await flushSentry(1000);
+    assert.deepEqual(spans().map(s => s.name).sort(), ['POST /api/agent', 'chat kept']);
+    assert.ok(spans().every(s => s.trace_id === id), 'the run is still part of the caller’s trace');
+  }
 });
 
 test('the model is given no tool that reaches outside the repository it was asked about', () => {
@@ -832,6 +921,12 @@ test('the successor: how many of the leaver’s own files they have changed is c
   assert.ok(expected > 0 && expected < sole.length, `the fixture gives a partial overlap: ${expected} of ${sole.length}`);
   assert.deepEqual(evidence.overlap(ada, bo.label), { files: expected, of: sole.length });
   assert.equal(evidence.overlap(ada, 'Contributor 999'), null);
+  // The ranking says "nobody else has ever changed it" only where git says so too.
+  const ranked = holdings(result, seenByScan.walk, seenByScan.order, ada, { top: 100 });
+  assert.equal(ranked.total, sole.length);
+  const byOthers = new Set(['bo', 'cy'].flatMap(who => fx.git(['log', '--no-merges', `--author=${who}@example.com`, '--name-only', '--format=']).toString().split('\n')).filter(Boolean));
+  assert.ok(ranked.files.some(f => f.others) && ranked.files.some(f => !f.others), 'the fixture has both kinds');
+  for (const f of ranked.files) assert.equal(f.others === 0, !byOthers.has(f.path), f.path);
 });
 
 test('who knows a file: everyone who changed it, not only the three the scan keeps', { skip: !hasGit() && 'git is not available' }, async () => {
@@ -960,4 +1055,104 @@ test("each claim is its own attribute, so scrubbing one leaves the others", { sk
   const claims = [...Array(Number(attr(last, 'claims_total')))].map((_, i) => String(attr(last, `claim_${String(i + 1).padStart(2, '0')}`)));
   assert.ok(claims.every(c => JSON.parse(c).section), claims[0]);
   assert.ok(claims.every(c => !c.includes('authorship ')), claims.join());
+});
+
+// ---- what Sentry is told besides the trace ----------------------------------------------------------------------
+
+const items = type => SENT.filter(s => s.type === type).flatMap(s => s.payload.items ?? [s.payload]);
+const counted = name => items('trace_metric').filter(m => m.name === name).map(m => ({ value: m.value, ...Object.fromEntries(Object.entries(m.attributes).map(([k, v]) => [k, v.value ?? v])) }));
+const total = (name, where) => counted(name).filter(m => Object.entries(where).every(([k, v]) => m[k] === v)).reduce((n, m) => n + m.value, 0);
+
+/** One run through the endpoint's own path, with a scripted model; -> the finished run, or what it threw. */
+async function reported(script, { verdict, models = ['gemini-3.5-flash-lite'], marker }) {
+  const answering = typeof script === 'function' ? script : model(script, [], { verdict });
+  resetPacing();
+  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await flushSentry(1000); // whatever earlier runs left behind
+  SENT.length = 0;
+  const fx = fixtureWithPeople();
+  writeFileSync(`${fx.dir}/src/${marker}.js`, 'export const marker = 1;\n'); // a commit of its own, so no cached answer is served
+  fx.git(['add', '-A']);
+  fx.git(['commit', '-q', '-m', `the ${marker} file`]);
+  fx.head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir }).toString().trim();
+  fx.pack = fx.git(['pack-objects', '-q', '--stdout', '--revs', '--delta-base-offset', '--filter=blob:none'], 'ada', `${fx.head}\n`);
+  const gh = github(fx, []);
+  const scanned = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh });
+  const events = []; let failed = null;
+  try {
+    await traced({}, () => runFor({ cfg: { key: 'test-key-not-real', models }, ref: { owner: 'octo', repo: 'open' }, personId: scanned.people[0].id,
+      fetchImpl: withModel(gh, answering), write: m => events.push(m) }));
+  } catch (e) { failed = e; }
+  await flushSentry(2000);
+  return { run: events.find(e => e.type === 'result')?.run, failed };
+}
+
+test('a refused claim is a warning grouped by the kind of refusal, linked to the check in the trace, and counted', { skip: !hasGit() && 'git is not available' }, async () => {
+  const bad = goodBrief('nobody');
+  bad.how_it_works.push({ claim: 'It also launches rockets.', citations: [{ type: 'file', path: 'src/core.js', quote: 'launch the rockets now' }] },
+    { claim: 'It flies too.', citations: [{ type: 'file', path: 'src/core.js', quote: 'and then it flies away' }] });
+  const { run } = await reported([[['read_file', { path: 'src/core.js' }]], [['submit_brief', bad]], [['submit_brief', bad]]],
+    { verdict: text => (/readiness/.test(text) ? 'not_shown' : /ordering rule/.test(text) ? 'partly' : 'shown'), marker: 'refusals' });
+  assert.ok(run, 'the run finished');
+
+  // One event per kind per run: two invented quotes in each of two filings are one "quote not found".
+  const warnings = items('event').filter(e => e.level === 'warning');
+  assert.deepEqual(warnings.map(e => e.fingerprint).sort(), [['claim-refused', 'quote_does_not_show'], ['claim-refused', 'quote_not_found']]);
+  const found = warnings.find(e => e.tags.refusal === 'quote_not_found');
+  assert.equal(found.message, 'Claim refused: its quote is not in the lines the agent read');
+  assert.ok(!found.exception && !found.stacktrace && !found.threads, 'no stack: Sentry would title the Issue after it');
+  assert.deepEqual([found.tags.checker, found.tags.section, found.tags.repo], ['program', 'how_it_works', 'octo/open']);
+  assert.equal(found.contexts.refused_claim.of_this_kind_in_this_filing, 2);
+  assert.equal(found.environment, 'development');
+  assert.equal(found.release, `fault-line-agent@${VERSION}`);
+  const submit = spans().find(s => s.name === 'execute_tool submit_brief');
+  assert.deepEqual([found.contexts.trace.trace_id, found.contexts.trace.span_id], [submit.trace_id, submit.span_id]);
+
+  // Every refusal is counted, both filings; the claims of the finished brief and the run once each.
+  assert.equal(total('fault_line.refusals', { reason: 'quote_not_found', checker: 'program' }), 4);
+  assert.ok(total('fault_line.refusals', { reason: 'quote_does_not_show', checker: 'second reader' }) >= 1);
+  assert.equal(total('fault_line.claims', { verdict: 'shown' }), run.tally.shown);
+  assert.equal(total('fault_line.claims', { verdict: 'partly' }), run.tally.partly);
+  assert.equal(total('fault_line.claims', { verdict: 'refused' }), run.tally.thrownOut);
+  assert.deepEqual(counted('fault_line.runs').map(m => [m.value, m.outcome, m.kind, m['sentry.environment'], m['sentry.release']]), [[1, 'ok', 'brief', 'development', `fault-line-agent@${VERSION}`]]);
+  assert.equal(counted('fault_line.quota_refusals').length, 0);
+});
+
+test('a run the model’s quota turns away is counted as that, and so is each refusal for quota', { skip: !hasGit() && 'git is not available' }, async () => {
+  const spentDay = async () => Response.json({ error: { details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }, { status: 429 });
+  const { failed } = await reported(spentDay, { marker: 'quota' });
+  assert.equal(failed?.code, 'quota');
+  assert.deepEqual(counted('fault_line.runs').map(m => [m.value, m.outcome]), [[1, 'quota']]);
+  assert.equal(total('fault_line.quota_refusals', { model: 'gemini-3.5-flash-lite', role: 'writer', limit: 'daily_quota' }), 1);
+});
+
+test('warnings for refusals are capped, per run and per hour, and counting is not', async () => {
+  resetPacing();
+  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await flushSentry(1000);
+  SENT.length = 0;
+  const all = Object.keys(REFUSALS).map(kind => ({ section: 'at_risk', text: 'x', reasons: ['y'], kinds: [kind] }));
+  const reporter = () => refusalReporter({ scrub: s => s, tags: () => ({}), now: () => 1000 });
+  reporter()(all, 1);
+  await flushSentry(1000);
+  assert.equal(items('event').length, CAPS.perRun);
+  for (let i = 0; i < 20; i++) reporter()(all, 1);
+  await flushSentry(1000);
+  assert.equal(items('event').length, CAPS.perHour);
+  assert.equal(total('fault_line.refusals', {}), 21 * all.length);
+  resetPacing();
+});
+
+test('every code a check can give has a title, and names nothing Sentry’s scrubbing would blank', () => {
+  const source = readFileSync(new URL('../../api/_lib/agent/check.js', import.meta.url), 'utf8') + readFileSync(new URL('../../api/_lib/agent/run.js', import.meta.url), 'utf8');
+  const given = new Set([...source.matchAll(/\bno\('(\w+)'|why\.push\(\[(?:r\.kind|'(\w+)')|extra\.push\(\['(\w+)'|kinds: \['(\w+)'\]/g)].map(m => m.slice(1).find(Boolean)).filter(Boolean));
+  assert.deepEqual([...given].sort(), Object.keys(REFUSALS).sort());
+  for (const [kind, title] of Object.entries(REFUSALS)) assert.doesNotMatch(`${kind} ${title}`, /password|secret|passwd|api[-_]key|apikey|auth|credentials|private[-_]?key|token/i);
+});
+
+test('production is the live site alone: a script or a test carries its own environment', () => {
+  assert.equal(sentryEnvironment({ VERCEL_ENV: 'production' }), 'production');
+  assert.equal(sentryEnvironment({}), 'development');
+  assert.equal(sentryEnvironment({ VERCEL_ENV: 'production', FAULT_LINE_ENVIRONMENT: 'eval' }), 'eval'); // as the test set runs
+  assert.equal(sentryRelease({}), `fault-line-agent@${VERSION}`);
 });

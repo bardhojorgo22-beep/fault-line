@@ -7,7 +7,7 @@ import { startSentry, flushSentry, Sentry } from '../api/_lib/agent/sentry.js';
 import { meteredFetch } from './lib.mjs';
 
 const job = JSON.parse(process.env.EVAL_JOB);
-const sentry = { environment: process.env.SENTRY_ENVIRONMENT || null, on: false, spansSent: 0, rejectedSends: 0, dropped: [] };
+const sentry = { environment: process.env.FAULT_LINE_ENVIRONMENT || null, on: false, spansSent: 0, rejectedSends: 0, dropped: [] };
 // Counts what leaves for Sentry and what it answered, so that a trace id in the results is not taken on trust.
 sentry.on = startSentry(process.env, {
   transport: options => {

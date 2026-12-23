@@ -1,7 +1,8 @@
 // Follow-up questions on a finished brief. The questions are fixed: a visitor cannot type text that would reach the
 // model or Sentry. What the follow-up needs to know about the first turn travels through the browser in a signed
 // token, so the server keeps nothing and accepts nothing it did not write itself.
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac } from 'node:crypto';
+import { sameText } from '../session.js';
 
 export { FOLLOW_UPS } from './questions.js';
 const MAX_AGE_MS = 24 * 3600_000;
@@ -19,7 +20,7 @@ export function signFollow(secret, run, personId, now = Date.now()) {
 export function openFollow(secret, token, now = Date.now()) {
   const [body, sig, more] = String(token ?? '').split('.');
   const good = body && sig && more === undefined ? mac(secret, body) : null;
-  if (!good || good.length !== sig.length || !timingSafeEqual(Buffer.from(good), Buffer.from(sig))) return null;
+  if (!good || !sameText(good, sig)) return null;
   const x = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
   return x.t > now ? { repo: x.r, personId: x.p, head: x.h, conversationId: x.c, claims: x.s } : null;
 }

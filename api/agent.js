@@ -6,12 +6,15 @@
 // simply not found, and nothing private can reach the model or Sentry.
 import { randomBytes } from 'node:crypto';
 import { parseRepo } from '../scan/repo-url.js';
+import { holdings, citedPaths } from '../scan/holdings.js';
+import { findDoubts } from '../scan/doubts.js';
 import { analyzeRepo } from '../scan/analyze.js';
 import { lsRefs, ScanError } from '../scan/gitclient.js';
 import { send, refuse, sameOrigin, readJson } from './_lib/http.js';
 import { makeGuard, makeTicket, visitor, regionBlocked } from './_lib/agent/guard.js';
 import { makeEvidence } from './_lib/agent/evidence.js';
 import { runAgent, AgentError } from './_lib/agent/run.js';
+import { countRun } from './_lib/agent/signals.js';
 import { DEFAULT_MODELS } from './_lib/agent/gemini.js';
 import { startSentry, flushSentry, Sentry } from './_lib/agent/sentry.js';
 import { FOLLOW_UPS, signFollow, openFollow } from './_lib/agent/follow.js';
@@ -86,19 +89,30 @@ export default async function handler(req, res) {
 }
 
 /**
- * One request = one trace: the website's span (when the browser sent its trace headers) -> this request -> the scan,
- * the agent, its model calls, tool calls and check.
+ * One request = one trace: the website's span (when the browser sent its trace header) -> this request -> the scan,
+ * the agent, its model calls, tool calls and check. The header only links the two: whether the run is recorded is
+ * decided here (see the sampler in sentry.js), and the page sends no baggage, so none is read.
  */
 export function traced(headers, fn) {
   return Sentry.withIsolationScope(() => Sentry.continueTrace(
-    { sentryTrace: headers['sentry-trace'], baggage: headers.baggage },
+    { sentryTrace: headers['sentry-trace'], baggage: undefined },
     () => Sentry.startSpan({ op: 'http.server', name: 'POST /api/agent', forceTransaction: true, attributes: { 'http.request.method': 'POST', 'http.route': '/api/agent' } }, fn)));
 }
 
 /** Scan the repository anonymously, then run the agent on it. at: a fixed commit, used by the test set only. */
 const PHASES = { download: 'download the history', analyse: 'read the git objects', history: 'replay the commits', imports: 'read imports from source files', graph: 'work out who holds what' };
 
-export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at = null, follow = null, limits }) {
+export async function runFor(asked) {
+  const kind = asked.follow ? 'follow_up' : 'brief';
+  try { countRun(await produce(asked), kind); }
+  catch (e) {
+    countRun((asked.signal?.aborted && asked.signal.reason?.code) || e?.code || 'internal_error', kind);
+    throw e;
+  }
+}
+
+/** -> 'ok', or 'cached' when this instance already had the answer. */
+async function produce({ cfg, ref, personId, write, signal, fetchImpl, at = null, follow = null, limits }) {
   write({ type: 'progress', message: 'Reading the public repository' });
   const net = { fetchImpl, signal };
   // Anonymous: a private repository is "not found" here and nothing follows. A follow-up asks again, then reads the
@@ -110,7 +124,7 @@ export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at 
     const run = finished.get(cacheKey);
     // A new follow-up token each time: the stored one expires after a day, the stored run does not.
     write({ type: 'result', run: { ...run, cached: true, ...(follow || !cfg.secret ? {} : { followToken: signFollow(cfg.secret, run, personId) }) } });
-    return;
+    return 'cached';
   }
 
   let seenByScan = null;
@@ -135,8 +149,17 @@ export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at 
     conversationId: follow?.conversationId || `run_${randomBytes(9).toString('hex')}`, follow,
     emit: step => write(step.doing ? { type: 'doing', message: step.doing } : { type: 'step', step }),
   });
+  // What the leaver holds alone, ranked for whoever takes over. Counted from the history: no model is asked.
+  if (!follow) run.holdings = holdings(result, seenByScan.walk, seenByScan.order, person, { include: citedPaths(run.brief) });
+  // What their own comments and commit messages admit is still open, from what the scan already read: no model either.
+  if (!follow) {
+    // An extra: a brief that passed the checks is not lost because this search failed.
+    try { run.doubts = findDoubts({ scan: result, ...seenByScan, who: person, scrub: evidence.scrub, keep: [ref.owner, ref.repo] }); }
+    catch (e) { console.error('doubts failed:', e?.name); Sentry.captureException(e, { tags: { agent_error: 'doubts' } }); }
+  }
   if (!follow && cfg.secret) run.followToken = signFollow(cfg.secret, run, personId);
   finished.set(cacheKey, run);
   if (finished.size > 30) finished.delete(finished.keys().next().value);
   write({ type: 'result', run });
+  return 'ok';
 }

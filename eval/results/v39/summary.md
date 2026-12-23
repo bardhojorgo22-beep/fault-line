@@ -3,7 +3,7 @@
 **The code these runs ran on:** commit `7e65be1` of branch `feat/eval`: agent v39 as on main at 5adc3db, plus one line in api/_lib/agent/sentry.js that lets SENTRY_ENVIRONMENT name the Sentry environment. The later commits these runs were made from change only eval/.
 - Run on 23 December 2026 in two sittings, about 11:10 to 12:00 and 17:10 to 17:30 Tirana, from one laptop.
 - One run of square/retrofit had finished but was not yet written to disk when the session was stopped at about 12:00. Nobody read its result. It was run again; the harness now saves a run before grading it.
-- main has since moved to v40 (accessibility, security, Sentry signals, doubts). Its system prompt, tools and second-reader rules are the same; how a path that contains a name is shown to the model did change. v40 itself has not been evaluated.
+- origin/main (v40: accessibility, security, Sentry signals, doubts) was merged into this branch after the last run. Its system prompt, tools and second-reader rules are the same as v39; how a path that contains a name is shown to the model did change. v40 itself has not been evaluated. With the merge, the harness names its Sentry environment with main's FAULT_LINE_ENVIRONMENT.
 
 Written by `node eval/summary.mjs` from the raw files beside it. Runs started on quota day(s) 2026-12-23. Gemini requests the evaluation sent on those days: 364, of which 236 counted as writer requests (all versions together).
 

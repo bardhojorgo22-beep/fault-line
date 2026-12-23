@@ -13,10 +13,11 @@ set -a; . ~/.config/fault-line/agent.env; set +a    # GEMINI_API_KEY and SENTRY_
 npm --prefix api ci
 node eval/run.mjs --max-writer 60                    # both sets, 3 runs each; skips runs already on disk
 node eval/summary.mjs                                # writes results/<version>/summary.md and summary.json
+node eval/summary.mjs v39                            # an earlier version (the default is the current one)
 node eval/summary.mjs v39 v40                        # two versions side by side
 node eval/privacy.mjs                                # before committing: no names or addresses in eval/
-node eval/grade.mjs                                  # grade runs whose grading failed
-node eval/grade.mjs --independent                    # a second model reads the first run of each repository
+node eval/grade.mjs --version v39                    # grade runs whose grading failed
+node eval/grade.mjs --independent --limit 10         # a second model reads the first run of 10 repositories
 ```
 
 - `--max-writer N` is required: the most writer-model requests this invocation may send. A request counts if the

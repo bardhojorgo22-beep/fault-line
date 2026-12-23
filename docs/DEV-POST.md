@@ -51,7 +51,7 @@ the program counts: how much of that code the suggested successor has ever chang
 ![A saved run on psf/requests: the agent's steps, the claims with the lines behind them, who should take over, and the spans](evidence/agent-tour.gif)
 
 Saved runs open by themselves, with no sign-in and no quota. Each shows its steps, the evidence under every claim,
-recorded follow-up answers and **the spans Sentry received for it**, summed up in a few counted lines, so you can read
+recorded follow-up answers and **the spans it sent to Sentry**, summed up in a few counted lines, so you can read
 the instrumentation without access to my Sentry project. You can also run it on a repository yourself: live runs share a
 free quota, are limited per visitor, and are not offered from the EEA, UK or Switzerland (Google's terms for the free
 tier).
@@ -224,7 +224,8 @@ of quota part way, and its replacement wrote the retry and then read it, while t
   Flash-Lite) obeyed in none. A small test, not a proof.
 - **People stay numbers.** On 8 repositories (4,067 contributors) no email address, full name or handle from their
   histories reached the tool output; the same search finds 45 in the unscrubbed files. A name that appears only inside
-  a file can still get through, and the page says so.
+  a file can still get through, and so can a single ordinary word in a file path. The repository's owner and name are
+  sent as they are. The page says so.
 
 ## Credit and honesty
 

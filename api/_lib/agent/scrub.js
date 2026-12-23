@@ -1,7 +1,8 @@
 // Take people out of text before it goes to the model or to Sentry: email addresses, the names and handles found in
 // the repository's own history (replaced by that person's "Contributor N" label), commit trailers, "thanks to …" and
-// copyright or author lines. A name that appears only inside a file and never in the history can get through: the
-// privacy note on the page says so.
+// copyright or author lines. File paths get the names and addresses taken out too (scrub.path). A name that appears only
+// inside a file and never in the history can get through, and the repository's own owner and name are kept: the privacy
+// note on the page says so.
 
 const EMAIL = /[^\s<>()[\]"'`,;:]{1,254}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 const TRAILER = /^[ \t]*(co-authored-by|signed-off-by|reviewed-by|acked-by|reported-by|tested-by|suggested-by|helped-by|authored-by|cc|thanks)[ \t]*:.*$/gim;
@@ -23,6 +24,7 @@ const bounded = (list, flags) => (list.length ? new RegExp(`(?<![\\p{L}\\p{N}_])
 /**
  * people: [{ label, names: [], handles: [], mailboxes: [] }]; keep: words never to replace (the repository's own owner and name).
  * Returns scrub(text, { subject }): pass subject: true for a commit subject, where "@someone" is always a person.
+ * scrub.path(path) is for file paths.
  */
 export function makeScrubber(people = [], { keep = [] } = {}) {
   const spared = new Set([...COMMON, ...keep.map(k => k.toLowerCase())]);
@@ -40,7 +42,26 @@ export function makeScrubber(people = [], { keep = [] } = {}) {
   const looseRe = bounded([...loose.keys()], 'giu');
   const exactRe = bounded([...exact.keys()], 'gu');
 
-  return function scrub(text, { subject = false } = {}) {
+  // A path is not prose. The attribution rules would blank "docs/copyright.md" whole, and a lone ordinary word is more
+  // often the project's than a person's: real histories hold people who commit as "facebook", "package" or "static".
+  // So from a path go full names, GitHub handles, and names that nothing else would be called (with a digit, or "." "_"
+  // "-" inside). "_" ends a word as "-" does, and a full name may be written with other separators or none.
+  const distinctive = n => /\s|\d|[\p{L}\p{N}][._-][\p{L}\p{N}]/u.test(n);
+  const squeezed = s => s.toLowerCase().replace(/[\s._-]+/g, '');
+  const inPath = new Map(); // squeezed name -> label
+  const patterns = new Set();
+  for (const p of people) {
+    const mailboxes = (p.mailboxes || []).filter(m => !MAILBOX_WORDS.has(String(m).toLowerCase()) && distinctive(String(m)));
+    for (const raw of [...(p.names || []).filter(n => distinctive(String(n || '').trim())), ...(p.handles || []), ...mailboxes]) {
+      const n = String(raw || '').trim();
+      if (n.length < 4 || n.length > 100 || n.includes('@') || spared.has(n.toLowerCase())) continue;
+      inPath.set(squeezed(n), p.label);
+      patterns.add(n.toLowerCase().split(/\s+/).map(escape).join('[\\s._-]{0,3}'));
+    }
+  }
+  const pathRe = patterns.size ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${[...patterns].sort((a, b) => b.length - a.length).join('|')})(?![\\p{L}\\p{N}])`, 'giu') : null;
+
+  function scrub(text, { subject = false } = {}) {
     let s = String(text ?? '');
     s = s.replace(TRAILER, '').replace(ATTRIBUTION, '[attribution line removed]').replace(EMAIL, '[email]');
     s = s.replace(THANKS, '$1$2[person]');
@@ -48,5 +69,10 @@ export function makeScrubber(people = [], { keep = [] } = {}) {
     if (looseRe) s = s.replace(looseRe, m => loose.get(m.toLowerCase()) ?? '[person]');
     if (exactRe) s = s.replace(exactRe, m => exact.get(m) ?? '[person]');
     return s;
+  }
+  scrub.path = path => {
+    const s = String(path ?? '').replace(EMAIL, '[email]');
+    return pathRe ? s.replace(pathRe, m => inPath.get(squeezed(m)) ?? '[person]') : s;
   };
+  return scrub;
 }

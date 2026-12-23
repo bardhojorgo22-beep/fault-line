@@ -23,9 +23,16 @@ export function isDefinition(path, line) {
   if (DEFINITION.test(line)) return true;
   return line.length < 300 && BY_TYPE.some(([type, pattern]) => type.test(path) && pattern.test(line));
 }
-const CAUTION = /(#|\/\/|\/\*|^\s*\*)\s?.*\b(note|warning|important|hack|workaround|xxx|fixme|todo|careful|beware|because|otherwise|legacy|compat|deprecated)\b/i;
+// A comment mark and, somewhere after it, a word that warns or explains. Written as one pattern it tried the words from
+// every "#" of a line, and a long line of them took minutes, so the first mark is found and the rest is searched once.
+const MARK = /#|\/\/|\/\*|^\s*\*/;
+const CAUTION_WORDS = /\b(note|warning|important|hack|workaround|xxx|fixme|todo|careful|beware|because|otherwise|legacy|compat|deprecated)\b/i;
+const REASON_WORDS = /\b(note|warning|important|hack|workaround|xxx|fixme|todo|careful|beware|because|otherwise|legacy|compat|deprecated|must|avoid|don'?t|cannot|needed|required|prevent|instead|unless)\b/i;
+const DIRECTIVE = /^\s*\.\. (note|warning|deprecated|versionchanged)::/i;
+const commented = (line, words) => { const at = line.search(MARK); return at >= 0 && words.test(line.slice(at)); };
+export const isCaution = line => commented(line, CAUTION_WORDS);
 // The "why": comments that explain or warn, and commits that had to put something right. This is what leaves with a person.
-const REASON = /(#|\/\/|\/\*|^\s*\*)\s?.*\b(note|warning|important|hack|workaround|xxx|fixme|todo|careful|beware|because|otherwise|legacy|compat|deprecated|must|avoid|don'?t|cannot|needed|required|prevent|instead|unless)\b|^\s*\.\. (note|warning|deprecated|versionchanged)::/i;
+export const isReason = line => commented(line, REASON_WORDS) || DIRECTIVE.test(line);
 const PUT_RIGHT = /\b(fix|fixes|fixed|bugfix|revert|reverts|workaround|regression|security|crash|leak|race|deadlock|broken)\b/i;
 const NOTES = 14;
 const isoDay = ts => new Date(ts * 1000).toISOString().slice(0, 10);
@@ -76,6 +83,24 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
   const labelToIndex = new Map(result.people.map((p, i) => [p.label, i]));
   const pathOf = i => result.files[i].p;
 
+  // A path can name a person too ("people/ada-lovelace/notes.py"), so the model and Sentry get it with the names taken
+  // out, and what the model says is turned back here. The real path stays for the reader's own links.
+  const aliases = new Map(); const originals = new Map();
+  for (const { p } of result.files) {
+    let alias = scrub.path(p);
+    if (alias === p) continue;
+    // Two files must not end up with one name.
+    const dot = alias.lastIndexOf('.') > alias.lastIndexOf('/') + 1 ? alias.lastIndexOf('.') : alias.length;
+    const [stem, ext] = [alias.slice(0, dot), alias.slice(dot)];
+    for (let n = 2; indexOf.has(alias) || originals.has(alias); n++) alias = `${stem}~${n}${ext}`;
+    aliases.set(p, alias); originals.set(alias, p);
+  }
+  /** A file's path as the model is told it. */
+  const shown = p => aliases.get(p) ?? p;
+  /** The model's name for a file -> the path in the repository (or what it said, if that is no file). */
+  const real = said => { const p = String(said ?? '').replace(/^\.?\//, ''); return originals.get(p) ?? p; };
+  const shownOf = i => shown(pathOf(i));
+
   // Commits per file, newest first.
   const byPath = new Map();
   const commits = new Map(); // short sha -> { sha, subject, paths:Set }
@@ -93,7 +118,7 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
   };
 
   const need = path => {
-    const i = indexOf.get(String(path ?? '').replace(/^\.?\//, ''));
+    const i = indexOf.get(real(path));
     if (i === undefined) throw new ToolError('no_such_file', `There is no file "${String(path).slice(0, 120)}" in this repository at this commit (or it is left out as generated or vendored).`);
     return i;
   };
@@ -131,7 +156,7 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
 
   const about = i => {
     const f = result.files[i];
-    return { path: f.p, kind: f.k, changes: f.t, changes_last_year: f.r, imported_by: importers[i].length };
+    return { path: shown(f.p), kind: f.k, changes: f.t, changes_last_year: f.r, imported_by: importers[i].length };
   };
 
   const tools = {
@@ -154,12 +179,12 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
         const lines = bodies[k].value.split('\n');
         let here = 0;
         for (let n = 1; n <= lines.length && here < 4 && notes.length < NOTES; n++) {
-          if (!REASON.test(lines[n - 1])) continue;
+          if (!isReason(lines[n - 1])) continue;
           if (!seen.files.has(p)) seen.files.set(p, new Set());
           // With the two lines after it, so that a comment running over lines can be read and quoted whole.
           const block = lines.slice(n - 1, n + 2).map(l => l.trim().slice(0, 160));
           block.forEach((_, k) => seen.files.get(p).add(n + k));
-          notes.push({ path: p, line: n, text: block.join('\n') });
+          notes.push({ path: shown(p), line: n, text: block.join('\n') });
           here++; n += 2;
         }
       }
@@ -175,7 +200,7 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
       }
       const fix_commits = [...repairs.values()].sort((a, b) => b.ts - a.ts).slice(0, 8).map(({ full, ts, ...r }) => {
         seen.commits.set(r.sha, { sha: full, subject: r.subject, paths: new Set([r.path]) });
-        return r;
+        return { ...r, path: shown(r.path) };
       });
       return { comments_that_explain_or_warn: notes, commits_that_put_something_right: fix_commits };
     },
@@ -195,7 +220,7 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
       const candidates = ranked.map(([p, list]) => {
         const files = list.sort((a, b) => b.changes - a.changes).slice(0, 5).map(({ i, changes }) => {
           sawAuthorship(seen, pathOf(i), p);
-          return { path: pathOf(i), changes };
+          return { path: shownOf(i), changes };
         });
         return { contributor: person(p).label, changed_this_many_of_those_files: list.length, last_commit: person(p).last, files };
       });
@@ -215,7 +240,7 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
       }
       if (!seen.files.has(p)) seen.files.set(p, new Set());
       for (let n = from; n <= last; n++) seen.files.get(p).add(n);
-      return { path: p, lines: `${from}-${last} of ${lines.length}`, content: out };
+      return { path: shown(p), lines: `${from}-${last} of ${lines.length}`, content: out };
     },
     async outline(seen, who, { path } = {}) {
       const body = await text(path);
@@ -224,7 +249,7 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
       const rows = [];
       for (let n = 1; n <= lines.length; n++) {
         const line = lines[n - 1];
-        const caution = CAUTION.test(line);
+        const caution = isCaution(line);
         if (!caution && !isDefinition(p, line)) continue;
         rows.push({ n, caution, row: `${n}| ${line.slice(0, 120)}\n` });
       }
@@ -242,24 +267,24 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
         if (!seen.files.has(p)) seen.files.set(p, new Set());
         for (const r of kept) seen.files.get(p).add(r.n);
       }
-      return { path: p, total_lines: lines.length, matching_lines: found, content: out || '(no definitions or notes recognised: use read_file)' };
+      return { path: shown(p), total_lines: lines.length, matching_lines: found, content: out || '(no definitions or notes recognised: use read_file)' };
     },
     file_history(seen, who, { path } = {}) {
       const p = pathOf(need(path));
       const list = byPath.get(p) || [];
-      const shown = list.slice(0, 10).map(e => {
+      const newest = list.slice(0, 10).map(e => {
         const sha = e.sha.slice(0, 7);
         const subject = subjectOf(e.sha);
         seen.commits.set(sha, { sha: e.sha, subject, paths: (seen.commits.get(sha)?.paths || new Set()).add(p) });
         const who7 = newIndex.get(e.who);
         return { sha, date: isoDay(e.ts), by: who7 === undefined ? 'a bot' : person(who7).label, subject };
       });
-      return { path: p, commits_in_total: list.length, newest: shown };
+      return { path: shown(p), commits_in_total: list.length, newest };
     },
     file_links(seen, who, { path } = {}) {
       const i = need(path);
       return {
-        path: pathOf(i), imports: imports[i].slice(0, 12).map(pathOf), imported_by_count: importers[i].length, imported_by: importers[i].slice(0, 12).map(pathOf),
+        path: shownOf(i), imports: imports[i].slice(0, 12).map(shownOf), imported_by_count: importers[i].length, imported_by: importers[i].slice(0, 12).map(shownOf),
         note: result.depsInfo ? undefined : 'Imports were not read for this repository.',
       };
     },
@@ -270,7 +295,7 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
         sawAuthorship(seen, p, x.p);
         return { contributor: person(x.p).label, author, changes: x.dl, ...(author ? { doa: x.doa } : {}), last_commit: person(x.p).last, inactive: person(x.p).inactive };
       };
-      return { path: p, people: [...authors[i].map(a => row(a, true)), ...touched[i].map(t => row(t, false))] };
+      return { path: shown(p), people: [...authors[i].map(a => row(a, true)), ...touched[i].map(t => row(t, false))] };
     },
   };
 
@@ -285,7 +310,7 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
   }
 
   return {
-    head, result, scrub, text, under, newSeen, tools, soleOf, labelToIndex, person,
+    head, result, scrub, shown, real, text, under, newSeen, tools, soleOf, labelToIndex, person,
     // How many of the files only `who` wrote the person called `label` has ever changed. Counted here, not by the model.
     overlap: (who, label) => {
       const p = labelToIndex.get(label);

@@ -11,6 +11,9 @@
 
 .ag-stage { padding-block: 18px 36px; border-top: 2px solid var(--ink); min-height: 60vh; scroll-margin-top: 8px; }
 .ag-grid { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: clamp(18px, 3vw, 40px); align-items: start; }
+/* The brief is first in the page (see layout() in agent-view.js); side by side, the steps stand to its left. */
+.ag-grid > .ag-timeline { grid-column: 1; grid-row: 1; }
+.ag-grid > .ag-right { grid-column: 2; grid-row: 1; }
 .ag-timeline { position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow-y: auto; scrollbar-width: thin; min-width: 0; }
 .ag-key { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; margin: 6px 0 10px; font-size: 0.78rem; color: var(--ink-2); }
 .ag-key li { display: inline-flex; align-items: center; gap: 5px; }
@@ -19,7 +22,7 @@
 .k-tool, .k-switch { background: var(--link); }
 .k-check { background: var(--ok); }
 .k-bad { background: var(--slowed); }
-.k-wait { background: repeating-linear-gradient(135deg, #8a97a0 0 3px, #dbe2e0 3px 6px); }
+.k-wait { background: repeating-linear-gradient(135deg, #68767f 0 3px, #dbe2e0 3px 6px); }
 
 .ag-steps { list-style: none; border-top: 1px solid var(--line); }
 .ag-steps li { display: grid; grid-template-columns: minmax(0, 11.5em) minmax(60px, 1fr) 4.6em; gap: 0 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 0.84rem; }
@@ -44,7 +47,7 @@
 .ag-stats dd { font: 700 1.55rem/1.15 var(--display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .ag-stats dt { font-size: 0.78rem; color: var(--ink-2); }
 .ag-narrow.ag-see { display: none; }
-.ag-see { display: block; margin-top: 2px; padding: 0; background: none; border: 0; font: inherit; color: var(--link); text-decoration: underline; cursor: pointer; }
+.ag-see { display: block; margin-top: 2px; padding: 0; background: none; border: 0; font: inherit; color: var(--link); text-decoration: underline; text-align: left; cursor: pointer; }
 .ag-trace { margin-top: 6px; font-size: 0.74rem; }
 .ag-spans { margin-top: 8px; font-size: 0.84rem; }
 .ag-spans > summary { cursor: pointer; color: var(--link); font-weight: 600; }
@@ -68,7 +71,7 @@
 .ag-spans .ag-track { display: block; height: 5px; margin: 3px 0 0; }
 .ag-depth-1 .ag-track { margin-left: -14px; } .ag-depth-2 .ag-track { margin-left: -28px; } .ag-depth-3 .ag-track { margin-left: -42px; }
 .ag-depth-4 .ag-track, .ag-depth-5 .ag-track, .ag-depth-6 .ag-track { margin-left: -56px; }
-.k-agent { background: #9fb4c0; } .k-other { background: #8a97a0; }
+.k-agent { background: #5f7d8f; } .k-other { background: #68767f; }
 .ag-summary { margin-top: 14px; font-size: 1.04rem; max-width: 74ch; }
 .ag-summary span { font-size: 0.8rem; }
 .ag-brief section { margin-top: 26px; }
@@ -112,7 +115,7 @@
 
 @media (max-width: 900px) {
   .ag-grid { display: flex; flex-direction: column; }
-  .ag-right { order: -1; width: 100%; }
+  .ag-right { width: 100%; }
   .ag-timeline { position: static; max-height: none; width: 100%; }
 }
 @media (max-width: 560px) {
@@ -123,10 +126,10 @@
   .ag-people li { grid-template-columns: minmax(0, 1fr) auto; }
   .ag-people li .muted { grid-column: 1 / -1; grid-row: 2; font-size: 0.84rem; }
 }
-#try, #runs { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
+/* These two wrap instead of scrolling, so nothing needs clipping, a focus ring least of all. */
+#try, #runs { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; overflow: visible; }
 @media (max-width: 900px) { .ag-narrow.ag-see { display: block; } }
-/* The steps come first in the document and last on a narrow screen: anchored to them, the page jumps past an answer
-   added above. */
+/* On a narrow screen the steps are below the brief: anchored to them, the page would jump past an answer added above. */
 .ag-timeline { overflow-anchor: none; }
 .ag-grid:not(:has(.ag-brief)) .ag-back { display: none; }
 .ag-tick { font-family: var(--mono); font-size: 0.86em; overflow-wrap: anywhere; }
@@ -136,6 +139,13 @@
 .ag-figure { margin: 18px 0; max-width: 880px; }
 .ag-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
 .ag-figure figcaption { margin-top: 6px; font-size: 0.86rem; }
+
+/* As in style.css: the waterfall is colour, so it keeps its own, and the key gets the same light ground as the bars. */
+@media (forced-colors: active) {
+  .ag-track, .ag-swatch { forced-color-adjust: none; }
+  .ag-swatch { box-shadow: 0 0 0 2px #e2e8e6; }
+  .chips button.chip[aria-current] { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+}
 
 /* Printed, a brief is something to go through with the person who is leaving: the brief alone, at full width. */
 @media print {
@@ -147,3 +157,32 @@
   .ag-brief h3 { break-after: avoid; }
 }
 .ag-more summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
+
+/* For the person taking over: a ranked list, then one fold for each day. */
+.ag-takeover h4 { font-size: 1rem; margin: 16px 0 4px; }
+.ag-takeover p { max-width: 74ch; overflow-wrap: anywhere; }
+.ag-rank { list-style-position: outside; padding-left: 2em; margin-top: 8px; border-top: 2px solid var(--ink); }
+.ag-rank li { padding: 7px 0; border-bottom: 1px solid var(--line); }
+.ag-rank li::marker { font-family: var(--display); font-weight: 700; }
+.ag-path { font-family: var(--mono); font-size: 0.82rem; overflow-wrap: anywhere; }
+.ag-why { display: block; font-size: 0.82rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.ag-rest { margin-top: 6px; }
+.ag-rest > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; padding: 4px 0; }
+.ag-rest .ag-rank { border-top-width: 1px; }
+.ag-day { border-bottom: 1px solid var(--line); }
+.ag-day:first-of-type { border-top: 2px solid var(--ink); }
+.ag-day > summary { cursor: pointer; padding: 9px 0; }
+.ag-day ul { padding-left: 18px; margin-bottom: 8px; font-size: 0.92rem; }
+.ag-day li { margin-bottom: 5px; max-width: 74ch; overflow-wrap: anywhere; }
+.ag-day > p { margin-bottom: 8px; }
+.ag-label { font-size: 0.8rem; font-weight: 700; color: var(--ink-2); margin: 4px 0 3px; }
+.ag-cites { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.ag-cites a { font-family: var(--mono); font-size: 0.72rem; overflow-wrap: anywhere; }
+.ag-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 22px; }
+/* The path stays inline: as a block of its own, the rank number would sit beside its last line. */
+@media (max-width: 560px) { .ag-rest > summary, .ag-cites a, .ag-path { padding-block: 6px; } .ag-export button { min-height: 40px; } }
+@media print {
+  .ag-day, .ag-rank li { break-inside: avoid; }
+  .ag-takeover h3, .ag-takeover h4 { break-after: avoid; }
+  .ag-export, .ag-takeover .ag-rest:not(:has(.ag-rank)) > summary { display: none; }
+}

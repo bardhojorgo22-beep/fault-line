@@ -71,7 +71,7 @@ for (const job of jobs) {
   const startedAt = new Date().toISOString();
   await new Promise(resolve => {
     const child = execFile(process.execPath, [one], {
-      env: { ...process.env, SENTRY_ENVIRONMENT: 'eval', EVAL_JOB: JSON.stringify({ repo: job.repo, commit: job.commit, person: job.person, id: job.id, ledger: LEDGER, budget: left, out }) },
+      env: { ...process.env, FAULT_LINE_ENVIRONMENT: 'eval', EVAL_JOB: JSON.stringify({ repo: job.repo, commit: job.commit, person: job.person, id: job.id, ledger: LEDGER, budget: left, out }) },
       maxBuffer: 20e6, timeout: 300_000,
     }, () => resolve());
     child.stderr.pipe(process.stderr);

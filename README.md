@@ -35,7 +35,7 @@ back once, then thrown out, and the page shows what was thrown out. A second att
 When only one model is available on the free tier it does the second reading itself, and the page says so.
 
 - **Follow-up questions** (two fixed ones, so no typed text reaches the model) are further turns of the same
-  conversation, checked the same way. A saved run shows its recorded answers and the spans Sentry received
+  conversation, checked the same way. A saved run shows its recorded answers and the spans sent to Sentry
   ([one run's spans, drawn](docs/evidence/trace-anatomy.png)).
 - **Every run is one Sentry trace:** the browser's request, the repository scan, each model call (tokens, latency,
   errors), each tool call (arguments, result, errors), each wait for the rate limit, and the check, with
@@ -46,8 +46,9 @@ When only one model is available on the free tier it does the second reading its
   of three repositories (`node scripts/agent-testset.mjs`).
 - **Public repositories only.** The endpoint reads no cookie and holds no GitHub token, so a private repository is
   simply "not found". Email addresses, and the names found in the history, are removed before anything reaches the model
-  or Sentry (`scripts/agent-privacy-check.mjs` checks it; a very short name, or one only a file has, can slip through). The free
-  model tier may use what it is sent to improve Google's products.
+  or Sentry; from file paths, only full names and GitHub handles are. The repository's owner and name are sent as they
+  are, and a very short name, or one only a file has, can slip through (`scripts/agent-privacy-check.mjs` checks the tool
+  output). The free model tier may use what it is sent to improve Google's products.
 - **Guard rails:** a one-use signed ticket with a small proof of work, four live runs an hour and ten a day per visitor, 60 a day in all,
   one at a time, hard caps on turns, tool calls and tokens, waits and model fallback for the free tier's limits, and no
   live runs from the EU, UK or Switzerland (Google's terms for the free tier). The saved runs have no limits. The run
