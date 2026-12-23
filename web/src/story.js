@@ -13,6 +13,15 @@ const readerWords = reason => /a second reader says the quoted text does not sho
 const words = t => new Set(String(t).toLowerCase().match(/[a-z0-9_]{3,}/g) || []);
 const alike = (a, b) => { const x = words(a); const y = words(b); const both = [...x].filter(w => y.has(w)).length; return both / (x.size + y.size - both || 1) >= 0.6; };
 
+/** What the checks threw out that had words in it. An entry the model filed with no sentence is not a claim. */
+export const refused = turn => (turn?.rejected || []).filter(r => String(r.text || '').trim());
+
+/** The reason the check gives for such an entry. */
+export const isBlank = reason => /(^|: )there is no text:/.test(reason);
+
+/** How many claims one filing lost to the two checks. */
+export const lostAt = check => check.rejected + (check.support?.notShown || 0) - (check.reasons || []).filter(isBlank).length;
+
 /**
  * The one refusal to show first: the second reader's, in the brief or else in a follow-up turn of the same
  * conversation; failing that, the program's. -> { text, why, by: 'reader' | 'check', turn, twin } or null.
@@ -34,7 +43,7 @@ export function struck(run) {
 /** How many claims the checks sent back on the way to this brief, including those filed again and then kept. */
 export function sentBack(run) {
   const first = run.checks?.[0];
-  return run.checks?.length > 1 && first ? first.rejected + (first.support?.notShown || 0) : 0;
+  return run.checks?.length > 1 && first ? lostAt(first) : 0;
 }
 
 /** The doubt to show first: the search lists plain admissions first and TODOs last. */
@@ -52,14 +61,12 @@ export function keySentence(quote) {
   return ['', String(quote), ''];
 }
 
-/** A question of the brief that stands on the same line as the doubt. */
-export const askedAbout = (run, d) => (d?.type === 'commit' ? null : (run.brief.questions || []).find(q => q.citations.some(c => c.type === 'file' && c.path === d?.path && c.line === d?.line))) || null;
-
 /** The score, in words: [big, rest] pairs. */
 export function score(run) {
   const last = run.checks.at(-1);
   const kept = run.tally?.kept ?? last.accepted;
-  const all = run.tally ? run.tally.kept + run.tally.thrownOut : last.claims;
+  const blank = (run.rejected?.length || 0) - refused(run).length;
+  const all = run.tally ? run.tally.kept + run.tally.thrownOut - blank : last.claims;
   const support = last.support;
   const shown = run.tally?.shown ?? support?.shown ?? 0;
   const partly = run.tally?.partly ?? support?.partly ?? 0;

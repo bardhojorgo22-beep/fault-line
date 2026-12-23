@@ -16,7 +16,7 @@ const byId = new Map(spans.map(s => [s.id, s]));
 const depth = s => (byId.has(s.parent) ? 1 + depth(byId.get(s.parent)) : 0);
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const n = v => Number(v).toLocaleString('en-US');
-const time = ms => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`);
+const time = ms => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : ms < 1 ? '<1 ms' : `${Math.round(ms)} ms`); // as on the page
 
 const colour = s => (!s.ok ? '#d6452b' : s.op === 'gen_ai.chat' || s.op === 'gen_ai.decide' ? '#16212b' : s.op === 'gen_ai.execute_tool' ? '#2b64a8' : s.op === 'fault_line.verify' ? '#2f7d5a' : s.op === 'fault_line.wait' ? '#c99a2e' : '#8a9aa3');
 
