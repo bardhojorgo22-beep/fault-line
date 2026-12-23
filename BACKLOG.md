@@ -92,6 +92,15 @@ In order, from the repository root, after `set -a; . ~/.config/fault-line/agent.
 - Idea for Joani: a "this claim is wrong" button sending Sentry user feedback tied to the trace. Not built: it lets any
   visitor write into the Sentry project.
 
+## After the reviews (09:30)
+
+14. After the video: the main page overflows by 2 px at 320 px wide (seen in headless Firefox; the company chips).
+15. After the video: give the main page's plan download the same Markdown escaping as the agent's brief.
+16. The writing model sometimes takes 15 to 30 s to answer (v38 recordings). Asking it again after 12 s, as is done for
+    the second reader, would cut that; it doubles the tokens of the calls it fires on. Not done.
+17. The second request to a slow reader has never fired on the live service: check the traces for
+    `fault_line.judge.asked_twice` after some days of runs.
+
 ## Next
 
 9. Link to /agent from the main page: only after the Checkpoint video is recorded.
