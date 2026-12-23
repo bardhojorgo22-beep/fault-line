@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { runFor, agentConfig, traced } from '../api/agent.js';
 import { startSentry, flushSentry, Sentry } from '../api/_lib/agent/sentry.js';
 import { compactSpans } from './agent-spans.mjs';
+import { FOLLOW_UPS, openFollow } from '../api/_lib/agent/follow.js';
 import { analyzeRepo } from '../scan/analyze.js';
 import { fileIndex } from '../scan/repograph.js';
 
@@ -47,6 +48,18 @@ for (const repo of process.argv.slice(2)) {
   await flushSentry(8000);
   if (!run) continue;
   const slug = `${owner}-${name}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+  // The follow-up questions are recorded with the brief, so that they can be read without any quota.
+  const cfg = agentConfig();
+  const from = openFollow(cfg.secret, run.followToken);
+  delete run.followToken; // signed for this recording only
+  run.follows = [];
+  for (const id of from ? Object.keys(FOLLOW_UPS) : []) {
+    const follow = { id, question: FOLLOW_UPS[id], claims: from.claims, head: from.head, conversationId: from.conversationId };
+    try {
+      await traced({}, () => runFor({ cfg, ref: { owner, repo: name }, personId: from.personId, follow, signal: AbortSignal.timeout(200_000), write: m => { if (m.type === 'result') run.follows.push(m.run); } }));
+    } catch (e) { console.log(repo, id, 'follow-up failed:', e.code || e.name, e.message); }
+    await flushSentry(8000);
+  }
   writeFileSync(`${dir}${slug}.json`, `${JSON.stringify(run)}\n`);
   const tree = compactSpans(spans, run.traceId);
   writeFileSync(`${dir}${slug}.trace.json`, `${JSON.stringify(tree)}\n`);
@@ -54,6 +67,6 @@ for (const repo of process.argv.slice(2)) {
   const at = index.findIndex(e => e.slug === slug);
   if (at < 0) index.push(entry); else index[at] = entry;
   writeFileSync(indexPath, `${JSON.stringify(index, null, 1)}\n`);
-  console.log(`saved ${slug}: ${entry.backed}/${entry.claims} claims, ${run.models.join(', ')}, trace ${run.traceId}`);
+  console.log(`saved ${slug}: ${entry.backed}/${entry.claims} claims, ${run.models.join(', ')}, trace ${run.traceId}; follow-ups ${run.follows.map(f => `${f.follow} ${f.tally.kept}/${f.tally.kept + f.tally.thrownOut}`).join(', ')}`);
 }
 process.exit(0);
