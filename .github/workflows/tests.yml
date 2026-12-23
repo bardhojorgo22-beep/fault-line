@@ -1,0 +1,30 @@
+# The same commands the README gives. No secrets: nothing here reaches a model, Sentry or a real repository.
+name: tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  website-and-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm --prefix web ci && npm --prefix api ci
+      - run: npm --prefix scan test
+      - run: npm --prefix web run build
+  jira-app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci && npm --prefix static/app ci
+      - run: npm test
