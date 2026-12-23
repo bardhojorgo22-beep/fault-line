@@ -1,0 +1,479 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "heldOut",
+ "repo": "encode/httpx",
+ "commit": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+ "person": "c1",
+ "language": "Python",
+ "n": 1,
+ "startedAt": "2026-12-23T10:13:11.990Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 8,
+  "claimsKept": 8,
+  "claimsLeftOut": 0,
+  "gradedClaims": 5,
+  "fullyShown": 4,
+  "partlyShown": 0,
+  "notShown": 1,
+  "shareFullyShown": 80,
+  "questionsGraded": 2,
+  "questionsShown": 1,
+  "ownReaderShown": 4,
+  "ownReaderPartly": 1,
+  "unsupportedFirst": 0,
+  "unsupportedFirstByGit": 0,
+  "unsupportedFirstByReader": 0,
+  "claimsFirst": 8,
+  "successorNamed": 1,
+  "inputTokens": 11910,
+  "outputTokens": 1141,
+  "modelCalls": 3,
+  "toolCalls": 6,
+  "agentSeconds": 5.259,
+  "waitSeconds": 0,
+  "totalSeconds": 7.45,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "d075dfb7fb97457b8bde2510421a22e9"
+ },
+ "requests": {
+  "requests": 3,
+  "writerRequests": 2,
+  "pacedMs": 0,
+  "failures": {},
+  "byModel": {
+   "gemini-3.5-flash-lite": 2,
+   "gemini-3.1-flash-lite": 1
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 20,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T10:13:19.707Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "Distinguishing between Request(content=...) and Request(stream=...) is important because only content=... automatically populates Host and content headers.",
+    "verdict": "not_shown",
+    "why": "The quote notes a distinction exists but does not explain why."
+   },
+   {
+    "section": "at_risk",
+    "text": "The url implementation avoids rfc3986's .is_absolute because it incorrectly rejects URLs containing a fragment.",
+    "verdict": "shown",
+    "why": "The comment explicitly states this reason."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Requests read entirely into memory replace their stream with a raw bytes implementation to allow reuse.",
+    "verdict": "shown",
+    "why": "The comment explicitly states the reason for replacing the stream."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Client requests join relative target URLs with the existing request URL.",
+    "verdict": "shown",
+    "why": "The code shows joining the relative URL with the request URL."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Requests automatically populate the Host header from the URL host if not already specified.",
+    "verdict": "shown",
+    "why": "The code directly performs the header population logic."
+   },
+   {
+    "section": "questions",
+    "text": "Why do streaming requests get replaced by a ByteStream when read into memory?",
+    "verdict": "shown",
+    "why": "The quote explains the reason is to ensure non-replayable streams can be used."
+   },
+   {
+    "section": "questions",
+    "text": "Why does rfc3986's is_absolute fail on URLs with fragments?",
+    "verdict": "not_shown",
+    "why": "The quote states that it fails, but not *why* it fails (the mechanism of failure)."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "encode/httpx",
+  "head": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+  "person": "Contributor 1",
+  "inactive": false,
+  "lastCommit": "2026-11-26",
+  "soleFiles": 80,
+  "files": 112,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T10:13:14.308Z",
+  "ms": 5259,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 6,
+  "turns": 2,
+  "waitMs": 0,
+  "retries": 0,
+  "usage": {
+   "calls": 3,
+   "input": 11910,
+   "cached": 0,
+   "output": 1141,
+   "thought": 118,
+   "total": 13051
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 8,
+    "citations": 15,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 8,
+    "rejected": 0,
+    "support": {
+     "shown": 4,
+     "partly": 1,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": []
+   }
+  ],
+  "brief": {
+   "summary": "This code implements HTTP models, client request handling, and utilities for the HTTPX library. It manages requests, responses, URL parsing, and default transport layers.",
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "# There's an important distinction between `Request(content=...)`, and `Request(stream=...)`.",
+       "line": 425
+      },
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "# There's an important distinction between `Request(content=...)`, and `Request(stream=...)`.",
+       "line": 425
+      }
+     ],
+     "claim": "Distinguishing between Request(content=...) and Request(stream=...) is important because only content=... automatically populates Host and content headers.",
+     "support": "partly"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_urls.py",
+       "quote": "# We don't use `.is_absolute` from `rfc3986` because it treats URLs with a fragment portion as not absolute.",
+       "line": 313
+      },
+      {
+       "type": "file",
+       "path": "httpx/_urls.py",
+       "quote": "# URLs with a fragment portion as not absolute.",
+       "line": 314
+      }
+     ],
+     "claim": "The url implementation avoids rfc3986's .is_absolute because it incorrectly rejects URLs containing a fragment.",
+     "support": "shown"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "# If a streaming request has been read entirely into memory, then we can replace the stream with a raw bytes implementation, to ensure that any non-replayable streams can still be used.",
+       "line": 476
+      },
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "# If a streaming request has been read entirely into memory, then we can replace the stream with a raw bytes implementation, to ensure that any non-replayable streams can still be used.",
+       "line": 476
+      }
+     ],
+     "claim": "Requests read entirely into memory replace their stream with a raw bytes implementation to allow reuse.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_client.py",
+       "quote": "if url.is_relative_url:",
+       "line": 537
+      },
+      {
+       "type": "file",
+       "path": "httpx/_client.py",
+       "quote": "url = request.url.join(url)",
+       "line": 538
+      }
+     ],
+     "claim": "Client requests join relative target URLs with the existing request URL.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "if not has_host and self.url.host:",
+       "line": 455
+      },
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "auto_headers.append((b\"Host\", self.url.netloc))",
+       "line": 456
+      }
+     ],
+     "claim": "Requests automatically populate the Host header from the URL host if not already specified.",
+     "support": "shown"
+    }
+   ],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "# If a streaming request has been read entirely into memory, then we can replace the stream with a raw bytes implementation, to ensure that any non-replayable streams can still be used.",
+       "line": 476
+      },
+      {
+       "type": "file",
+       "path": "httpx/_models.py",
+       "quote": "# If a streaming request has been read entirely into memory, then we can replace the stream with a raw bytes implementation, to ensure that any non-replayable streams can still be used.",
+       "line": 476
+      }
+     ],
+     "question": "Why do streaming requests get replaced by a ByteStream when read into memory?",
+     "why": "It impacts how non-replayable streams behave after being read."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "httpx/_urls.py",
+       "quote": "# We don't use `.is_absolute` from `rfc3986` because it treats URLs with a fragment portion as not absolute.",
+       "line": 313
+      },
+      {
+       "type": "file",
+       "path": "httpx/_urls.py",
+       "quote": "# URLs with a fragment portion as not absolute.",
+       "line": 314
+      }
+     ],
+     "question": "Why does rfc3986's is_absolute fail on URLs with fragments?",
+     "why": "It explains the custom check used in the codebase."
+    }
+   ],
+   "successor": {
+    "contributor": "Contributor 28",
+    "reason": "Contributor 28 changed 5 of the files authored solely by the departing contributor.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "httpx/__version__.py",
+      "contributor": "Contributor 28"
+     }
+    ],
+    "overlap": {
+     "files": 5,
+     "of": 80
+    }
+   }
+  },
+  "rejected": [],
+  "tally": {
+   "kept": 8,
+   "thrownOut": 0,
+   "shown": 4,
+   "partly": 1
+  },
+  "read": {
+   "why": 10,
+   "files": 4,
+   "lines": 101,
+   "fileCitations": 14,
+   "belowLine60": 14
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 1,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "80 files only they wrote",
+    "ms": 0
+   },
+   {
+    "n": 2,
+    "at": 2,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "4 active people have changed these files",
+    "ms": 0
+   },
+   {
+    "n": 3,
+    "at": 647,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "9 comments that explain or warn, 8 fix commits",
+    "ms": 645
+   },
+   {
+    "n": 4,
+    "at": 1871,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, file_history, who_knows",
+    "ms": 1223,
+    "tokens": {
+     "input": 3974,
+     "output": 80
+    }
+   },
+   {
+    "n": 5,
+    "at": 1872,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history httpx/_models.py",
+    "detail": "123 commits",
+    "ms": 0
+   },
+   {
+    "n": 6,
+    "at": 1872,
+    "status": "ok",
+    "kind": "tool",
+    "label": "who_knows httpx/_models.py",
+    "detail": "35 people have changed it",
+    "ms": 0
+   },
+   {
+    "n": 7,
+    "at": 1872,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file httpx/_models.py",
+    "detail": "lines 420-499 of 1278",
+    "ms": 0
+   },
+   {
+    "n": 8,
+    "at": 4075,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 2202,
+    "tokens": {
+     "input": 7030,
+     "output": 757
+    }
+   },
+   {
+    "n": 9,
+    "at": 4101,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 8 claims",
+    "detail": "every citation holds up",
+    "ms": 26
+   },
+   {
+    "n": 10,
+    "at": 5258,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 5 claims",
+    "detail": "4 shown by their quotes, 1 partly, 0 not",
+    "ms": 1157
+   }
+  ],
+  "traceId": "d075dfb7fb97457b8bde2510421a22e9",
+  "conversationId": "run_08ac57f9cc4e91dee4"
+ },
+ "independent": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.6-flash",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T16:24:07.428Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "Distinguishing between Request(content=...) and Request(stream=...) is important because only content=... automatically populates Host and content headers.",
+    "verdict": "partly",
+    "why": "Quote mentions the distinction, but not the claim about automatically populating Host/content headers."
+   },
+   {
+    "section": "at_risk",
+    "text": "The url implementation avoids rfc3986's .is_absolute because it incorrectly rejects URLs containing a fragment.",
+    "verdict": "shown",
+    "why": "Quotes explicitly state rfc3986's .is_absolute is avoided because it treats fragment URLs as not absolute."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Requests read entirely into memory replace their stream with a raw bytes implementation to allow reuse.",
+    "verdict": "shown",
+    "why": "Quotes explicitly match the claim about replacing the stream with raw bytes to allow reuse."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Client requests join relative target URLs with the existing request URL.",
+    "verdict": "shown",
+    "why": "Code checks relative URL and joins request.url with URL."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Requests automatically populate the Host header from the URL host if not already specified.",
+    "verdict": "shown",
+    "why": "Code checks missing host header and appends Host with netloc."
+   },
+   {
+    "section": "questions",
+    "text": "Why do streaming requests get replaced by a ByteStream when read into memory?",
+    "verdict": "shown",
+    "why": "Quote explicitly explains why streaming requests read into memory are replaced by a raw bytes stream."
+   },
+   {
+    "section": "questions",
+    "text": "Why does rfc3986's is_absolute fail on URLs with fragments?",
+    "verdict": "shown",
+    "why": "Quote explicitly discusses avoiding rfc3986's is_absolute due to fragment handling."
+   }
+  ]
+ }
+}

@@ -1,0 +1,563 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "heldOut",
+ "repo": "guzzle/guzzle",
+ "commit": "fbc5dc33a2e3acbac915b72caa9a61340c4103e4",
+ "person": "c1",
+ "language": "PHP",
+ "n": 3,
+ "startedAt": "2026-12-23T16:16:38.890Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 16,
+  "claimsKept": 11,
+  "claimsLeftOut": 5,
+  "gradedClaims": 7,
+  "fullyShown": 5,
+  "partlyShown": 0,
+  "notShown": 2,
+  "shareFullyShown": 71.42857142857143,
+  "questionsGraded": 3,
+  "questionsShown": 1,
+  "ownReaderShown": 7,
+  "ownReaderPartly": 0,
+  "unsupportedFirst": 5,
+  "unsupportedFirstByGit": 0,
+  "unsupportedFirstByReader": 5,
+  "claimsFirst": 11,
+  "successorNamed": 1,
+  "inputTokens": 26129,
+  "outputTokens": 1901,
+  "modelCalls": 5,
+  "toolCalls": 8,
+  "agentSeconds": 40.885,
+  "waitSeconds": 0,
+  "totalSeconds": 47.203,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "488f210b783d4007a4bc0ba6b98816ca"
+ },
+ "requests": {
+  "requests": 7,
+  "writerRequests": 4,
+  "pacedMs": 0,
+  "failures": {},
+  "byModel": {
+   "gemini-3.5-flash-lite": 4,
+   "gemini-3.1-flash-lite": 3
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 28,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T16:17:26.591Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "The stream handler cannot cap streamed connections, so a configured cap marker rejects enabled response streaming (\"stream\" => true).",
+    "verdict": "shown",
+    "why": "The quote explicitly states the claim regarding capping streamed connections and rejection behavior."
+   },
+   {
+    "section": "at_risk",
+    "text": "Numeric options like CURLOPT_PROXYTYPE and CURLOPT_PROXY_SSLVERSION can produce conflicting signatures if misapplied.",
+    "verdict": "shown",
+    "why": "The quote explicitly links numeric options to potential signature conflicts."
+   },
+   {
+    "section": "at_risk",
+    "text": "Structured network error codes are defined as a private constant in StreamHandler.",
+    "verdict": "shown",
+    "why": "The quote confirms the constant is private and defines the start of that array."
+   },
+   {
+    "section": "how_it_works",
+    "text": "StreamHandler defines a default idle timeout in milliseconds when the read_timeout option is not set.",
+    "verdict": "not_shown",
+    "why": "The quote defines a constant value but does not link it to the 'read_timeout' option logic."
+   },
+   {
+    "section": "how_it_works",
+    "text": "StreamHandler includes timer slack milliseconds to handle open completions slightly before deadlines.",
+    "verdict": "not_shown",
+    "why": "The quote defines a constant value but does not describe its purpose or behavior."
+   },
+   {
+    "section": "how_it_works",
+    "text": "CurlFactory sets an opaque share connection cache flag for externally supplied handles.",
+    "verdict": "shown",
+    "why": "The quote shows the flag assignment, confirming the action described."
+   },
+   {
+    "section": "how_it_works",
+    "text": "RequestOptions defines a constant for the auth configuration option.",
+    "verdict": "shown",
+    "why": "The quote shows the constant definition for AUTH in RequestOptions."
+   },
+   {
+    "section": "questions",
+    "text": "Why is NetworkRecvFailed omitted from structured network error codes in the stream handler?",
+    "verdict": "partly",
+    "why": "The quote shows the array definition but does not explain the omission of specific codes."
+   },
+   {
+    "section": "questions",
+    "text": "How does the stream handler ensure connection caps are appropriately enforced or rejected?",
+    "verdict": "shown",
+    "why": "The quote provides the explanation for how the handler handles or rejects stream caps."
+   },
+   {
+    "section": "questions",
+    "text": "What specific edge cases led to the separate handling of SslNotSupported connection error codes?",
+    "verdict": "not_shown",
+    "why": "The quote shows the constant declaration but contains no information about edge cases or reasoning."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "guzzle/guzzle",
+  "head": "fbc5dc33a2e3acbac915b72caa9a61340c4103e4",
+  "person": "Contributor 1",
+  "inactive": false,
+  "lastCommit": "2026-12-17",
+  "soleFiles": 135,
+  "files": 189,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T16:16:45.535Z",
+  "ms": 40885,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 8,
+  "turns": 3,
+  "waitMs": 0,
+  "retries": 0,
+  "usage": {
+   "calls": 5,
+   "input": 26129,
+   "cached": 11824,
+   "output": 1901,
+   "thought": 107,
+   "total": 28030
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 11,
+    "citations": 11,
+    "citationsFailed": 0,
+    "renamedFields": 3,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 11,
+    "rejected": 0,
+    "support": {
+     "shown": 2,
+     "partly": 0,
+     "notShown": 5,
+     "sameModel": false
+    },
+    "reasons": [
+     "at_risk: a second reader says the quoted text does not show this (The quote only defines a constant name; it does not contain information about error classification or certificate policy.). Quote the line that does it, or claim less: \"Structured network error codes classify errors delivered directly to the context\"",
+     "at_risk: a second reader says the quoted text does not show this (The quote only defines a constant name; it does not mention SslNotSupported or crypto enablement.). Quote the line that does it, or claim less: \"SslNotSupported can be emitted directly by a transport that cannot enable crypto\"",
+     "how_it_works: a second reader says the quoted text does not show this (The quote only lists options; it does not define the class or its purpose as an HTTP transport.). Quote the line that does it, or claim less: \"StreamHandler provides an HTTP request transport built on PHP streams.\"",
+     "how_it_works: a second reader says the quoted text does not show this (The quote discusses handle caching, not the factory's purpose of building and configuring handles.). Quote the line that does it, or claim less: \"CurlFactory builds and configures cURL handles for request execution.\"",
+     "how_it_works: a second reader says the quoted text does not show this (The quote describes auth array format, not the purpose of the RequestOptions class.). Quote the line that does it, or claim less: \"RequestOptions defines constants for configuring request parameters.\""
+    ]
+   },
+   {
+    "attempt": 2,
+    "claims": 6,
+    "citations": 6,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 6,
+    "rejected": 0,
+    "support": {
+     "shown": 6,
+     "partly": 0,
+     "notShown": 0,
+     "sameModel": true
+    },
+    "reasons": []
+   }
+  ],
+  "brief": {
+   "summary": "Contributor 1 maintains core request handlers and options in Guzzle, including the cURL factory, stream handler, and request option definitions. Their work covers robust error handling, connection management, and protocol compliance across HTTP transports.",
+   "successor": {
+    "contributor": "Contributor 204",
+    "reason": "Contributor 204 changed 1 of the files authored solely by Contributor 1.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "docs/request-options.md",
+      "contributor": "Contributor 204"
+     }
+    ],
+    "overlap": {
+     "files": 1,
+     "of": 135
+    }
+   },
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/StreamHandler.php",
+       "quote": "* The stream handler cannot cap streamed connections, so a configured cap marker rejects enabled response streaming (\"stream\" => true). Accepted transfers are buffered and hold at most one connection per in-flight call, but overlapping buffered calls are not collectively limited.",
+       "line": 153
+      }
+     ],
+     "claim": "The stream handler cannot cap streamed connections, so a configured cap marker rejects enabled response streaming (\"stream\" => true).",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/CurlFactory.php",
+       "quote": "* otherwise produce one value for the signature and a different one on the wire, giving two credentials the same section. Numeric options (CURLOPT_PROXYTYPE, CURLOPT_PROXY_SSLVERSION) and blob options",
+       "line": 49
+      }
+     ],
+     "claim": "Numeric options like CURLOPT_PROXYTYPE and CURLOPT_PROXY_SSLVERSION can produce conflicting signatures if misapplied.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/StreamHandler.php",
+       "quote": "private const STRUCTURED_NETWORK_ERROR_CODES = [",
+       "line": 100
+      }
+     ],
+     "claim": "Structured network error codes are defined as a private constant in StreamHandler.",
+     "support": "shown"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/StreamHandler.php",
+       "quote": "private const DEFAULT_IDLE_TIMEOUT_MS = 60000;",
+       "line": 116
+      }
+     ],
+     "claim": "StreamHandler defines a default idle timeout in milliseconds when the read_timeout option is not set.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/StreamHandler.php",
+       "quote": "private const TIMER_SLACK_MS = 50;",
+       "line": 122
+      }
+     ],
+     "claim": "StreamHandler includes timer slack milliseconds to handle open completions slightly before deadlines.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/CurlFactory.php",
+       "quote": "$this->opaqueShareConnectionCache = true;",
+       "line": 218
+      }
+     ],
+     "claim": "CurlFactory sets an opaque share connection cache flag for externally supplied handles.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/RequestOptions.php",
+       "quote": "public const AUTH = 'auth';",
+       "line": 68
+      }
+     ],
+     "claim": "RequestOptions defines a constant for the auth configuration option.",
+     "support": "shown"
+    }
+   ],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/StreamHandler.php",
+       "quote": "private const STRUCTURED_NETWORK_ERROR_CODES = [",
+       "line": 100
+      }
+     ],
+     "question": "Why is NetworkRecvFailed omitted from structured network error codes in the stream handler?",
+     "why": "Determines handshake error handling behavior."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/StreamHandler.php",
+       "quote": "* The stream handler cannot cap streamed connections, so a configured cap marker rejects enabled response streaming (\"stream\" => true). Accepted transfers are buffered and hold at most one connection per in-flight call, but overlapping buffered calls are not collectively limited.",
+       "line": 153
+      }
+     ],
+     "question": "How does the stream handler ensure connection caps are appropriately enforced or rejected?",
+     "why": "Clarifies connection limitation constraints."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/StreamHandler.php",
+       "quote": "private const STRUCTURED_CONNECTION_ERROR_CODES = [",
+       "line": 107
+      }
+     ],
+     "question": "What specific edge cases led to the separate handling of SslNotSupported connection error codes?",
+     "why": "Explains crypto error categorization."
+    }
+   ]
+  },
+  "rejected": [
+   {
+    "section": "at_risk",
+    "text": "Structured network error codes classify errors delivered directly to the context handler, with NetworkRecvFailed omitted for handshake-time certificate policy failures.",
+    "by": "second reader",
+    "reasons": [
+     "a second reader says the quoted text does not show this (The quote only defines a constant name; it does not contain information about error classification or certificate policy.). Quote the line that does it, or claim less: \"Structured network error codes classify errors delivered directly to the context\""
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "SslNotSupported can be emitted directly by a transport that cannot enable crypto.",
+    "by": "second reader",
+    "reasons": [
+     "a second reader says the quoted text does not show this (The quote only defines a constant name; it does not mention SslNotSupported or crypto enablement.). Quote the line that does it, or claim less: \"SslNotSupported can be emitted directly by a transport that cannot enable crypto\""
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "StreamHandler provides an HTTP request transport built on PHP streams.",
+    "by": "second reader",
+    "reasons": [
+     "a second reader says the quoted text does not show this (The quote only lists options; it does not define the class or its purpose as an HTTP transport.). Quote the line that does it, or claim less: \"StreamHandler provides an HTTP request transport built on PHP streams.\""
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "CurlFactory builds and configures cURL handles for request execution.",
+    "by": "second reader",
+    "reasons": [
+     "a second reader says the quoted text does not show this (The quote discusses handle caching, not the factory's purpose of building and configuring handles.). Quote the line that does it, or claim less: \"CurlFactory builds and configures cURL handles for request execution.\""
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "RequestOptions defines constants for configuring request parameters.",
+    "by": "second reader",
+    "reasons": [
+     "a second reader says the quoted text does not show this (The quote describes auth array format, not the purpose of the RequestOptions class.). Quote the line that does it, or claim less: \"RequestOptions defines constants for configuring request parameters.\""
+    ]
+   }
+  ],
+  "tally": {
+   "kept": 11,
+   "thrownOut": 5,
+   "shown": 7,
+   "partly": 0
+  },
+  "read": {
+   "why": 3,
+   "files": 4,
+   "lines": 196,
+   "fileCitations": 10,
+   "belowLine60": 9
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 4,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "135 files only they wrote",
+    "ms": 1
+   },
+   {
+    "n": 2,
+    "at": 5,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "1 active person has changed these files",
+    "ms": 1
+   },
+   {
+    "n": 3,
+    "at": 1074,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "14 comments that explain or warn, 8 fix commits",
+    "ms": 1069
+   },
+   {
+    "n": 4,
+    "at": 3796,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, read_file, file_history, file_history, who_knows",
+    "ms": 2720,
+    "tokens": {
+     "input": 4162,
+     "output": 143
+    }
+   },
+   {
+    "n": 5,
+    "at": 3798,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history src/Handler/StreamHandler.php",
+    "detail": "248 commits",
+    "ms": 1
+   },
+   {
+    "n": 6,
+    "at": 3798,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history src/Handler/CurlFactory.php",
+    "detail": "294 commits",
+    "ms": 1
+   },
+   {
+    "n": 7,
+    "at": 3798,
+    "status": "ok",
+    "kind": "tool",
+    "label": "who_knows src/Handler/StreamHandler.php",
+    "detail": "26 people have changed it",
+    "ms": 0
+   },
+   {
+    "n": 8,
+    "at": 3798,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file src/Handler/StreamHandler.php",
+    "detail": "lines 90-169 of 2473",
+    "ms": 2
+   },
+   {
+    "n": 9,
+    "at": 3798,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file src/RequestOptions.php",
+    "detail": "lines 50-129 of 576",
+    "ms": 1
+   },
+   {
+    "n": 10,
+    "at": 10612,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 6813,
+    "tokens": {
+     "input": 8916,
+     "output": 796
+    }
+   },
+   {
+    "n": 11,
+    "at": 10637,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 11 claims",
+    "detail": "every citation holds up",
+    "ms": 24
+   },
+   {
+    "n": 12,
+    "at": 13800,
+    "status": "error",
+    "kind": "check",
+    "label": "Second reader: 7 claims",
+    "detail": "2 shown by their quotes, 0 partly, 5 not",
+    "ms": 3162
+   },
+   {
+    "n": 13,
+    "at": 18821,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 5018,
+    "tokens": {
+     "input": 11465,
+     "output": 394
+    }
+   },
+   {
+    "n": 14,
+    "at": 18830,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 6 claims",
+    "detail": "every citation holds up",
+    "ms": 8
+   },
+   {
+    "n": 15,
+    "at": 39834,
+    "status": "ok",
+    "kind": "switch",
+    "label": "Second reader switched to gemini-3.5-flash-lite",
+    "detail": "gemini-3.1-flash-lite: no answer in time"
+   },
+   {
+    "n": 16,
+    "at": 40883,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 6 claims",
+    "detail": "6 shown by their quotes, 0 partly, 0 not",
+    "ms": 22053
+   }
+  ],
+  "traceId": "488f210b783d4007a4bc0ba6b98816ca",
+  "conversationId": "run_1fe74379be35f7e16a"
+ }
+}

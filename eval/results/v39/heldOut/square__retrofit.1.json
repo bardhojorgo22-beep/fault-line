@@ -1,0 +1,612 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "heldOut",
+ "repo": "square/retrofit",
+ "commit": "15c73375c1bd118fcb8ddab24b77c95585b13269",
+ "person": "c1",
+ "language": "Java",
+ "n": 1,
+ "startedAt": "2026-12-23T10:23:25.587Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 9,
+  "claimsKept": 9,
+  "claimsLeftOut": 0,
+  "gradedClaims": 6,
+  "fullyShown": 5,
+  "partlyShown": 1,
+  "notShown": 0,
+  "shareFullyShown": 83.33333333333333,
+  "questionsGraded": 2,
+  "questionsShown": 0,
+  "ownReaderShown": 5,
+  "ownReaderPartly": 1,
+  "unsupportedFirst": 0,
+  "unsupportedFirstByGit": 0,
+  "unsupportedFirstByReader": 0,
+  "claimsFirst": 9,
+  "successorNamed": 1,
+  "inputTokens": 56120,
+  "outputTokens": 2318,
+  "modelCalls": 8,
+  "toolCalls": 10,
+  "agentSeconds": 14.403,
+  "waitSeconds": 1.5,
+  "totalSeconds": 18.473,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "8ae479aacbc44eb58c0338eafc9610f6"
+ },
+ "requests": {
+  "requests": 9,
+  "writerRequests": 8,
+  "pacedMs": 0,
+  "failures": {
+   "overloaded": 1
+  },
+  "byModel": {
+   "gemini-3.5-flash-lite": 8,
+   "gemini-3.1-flash-lite": 1
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 31,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T10:23:44.614Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "Service methods are cached in a map using per-method locking to coordinate parsing annotations across threads.",
+    "verdict": "shown",
+    "why": "The quotes describe putting a lock in the map for a method to coordinate work across threads."
+   },
+   {
+    "section": "at_risk",
+    "text": "If parsing annotations fails, the temporary lock is removed from the cache so waiting threads can retry.",
+    "verdict": "shown",
+    "why": "The code and comment directly show removing the lock from the cache upon failure."
+   },
+   {
+    "section": "at_risk",
+    "text": "Response helper methods allow constructing synthetic successful responses with specified bodies, codes, or headers.",
+    "verdict": "shown",
+    "why": "The quotes show method signatures for creating successful responses with bodies and codes."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Retrofit loads and caches service methods using a synchronized lookup and parsing mechanism.",
+    "verdict": "partly",
+    "why": "The quotes show the method definition and a cache lookup, but don't explicitly show the full parsing mechanism."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Service methods parse annotations when a cache miss occurs.",
+    "verdict": "shown",
+    "why": "The line of code shows the parseAnnotations method being called when a result is needed."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Response provides static factory methods for creating HTTP success responses.",
+    "verdict": "shown",
+    "why": "The quotes show static success methods and relevant logic for creating success responses."
+   },
+   {
+    "section": "questions",
+    "text": "When is minSdk expected to reach 24 so computeIfAbsent can replace the manual locking cache logic?",
+    "verdict": "not_shown",
+    "why": "The comment mentions minSdk 24, but does not state *when* that is expected to happen."
+   },
+   {
+    "section": "questions",
+    "text": "What scenarios commonly cause annotation parsing to fail and trigger the lock removal and retry mechanism?",
+    "verdict": "not_shown",
+    "why": "The quote mentions that a failure happens, but it does not list or explain the scenarios causing the failure."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "square/retrofit",
+  "head": "15c73375c1bd118fcb8ddab24b77c95585b13269",
+  "person": "Contributor 1",
+  "inactive": false,
+  "lastCommit": "2026-12-16",
+  "soleFiles": 957,
+  "files": 1071,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T10:23:29.794Z",
+  "ms": 14403,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 10,
+  "turns": 7,
+  "waitMs": 1500,
+  "retries": 1,
+  "usage": {
+   "calls": 8,
+   "input": 56120,
+   "cached": 26216,
+   "output": 2318,
+   "thought": 915,
+   "total": 58438
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 9,
+    "citations": 14,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 9,
+    "rejected": 0,
+    "support": {
+     "shown": 5,
+     "partly": 1,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": []
+   }
+  ],
+  "brief": {
+   "summary": "Contributor 1 maintains core Retrofit infrastructure including service method loading and HTTP response handling. Their code implements robust caching and synchronization mechanisms for parsing annotations.",
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Retrofit.java",
+       "quote": "// Note: Once we are minSdk 24 this whole method can be replaced by computeIfAbsent.",
+       "line": 217
+      },
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Retrofit.java",
+       "quote": "// Map does not contain any value. Try to put in a lock for this method. We MUST synchronize on the lock before it is visible to others via the map to signal we are doing the work.",
+       "line": 226
+      }
+     ],
+     "claim": "Service methods are cached in a map using per-method locking to coordinate parsing annotations across threads.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Retrofit.java",
+       "quote": "// Remove the lock on failure. Any other locked threads will retry as a result.",
+       "line": 238
+      },
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Retrofit.java",
+       "quote": "serviceMethodCache.remove(method);",
+       "line": 239
+      }
+     ],
+     "claim": "If parsing annotations fails, the temporary lock is removed from the cache so waiting threads can retry.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Response.java",
+       "quote": "public static <T> Response<T> success(@Nullable T body) {",
+       "line": 28
+      },
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Response.java",
+       "quote": "public static <T> Response<T> success(int code, @Nullable T body) {",
+       "line": 43
+      }
+     ],
+     "claim": "Response helper methods allow constructing synthetic successful responses with specified bodies, codes, or headers.",
+     "support": "partly"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Retrofit.java",
+       "quote": "ServiceMethod<?> loadServiceMethod(Class<?> service, Method method) {",
+       "line": 215
+      },
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Retrofit.java",
+       "quote": "Object lookup = serviceMethodCache.get(method);",
+       "line": 218
+      }
+     ],
+     "claim": "Retrofit loads and caches service methods using a synchronized lookup and parsing mechanism.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Retrofit.java",
+       "quote": "result = ServiceMethod.parseAnnotations(this, service, method);",
+       "line": 236
+      }
+     ],
+     "claim": "Service methods parse annotations when a cache miss occurs.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Response.java",
+       "quote": "public static <T> Response<T> success(int code, @Nullable T body) {",
+       "line": 43
+      },
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Response.java",
+       "quote": "if (code < 200 || code >= 300) {",
+       "line": 44
+      }
+     ],
+     "claim": "Response provides static factory methods for creating HTTP success responses.",
+     "support": "shown"
+    }
+   ],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Retrofit.java",
+       "quote": "// Note: Once we are minSdk 24 this whole method can be replaced by computeIfAbsent.",
+       "line": 217
+      }
+     ],
+     "question": "When is minSdk expected to reach 24 so computeIfAbsent can replace the manual locking cache logic?",
+     "why": "It determines when complex lock management in loadServiceMethod can be simplified."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "retrofit/src/main/java/retrofit2/Retrofit.java",
+       "quote": "// Remove the lock on failure. Any other locked threads will retry as a result.",
+       "line": 238
+      }
+     ],
+     "question": "What scenarios commonly cause annotation parsing to fail and trigger the lock removal and retry mechanism?",
+     "why": "Understanding failure modes helps prevent deadlocks or retry storms during initialization."
+    }
+   ],
+   "successor": {
+    "contributor": "Contributor 4",
+    "reason": "Contributor 4 has changed 72 of the files authored by Contributor 1.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "build.gradle",
+      "contributor": "Contributor 4"
+     }
+    ],
+    "overlap": {
+     "files": 72,
+     "of": 957
+    }
+   }
+  },
+  "rejected": [],
+  "tally": {
+   "kept": 9,
+   "thrownOut": 0,
+   "shown": 5,
+   "partly": 1
+  },
+  "read": {
+   "why": 5,
+   "files": 6,
+   "lines": 190,
+   "fileCitations": 13,
+   "belowLine60": 9
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 3,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "957 files only they wrote",
+    "ms": 1
+   },
+   {
+    "n": 2,
+    "at": 5,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "4 active people have changed these files",
+    "ms": 1
+   },
+   {
+    "n": 3,
+    "at": 434,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "14 comments that explain or warn, 8 fix commits",
+    "ms": 429
+   },
+   {
+    "n": 4,
+    "at": 1702,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, file_history",
+    "ms": 1267,
+    "tokens": {
+     "input": 4821,
+     "output": 188
+    }
+   },
+   {
+    "n": 5,
+    "at": 1703,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history retrofit/src/main/java/retrofit2/Retrofit.java",
+    "detail": "56 commits",
+    "ms": 0
+   },
+   {
+    "n": 6,
+    "at": 1703,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file retrofit/src/main/java/retrofit2/Retrofit.java",
+    "detail": "lines 210-289 of 718",
+    "ms": 0
+   },
+   {
+    "n": 7,
+    "at": 2542,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file",
+    "ms": 838,
+    "tokens": {
+     "input": 6594,
+     "output": 77
+    }
+   },
+   {
+    "n": 8,
+    "at": 2542,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file retrofit/src/main/java/retrofit2/Response.java",
+    "detail": "lines 1-80 of 165",
+    "ms": 0
+   },
+   {
+    "n": 9,
+    "at": 3803,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for who_knows",
+    "ms": 1260,
+    "tokens": {
+     "input": 7709,
+     "output": 164
+    }
+   },
+   {
+    "n": 10,
+    "at": 3803,
+    "status": "ok",
+    "kind": "tool",
+    "label": "who_knows retrofit/src/main/java/retrofit2/Retrofit.java",
+    "detail": "15 people have changed it",
+    "ms": 0
+   },
+   {
+    "n": 11,
+    "at": 4951,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for who_knows",
+    "ms": 1147,
+    "tokens": {
+     "input": 8433,
+     "output": 57
+    }
+   },
+   {
+    "n": 12,
+    "at": 4952,
+    "status": "ok",
+    "kind": "tool",
+    "label": "who_knows retrofit/src/main/java/retrofit2/Response.java",
+    "detail": "6 people have changed it",
+    "ms": 0
+   },
+   {
+    "n": 13,
+    "at": 5856,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for who_knows",
+    "ms": 904,
+    "tokens": {
+     "input": 8735,
+     "output": 135
+    }
+   },
+   {
+    "n": 14,
+    "at": 5857,
+    "status": "ok",
+    "kind": "tool",
+    "label": "who_knows retrofit/src/main/java/retrofit2/RequestBuilder.java",
+    "detail": "6 people have changed it",
+    "ms": 0
+   },
+   {
+    "n": 15,
+    "at": 7229,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for who_knows",
+    "ms": 1372,
+    "tokens": {
+     "input": 9115,
+     "output": 328
+    }
+   },
+   {
+    "n": 16,
+    "at": 7230,
+    "status": "ok",
+    "kind": "tool",
+    "label": "who_knows build.gradle",
+    "detail": "7 people have changed it",
+    "ms": 1
+   },
+   {
+    "n": 17,
+    "at": 8366,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 1136
+   },
+   {
+    "n": 18,
+    "at": 9868,
+    "status": "ok",
+    "kind": "wait",
+    "label": "Waited 1.5 s",
+    "detail": "gemini-3.5-flash-lite: overloaded, trying once more",
+    "ms": 1500
+   },
+   {
+    "n": 19,
+    "at": 12752,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 2884,
+    "tokens": {
+     "input": 9711,
+     "output": 1046
+    }
+   },
+   {
+    "n": 20,
+    "at": 12783,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 9 claims",
+    "detail": "every citation holds up",
+    "ms": 30
+   },
+   {
+    "n": 21,
+    "at": 14402,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 6 claims",
+    "detail": "5 shown by their quotes, 1 partly, 0 not",
+    "ms": 1618
+   }
+  ],
+  "traceId": "8ae479aacbc44eb58c0338eafc9610f6",
+  "conversationId": "run_3c2b6581c29cbbed2f"
+ },
+ "independent": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.6-flash",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T16:28:00.500Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "Service methods are cached in a map using per-method locking to coordinate parsing annotations across threads.",
+    "verdict": "shown",
+    "why": "The comments explicitly discuss caching service methods in a map using locks per method for thread coordination."
+   },
+   {
+    "section": "at_risk",
+    "text": "If parsing annotations fails, the temporary lock is removed from the cache so waiting threads can retry.",
+    "verdict": "shown",
+    "why": "The quotes explicitly show removing the lock on failure and state that other locked threads will retry."
+   },
+   {
+    "section": "at_risk",
+    "text": "Response helper methods allow constructing synthetic successful responses with specified bodies, codes, or headers.",
+    "verdict": "partly",
+    "why": "Quotes show success helper methods with body and code, but do not show headers or full synthetic scope."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Retrofit loads and caches service methods using a synchronized lookup and parsing mechanism.",
+    "verdict": "partly",
+    "why": "Quotes show method definition and cache get, but not the synchronized lookup/parsing mechanism itself."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Service methods parse annotations when a cache miss occurs.",
+    "verdict": "shown",
+    "why": "Quote shows ServiceMethod.parseAnnotations being called within the caching/lookup flow."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Response provides static factory methods for creating HTTP success responses.",
+    "verdict": "shown",
+    "why": "Quotes show static factory method `success` for creating HTTP success responses with code validation."
+   },
+   {
+    "section": "questions",
+    "text": "When is minSdk expected to reach 24 so computeIfAbsent can replace the manual locking cache logic?",
+    "verdict": "shown",
+    "why": "The quote includes the comment explicitly mentioning minSdk 24 and computeIfAbsent."
+   },
+   {
+    "section": "questions",
+    "text": "What scenarios commonly cause annotation parsing to fail and trigger the lock removal and retry mechanism?",
+    "verdict": "shown",
+    "why": "Quote directly references the lock removal and retry mechanism on failure comment."
+   }
+  ]
+ }
+}

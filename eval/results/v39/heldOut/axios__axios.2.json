@@ -1,0 +1,532 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "heldOut",
+ "repo": "axios/axios",
+ "commit": "c044b62edc4eca49a19928a12cd480d706054e9f",
+ "person": "c1",
+ "language": "JavaScript",
+ "n": 2,
+ "startedAt": "2026-12-23T10:33:17.571Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 10,
+  "claimsKept": 10,
+  "claimsLeftOut": 0,
+  "gradedClaims": 6,
+  "fullyShown": 5,
+  "partlyShown": 1,
+  "notShown": 0,
+  "shareFullyShown": 83.33333333333333,
+  "questionsGraded": 3,
+  "questionsShown": 1,
+  "ownReaderShown": 5,
+  "ownReaderPartly": 1,
+  "unsupportedFirst": 1,
+  "unsupportedFirstByGit": 1,
+  "unsupportedFirstByReader": 0,
+  "claimsFirst": 11,
+  "successorNamed": 1,
+  "inputTokens": 26770,
+  "outputTokens": 3684,
+  "modelCalls": 4,
+  "toolCalls": 6,
+  "agentSeconds": 28.851,
+  "waitSeconds": 4.5,
+  "totalSeconds": 32.254,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "75839ccd4e914041835453c52a416573"
+ },
+ "requests": {
+  "requests": 9,
+  "writerRequests": 8,
+  "pacedMs": 0,
+  "failures": {
+   "overloaded": 4
+  },
+  "byModel": {
+   "gemini-3.5-flash-lite": 5,
+   "gemini-3.1-flash-lite": 4
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 31,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T10:33:50.353Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "The test server shutdown sequence in tests/setup/server.js is fragile; failing to wait for a graceful close before forceful termination causes EPIPE errors in subsequent tests due to dangling RST packets.",
+    "verdict": "shown",
+    "why": "The quote directly states the mechanism of failure (forceful teardown -> RSTs -> EPIPE)."
+   },
+   {
+    "section": "at_risk",
+    "text": "The custom IPv4 canonicalization in shouldBypassProxy.js is tightly coupled to Node's URL parser's specific handling of octal and hex shorthand, and changes to this parser logic could silently break proxy bypassing.",
+    "verdict": "partly",
+    "why": "The quote explains how the parsing works, but not the coupling or consequences of Node's parser changes."
+   },
+   {
+    "section": "at_risk",
+    "text": "Environment variable reading via readEnv requires strict adherence to property checking; blindly refactoring this to standard access could reintroduce vulnerabilities where Object.prototype properties shadow environment variables.",
+    "verdict": "shown",
+    "why": "The quote demonstrates the explicit prototype checking being used to mitigate shadowing vulnerabilities."
+   },
+   {
+    "section": "how_it_works",
+    "text": "The proxy environment reader explicitly ignores properties inherited from Object.prototype on process.env to prevent environment variable hijacking.",
+    "verdict": "shown",
+    "why": "The quote confirms that properties on Object.prototype are explicitly ignored to avoid environment variable hijacking."
+   },
+   {
+    "section": "how_it_works",
+    "text": "The bypass logic canonicalizes shorthand IPv4 addresses (like octal or hex formats) into dotted-decimal form to ensure consistent host comparisons.",
+    "verdict": "shown",
+    "why": "The quote describes the expansion logic required for canonicalizing shorthand formats for host comparisons."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Recent fixes have unified socket error handling across copies, ensuring shared error listeners don't leak or conflict on pooled keep-alive sockets.",
+    "verdict": "shown",
+    "why": "The commit subject directly confirms the fix described in the claim."
+   },
+   {
+    "section": "questions",
+    "text": "Is the current 2-second grace period for server shutdowns sufficient for the heaviest integration tests, or does it risk incomplete request handling?",
+    "verdict": "shown",
+    "why": "The quote is the code defining the 2-second grace period referenced in the question."
+   },
+   {
+    "section": "questions",
+    "text": "Are there newer, non-standard IP formats that could emerge which the current canonicalization logic would incorrectly reject or misinterpret?",
+    "verdict": "not_shown",
+    "why": "The quote refers to a specific IPv4 loopback check, not general non-standard IP format vulnerabilities."
+   },
+   {
+    "section": "questions",
+    "text": "Are there any platform-specific environment variables that behave non-standardly, where bypassing the prototype check would be required?",
+    "verdict": "not_shown",
+    "why": "The quote only shows the function definition, not whether platform-specific variables are handled or ignored."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "axios/axios",
+  "head": "c044b62edc4eca49a19928a12cd480d706054e9f",
+  "person": "Contributor 1",
+  "inactive": false,
+  "lastCommit": "2026-12-21",
+  "soleFiles": 350,
+  "files": 509,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T10:33:21.097Z",
+  "ms": 28851,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 6,
+  "turns": 3,
+  "waitMs": 4500,
+  "retries": 3,
+  "usage": {
+   "calls": 4,
+   "input": 26770,
+   "cached": 0,
+   "output": 3684,
+   "thought": 1924,
+   "total": 30454
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 11,
+    "citations": 12,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 8,
+    "inferredNames": 0,
+    "accepted": 10,
+    "rejected": 1,
+    "support": {
+     "shown": 5,
+     "partly": 2,
+     "notShown": 0,
+     "sameModel": true
+    },
+    "reasons": [
+     "successor: none of the cited files shows that Contributor 651 has worked on them"
+    ]
+   },
+   {
+    "attempt": 2,
+    "claims": 1,
+    "citations": 1,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 1,
+    "rejected": 0,
+    "support": null,
+    "reasons": []
+   }
+  ],
+  "brief": {
+   "summary": "The contributor maintained core HTTP utility helpers, including IP proxy-bypass logic, robust environment variable access, and critical test server lifecycle management. Their recent work focused on stabilizing socket pooling and socket error listener cleanup across axios instances.",
+   "successor": {
+    "contributor": "Contributor 651",
+    "reason": "The candidate has extensive experience in the repository's release process, having modified the CHANGELOG and numerous documentation files, indicating familiarity with project standards.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "PRE_RELEASE_CHANGELOG.md",
+      "contributor": "Contributor 651"
+     }
+    ],
+    "overlap": {
+     "files": 41,
+     "of": 350
+    }
+   },
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "tests/setup/server.js",
+       "quote": "// Try a graceful close first so in-flight requests can finish writing and clients see clean FINs instead of RSTs. Forcefully tearing down sockets up-front (closeAllConnections) is what produces dangling RSTs that the next test on the same port can observe as EPIPE on its client write.",
+       "line": 114
+      }
+     ],
+     "claim": "The test server shutdown sequence in tests/setup/server.js is fragile; failing to wait for a graceful close before forceful termination causes EPIPE errors in subsequent tests due to dangling RST packets.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "lib/helpers/shouldBypassProxy.js",
+       "quote": "* Each octet is parsed with an explicit base: 16 for `0x`/`0X` prefix, 8 for zero-prefixed multi-digit all-`0-7` parts, 10 otherwise. Zero-prefixed decimal-looking parts that contain `8` or `9` are rejected to match Node's URL parser, and the comparison layer falls through to non-bypass if either",
+       "line": 36
+      }
+     ],
+     "claim": "The custom IPv4 canonicalization in shouldBypassProxy.js is tightly coupled to Node's URL parser's specific handling of octal and hex shorthand, and changes to this parser logic could silently break proxy bypassing.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "lib/helpers/proxyFromEnv.js",
+       "quote": "if (name in Object.prototype && !hasOwnProperty.call(env, name)) { return undefined; }",
+       "line": 62
+      }
+     ],
+     "claim": "Environment variable reading via readEnv requires strict adherence to property checking; blindly refactoring this to standard access could reintroduce vulnerabilities where Object.prototype properties shadow environment variables.",
+     "support": "shown"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "lib/helpers/proxyFromEnv.js",
+       "quote": "// A variable that is not set on process.env itself is ignored when Object.prototype has a property of the same name. The port of a parsed URL is also read as a decimal number.",
+       "line": 5
+      }
+     ],
+     "claim": "The proxy environment reader explicitly ignores properties inherited from Object.prototype on process.env to prevent environment variable hijacking.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "lib/helpers/shouldBypassProxy.js",
+       "quote": "* Shorthand expansion mirrors Node's URL parser: literal parts fill from the * left, the final part fills the remaining octets from the right with * zero-padding on the left.",
+       "line": 29
+      }
+     ],
+     "claim": "The bypass logic canonicalizes shorthand IPv4 addresses (like octal or hex formats) into dotted-decimal form to ensure consistent host comparisons.",
+     "support": "partly"
+    },
+    {
+     "citations": [
+      {
+       "type": "commit",
+       "sha": "c044b62",
+       "subject": "fix(http): share one socket error listener across axios copies (#11555)",
+       "path": "PRE_RELEASE_CHANGELOG.md"
+      }
+     ],
+     "claim": "Recent fixes have unified socket error handling across copies, ensuring shared error listeners don't leak or conflict on pooled keep-alive sockets.",
+     "support": "shown"
+    }
+   ],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "tests/setup/server.js",
+       "quote": "const grace = Math.min(2000, Math.max(0, timeout / 2));",
+       "line": 120
+      }
+     ],
+     "question": "Is the current 2-second grace period for server shutdowns sufficient for the heaviest integration tests, or does it risk incomplete request handling?",
+     "why": "This value appears hard-coded and may need tuning as the test suite grows."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "lib/helpers/shouldBypassProxy.js",
+       "quote": "// High 16 bits must start with 127 (0x7f) — i.e. 0x7f00..0x7fff return high >= 0x7f00 && high <= 0x7fff;",
+       "line": 172
+      }
+     ],
+     "question": "Are there newer, non-standard IP formats that could emerge which the current canonicalization logic would incorrectly reject or misinterpret?",
+     "why": "The logic for parsing IPs relies on specific patterns that might not cover all future Node.js URL parser updates."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "lib/helpers/proxyFromEnv.js",
+       "quote": "function readEnv(name) { const env = process.env;",
+       "line": 59
+      }
+     ],
+     "question": "Are there any platform-specific environment variables that behave non-standardly, where bypassing the prototype check would be required?",
+     "why": "The current implementation is restrictive by design, and knowing if it impacts edge cases is important."
+    }
+   ]
+  },
+  "rejected": [],
+  "tally": {
+   "kept": 10,
+   "thrownOut": 0,
+   "shown": 5,
+   "partly": 1
+  },
+  "read": {
+   "why": 6,
+   "files": 3,
+   "lines": 243,
+   "fileCitations": 8,
+   "belowLine60": 4
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 1,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "350 files only they wrote",
+    "ms": 0
+   },
+   {
+    "n": 2,
+    "at": 3,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "4 active people have changed these files",
+    "ms": 1
+   },
+   {
+    "n": 3,
+    "at": 464,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "5 comments that explain or warn, 8 fix commits",
+    "ms": 461
+   },
+   {
+    "n": 4,
+    "at": 1763,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, read_file, read_file",
+    "ms": 1298,
+    "tokens": {
+     "input": 4172,
+     "output": 113
+    }
+   },
+   {
+    "n": 5,
+    "at": 1764,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file lib/helpers/shouldBypassProxy.js",
+    "detail": "lines 1-80 of 522",
+    "ms": 1
+   },
+   {
+    "n": 6,
+    "at": 1764,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file lib/helpers/proxyFromEnv.js",
+    "detail": "lines 1-80 of 159",
+    "ms": 0
+   },
+   {
+    "n": 7,
+    "at": 1764,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file tests/setup/server.js",
+    "detail": "lines 100-179 of 275",
+    "ms": 0
+   },
+   {
+    "n": 8,
+    "at": 7037,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 5273
+   },
+   {
+    "n": 9,
+    "at": 8539,
+    "status": "ok",
+    "kind": "wait",
+    "label": "Waited 1.5 s",
+    "detail": "gemini-3.5-flash-lite: overloaded, trying once more",
+    "ms": 1500
+   },
+   {
+    "n": 10,
+    "at": 10227,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 1688
+   },
+   {
+    "n": 11,
+    "at": 10227,
+    "status": "ok",
+    "kind": "switch",
+    "label": "Switched to gemini-3.1-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused"
+   },
+   {
+    "n": 12,
+    "at": 17643,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 7416,
+    "tokens": {
+     "input": 9690,
+     "output": 1991
+    }
+   },
+   {
+    "n": 13,
+    "at": 17670,
+    "status": "error",
+    "kind": "check",
+    "label": "Checked 11 claims",
+    "detail": "10 hold up, 1 do not",
+    "ms": 27
+   },
+   {
+    "n": 14,
+    "at": 19985,
+    "status": "ok",
+    "kind": "wait",
+    "label": "Waited 1.5 s",
+    "detail": "gemini-3.5-flash-lite: overloaded, trying once more",
+    "ms": 1500
+   },
+   {
+    "n": 15,
+    "at": 20664,
+    "status": "ok",
+    "kind": "switch",
+    "label": "Second reader switched to gemini-3.1-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused"
+   },
+   {
+    "n": 16,
+    "at": 23701,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 7 claims",
+    "detail": "5 shown by their quotes, 2 partly, 0 not",
+    "ms": 6029
+   },
+   {
+    "n": 17,
+    "at": 23728,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "gemini-3.1-flash-lite: it could not be reached",
+    "ms": 26
+   },
+   {
+    "n": 18,
+    "at": 25228,
+    "status": "ok",
+    "kind": "wait",
+    "label": "Waited 1.5 s",
+    "detail": "gemini-3.1-flash-lite: network, trying once more",
+    "ms": 1500
+   },
+   {
+    "n": 19,
+    "at": 28850,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 3622,
+    "tokens": {
+     "input": 11796,
+     "output": 1191
+    }
+   },
+   {
+    "n": 20,
+    "at": 28850,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 1 claim",
+    "detail": "every citation holds up",
+    "ms": 0
+   }
+  ],
+  "traceId": "75839ccd4e914041835453c52a416573",
+  "conversationId": "run_1c33acf3523039ace0"
+ }
+}

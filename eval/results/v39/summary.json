@@ -1,0 +1,2166 @@
+{
+ "version": "v39",
+ "sets": {
+  "development": {
+   "overall": {
+    "attempted": 24,
+    "finished": 24,
+    "failed": 0,
+    "errors": {},
+    "graded": 24,
+    "successorNamed": 24,
+    "gradedClaims": {
+     "n": 24,
+     "mean": 5.875,
+     "median": 6,
+     "min": 3,
+     "max": 10,
+     "total": 141
+    },
+    "fullyShown": {
+     "n": 24,
+     "mean": 3.4583333333333335,
+     "median": 3,
+     "min": 1,
+     "max": 8,
+     "total": 83
+    },
+    "partlyShown": {
+     "n": 24,
+     "mean": 2.2916666666666665,
+     "median": 2,
+     "min": 0,
+     "max": 4,
+     "total": 55
+    },
+    "notShown": {
+     "n": 24,
+     "mean": 0.125,
+     "median": 0,
+     "min": 0,
+     "max": 1,
+     "total": 3
+    },
+    "shareFullyShown": {
+     "n": 24,
+     "mean": 57.533068783068785,
+     "median": 58.57142857142857,
+     "min": 20,
+     "max": 100,
+     "total": 1380.7936507936508
+    },
+    "claimsTotal": {
+     "n": 24,
+     "mean": 9.75,
+     "median": 10,
+     "min": 6,
+     "max": 15,
+     "total": 234
+    },
+    "claimsKept": {
+     "n": 24,
+     "mean": 8.958333333333334,
+     "median": 9,
+     "min": 5,
+     "max": 14,
+     "total": 215
+    },
+    "claimsLeftOut": {
+     "n": 24,
+     "mean": 0.7916666666666666,
+     "median": 0.5,
+     "min": 0,
+     "max": 4,
+     "total": 19
+    },
+    "unsupportedFirst": {
+     "n": 24,
+     "mean": 2,
+     "median": 2,
+     "min": 0,
+     "max": 6,
+     "total": 48
+    },
+    "inputTokens": {
+     "n": 24,
+     "mean": 31701.541666666668,
+     "median": 26569,
+     "min": 11516,
+     "max": 74769,
+     "total": 760837
+    },
+    "outputTokens": {
+     "n": 24,
+     "mean": 2100.8333333333335,
+     "median": 1939,
+     "min": 794,
+     "max": 4677,
+     "total": 50420
+    },
+    "modelCalls": {
+     "n": 24,
+     "mean": 5.291666666666667,
+     "median": 5,
+     "min": 3,
+     "max": 8,
+     "total": 127
+    },
+    "toolCalls": {
+     "n": 24,
+     "mean": 8,
+     "median": 7,
+     "min": 5,
+     "max": 13,
+     "total": 192
+    },
+    "agentSeconds": {
+     "n": 24,
+     "mean": 17.734791666666663,
+     "median": 15.5225,
+     "min": 7.144,
+     "max": 48.409,
+     "total": 425.63499999999993
+    },
+    "waitSeconds": {
+     "n": 24,
+     "mean": 1.1875,
+     "median": 1.5,
+     "min": 0,
+     "max": 3,
+     "total": 28.5
+    },
+    "pooledShareFullyShown": 58.86524822695036,
+    "ownReader": {
+     "same": 108,
+     "compared": 141
+    },
+    "writerSwitched": 4
+   },
+   "repos": {
+    "DaveGamble/cJSON": {
+     "attempted": 3,
+     "finished": 3,
+     "failed": 0,
+     "errors": {},
+     "graded": 3,
+     "successorNamed": 3,
+     "gradedClaims": {
+      "n": 3,
+      "mean": 5.333333333333333,
+      "median": 5,
+      "min": 5,
+      "max": 6,
+      "total": 16
+     },
+     "fullyShown": {
+      "n": 3,
+      "mean": 1.3333333333333333,
+      "median": 1,
+      "min": 1,
+      "max": 2,
+      "total": 4
+     },
+     "partlyShown": {
+      "n": 3,
+      "mean": 4,
+      "median": 4,
+      "min": 4,
+      "max": 4,
+      "total": 12
+     },
+     "notShown": {
+      "n": 3,
+      "mean": 0,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "total": 0
+     },
+     "shareFullyShown": {
+      "n": 3,
+      "mean": 24.444444444444446,
+      "median": 20,
+      "min": 20,
+      "max": 33.333333333333336,
+      "total": 73.33333333333334
+     },
+     "claimsTotal": {
+      "n": 3,
+      "mean": 7.666666666666667,
+      "median": 7,
+      "min": 7,
+      "max": 9,
+      "total": 23
+     },
+     "claimsKept": {
+      "n": 3,
+      "mean": 7.666666666666667,
+      "median": 7,
+      "min": 7,
+      "max": 9,
+      "total": 23
+     },
+     "claimsLeftOut": {
+      "n": 3,
+      "mean": 0,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "total": 0
+     },
+     "unsupportedFirst": {
+      "n": 3,
+      "mean": 0.3333333333333333,
+      "median": 0,
+      "min": 0,
+      "max": 1,
+      "total": 1
+     },
+     "inputTokens": {
+      "n": 3,
+      "mean": 18552,
+      "median": 19708,
+      "min": 11516,
+      "max": 24432,
+      "total": 55656
+     },
+     "outputTokens": {
+      "n": 3,
+      "mean": 1402.6666666666667,
+      "median": 937,
+      "min": 794,
+      "max": 2477,
+      "total": 4208
+     },
+     "modelCalls": {
+      "n": 3,
+      "mean": 4,
+      "median": 4,
+      "min": 3,
+      "max": 5,
+      "total": 12
+     },
+     "toolCalls": {
+      "n": 3,
+      "mean": 5.333333333333333,
+      "median": 5,
+      "min": 5,
+      "max": 6,
+      "total": 16
+     },
+     "agentSeconds": {
+      "n": 3,
+      "mean": 19.532,
+      "median": 19.952,
+      "min": 8.086,
+      "max": 30.558,
+      "total": 58.596000000000004
+     },
+     "waitSeconds": {
+      "n": 3,
+      "mean": 2,
+      "median": 3,
+      "min": 0,
+      "max": 3,
+      "total": 6
+     },
+     "pooledShareFullyShown": 25,
+     "ownReader": {
+      "same": 9,
+      "compared": 16
+     },
+     "writerSwitched": 1
+    },
+    "expressjs/express": {
+     "attempted": 3,
+     "finished": 3,
+     "failed": 0,
+     "errors": {},
+     "graded": 3,
+     "successorNamed": 3,
+     "gradedClaims": {
+      "n": 3,
+      "mean": 5.333333333333333,
+      "median": 5,
+      "min": 5,
+      "max": 6,
+      "total": 16
+     },
+     "fullyShown": {
+      "n": 3,
+      "mean": 2.6666666666666665,
+      "median": 3,
+      "min": 2,
+      "max": 3,
+      "total": 8
+     },
+     "partlyShown": {
+      "n": 3,
+      "mean": 2.6666666666666665,
+      "median": 3,
+      "min": 2,
+      "max": 3,
+      "total": 8
+     },
+     "notShown": {
+      "n": 3,
+      "mean": 0,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "total": 0
+     },
+     "shareFullyShown": {
+      "n": 3,
+      "mean": 50,
+      "median": 50,
+      "min": 40,
+      "max": 60,
+      "total": 150
+     },
+     "claimsTotal": {
+      "n": 3,
+      "mean": 9,
+      "median": 9,
+      "min": 7,
+      "max": 11,
+      "total": 27
+     },
+     "claimsKept": {
+      "n": 3,
+      "mean": 8.333333333333334,
+      "median": 8,
+      "min": 7,
+      "max": 10,
+      "total": 25
+     },
+     "claimsLeftOut": {
+      "n": 3,
+      "mean": 0.6666666666666666,
+      "median": 1,
+      "min": 0,
+      "max": 1,
+      "total": 2
+     },
+     "unsupportedFirst": {
+      "n": 3,
+      "mean": 2.3333333333333335,
+      "median": 3,
+      "min": 0,
+      "max": 4,
+      "total": 7
+     },
+     "inputTokens": {
+      "n": 3,
+      "mean": 39542.666666666664,
+      "median": 42689,
+      "min": 32623,
+      "max": 43316,
+      "total": 118628
+     },
+     "outputTokens": {
+      "n": 3,
+      "mean": 2281,
+      "median": 2447,
+      "min": 1066,
+      "max": 3330,
+      "total": 6843
+     },
+     "modelCalls": {
+      "n": 3,
+      "mean": 6,
+      "median": 6,
+      "min": 6,
+      "max": 6,
+      "total": 18
+     },
+     "toolCalls": {
+      "n": 3,
+      "mean": 9.333333333333334,
+      "median": 9,
+      "min": 8,
+      "max": 11,
+      "total": 28
+     },
+     "agentSeconds": {
+      "n": 3,
+      "mean": 16.130333333333333,
+      "median": 13.587,
+      "min": 12.45,
+      "max": 22.354,
+      "total": 48.391
+     },
+     "waitSeconds": {
+      "n": 3,
+      "mean": 0.5,
+      "median": 0,
+      "min": 0,
+      "max": 1.5,
+      "total": 1.5
+     },
+     "pooledShareFullyShown": 50,
+     "ownReader": {
+      "same": 13,
+      "compared": 16
+     },
+     "writerSwitched": 1
+    },
+    "google/gson": {
+     "attempted": 3,
+     "finished": 3,
+     "failed": 0,
+     "errors": {},
+     "graded": 3,
+     "successorNamed": 3,
+     "gradedClaims": {
+      "n": 3,
+      "mean": 4.666666666666667,
+      "median": 5,
+      "min": 3,
+      "max": 6,
+      "total": 14
+     },
+     "fullyShown": {
+      "n": 3,
+      "mean": 2.6666666666666665,
+      "median": 3,
+      "min": 1,
+      "max": 4,
+      "total": 8
+     },
+     "partlyShown": {
+      "n": 3,
+      "mean": 1.6666666666666667,
+      "median": 2,
+      "min": 1,
+      "max": 2,
+      "total": 5
+     },
+     "notShown": {
+      "n": 3,
+      "mean": 0.3333333333333333,
+      "median": 0,
+      "min": 0,
+      "max": 1,
+      "total": 1
+     },
+     "shareFullyShown": {
+      "n": 3,
+      "mean": 54.44444444444445,
+      "median": 50,
+      "min": 33.333333333333336,
+      "max": 80,
+      "total": 163.33333333333334
+     },
+     "claimsTotal": {
+      "n": 3,
+      "mean": 8.333333333333334,
+      "median": 8,
+      "min": 6,
+      "max": 11,
+      "total": 25
+     },
+     "claimsKept": {
+      "n": 3,
+      "mean": 7.666666666666667,
+      "median": 8,
+      "min": 5,
+      "max": 10,
+      "total": 23
+     },
+     "claimsLeftOut": {
+      "n": 3,
+      "mean": 0.6666666666666666,
+      "median": 1,
+      "min": 0,
+      "max": 1,
+      "total": 2
+     },
+     "unsupportedFirst": {
+      "n": 3,
+      "mean": 0.6666666666666666,
+      "median": 0,
+      "min": 0,
+      "max": 2,
+      "total": 2
+     },
+     "inputTokens": {
+      "n": 3,
+      "mean": 25375.333333333332,
+      "median": 25214,
+      "min": 14913,
+      "max": 35999,
+      "total": 76126
+     },
+     "outputTokens": {
+      "n": 3,
+      "mean": 1926.3333333333333,
+      "median": 2062,
+      "min": 1431,
+      "max": 2286,
+      "total": 5779
+     },
+     "modelCalls": {
+      "n": 3,
+      "mean": 4.666666666666667,
+      "median": 5,
+      "min": 3,
+      "max": 6,
+      "total": 14
+     },
+     "toolCalls": {
+      "n": 3,
+      "mean": 7.333333333333333,
+      "median": 7,
+      "min": 7,
+      "max": 8,
+      "total": 22
+     },
+     "agentSeconds": {
+      "n": 3,
+      "mean": 13.833333333333334,
+      "median": 17.058,
+      "min": 7.144,
+      "max": 17.298,
+      "total": 41.5
+     },
+     "waitSeconds": {
+      "n": 3,
+      "mean": 1,
+      "median": 1.5,
+      "min": 0,
+      "max": 1.5,
+      "total": 3
+     },
+     "pooledShareFullyShown": 57.142857142857146,
+     "ownReader": {
+      "same": 9,
+      "compared": 14
+     },
+     "writerSwitched": 0
+    },
+    "pallets/click": {
+     "attempted": 3,
+     "finished": 3,
+     "failed": 0,
+     "errors": {},
+     "graded": 3,
+     "successorNamed": 3,
+     "gradedClaims": {
+      "n": 3,
+      "mean": 5.333333333333333,
+      "median": 5,
+      "min": 4,
+      "max": 7,
+      "total": 16
+     },
+     "fullyShown": {
+      "n": 3,
+      "mean": 4.666666666666667,
+      "median": 5,
+      "min": 3,
+      "max": 6,
+      "total": 14
+     },
+     "partlyShown": {
+      "n": 3,
+      "mean": 0.6666666666666666,
+      "median": 1,
+      "min": 0,
+      "max": 1,
+      "total": 2
+     },
+     "notShown": {
+      "n": 3,
+      "mean": 0,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "total": 0
+     },
+     "shareFullyShown": {
+      "n": 3,
+      "mean": 86.90476190476191,
+      "median": 85.71428571428571,
+      "min": 75,
+      "max": 100,
+      "total": 260.7142857142857
+     },
+     "claimsTotal": {
+      "n": 3,
+      "mean": 9.666666666666666,
+      "median": 10,
+      "min": 7,
+      "max": 12,
+      "total": 29
+     },
+     "claimsKept": {
+      "n": 3,
+      "mean": 8.333333333333334,
+      "median": 7,
+      "min": 7,
+      "max": 11,
+      "total": 25
+     },
+     "claimsLeftOut": {
+      "n": 3,
+      "mean": 1.3333333333333333,
+      "median": 1,
+      "min": 0,
+      "max": 3,
+      "total": 4
+     },
+     "unsupportedFirst": {
+      "n": 3,
+      "mean": 1.6666666666666667,
+      "median": 2,
+      "min": 0,
+      "max": 3,
+      "total": 5
+     },
+     "inputTokens": {
+      "n": 3,
+      "mean": 45160,
+      "median": 37752,
+      "min": 34829,
+      "max": 62899,
+      "total": 135480
+     },
+     "outputTokens": {
+      "n": 3,
+      "mean": 2415.3333333333335,
+      "median": 1792,
+      "min": 1358,
+      "max": 4096,
+      "total": 7246
+     },
+     "modelCalls": {
+      "n": 3,
+      "mean": 6.333333333333333,
+      "median": 6,
+      "min": 5,
+      "max": 8,
+      "total": 19
+     },
+     "toolCalls": {
+      "n": 3,
+      "mean": 11,
+      "median": 11,
+      "min": 9,
+      "max": 13,
+      "total": 33
+     },
+     "agentSeconds": {
+      "n": 3,
+      "mean": 21.53533333333333,
+      "median": 19.804,
+      "min": 16.411,
+      "max": 28.391,
+      "total": 64.606
+     },
+     "waitSeconds": {
+      "n": 3,
+      "mean": 2,
+      "median": 1.5,
+      "min": 1.5,
+      "max": 3,
+      "total": 6
+     },
+     "pooledShareFullyShown": 87.5,
+     "ownReader": {
+      "same": 13,
+      "compared": 16
+     },
+     "writerSwitched": 1
+    },
+    "sharkdp/fd": {
+     "attempted": 3,
+     "finished": 3,
+     "failed": 0,
+     "errors": {},
+     "graded": 3,
+     "successorNamed": 3,
+     "gradedClaims": {
+      "n": 3,
+      "mean": 7.666666666666667,
+      "median": 7,
+      "min": 6,
+      "max": 10,
+      "total": 23
+     },
+     "fullyShown": {
+      "n": 3,
+      "mean": 5.333333333333333,
+      "median": 5,
+      "min": 5,
+      "max": 6,
+      "total": 16
+     },
+     "partlyShown": {
+      "n": 3,
+      "mean": 2,
+      "median": 2,
+      "min": 1,
+      "max": 3,
+      "total": 6
+     },
+     "notShown": {
+      "n": 3,
+      "mean": 0.3333333333333333,
+      "median": 0,
+      "min": 0,
+      "max": 1,
+      "total": 1
+     },
+     "shareFullyShown": {
+      "n": 3,
+      "mean": 71.58730158730158,
+      "median": 71.42857142857143,
+      "min": 60,
+      "max": 83.33333333333333,
+      "total": 214.76190476190476
+     },
+     "claimsTotal": {
+      "n": 3,
+      "mean": 12.333333333333334,
+      "median": 12,
+      "min": 10,
+      "max": 15,
+      "total": 37
+     },
+     "claimsKept": {
+      "n": 3,
+      "mean": 11.333333333333334,
+      "median": 11,
+      "min": 9,
+      "max": 14,
+      "total": 34
+     },
+     "claimsLeftOut": {
+      "n": 3,
+      "mean": 1,
+      "median": 1,
+      "min": 1,
+      "max": 1,
+      "total": 3
+     },
+     "unsupportedFirst": {
+      "n": 3,
+      "mean": 4.666666666666667,
+      "median": 5,
+      "min": 3,
+      "max": 6,
+      "total": 14
+     },
+     "inputTokens": {
+      "n": 3,
+      "mean": 21833,
+      "median": 21993,
+      "min": 21418,
+      "max": 22088,
+      "total": 65499
+     },
+     "outputTokens": {
+      "n": 3,
+      "mean": 2205,
+      "median": 2181,
+      "min": 2036,
+      "max": 2398,
+      "total": 6615
+     },
+     "modelCalls": {
+      "n": 3,
+      "mean": 5,
+      "median": 5,
+      "min": 5,
+      "max": 5,
+      "total": 15
+     },
+     "toolCalls": {
+      "n": 3,
+      "mean": 7,
+      "median": 7,
+      "min": 7,
+      "max": 7,
+      "total": 21
+     },
+     "agentSeconds": {
+      "n": 3,
+      "mean": 15.460666666666667,
+      "median": 12.809,
+      "min": 10.15,
+      "max": 23.423,
+      "total": 46.382
+     },
+     "waitSeconds": {
+      "n": 3,
+      "mean": 0.5,
+      "median": 0,
+      "min": 0,
+      "max": 1.5,
+      "total": 1.5
+     },
+     "pooledShareFullyShown": 69.56521739130434,
+     "ownReader": {
+      "same": 21,
+      "compared": 23
+     },
+     "writerSwitched": 0
+    },
+    "sinatra/sinatra": {
+     "attempted": 3,
+     "finished": 3,
+     "failed": 0,
+     "errors": {},
+     "graded": 3,
+     "successorNamed": 3,
+     "gradedClaims": {
+      "n": 3,
+      "mean": 6,
+      "median": 6,
+      "min": 6,
+      "max": 6,
+      "total": 18
+     },
+     "fullyShown": {
+      "n": 3,
+      "mean": 2.6666666666666665,
+      "median": 2,
+      "min": 2,
+      "max": 4,
+      "total": 8
+     },
+     "partlyShown": {
+      "n": 3,
+      "mean": 3.3333333333333335,
+      "median": 4,
+      "min": 2,
+      "max": 4,
+      "total": 10
+     },
+     "notShown": {
+      "n": 3,
+      "mean": 0,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "total": 0
+     },
+     "shareFullyShown": {
+      "n": 3,
+      "mean": 44.44444444444445,
+      "median": 33.333333333333336,
+      "min": 33.333333333333336,
+      "max": 66.66666666666667,
+      "total": 133.33333333333334
+     },
+     "claimsTotal": {
+      "n": 3,
+      "mean": 9.666666666666666,
+      "median": 10,
+      "min": 9,
+      "max": 10,
+      "total": 29
+     },
+     "claimsKept": {
+      "n": 3,
+      "mean": 9.333333333333334,
+      "median": 9,
+      "min": 9,
+      "max": 10,
+      "total": 28
+     },
+     "claimsLeftOut": {
+      "n": 3,
+      "mean": 0.3333333333333333,
+      "median": 0,
+      "min": 0,
+      "max": 1,
+      "total": 1
+     },
+     "unsupportedFirst": {
+      "n": 3,
+      "mean": 1,
+      "median": 1,
+      "min": 0,
+      "max": 2,
+      "total": 3
+     },
+     "inputTokens": {
+      "n": 3,
+      "mean": 46951.333333333336,
+      "median": 38887,
+      "min": 27198,
+      "max": 74769,
+      "total": 140854
+     },
+     "outputTokens": {
+      "n": 3,
+      "mean": 1574.3333333333333,
+      "median": 1643,
+      "min": 1305,
+      "max": 1775,
+      "total": 4723
+     },
+     "modelCalls": {
+      "n": 3,
+      "mean": 5.666666666666667,
+      "median": 5,
+      "min": 4,
+      "max": 8,
+      "total": 17
+     },
+     "toolCalls": {
+      "n": 3,
+      "mean": 8.666666666666666,
+      "median": 9,
+      "min": 7,
+      "max": 10,
+      "total": 26
+     },
+     "agentSeconds": {
+      "n": 3,
+      "mean": 17.010333333333335,
+      "median": 14.634,
+      "min": 10.493,
+      "max": 25.904,
+      "total": 51.031000000000006
+     },
+     "waitSeconds": {
+      "n": 3,
+      "mean": 1.5,
+      "median": 1.5,
+      "min": 0,
+      "max": 3,
+      "total": 4.5
+     },
+     "pooledShareFullyShown": 44.44444444444444,
+     "ownReader": {
+      "same": 13,
+      "compared": 18
+     },
+     "writerSwitched": 0
+    },
+    "sindresorhus/ky": {
+     "attempted": 3,
+     "finished": 3,
+     "failed": 0,
+     "errors": {},
+     "graded": 3,
+     "successorNamed": 3,
+     "gradedClaims": {
+      "n": 3,
+      "mean": 7.666666666666667,
+      "median": 7,
+      "min": 7,
+      "max": 9,
+      "total": 23
+     },
+     "fullyShown": {
+      "n": 3,
+      "mean": 5.666666666666667,
+      "median": 5,
+      "min": 4,
+      "max": 8,
+      "total": 17
+     },
+     "partlyShown": {
+      "n": 3,
+      "mean": 2,
+      "median": 2,
+      "min": 1,
+      "max": 3,
+      "total": 6
+     },
+     "notShown": {
+      "n": 3,
+      "mean": 0,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "total": 0
+     },
+     "shareFullyShown": {
+      "n": 3,
+      "mean": 72.4867724867725,
+      "median": 71.42857142857143,
+      "min": 57.142857142857146,
+      "max": 88.88888888888889,
+      "total": 217.46031746031747
+     },
+     "claimsTotal": {
+      "n": 3,
+      "mean": 12.666666666666666,
+      "median": 13,
+      "min": 11,
+      "max": 14,
+      "total": 38
+     },
+     "claimsKept": {
+      "n": 3,
+      "mean": 11.666666666666666,
+      "median": 11,
+      "min": 11,
+      "max": 13,
+      "total": 35
+     },
+     "claimsLeftOut": {
+      "n": 3,
+      "mean": 1,
+      "median": 0,
+      "min": 0,
+      "max": 3,
+      "total": 3
+     },
+     "unsupportedFirst": {
+      "n": 3,
+      "mean": 4.333333333333333,
+      "median": 5,
+      "min": 3,
+      "max": 5,
+      "total": 13
+     },
+     "inputTokens": {
+      "n": 3,
+      "mean": 30839.666666666668,
+      "median": 25940,
+      "min": 21998,
+      "max": 44581,
+      "total": 92519
+     },
+     "outputTokens": {
+      "n": 3,
+      "mean": 3209.6666666666665,
+      "median": 2866,
+      "min": 2086,
+      "max": 4677,
+      "total": 9629
+     },
+     "modelCalls": {
+      "n": 3,
+      "mean": 5,
+      "median": 5,
+      "min": 4,
+      "max": 6,
+      "total": 15
+     },
+     "toolCalls": {
+      "n": 3,
+      "mean": 7,
+      "median": 7,
+      "min": 5,
+      "max": 9,
+      "total": 21
+     },
+     "agentSeconds": {
+      "n": 3,
+      "mean": 27.192333333333334,
+      "median": 24.636,
+      "min": 8.532,
+      "max": 48.409,
+      "total": 81.577
+     },
+     "waitSeconds": {
+      "n": 3,
+      "mean": 0.5,
+      "median": 0,
+      "min": 0,
+      "max": 1.5,
+      "total": 1.5
+     },
+     "pooledShareFullyShown": 73.91304347826087,
+     "ownReader": {
+      "same": 17,
+      "compared": 23
+     },
+     "writerSwitched": 1
+    },
+    "spf13/cobra": {
+     "attempted": 3,
+     "finished": 3,
+     "failed": 0,
+     "errors": {},
+     "graded": 3,
+     "successorNamed": 3,
+     "gradedClaims": {
+      "n": 3,
+      "mean": 5,
+      "median": 4,
+      "min": 4,
+      "max": 7,
+      "total": 15
+     },
+     "fullyShown": {
+      "n": 3,
+      "mean": 2.6666666666666665,
+      "median": 3,
+      "min": 2,
+      "max": 3,
+      "total": 8
+     },
+     "partlyShown": {
+      "n": 3,
+      "mean": 2,
+      "median": 2,
+      "min": 1,
+      "max": 3,
+      "total": 6
+     },
+     "notShown": {
+      "n": 3,
+      "mean": 0.3333333333333333,
+      "median": 0,
+      "min": 0,
+      "max": 1,
+      "total": 1
+     },
+     "shareFullyShown": {
+      "n": 3,
+      "mean": 55.952380952380956,
+      "median": 50,
+      "min": 42.857142857142854,
+      "max": 75,
+      "total": 167.85714285714286
+     },
+     "claimsTotal": {
+      "n": 3,
+      "mean": 8.666666666666666,
+      "median": 8,
+      "min": 7,
+      "max": 11,
+      "total": 26
+     },
+     "claimsKept": {
+      "n": 3,
+      "mean": 7.333333333333333,
+      "median": 7,
+      "min": 7,
+      "max": 8,
+      "total": 22
+     },
+     "claimsLeftOut": {
+      "n": 3,
+      "mean": 1.3333333333333333,
+      "median": 0,
+      "min": 0,
+      "max": 4,
+      "total": 4
+     },
+     "unsupportedFirst": {
+      "n": 3,
+      "mean": 1,
+      "median": 1,
+      "min": 0,
+      "max": 2,
+      "total": 3
+     },
+     "inputTokens": {
+      "n": 3,
+      "mean": 25358.333333333332,
+      "median": 19805,
+      "min": 19288,
+      "max": 36982,
+      "total": 76075
+     },
+     "outputTokens": {
+      "n": 3,
+      "mean": 1792.3333333333333,
+      "median": 1770,
+      "min": 1765,
+      "max": 1842,
+      "total": 5377
+     },
+     "modelCalls": {
+      "n": 3,
+      "mean": 5.666666666666667,
+      "median": 5,
+      "min": 5,
+      "max": 7,
+      "total": 17
+     },
+     "toolCalls": {
+      "n": 3,
+      "mean": 8.333333333333334,
+      "median": 7,
+      "min": 7,
+      "max": 11,
+      "total": 25
+     },
+     "agentSeconds": {
+      "n": 3,
+      "mean": 11.184,
+      "median": 11.162,
+      "min": 9.792,
+      "max": 12.598,
+      "total": 33.552
+     },
+     "waitSeconds": {
+      "n": 3,
+      "mean": 1.5,
+      "median": 1.5,
+      "min": 1.5,
+      "max": 1.5,
+      "total": 4.5
+     },
+     "pooledShareFullyShown": 53.333333333333336,
+     "ownReader": {
+      "same": 13,
+      "compared": 15
+     },
+     "writerSwitched": 0
+    }
+   }
+  },
+  "heldOut": {
+   "overall": {
+    "attempted": 18,
+    "finished": 18,
+    "failed": 0,
+    "errors": {},
+    "graded": 18,
+    "successorNamed": 16,
+    "gradedClaims": {
+     "n": 18,
+     "mean": 5.333333333333333,
+     "median": 5,
+     "min": 2,
+     "max": 7,
+     "total": 96
+    },
+    "fullyShown": {
+     "n": 18,
+     "mean": 3.388888888888889,
+     "median": 4,
+     "min": 0,
+     "max": 5,
+     "total": 61
+    },
+    "partlyShown": {
+     "n": 18,
+     "mean": 1.2777777777777777,
+     "median": 1,
+     "min": 0,
+     "max": 4,
+     "total": 23
+    },
+    "notShown": {
+     "n": 18,
+     "mean": 0.6666666666666666,
+     "median": 0,
+     "min": 0,
+     "max": 4,
+     "total": 12
+    },
+    "shareFullyShown": {
+     "n": 18,
+     "mean": 62.1957671957672,
+     "median": 69.04761904761905,
+     "min": 0,
+     "max": 100,
+     "total": 1119.5238095238096
+    },
+    "claimsTotal": {
+     "n": 18,
+     "mean": 10.38888888888889,
+     "median": 10,
+     "min": 6,
+     "max": 16,
+     "total": 187
+    },
+    "claimsKept": {
+     "n": 18,
+     "mean": 8.555555555555555,
+     "median": 8.5,
+     "min": 4,
+     "max": 11,
+     "total": 154
+    },
+    "claimsLeftOut": {
+     "n": 18,
+     "mean": 1.8333333333333333,
+     "median": 1,
+     "min": 0,
+     "max": 9,
+     "total": 33
+    },
+    "unsupportedFirst": {
+     "n": 18,
+     "mean": 1.8888888888888888,
+     "median": 2,
+     "min": 0,
+     "max": 8,
+     "total": 34
+    },
+    "inputTokens": {
+     "n": 18,
+     "mean": 38593.61111111111,
+     "median": 32746,
+     "min": 11910,
+     "max": 77283,
+     "total": 694685
+    },
+    "outputTokens": {
+     "n": 18,
+     "mean": 2298.222222222222,
+     "median": 1998,
+     "min": 1141,
+     "max": 4049,
+     "total": 41368
+    },
+    "modelCalls": {
+     "n": 18,
+     "mean": 5.777777777777778,
+     "median": 5,
+     "min": 3,
+     "max": 9,
+     "total": 104
+    },
+    "toolCalls": {
+     "n": 18,
+     "mean": 8.722222222222221,
+     "median": 9,
+     "min": 5,
+     "max": 13,
+     "total": 157
+    },
+    "agentSeconds": {
+     "n": 18,
+     "mean": 18.697166666666668,
+     "median": 15.797999999999998,
+     "min": 5.259,
+     "max": 40.885,
+     "total": 336.54900000000004
+    },
+    "waitSeconds": {
+     "n": 18,
+     "mean": 1.3333333333333333,
+     "median": 1.5,
+     "min": 0,
+     "max": 4.5,
+     "total": 24
+    },
+    "pooledShareFullyShown": 63.541666666666664,
+    "ownReader": {
+     "same": 71,
+     "compared": 96
+    },
+    "writerSwitched": 4
+   },
+   "repos": {
+    "axios/axios": {
+     "attempted": 3,
+     "finished": 3,
+     "failed": 0,
+     "errors": {},
+     "graded": 3,
+     "successorNamed": 3,
+     "gradedClaims": {
+      "n": 3,
+      "mean": 5.333333333333333,
+      "median": 5,
+      "min": 5,
+      "max": 6,
+      "total": 16
+     },
+     "fullyShown": {
+      "n": 3,
+      "mean": 3.3333333333333335,
+      "median": 3,
+      "min": 2,
+      "max": 5,
+      "total": 10
+     },
+     "partlyShown": {
+      "n": 3,
+      "mean": 1,
+      "median": 1,
+      "min": 1,
+      "max": 1,
+      "total": 3
+     },
+     "notShown": {
+      "n": 3,
+      "mean": 1,
+      "median": 1,
+      "min": 0,
+      "max": 2,
+      "total": 3
+     },
+     "shareFullyShown": {
+      "n": 3,
+      "mean": 61.11111111111111,
+      "median": 60,
+      "min": 40,
+      "max": 83.33333333333333,
+      "total": 183.33333333333331
+     },
+     "claimsTotal": {
+      "n": 3,
+      "mean": 10.333333333333334,
+      "median": 10,
+      "min": 9,
+      "max": 12,
+      "total": 31
+     },
+     "claimsKept": {
+      "n": 3,
+      "mean": 8.666666666666666,
+      "median": 8,
+      "min": 8,
+      "max": 10,
+      "total": 26
+     },
+     "claimsLeftOut": {
+      "n": 3,
+      "mean": 1.6666666666666667,
+      "median": 1,
+      "min": 0,
+      "max": 4,
+      "total": 5
+     },
+     "unsupportedFirst": {
+      "n": 3,
+      "mean": 1.6666666666666667,
+      "median": 2,
+      "min": 1,
+      "max": 2,
+      "total": 5
+     },
+     "inputTokens": {
+      "n": 3,
+      "mean": 37116,
+      "median": 38722,
+      "min": 26770,
+      "max": 45856,
+      "total": 111348
+     },
+     "outputTokens": {
+      "n": 3,
+      "mean": 3292,
+      "median": 3424,
+      "min": 2768,
+      "max": 3684,
+      "total": 9876
+     },
+     "modelCalls": {
+      "n": 3,
+      "mean": 5.333333333333333,
+      "median": 5,
+      "min": 4,
+      "max": 7,
+      "total": 16
+     },
+     "toolCalls": {
+      "n": 3,
+      "mean": 8,
+      "median": 9,
+      "min": 6,
+      "max": 9,
+      "total": 24
+     },
+     "agentSeconds": {
+      "n": 3,
+      "mean": 24.865333333333336,
+      "median": 27.207,
+      "min": 18.538,
+      "max": 28.851,
+      "total": 74.596
+     },
+     "waitSeconds": {
+      "n": 3,
+      "mean": 2.5,
+      "median": 1.5,
+      "min": 1.5,
+      "max": 4.5,
+      "total": 7.5
+     },
+     "pooledShareFullyShown": 62.5,
+     "ownReader": {
+      "same": 10,
+      "compared": 16
+     },
+     "writerSwitched": 3
+    },
+    "encode/httpx": {
+     "attempted": 3,
+     "finished": 3,
+     "failed": 0,
+     "errors": {},
+     "graded": 3,
+     "successorNamed": 2,
+     "gradedClaims": {
+      "n": 3,
+      "mean": 4.666666666666667,
+      "median": 5,
+      "min": 4,
+      "max": 5,
+      "total": 14
+     },
+     "fullyShown": {
+      "n": 3,
+      "mean": 2.6666666666666665,
+      "median": 4,
+      "min": 0,
+      "max": 4,
+      "total": 8
+     },
+     "partlyShown": {
+      "n": 3,
+      "mean": 0.3333333333333333,
+      "median": 0,
+      "min": 0,
+      "max": 1,
+      "total": 1
+     },
+     "notShown": {
+      "n": 3,
+      "mean": 1.6666666666666667,
+      "median": 1,
+      "min": 0,
+      "max": 4,
+      "total": 5
+     },
+     "shareFullyShown": {
+      "n": 3,
+      "mean": 53.333333333333336,
+      "median": 80,
+      "min": 0,
+      "max": 80,
+      "total": 160
+     },
+     "claimsTotal": {
+      "n": 3,
+      "mean": 9,
+      "median": 9,
+      "min": 8,
+      "max": 10,
+      "total": 27
+     },
+     "claimsKept": {
+      "n": 3,
+      "mean": 8,
+      "median": 8,
+      "min": 8,
+      "max": 8,
+      "total": 24
+     },
+     "claimsLeftOut": {
+      "n": 3,
+      "mean": 1,
+      "median": 1,
+      "min": 0,
+      "max": 2,
+      "total": 3
+     },
+     "unsupportedFirst": {
+      "n": 3,
+      "mean": 0.6666666666666666,
+      "median": 0,
+      "min": 0,
+      "max": 2,
+      "total": 2
+     },
+     "inputTokens": {
+      "n": 3,
+      "mean": 37473,
+      "median": 23431,
+      "min": 11910,
+      "max": 77078,
+      "total": 112419
+     },
+     "outputTokens": {
+      "n": 3,
+      "mean": 1939.3333333333333,
+      "median": 2000,
+      "min": 1141,
+      "max": 2677,
+      "total": 5818
+     },
+     "modelCalls": {
+      "n": 3,
+      "mean": 5.666666666666667,
+      "median": 5,
+      "min": 3,
+      "max": 9,
+      "total": 17
+     },
+     "toolCalls": {
+      "n": 3,
+      "mean": 9.333333333333334,
+      "median": 9,
+      "min": 6,
+      "max": 13,
+      "total": 28
+     },
+     "agentSeconds": {
+      "n": 3,
+      "mean": 14.231,
+      "median": 12.382,
+      "min": 5.259,
+      "max": 25.052,
+      "total": 42.693
+     },
+     "waitSeconds": {
+      "n": 3,
+      "mean": 0.5,
+      "median": 0,
+      "min": 0,
+      "max": 1.5,
+      "total": 1.5
+     },
+     "pooledShareFullyShown": 57.142857142857146,
+     "ownReader": {
+      "same": 8,
+      "compared": 14
+     },
+     "writerSwitched": 0
+    },
+    "guzzle/guzzle": {
+     "attempted": 3,
+     "finished": 3,
+     "failed": 0,
+     "errors": {},
+     "graded": 3,
+     "successorNamed": 2,
+     "gradedClaims": {
+      "n": 3,
+      "mean": 5,
+      "median": 6,
+      "min": 2,
+      "max": 7,
+      "total": 15
+     },
+     "fullyShown": {
+      "n": 3,
+      "mean": 2.6666666666666665,
+      "median": 2,
+      "min": 1,
+      "max": 5,
+      "total": 8
+     },
+     "partlyShown": {
+      "n": 3,
+      "mean": 1.6666666666666667,
+      "median": 1,
+      "min": 0,
+      "max": 4,
+      "total": 5
+     },
+     "notShown": {
+      "n": 3,
+      "mean": 0.6666666666666666,
+      "median": 0,
+      "min": 0,
+      "max": 2,
+      "total": 2
+     },
+     "shareFullyShown": {
+      "n": 3,
+      "mean": 51.58730158730159,
+      "median": 50,
+      "min": 33.333333333333336,
+      "max": 71.42857142857143,
+      "total": 154.76190476190476
+     },
+     "claimsTotal": {
+      "n": 3,
+      "mean": 13.666666666666666,
+      "median": 13,
+      "min": 12,
+      "max": 16,
+      "total": 41
+     },
+     "claimsKept": {
+      "n": 3,
+      "mean": 8.333333333333334,
+      "median": 10,
+      "min": 4,
+      "max": 11,
+      "total": 25
+     },
+     "claimsLeftOut": {
+      "n": 3,
+      "mean": 5.333333333333333,
+      "median": 5,
+      "min": 2,
+      "max": 9,
+      "total": 16
+     },
+     "unsupportedFirst": {
+      "n": 3,
+      "mean": 5,
+      "median": 5,
+      "min": 2,
+      "max": 8,
+      "total": 15
+     },
+     "inputTokens": {
+      "n": 3,
+      "mean": 43064.666666666664,
+      "median": 40377,
+      "min": 26129,
+      "max": 62688,
+      "total": 129194
+     },
+     "outputTokens": {
+      "n": 3,
+      "mean": 2599.3333333333335,
+      "median": 1901,
+      "min": 1848,
+      "max": 4049,
+      "total": 7798
+     },
+     "modelCalls": {
+      "n": 3,
+      "mean": 6,
+      "median": 6,
+      "min": 5,
+      "max": 7,
+      "total": 18
+     },
+     "toolCalls": {
+      "n": 3,
+      "mean": 9.666666666666666,
+      "median": 10,
+      "min": 8,
+      "max": 11,
+      "total": 29
+     },
+     "agentSeconds": {
+      "n": 3,
+      "mean": 30.247666666666664,
+      "median": 37.243,
+      "min": 12.615,
+      "max": 40.885,
+      "total": 90.743
+     },
+     "waitSeconds": {
+      "n": 3,
+      "mean": 1,
+      "median": 1.5,
+      "min": 0,
+      "max": 1.5,
+      "total": 3
+     },
+     "pooledShareFullyShown": 53.333333333333336,
+     "ownReader": {
+      "same": 11,
+      "compared": 15
+     },
+     "writerSwitched": 1
+    },
+    "serde-rs/json": {
+     "attempted": 3,
+     "finished": 3,
+     "failed": 0,
+     "errors": {},
+     "graded": 3,
+     "successorNamed": 3,
+     "gradedClaims": {
+      "n": 3,
+      "mean": 5.333333333333333,
+      "median": 5,
+      "min": 5,
+      "max": 6,
+      "total": 16
+     },
+     "fullyShown": {
+      "n": 3,
+      "mean": 3,
+      "median": 3,
+      "min": 2,
+      "max": 4,
+      "total": 9
+     },
+     "partlyShown": {
+      "n": 3,
+      "mean": 1.6666666666666667,
+      "median": 1,
+      "min": 1,
+      "max": 3,
+      "total": 5
+     },
+     "notShown": {
+      "n": 3,
+      "mean": 0.6666666666666666,
+      "median": 0,
+      "min": 0,
+      "max": 2,
+      "total": 2
+     },
+     "shareFullyShown": {
+      "n": 3,
+      "mean": 56.666666666666664,
+      "median": 50,
+      "min": 40,
+      "max": 80,
+      "total": 170
+     },
+     "claimsTotal": {
+      "n": 3,
+      "mean": 10.666666666666666,
+      "median": 10,
+      "min": 10,
+      "max": 12,
+      "total": 32
+     },
+     "claimsKept": {
+      "n": 3,
+      "mean": 9.333333333333334,
+      "median": 9,
+      "min": 9,
+      "max": 10,
+      "total": 28
+     },
+     "claimsLeftOut": {
+      "n": 3,
+      "mean": 1.3333333333333333,
+      "median": 1,
+      "min": 0,
+      "max": 3,
+      "total": 4
+     },
+     "unsupportedFirst": {
+      "n": 3,
+      "mean": 3.3333333333333335,
+      "median": 4,
+      "min": 2,
+      "max": 4,
+      "total": 10
+     },
+     "inputTokens": {
+      "n": 3,
+      "mean": 24544.666666666668,
+      "median": 24742,
+      "min": 23893,
+      "max": 24999,
+      "total": 73634
+     },
+     "outputTokens": {
+      "n": 3,
+      "mean": 1870.3333333333333,
+      "median": 1874,
+      "min": 1741,
+      "max": 1996,
+      "total": 5611
+     },
+     "modelCalls": {
+      "n": 3,
+      "mean": 5,
+      "median": 5,
+      "min": 5,
+      "max": 5,
+      "total": 15
+     },
+     "toolCalls": {
+      "n": 3,
+      "mean": 7,
+      "median": 7,
+      "min": 7,
+      "max": 7,
+      "total": 21
+     },
+     "agentSeconds": {
+      "n": 3,
+      "mean": 15.939333333333332,
+      "median": 15.199,
+      "min": 12.415,
+      "max": 20.204,
+      "total": 47.818
+     },
+     "waitSeconds": {
+      "n": 3,
+      "mean": 1,
+      "median": 1.5,
+      "min": 0,
+      "max": 1.5,
+      "total": 3
+     },
+     "pooledShareFullyShown": 56.25,
+     "ownReader": {
+      "same": 10,
+      "compared": 16
+     },
+     "writerSwitched": 0
+    },
+    "square/retrofit": {
+     "attempted": 3,
+     "finished": 3,
+     "failed": 0,
+     "errors": {},
+     "graded": 3,
+     "successorNamed": 3,
+     "gradedClaims": {
+      "n": 3,
+      "mean": 6,
+      "median": 6,
+      "min": 5,
+      "max": 7,
+      "total": 18
+     },
+     "fullyShown": {
+      "n": 3,
+      "mean": 5,
+      "median": 5,
+      "min": 5,
+      "max": 5,
+      "total": 15
+     },
+     "partlyShown": {
+      "n": 3,
+      "mean": 1,
+      "median": 1,
+      "min": 0,
+      "max": 2,
+      "total": 3
+     },
+     "notShown": {
+      "n": 3,
+      "mean": 0,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "total": 0
+     },
+     "shareFullyShown": {
+      "n": 3,
+      "mean": 84.92063492063492,
+      "median": 83.33333333333333,
+      "min": 71.42857142857143,
+      "max": 100,
+      "total": 254.76190476190476
+     },
+     "claimsTotal": {
+      "n": 3,
+      "mean": 8.666666666666666,
+      "median": 9,
+      "min": 6,
+      "max": 11,
+      "total": 26
+     },
+     "claimsKept": {
+      "n": 3,
+      "mean": 8.666666666666666,
+      "median": 9,
+      "min": 6,
+      "max": 11,
+      "total": 26
+     },
+     "claimsLeftOut": {
+      "n": 3,
+      "mean": 0,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "total": 0
+     },
+     "unsupportedFirst": {
+      "n": 3,
+      "mean": 0,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "total": 0
+     },
+     "inputTokens": {
+      "n": 3,
+      "mean": 43388.333333333336,
+      "median": 56120,
+      "min": 12203,
+      "max": 61842,
+      "total": 130165
+     },
+     "outputTokens": {
+      "n": 3,
+      "mean": 1986.6666666666667,
+      "median": 2280,
+      "min": 1362,
+      "max": 2318,
+      "total": 5960
+     },
+     "modelCalls": {
+      "n": 3,
+      "mean": 6.666666666666667,
+      "median": 8,
+      "min": 3,
+      "max": 9,
+      "total": 20
+     },
+     "toolCalls": {
+      "n": 3,
+      "mean": 8.666666666666666,
+      "median": 10,
+      "min": 5,
+      "max": 11,
+      "total": 26
+     },
+     "agentSeconds": {
+      "n": 3,
+      "mean": 14.322666666666668,
+      "median": 14.403,
+      "min": 8.788,
+      "max": 19.777,
+      "total": 42.968
+     },
+     "waitSeconds": {
+      "n": 3,
+      "mean": 1.5,
+      "median": 1.5,
+      "min": 0,
+      "max": 3,
+      "total": 4.5
+     },
+     "pooledShareFullyShown": 83.33333333333333,
+     "ownReader": {
+      "same": 15,
+      "compared": 18
+     },
+     "writerSwitched": 0
+    },
+    "urfave/cli": {
+     "attempted": 3,
+     "finished": 3,
+     "failed": 0,
+     "errors": {},
+     "graded": 3,
+     "successorNamed": 3,
+     "gradedClaims": {
+      "n": 3,
+      "mean": 5.666666666666667,
+      "median": 6,
+      "min": 5,
+      "max": 6,
+      "total": 17
+     },
+     "fullyShown": {
+      "n": 3,
+      "mean": 3.6666666666666665,
+      "median": 4,
+      "min": 3,
+      "max": 4,
+      "total": 11
+     },
+     "partlyShown": {
+      "n": 3,
+      "mean": 2,
+      "median": 2,
+      "min": 1,
+      "max": 3,
+      "total": 6
+     },
+     "notShown": {
+      "n": 3,
+      "mean": 0,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "total": 0
+     },
+     "shareFullyShown": {
+      "n": 3,
+      "mean": 65.55555555555556,
+      "median": 66.66666666666667,
+      "min": 50,
+      "max": 80,
+      "total": 196.66666666666669
+     },
+     "claimsTotal": {
+      "n": 3,
+      "mean": 10,
+      "median": 9,
+      "min": 8,
+      "max": 13,
+      "total": 30
+     },
+     "claimsKept": {
+      "n": 3,
+      "mean": 8.333333333333334,
+      "median": 8,
+      "min": 7,
+      "max": 10,
+      "total": 25
+     },
+     "claimsLeftOut": {
+      "n": 3,
+      "mean": 1.6666666666666667,
+      "median": 2,
+      "min": 0,
+      "max": 3,
+      "total": 5
+     },
+     "unsupportedFirst": {
+      "n": 3,
+      "mean": 0.6666666666666666,
+      "median": 0,
+      "min": 0,
+      "max": 2,
+      "total": 2
+     },
+     "inputTokens": {
+      "n": 3,
+      "mean": 45975,
+      "median": 47340,
+      "min": 13302,
+      "max": 77283,
+      "total": 137925
+     },
+     "outputTokens": {
+      "n": 3,
+      "mean": 2101.6666666666665,
+      "median": 1931,
+      "min": 1242,
+      "max": 3132,
+      "total": 6305
+     },
+     "modelCalls": {
+      "n": 3,
+      "mean": 6,
+      "median": 6,
+      "min": 3,
+      "max": 9,
+      "total": 18
+     },
+     "toolCalls": {
+      "n": 3,
+      "mean": 9.666666666666666,
+      "median": 10,
+      "min": 7,
+      "max": 12,
+      "total": 29
+     },
+     "agentSeconds": {
+      "n": 3,
+      "mean": 12.576999999999998,
+      "median": 13.361,
+      "min": 7.973,
+      "max": 16.397,
+      "total": 37.730999999999995
+     },
+     "waitSeconds": {
+      "n": 3,
+      "mean": 1.5,
+      "median": 1.5,
+      "min": 1.5,
+      "max": 1.5,
+      "total": 4.5
+     },
+     "pooledShareFullyShown": 64.70588235294117,
+     "ownReader": {
+      "same": 17,
+      "compared": 17
+     },
+     "writerSwitched": 0
+    }
+   }
+  }
+ },
+ "independent": {
+  "briefs": 9,
+  "claims": 47,
+  "sameVerdict": 37,
+  "sameShownOrNot": 40,
+  "shownByFrozen": 33,
+  "shownByIndependent": 32,
+  "model": "gemini-3.6-flash"
+ }
+}
