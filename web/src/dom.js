@@ -34,3 +34,9 @@ export const num = n => Math.round(n).toLocaleString('en-US');
 export const plural = (n, one, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
 export const pct = x => `${Math.round(x * 100)}%`;
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Puts the keyboard on something that is not a control, such as the heading of a new panel, and leaves the page where it is. */
+export function focusOn(el) {
+  if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
+  el.focus({ preventScroll: true });
+}

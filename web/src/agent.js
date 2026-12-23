@@ -4,7 +4,7 @@ import '@fontsource-variable/public-sans';
 import '@fontsource-variable/jetbrains-mono';
 import './style.css';
 import './agent.css';
-import { h, replace, plural, reducedMotion, num } from './dom.js';
+import { h, replace, plural, reducedMotion, num, focusOn } from './dom.js';
 import { scanRepo, ApiError } from './api.js';
 import { timeline, briefView, layout } from './agent-view.js';
 import { traced } from './trace.js';
@@ -163,7 +163,9 @@ async function investigate(repo, person) {
     heading.focus({ preventScroll: true }); // the brief is ready: say so to a screen reader, and leave the page where it is
   } catch (e) {
     trace.finish();
-    replace(right, h('h2', null, 'The run did not finish'), h('p', null, reachable(e).message), h('p', { class: 'muted' }, 'The saved runs above work without the model.'));
+    const failed = h('h2', null, 'The run did not finish');
+    replace(right, failed, h('p', { role: 'alert' }, reachable(e).message), h('p', { class: 'muted' }, 'The saved runs above work without the model.'));
+    focusOn(failed);
   } finally {
     busy(false);
   }
