@@ -35,7 +35,7 @@ existed; the website runs that engine.
 - A handover agent at [/agent](https://fault-line-alpha.vercel.app/agent): it reads what only one person wrote and drafts
   a brief in which every claim cites a file or commit, checked by a program and then by a second model, and traced with
   Sentry
-- Works on a phone
+- Laid out for phones (checked at 390 px width)
 
 **How it was checked** The history reader matched real `git log` with 0 mismatches on five repositories (up to 35,210
 commits). The truck factor matches developer-reported values on 3 of 6 repositories and is too low on the other 3.

@@ -28,7 +28,7 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
 **Try it without anything**
 - Five saved examples (flask, requests, tornado, express, click): licences checked, no names, no code stored.
 - The Tarnwick Labs demo company from the Jira app, now running in the browser.
-- Works on a phone.
+- Laid out for phones (checked at 390 px width).
 
 **Privacy**
 - Contributors are numbered, not named. On a live scan you can switch names on. Email addresses are never stored or shown.
@@ -47,6 +47,9 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
 
 **Also**
 - The tests run on GitHub on every push.
+- Above each saved or live run's spans, a few counted lines: writing time, what each check rejected, failed calls and
+  waits.
+- A brief prints as a document: the brief alone, without the site around it.
 
 ## Changed
 - The engine can name its link types in explanations, can treat "depends on a stalled item" as a delay instead of a
@@ -77,6 +80,8 @@ In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_L
 - The page could say a second model had read claims that the writer had read itself.
 - A successor could be named on the strength of one file; the page now counts how much of the code they have changed.
 - The agent saw at most three of a file's non-authors, so counts could be too low.
+- The endpoint that forwards the page's trace span filtered attribute names but not their values, so a forged request
+  could have put stray text into Sentry. Found by reading the code.
 
 ## Known limits
 - An estimate from commits: it cannot see reviews, pairing or conversations, and a moved file looks new.
@@ -84,3 +89,4 @@ In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_L
   ([docs/VALIDATION.md](docs/VALIDATION.md)).
 - Very large histories (over 60 MB to download) are refused.
 - The agent's second reader is a model and can be wrong. Live runs depend on a free quota, which runs out.
+- Checked in Chrome and Firefox; not in Safari.

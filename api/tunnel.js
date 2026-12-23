@@ -40,22 +40,29 @@ function parseEnvelope(buf) {
   return items;
 }
 
-const keep = object => Object.fromEntries(Object.entries(object || {}).filter(([k]) => KEEP_ATTRIBUTE.test(k)));
+// Fields and attributes are chosen by name; their values must also be short and plain, so that a forged envelope cannot
+// carry a page of text into Sentry inside one.
+const small = v => (typeof v === 'string' && v.length <= 200) || typeof v === 'number' || typeof v === 'boolean';
+const pick = (object, keys) => Object.fromEntries(keys.filter(k => small(object?.[k])).map(k => [k, object[k]]));
+const keep = object => Object.fromEntries(Object.entries(object || {})
+  .map(([k, v]) => [k, v && typeof v === 'object' ? pick(v, ['type', 'value', 'unit']) : v])
+  .filter(([k, v]) => KEEP_ATTRIBUTE.test(k) && (typeof v === 'object' && v ? 'value' in v : small(v))));
 
 /** The item as we are willing to send it, or null. */
 function clean({ header, payload }) {
   if (header.type === 'transaction') {
     if (payload.transaction !== SPAN || (payload.spans || []).length) return null;
-    const { event_id, start_timestamp, timestamp, contexts, release, environment, platform, sdk } = payload;
-    const t = contexts?.trace;
+    const t = payload.contexts?.trace;
     if (!t) return null;
-    const trace = { trace_id: t.trace_id, span_id: t.span_id, op: t.op, status: t.status, origin: t.origin, data: keep(t.data) };
-    return { header: { type: 'transaction' }, payload: { type: 'transaction', transaction: SPAN, event_id, start_timestamp, timestamp, release, environment, platform, sdk, contexts: { trace }, spans: [] } };
+    const trace = { ...pick(t, ['trace_id', 'span_id', 'op', 'status', 'origin']), data: keep(t.data) };
+    const rest = pick(payload, ['event_id', 'start_timestamp', 'timestamp', 'release', 'environment', 'platform']);
+    return { header: { type: 'transaction' }, payload: { type: 'transaction', transaction: SPAN, ...rest, sdk: pick(payload.sdk, ['name', 'version']), contexts: { trace }, spans: [] } };
   }
   if (header.type === 'span') {
-    const items = (payload.items || []).filter(s => s.name === SPAN).map(s => ({ ...s, attributes: keep(s.attributes), links: undefined }));
+    const fields = ['name', 'span_id', 'trace_id', 'parent_span_id', 'start_timestamp', 'end_timestamp', 'is_segment', 'status'];
+    const items = (payload.items || []).filter(s => s.name === SPAN).map(s => ({ ...pick(s, fields), attributes: keep(s.attributes) }));
     if (!items.length) return null;
-    return { header: { type: 'span', item_count: items.length, content_type: header.content_type }, payload: { items } };
+    return { header: { type: 'span', item_count: items.length, ...pick(header, ['content_type']) }, payload: { items } };
   }
   return null;
 }

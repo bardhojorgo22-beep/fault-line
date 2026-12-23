@@ -3,7 +3,8 @@
 Real problems met while building the handover agent: what was seen, what changed, and the numbers before and after.
 Nothing here was staged. Trace IDs are Sentry trace IDs.
 
-**If you read five entries:** [12](#12-every-citation-was-real-about-half-did-not-show-their-claim) every citation was
+**If you read six entries:** [3](#3-the-trace-itself-was-broken-arguments-recorded-as-attribution-line-removed) the trace
+itself was wrong; [12](#12-every-citation-was-real-about-half-did-not-show-their-claim) every citation was
 real and about half did not show their claim; [14](#14-v12-the-second-reader-goes-into-the-loop) the second reader goes
 into the loop; [19](#19-v20-lines-the-model-had-not-seen-counted-as-seen) lines the model had not seen counted as seen;
 [20](#20-v22-one-tool-was-a-quarter-of-a-run) one tool was a quarter of a run;

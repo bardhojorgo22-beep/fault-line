@@ -1,10 +1,10 @@
-# STATUS (updated 2026-12-23 07:09 Tirana)
+# STATUS (updated 2026-12-23 07:42 Tirana)
 
 ## Now: Sentry Agent Tracing Challenge (the handover agent)
 
 **Live:** <https://fault-line-alpha.vercel.app/agent> (agent v36, deployed with the Vercel CLI from this computer).
 
-**Main site, for the video:** checked again at 07:05 on the live site, after the last deploy; every element of the script is there and works.
+**Main site, for the video:** checked again at 07:37 on the live site; the deploys since changed only the agent page and server; every element of the script is there and works.
 
 **Works:**
 - Five saved runs (click, flask, requests, tornado, fastify) with no sign-in or quota: the steps, the brief with
@@ -12,12 +12,15 @@
 - Live runs on a public repository with the steps shown as they happen, and two follow-up questions (tried on the
   deployed site, in Python, Java and JavaScript repositories from one file to `getsentry/sentry-javascript`).
 - Both checks (git, then a second model), and traces arriving from the laptop and from Vercel (ingest answers 200).
+- Above each run's spans, a few counted lines (writing time, what each check rejected, failed calls, waits), and a brief
+  prints as a document. The page shows one run's trace as a drawing, and lists twelve things the traces showed.
+- Both pages checked in headless Firefox at desktop and 390 px width (not sign-in, a live run or downloading there).
 - Measured: every file quote in the saved runs (74 of 74) is in the file on GitHub, and every commit subject (18 of 18).
   On 8 repositories with 4,067 contributors, no name or email from their histories reached the agent's tool output.
 - A file that tells the agent what to write was not obeyed in 3 of 3 runs, before and after the line added against it.
 - A README run command that crashed on a fresh clone is fixed and was followed from a new clone.
 - The tests run on GitHub on every push (a badge in the README); both jobs pass on `main`.
-- 91 website tests; 20 hostile requests refused on the live site. The main page is unchanged, so the video script holds.
+- 94 website tests; 20 hostile requests refused on the live site. The main page is unchanged, so the video script holds.
 
 **Weak or broken:**
 - The main model's free daily quota (both keys) is used up until 09:00. The saved runs, mostly written by the smaller
@@ -52,6 +55,9 @@ login page). The DEV challenge requires screenshots from Sentry, and Claude cann
    repository, and a traced agent that writes the handover." Website: https://fault-line-alpha.vercel.app/agent
 
 Live agent runs are refused for visitors in the EU (Google's free-tier terms), so from Austria use the saved runs.
+
+**Correction:** at about midnight I told you this computer's clock was an hour slow. It is not, and this week's commit
+times are right. I had read Git Bash's UTC output as local time. Nothing needs doing.
 
 ---
 

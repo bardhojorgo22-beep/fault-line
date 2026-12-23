@@ -4,14 +4,26 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 
 ## After the free quota resets (09:00 Tirana, 23 December)
 
-1. Re-record flask, requests, tornado and fastify with the main model; read every brief.
+In order, from the repository root, after `set -a; . ~/.config/fault-line/agent.env; set +a`:
+
+- `NO_GRADE=1 node scripts/agent-testset.mjs` (the current version on the fixed set; add its row to AGENT_LOG.md).
+- `node scripts/agent-save-run.mjs <owner/name>`, one at a time: pallets/click, pallets/flask, psf/requests,
+  tornadoweb/tornado, fastify/fastify. A failed run keeps the old file. Check each new one has both follow-ups and no raw
+  error text, and read the brief.
+- `node scripts/agent-verify-saved.mjs`, then `node scripts/agent-grade.mjs <version>-saved web/public/agent-runs/...`.
+- `node scripts/agent-trace-figure.mjs pallets-click figure.svg`, screenshot it to docs/evidence/trace-anatomy.png and
+  web/public/; update the trace IDs under "After" in docs/SENTRY-SCREENSHOTS.md and the counts in the post.
+- One live run from the browser on the deployed site, then look for "tunnel: forwarded trace" in the Vercel logs.
+
+1. Re-record flask, requests, tornado and fastify with the main model; read every brief. Then regenerate
+   docs/evidence/trace-anatomy.png from the new click run and copy it to web/public/ (the agent page shows it).
 2. Run the fixed test set on the current version and grade the briefs with the outside grader; add to AGENT_LOG.md and
    the DEV draft.
 
 ## From reviewing the live site as a judge (23 December, 05:00)
 
-3. Some "at risk" claims describe history rather than risk ("Colorama is no longer used"). Sharpen the instruction and
-   measure it with the outside grader before keeping it.
+3. Some "at risk" claims describe history rather than risk ("Colorama is no longer used"). The instruction is now in
+   the prompt; check it in the re-recorded briefs and with the outside grader (items 1 and 2).
 4. Done: a tiny repository took 46 s and 8 model calls; now 9.6 s and 4 (AGENT_LOG 25).
 5. Claims about code often cite only a `def` line, which the second reader rightly marks "partly".
 6. The click saved run still shows the provider's raw quota message: fixed by re-recording.
@@ -54,9 +66,9 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 ## Fifth pass, as a judge (06:50)
 
 - Done: the page claimed a second model for claims the writer had read itself (AGENT_LOG 31).
-- The agent's unchecked summary called someone "the most frequent successor" before anyone is chosen: tell the writer not
-  to use that word in the summary. Needs quota to measure.
-- "What is at risk" can open with history ("Colorama is no longer used"): sharpen and measure (item 3).
+- The agent's unchecked summary called someone "the most frequent successor" before anyone is chosen: v35 tells the
+  writer to say nothing there about who takes over. Check it in the re-recorded briefs.
+- "What is at risk" can open with history ("Colorama is no longer used"): see item 3.
 - The saved click run shows the provider's raw quota message in its steps: goes with the re-record.
 - Not worth it: completing quotes of bare `def` lines (1 of 12 doubted claims in the saved runs quotes one).
 - Not worth it: the replay of a saved run takes at most 2.2 s before the brief shows.
@@ -66,12 +78,26 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
   chosen person and fixes "1 files slow down" (93 tests), shortens the input's placeholder and keeps folder names whole on
   a phone.
 
+## Sixth pass, as a judge (07:00 to 07:35)
+
+- Done: Firefox checked at both widths; counted lines above each run's spans; a brief prints as a document; the page's
+  list of lessons now has the two the post had and it lacked (the trace itself was wrong; the page overstated its check).
+- Done on the branch, for after the video: keyboard focus on the person row, "1 files", placeholder, folder names.
+- At 320 px the live main page is 2 px wider than the screen (the plan's owner column, fixed on the branch: re-check
+  after the merge). `/agent` and the demo fit.
+- Idea for Joani: a "this claim is wrong" button sending Sentry user feedback tied to the trace. Not built: it lets any
+  visitor write into the Sentry project.
+
 ## Next
 
 9. Link to /agent from the main page: only after the Checkpoint video is recorded.
 11. Keyboard and screen reader pass with a real screen reader (only the markup has been checked).
 
 ## Needs Joani
+
+- Optional, after both contests: `npm audit --omit=dev` in `app/` reports 12 findings (3 moderate, 9 high) in packages
+  the Jira app pulls in indirectly. They date from before this week and the Jira app is not being redeployed now. The
+  website and its API report none.
 
 12. Confirm traces, Conversations and dashboards in Sentry's interface and take the screenshots.
 13. Age rule (18+), then post the DEV draft in your own words.

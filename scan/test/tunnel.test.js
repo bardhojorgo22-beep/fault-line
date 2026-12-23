@@ -39,6 +39,20 @@ test('anything else is dropped: other names, errors, attachments, extra spans', 
   assert.throws(() => rewrite(Buffer.from('not an envelope'), DSN));
 });
 
+test('a forged span cannot carry text into Sentry in a field, an attribute or an extra key', () => {
+  const long = 'spam '.repeat(100);
+  const span = [{ type: 'span', item_count: 1, content_type: 'application/vnd.sentry.items.span.v2+json', note: long }, { items: [
+    { name: 'Investigate a handover', trace_id: 't', span_id: 's', status: long, note: long, attributes: {
+      'fault_line.repo': { type: 'string', value: 'octo/open', note: long }, 'fault_line.person': { type: 'string', value: long }, 'fault_line.x': long, 'sentry.op': { value: { deep: long } } } },
+  ] }];
+  const out = rewrite(envelope(span), DSN);
+  assert.ok(!out.includes('spam'));
+  assert.deepEqual(items(out)[0].items[0].attributes, { 'fault_line.repo': { type: 'string', value: 'octo/open' } });
+  const tx = rewrite(envelope(transaction('Investigate a handover', { release: long, platform: { a: long }, sdk: { name: 'sdk', version: '1', extra: long } })), DSN);
+  assert.ok(!tx.includes('spam'));
+  assert.deepEqual(items(tx)[0].sdk, { name: 'sdk', version: '1' });
+});
+
 async function call(opts) {
   const res = { statusCode: 200, headers: {}, body: '', setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(s = '') { this.body += s; } };
   await handler({ method: 'POST', socket: {}, ...opts, headers: { host: 'site.test', ...opts.headers } }, res);
@@ -66,4 +80,33 @@ test('the tunnel takes posts from this site only, of a limited size, and not too
     globalThis.fetch = realFetch; console.log = log;
     if (before === undefined) delete process.env.SENTRY_DSN; else process.env.SENTRY_DSN = before;
   }
+});
+
+test('the lines above a run’s spans are counted from the spans', async () => {
+  const { reading } = await import('../../web/src/agent-view.js');
+  const span = (id, op, name, ms, parent = null, attributes = {}, ok = true) => ({ id, op, name, ms, parent, attributes, ok, at: 0 });
+  const lines = reading([
+    span(1, 'gen_ai.invoke_agent', 'invoke_agent handover-agent', 10000),
+    span(2, 'gen_ai.chat', 'chat a', 2000, 1),
+    span(3, 'gen_ai.chat', 'chat a', 300, 1, { 'error.type': 'daily_quota' }, false),
+    span(4, 'gen_ai.chat', 'chat b', 4000, 1),
+    span(5, 'gen_ai.execute_tool', 'execute_tool read_file', 5, 1),
+    span(6, 'gen_ai.execute_tool', 'execute_tool submit_brief', 900, 1),
+    span(7, 'fault_line.verify', 'verify citations', 8, 6, { claims_unsupported: 2 }),
+    span(8, 'gen_ai.invoke_agent', 'invoke_agent support-judge', 800, 6, { claims_not_shown: 1 }),
+    span(9, 'gen_ai.chat', 'chat b', 800, 8),
+    span(10, 'fault_line.wait', 'wait', 1500, 1),
+  ]);
+  assert.deepEqual(lines, [
+    'Writing took 6.3 s of the agent’s 10.0 s, in 3 model calls; the slowest took 4.0 s. 1 tool call took 5 ms in all.',
+    'The program’s check rejected 2 claims and the second reader 1, which took 800 ms to read.',
+    '1 model call failed (out of free requests for the day), and the run carried on.',
+    'It waited 1.5 s for the free tier’s limits.',
+  ]);
+});
+
+test('a run the program’s check found nothing in says "no claims"', async () => {
+  const { reading } = await import('../../web/src/agent-view.js');
+  const lines = reading([{ id: 1, op: 'fault_line.verify', name: 'verify citations', ms: 8, parent: null, attributes: { claims_unsupported: 0 }, ok: true, at: 0 }]);
+  assert.deepEqual(lines, ['The program’s check rejected no claims.']);
 });
