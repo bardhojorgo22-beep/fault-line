@@ -123,8 +123,15 @@
   .ag-people li { grid-template-columns: minmax(0, 1fr) auto; }
   .ag-people li .muted { grid-column: 1 / -1; grid-row: 2; font-size: 0.84rem; }
 }
-#try { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
+#try, #runs { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
 @media (max-width: 900px) { .ag-narrow.ag-see { display: block; } }
+/* The steps come first in the document and last on a narrow screen: anchored to them, the page jumps past an answer
+   added above. */
+.ag-timeline { overflow-anchor: none; }
+.ag-grid:not(:has(.ag-brief)) .ag-back { display: none; }
+.ag-tick { font-family: var(--mono); font-size: 0.86em; overflow-wrap: anywhere; }
+.ag-ms { white-space: nowrap; }
+@media (max-width: 560px) { .ag-see, .ag-spans > summary, .ag-proof a { padding-block: 6px; } }
 
 .ag-figure { margin: 18px 0; max-width: 880px; }
 .ag-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }

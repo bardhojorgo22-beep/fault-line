@@ -110,3 +110,10 @@ test('a run the program’s check found nothing in says "no claims"', async () =
   const lines = reading([{ id: 1, op: 'fault_line.verify', name: 'verify citations', ms: 8, parent: null, attributes: { claims_unsupported: 0 }, ok: true, at: 0 }]);
   assert.deepEqual(lines, ['The program’s check rejected no claims.']);
 });
+
+test('backticks in the agent’s prose mark code, and anything else stays text', async () => {
+  const { proseParts } = await import('../../web/src/agent-view.js');
+  assert.deepEqual(proseParts('Calls `stream_with_context` then `<img onerror=x>`.'), ['Calls ', 'stream_with_context', ' then ', '<img onerror=x>', '.']);
+  assert.deepEqual(proseParts('one ` alone'), ['one ` alone']);
+  assert.deepEqual(proseParts(undefined), ['']);
+});
