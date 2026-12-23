@@ -33,6 +33,21 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
 **Privacy**
 - Contributors are numbered, not named. On a live scan you can switch names on. Email addresses are never stored or shown.
 
+**A handover agent** (<https://fault-line-alpha.vercel.app/agent>, from 23 December)
+- Pick a public repository and a contributor. An agent (Google Gemini, free tier) reads what only they wrote and drafts
+  the handover: what is at risk, what the code does, what to ask before they go and who could take over.
+- Every claim cites a file or a commit. A program checks each citation against the repository, then a second model
+  checks that the quote shows the claim. What fails goes back once, then is left out and listed.
+- Its steps show as it works; two follow-up questions; five saved runs that need no quota.
+- Traced with Sentry Agent Tracing: every model call, tool call, wait and check. A saved run shows the spans Sentry
+  received.
+- Public repositories only. Names and email addresses are removed before anything reaches the model or Sentry (a name
+  that appears only inside a file can slip through).
+- Limits against abuse, and no live runs in the EU, UK or Switzerland (Google's terms for the free tier).
+
+**Also**
+- The tests run on GitHub on every push.
+
 ## Changed
 - The engine can name its link types in explanations, can treat "depends on a stalled item" as a delay instead of a
   stop, and can use "has worked on this" to suggest backups. The Jira app uses none of these and behaves as before
@@ -48,8 +63,17 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
 - The handover plan named people who had barely touched the files as "suggested successor". It now calls them the
   closest active person and says so.
 
+In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_LOG.md)):
+- A claim could pass with a real quote that showed nothing; the second reader was added for this.
+- Citation links pointed up to 11 lines early.
+- A second attempt could replace claims that had already passed, and lines not yet read could be cited.
+- Tool arguments were blanked in the traces by the name remover.
+- The second reader did not fall back to another model, and a model that stalled was asked twice.
+- The README's command for running the site crashed on a fresh clone.
+
 ## Known limits
 - An estimate from commits: it cannot see reviews, pairing or conversations, and a moved file looks new.
 - The truck factor matched developer-reported values on 3 of 6 repositories and was too low on the other 3
   ([docs/VALIDATION.md](docs/VALIDATION.md)).
 - Very large histories (over 60 MB to download) are refused.
+- The agent's second reader is a model and can be wrong. Live runs depend on a free quota, which runs out.

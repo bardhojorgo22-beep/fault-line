@@ -1,10 +1,10 @@
-# STATUS (updated 2026-12-23 06:33 Tirana)
+# STATUS (updated 2026-12-23 06:36 Tirana)
 
 ## Now: Sentry Agent Tracing Challenge (the handover agent)
 
 **Live:** <https://fault-line-alpha.vercel.app/agent> (agent v33, deployed with the Vercel CLI from this computer).
 
-**Main site, for the video:** checked again at 06:32 on the live site, after the last deploy; every element of the script is there and works.
+**Main site, for the video:** checked again at 06:29 on the live site, after the last deploy; every element of the script is there and works.
 
 **Works:**
 - Five saved runs (click, flask, requests, tornado, fastify) with no sign-in or quota: the steps, the brief with
@@ -32,11 +32,15 @@
 **Not verified:** how traces, Conversations and dashboards look inside Sentry (I am not signed in there).
 
 **Needed from Joani:**
-1. Check the age rule before entering: DEV's contest rules and Google's Gemini API terms both require 18 or older.
+1. **Age, before you submit anything.** The Checkpoint rules say entrants are 13 to 18. The Sentry challenge and Google's
+   Gemini API terms say 18 or older. Only an 18-year-old meets both. If you are under 18: do not enter the Sentry
+   challenge, and tell me, so that I turn the agent's live runs off (they use your Gemini key).
 2. Sign in to Sentry and take the screenshots in docs/SENTRY-SCREENSHOTS.md.
 3. Rewrite docs/DEV-POST.md in your own words and post it before 28 December 08:59 Tirana.
 4. After the Checkpoint video: say "video done", so that the main page can link to the agent.
-5. The GitHub repository's "About" line still says "Atlassian Forge app (Codegeist 2026)", and judges land there. It is
+5. The patch notes and the submission text now include the agent (the video script is unchanged). Cut it if you want the
+   two entries kept apart.
+6. The GitHub repository's "About" line still says "Atlassian Forge app (Codegeist 2026)", and judges land there. It is
    your setting, so I have not touched it. Suggested: "What breaks if one person leaves? A map of who holds what in a
    repository, and a traced agent that writes the handover." Website: https://fault-line-alpha.vercel.app/agent
 
