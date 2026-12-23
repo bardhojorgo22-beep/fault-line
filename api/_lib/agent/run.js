@@ -29,6 +29,7 @@ Rules:
 - A reader sees only your claim and your quotes, so the quotes must show the claim by themselves. For "save() retries after a conflict", quote the line that retries, not "def save(self):". A signature, a decorator or the first line of a definition shows that something exists, never what it does: read_file the body and quote from there. Claim no more than your quotes say.
 - For a file over 80 lines, call outline first, then read_file where the behaviour is. Do not stop at the imports at the top.
 - Write what a newcomer could not guess from file names: behaviour, special cases, platform workarounds, reasons given in comments or commit subjects.
+- Call submit_brief on its own, after you have read what you cite: lines that arrive in the same turn do not count.
 - Ask for several tools in one turn. You have at most ${LIMITS.turns} turns and ${LIMITS.toolCalls} tool calls, so read the most important files first.
 
 The brief: a two or three sentence summary; at_risk (2 to 5 things a successor would not know and could break: start from the comments and fix commits you were given, which are why the code is the way it is; each cites a line or a commit, never authorship alone); how_it_works (3 to 6 things the code in their files does, as a newcomer needs to hear them); questions (3 to 6 to ask them before they leave, each tied to something specific in the code or history, and about what only they can know: why it is so, what breaks, what was tried. Never ask what reading the code would answer); successor: one of the successor_candidates you were given, saying how many of the files they have changed, with authorship citations for one to three of the files listed for that person. Use "none" only if the candidates list is empty.`;
@@ -409,7 +410,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       input.push(...res.steps);
       const calls = res.steps.filter(s => s.type === 'function_call');
       if (!calls.length) { input.push(userStep('Use a tool, or call submit_brief with your findings.')); continue; }
-      const results = await Promise.all(calls.map(async call => {
+      const run1 = async call => {
         let out;
         if (call.name === 'submit_brief') {
           const canRetry = retries < limits.checkRetries && turn < limits.turns;
@@ -434,8 +435,13 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         } else if (stats.toolCalls >= limits.toolCalls) out = { result: { error: 'No tool calls left. Call submit_brief.' }, isError: true };
         else { stats.toolCalls++; out = await runTool(call); }
         return { type: 'function_result', name: call.name, call_id: call.id, ...(out.isError ? { is_error: true } : {}), result: [{ type: 'text', text: forModel(out.result) }] };
-      }));
-      input.push(...results);
+      };
+      // A brief filed together with reads was written before they returned, so it is checked first: lines that arrive
+      // in the same turn were not seen when it was written.
+      const done = new Map();
+      for (const call of calls.filter(c => c.name === 'submit_brief')) done.set(call, await run1(call));
+      await Promise.all(calls.filter(c => c.name !== 'submit_brief').map(async call => done.set(call, await run1(call))));
+      input.push(...calls.map(c => done.get(c)));
     }
     if (!final) throw new AgentError('no_brief', 'The agent ran out of turns before filing a brief.');
     // How much of the code the agent actually saw, and how much of the brief rests on more than the top of a file.
