@@ -27,6 +27,9 @@ function stepText(step) {
   return [step.label, step.detail || ''];
 }
 const KIND = { model: 'model', tool: 'tool', check: 'check', wait: 'wait', switch: 'switch' };
+// Said in words beside the red, for anyone who cannot tell the colours apart. A check that "errored" turned some claims
+// down; the one exception is a second reader that never answered.
+export const failedWord = step => (step.kind === 'check' && !step.label.endsWith('unavailable') ? 'some rejected' : 'failed');
 
 // Who did the second reading. A writer that runs out of quota mid-run can end up reading its own claims, so counting the
 // models used is not enough. Runs recorded before this was noted can only say that there was a second reading.
@@ -82,7 +85,7 @@ export function timeline(title = 'How it got there', { key = true } = {}) {
       const [title, detail] = stepText(step);
       const bar = h('i', { class: `ag-bar k-${step.status === 'error' ? 'bad' : KIND[step.kind] || 'tool'}` });
       list.append(h('li', { class: step.status === 'error' ? 'bad' : null },
-        h('span', { class: 'ag-step-name' }, title, step.status === 'error' ? h('span', { class: 'sr' }, ' (rejected or failed)') : null),
+        h('span', { class: 'ag-step-name' }, title, step.status === 'error' ? [' ', h('span', { class: 'ag-failed' }, h('span', { 'aria-hidden': 'true' }, '✕ '), failedWord(step))] : null),
         h('span', { class: 'ag-track', 'aria-hidden': 'true' }, bar),
         h('span', { class: 'ag-ms' }, step.ms === undefined ? '' : seconds(step.ms)),
         detail ? h('span', { class: 'ag-detail' }, detail) : null,
