@@ -25,7 +25,8 @@ export function startSentry(env = process.env, { transport = logged, force = fal
   if (!env.SENTRY_DSN) return false;
   Sentry.init({
     dsn: env.SENTRY_DSN,
-    tracesSampleRate: 1,
+    // A sampler, not a rate: with a rate, a caller's sentry-trace header ending in -0 would switch tracing off for the run.
+    tracesSampler: () => 1,
     defaultIntegrations: false,
     environment: env.VERCEL_ENV || 'development',
     release: env.FAULT_LINE_RELEASE || `fault-line-agent@${VERSION}`,

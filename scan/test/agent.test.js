@@ -783,6 +783,18 @@ test('a repository that is private or missing is refused before any model call o
   await Sentry.flush(1000);
 });
 
+test('a caller’s trace header links the run to their trace but cannot switch tracing off', async () => {
+  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  const id = 'a'.repeat(32);
+  for (const headers of [{ 'sentry-trace': `${id}-${'b'.repeat(16)}-0` }, { 'sentry-trace': `${id}-${'b'.repeat(16)}-0`, baggage: `sentry-trace_id=${id},sentry-sampled=false,sentry-sample_rate=0` }]) {
+    SENT.length = 0;
+    await traced(headers, async () => Sentry.startSpan({ op: 'gen_ai.chat', name: 'chat kept' }, () => {}));
+    await flushSentry(1000);
+    assert.deepEqual(spans().map(s => s.name).sort(), ['POST /api/agent', 'chat kept']);
+    assert.ok(spans().every(s => s.trace_id === id), 'the run is still part of the caller’s trace');
+  }
+});
+
 test('the model is given no tool that reaches outside the repository it was asked about', () => {
   const source = readFileSync(new URL('../../api/agent.js', import.meta.url), 'utf8');
   assert.ok(!/cookie|Authorization|private-scan|unseal/i.test(source.replace(/^\s*\/\/.*$/gm, '')), 'the agent endpoint reads no cookie and sends no token');

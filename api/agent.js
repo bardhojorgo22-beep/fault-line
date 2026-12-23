@@ -87,12 +87,13 @@ export default async function handler(req, res) {
 }
 
 /**
- * One request = one trace: the website's span (when the browser sent its trace headers) -> this request -> the scan,
- * the agent, its model calls, tool calls and check.
+ * One request = one trace: the website's span (when the browser sent its trace header) -> this request -> the scan,
+ * the agent, its model calls, tool calls and check. The header only links the two: whether the run is recorded is
+ * decided here (see the sampler in sentry.js), and the page sends no baggage, so none is read.
  */
 export function traced(headers, fn) {
   return Sentry.withIsolationScope(() => Sentry.continueTrace(
-    { sentryTrace: headers['sentry-trace'], baggage: headers.baggage },
+    { sentryTrace: headers['sentry-trace'], baggage: undefined },
     () => Sentry.startSpan({ op: 'http.server', name: 'POST /api/agent', forceTransaction: true, attributes: { 'http.request.method': 'POST', 'http.route': '/api/agent' } }, fn)));
 }
 
