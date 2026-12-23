@@ -3168,8 +3168,13 @@ App registered by the owner; four variables set in Vercel (names checked with `v
 After redeploying: `/api/me` `available: true`; `/api/auth/login` 302 to GitHub with state and PKCE, cookie
 `Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`; a made-up code with the right state logged
 `sign-in failed: GitHubError 200 bad_verification_code`, so GitHub accepted the client ID and secret.
-Also found: this computer's clock is one hour behind GitHub's and Vercel's `Date` headers, so this week's commit
-times are an hour early. They are left as they are.
+Correction (23 December, 07:45): a note here said this computer's clock was an hour slow and the week's commit times an
+hour early. Both were wrong. Git Bash has no time zone data, so `TZ=Europe/Tirane date` printed UTC there. Measured:
+
+```
+Windows local: 2026-12-23 07:42:00 +01:00   GitHub's Date header: Wed, 23 Dec 2026 06:41:51 GMT
+last commit stamp: 2026-12-23 07:41:37 +0100
+```
 
 ## 23 December: private repositories used on the live site
 
