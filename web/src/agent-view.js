@@ -3,7 +3,8 @@
 import { h, replace, num, plural, reducedMotion } from './dom.js';
 import { FOLLOW_UPS } from '../../api/_lib/agent/questions.js';
 
-const enc = path => String(path).split('/').map(encodeURIComponent).join('/');
+// Brackets would end a Markdown link early.
+const enc = path => String(path).split('/').map(encodeURIComponent).join('/').replace(/\(/g, '%28').replace(/\)/g, '%29');
 export function sourceLink(run, c) {
   const base = `https://github.com/${run.repo.split('/').map(encodeURIComponent).join('/')}`;
   if (c.type === 'file') return `${base}/blob/${run.head}/${enc(c.path)}#L${c.line}`;
@@ -165,17 +166,21 @@ export const inlineCode = text => {
   return fence.length > 1 ? `${fence} ${text} ${fence}` : `\`${text}\``;
 };
 
+/** Text from a repository or the model, for the downloaded file: it cannot make a link, an image, HTML or a heading. Code in
+    backticks stays code. */
+const plain = text => proseParts(String(text ?? '').replace(/\s*[\r\n]+\s*/g, ' ')).map((part, i) => (i % 2 ? `\`${part}\`` : part.replace(/[[\]<>]/g, '\\$&'))).join('');
+
 export function markdown(run) {
-  const cite = c => `  - [${c.type === 'file' ? `${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : c.path}](${sourceLink(run, c)})${c.quote ? `: ${inlineCode(c.quote)}` : c.subject ? `: ${c.subject}` : c.contributor ? `: ${c.contributor} has changed it` : ''}`;
-  const part = (title, items, key) => [`## ${title}`, ...items.flatMap(x => [`- ${x[key]}${x.support === 'partly' ? ' _(the quotes show only part of this)_' : ''}`, ...x.citations.map(cite)]), ''];
+  const cite = c => `  - [${plain(c.type === 'file' ? `${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : c.path)}](${sourceLink(run, c)})${c.quote ? `: ${inlineCode(c.quote)}` : c.subject ? `: ${plain(c.subject)}` : c.contributor ? `: ${c.contributor} has changed it` : ''}`;
+  const part = (title, items, key) => [`## ${title}`, ...items.flatMap(x => [`- ${plain(x[key])}${x.support === 'partly' ? ' _(the quotes show only part of this)_' : ''}`, ...x.citations.map(cite)]), ''];
   const s = run.brief.successor;
   return [
     `# Handover brief: ${run.person} of ${run.repo}`, '',
     `Commit ${run.head.slice(0, 7)}. ${run.person} is the only author of ${run.soleFiles} of ${run.files} files.`, '',
-    run.brief.summary, '',
+    plain(run.brief.summary), '',
     ...part('At risk', run.brief.at_risk, 'claim'), ...part('What the code does', run.brief.how_it_works, 'claim'), ...part('Ask before they leave', run.brief.questions, 'question'),
     ...(run.answers || []).flatMap(a => part(a.question, [...a.brief.how_it_works, ...a.brief.at_risk], 'claim')),
-    '## Who takes over', s?.contributor ? `- ${s.contributor}: ${s.reason}${s.overlap ? ` ${overlapText(run, s)}` : ''}` : `- Nobody yet. ${s?.reason || ''}`, ...(s?.citations || []).map(cite), '',
+    '## Who takes over', s?.contributor ? `- ${s.contributor}: ${plain(s.reason)}${s.overlap ? ` ${overlapText(run, s)}` : ''}` : `- Nobody yet. ${plain(s?.reason)}`, ...(s?.citations || []).map(cite), '',
     `Each citation was checked against the repository by a program, which shows that the evidence is real.${run.checks.at(-1).support ? ` ${READERS[secondReading(run)].plan} then removed claims their quotes do not show; it can be wrong.` : ''} Written by an agent (${run.models.join(', ')}); Sentry trace ${run.traceId}.`, '',
   ].join('\n');
 }
