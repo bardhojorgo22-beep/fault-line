@@ -25,7 +25,7 @@ export function timeline() {
   const list = h('ol', { class: 'ag-steps' });
   const pending = h('p', { class: 'ag-doing', hidden: true, role: 'status' });
   const el = h('div', { class: 'ag-timeline' },
-    h('h3', null, 'How it got there'),
+    h('h2', null, 'How it got there'),
     h('ul', { class: 'ag-key', 'aria-label': 'Step kinds' },
       ...[['model', 'Model call'], ['tool', 'Tool call'], ['check', 'Check passed'], ['bad', 'Rejected or failed'], ['wait', 'Waiting for the rate limit']].map(([k, label]) => h('li', null, h('span', { class: `ag-swatch k-${k}` }), label))),
     list, pending);
@@ -45,7 +45,7 @@ export function timeline() {
       const [title, detail] = stepText(step);
       const bar = h('i', { class: `ag-bar k-${step.status === 'error' ? 'bad' : KIND[step.kind] || 'tool'}` });
       list.append(h('li', { class: step.status === 'error' ? 'bad' : null },
-        h('span', { class: 'ag-step-name' }, title),
+        h('span', { class: 'ag-step-name' }, title, step.status === 'error' ? h('span', { class: 'sr' }, ' (rejected or failed)') : null),
         h('span', { class: 'ag-track', 'aria-hidden': 'true' }, bar),
         h('span', { class: 'ag-ms' }, step.ms === undefined ? '' : seconds(step.ms)),
         detail ? h('span', { class: 'ag-detail' }, detail) : null,
@@ -71,8 +71,8 @@ const claim = (run, text, citations, why, support) => h('li', { class: 'ag-claim
   h('ul', { class: 'ag-proofs', 'aria-label': 'Evidence' }, citations.map(c => evidence(run, c))));
 
 function section(run, title, items, key) {
-  if (!items.length) return h('section', null, h('h4', null, title), h('p', { class: 'muted' }, 'Nothing that passed the check.'));
-  return h('section', null, h('h4', null, title), h('ul', { class: 'ag-claims' }, items.map(x => claim(run, x[key], x.citations, x.why, x.support))));
+  if (!items.length) return h('section', null, h('h3', null, title), h('p', { class: 'muted' }, 'Nothing that passed the check.'));
+  return h('section', null, h('h3', null, title), h('ul', { class: 'ag-claims' }, items.map(x => claim(run, x[key], x.citations, x.why, x.support))));
 }
 
 function successor(run) {
@@ -87,16 +87,16 @@ function thrownOut(run) {
   const retried = run.checks.length > 1;
   const list = items => h('ul', { class: 'ag-rejected' }, items);
   if (run.rejected.length) {
-    return h('section', { class: 'ag-thrown' }, h('h4', null, `Thrown out by the check (${run.rejected.length})`),
+    return h('section', { class: 'ag-thrown' }, h('h3', null, `Thrown out by the check (${run.rejected.length})`),
       list(run.rejected.map(r => h('li', null, h('s', null, r.text || '(no text)'), h('span', null, r.reasons.join('; '))))));
   }
   const firstCount = first.rejected + (first.support?.notShown || 0);
   if (retried && firstCount) {
-    return h('section', { class: 'ag-thrown' }, h('h4', null, `The checks rejected ${plural(firstCount, 'claim')} on the first try`),
+    return h('section', { class: 'ag-thrown' }, h('h3', null, `The checks rejected ${plural(firstCount, 'claim')} on the first try`),
       h('p', { class: 'muted' }, 'The agent was told why and filed again. The reasons it was given:'),
       list(first.reasons.map(r => h('li', null, h('span', null, r)))));
   }
-  return h('section', { class: 'ag-thrown' }, h('h4', null, 'Nothing was thrown out'), h('p', { class: 'muted' }, 'Every citation held up on the first try.'));
+  return h('section', { class: 'ag-thrown' }, h('h3', null, 'Nothing was thrown out'), h('p', { class: 'muted' }, 'Every citation held up on the first try.'));
 }
 
 export function markdown(run) {
@@ -125,7 +125,7 @@ export function briefView(run, note) {
   const total = run.checks.at(-1).claims;
   const backed = run.checks.at(-1).accepted;
   const support = run.checks.at(-1).support; // null or missing: no second reader on this run
-  const stat = (value, label) => h('div', null, h('dd', null, value), h('dt', null, label));
+  const stat = (value, label) => h('div', null, h('dt', null, label), h('dd', null, value)); // shown number first
   const time = stat(seconds(run.ms), run.waitMs ? `agent time, ${seconds(run.waitMs)} of it waiting` : 'agent time');
   const tokens = num(run.usage.input + run.usage.output);
   return h('article', { class: 'ag-brief' },
@@ -142,7 +142,7 @@ export function briefView(run, note) {
     section(run, 'What is at risk', run.brief.at_risk, 'claim'),
     section(run, 'What the code does', run.brief.how_it_works, 'claim'),
     section(run, 'Ask them before they leave', run.brief.questions, 'question'),
-    h('section', null, h('h4', null, 'Who should take over'), successor(run)),
+    h('section', null, h('h3', null, 'Who should take over'), successor(run)),
     thrownOut(run),
     h('p', null, h('button', { type: 'button', class: 'primary', onClick: () => download(run) }, 'Download the brief')));
 }
