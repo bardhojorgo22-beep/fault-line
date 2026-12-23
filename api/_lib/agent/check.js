@@ -8,6 +8,8 @@ const QUOTE_LINES = 12; // a quote may run over this many consecutive lines
 const squash = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 /** The first of these fields that holds a sentence. Models sometimes file a question as a "claim". */
 const sentence = (item, ...fields) => fields.find(f => typeof item?.[f] === 'string' && item[f].trim()) || null;
+// Code split over several lines is often quoted on one, so spacing and a trailing comma just inside brackets do not count.
+const compact = s => squash(s).replace(/([([{]) /g, '$1').replace(/,? ?([)\]}])/g, '$1');
 const stripNumber = s => String(s ?? '').replace(/^\s*\d+\|\s?/, '');
 const cut = (s, n) => String(s ?? '').slice(0, n);
 
@@ -46,7 +48,7 @@ async function checkCitation(c, evidence, seen) {
       let joined = '';
       for (let k = n; k < n + QUOTE_LINES && shown.has(k); k++) {
         joined = squash(`${joined} ${(lines[k - 1] ?? '').slice(0, 200)}`);
-        const found = [plain, fromJson].find(q => q && joined.includes(q));
+        const found = [plain, fromJson].find(q => q && compact(joined).includes(compact(q)));
         if (found) return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: cut(found, 200), line: n } };
       }
     }

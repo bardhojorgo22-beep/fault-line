@@ -1,0 +1,147 @@
+// One run of the handover agent on screen: its steps as a small trace (what ran, when, for how long), the brief with the
+// evidence printed under each claim, and what the check threw out. Saved runs and live ones use the same code.
+import { h, replace, num, plural } from './dom.js';
+
+const enc = path => String(path).split('/').map(encodeURIComponent).join('/');
+export function sourceLink(run, c) {
+  const base = `https://github.com/${run.repo.split('/').map(encodeURIComponent).join('/')}`;
+  if (c.type === 'file') return `${base}/blob/${run.head}/${enc(c.path)}#L${c.line}`;
+  if (c.type === 'commit') return `${base}/commit/${encodeURIComponent(c.sha)}`;
+  return `${base}/commits/${run.head}/${enc(c.path)}`;
+}
+
+const seconds = ms => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`);
+
+function stepText(step) {
+  if (step.kind === 'model') return ['Model call', step.detail?.replace(/^asked for /, 'asked for ') || step.label];
+  // A long tool name may wrap, but only after an underscore.
+  if (step.kind === 'tool') { const [name, ...rest] = step.label.split(' '); return [name.replace(/_/g, '_\u200b'), [rest.join(' '), step.detail].filter(Boolean).join(': ')]; }
+  return [step.label, step.detail || ''];
+}
+const KIND = { model: 'model', tool: 'tool', check: 'check', wait: 'wait', switch: 'switch' };
+
+/** The run's steps against its own clock. Returns { el, add(step), doing(text), finish(totalMs) }. */
+export function timeline() {
+  const list = h('ol', { class: 'ag-steps' });
+  const pending = h('p', { class: 'ag-doing', hidden: true });
+  const el = h('div', { class: 'ag-timeline' },
+    h('h3', null, 'How it got there'),
+    h('ul', { class: 'ag-key', 'aria-label': 'Step kinds' },
+      ...[['model', 'Model call'], ['tool', 'Tool call'], ['check', 'Check passed'], ['bad', 'Rejected or failed'], ['wait', 'Waiting for the rate limit']].map(([k, label]) => h('li', null, h('span', { class: `ag-swatch k-${k}` }), label))),
+    list, pending);
+  const rows = [];
+  let total = 1;
+  const place = ({ step, bar }) => {
+    const ms = step.ms || 0;
+    const start = Math.max(0, (step.at || 0) - ms);
+    bar.style.left = `${Math.min(99, (start / total) * 100)}%`;
+    bar.style.width = `${Math.max(0.8, Math.min(100, (ms / total) * 100))}%`;
+  };
+  return {
+    el,
+    add(step) {
+      pending.hidden = true;
+      total = Math.max(total, step.at || 0);
+      const [title, detail] = stepText(step);
+      const bar = h('i', { class: `ag-bar k-${step.status === 'error' ? 'bad' : KIND[step.kind] || 'tool'}` });
+      list.append(h('li', { class: step.status === 'error' ? 'bad' : null },
+        h('span', { class: 'ag-step-name' }, title),
+        h('span', { class: 'ag-track', 'aria-hidden': 'true' }, bar),
+        h('span', { class: 'ag-ms' }, step.ms === undefined ? '' : seconds(step.ms)),
+        detail ? h('span', { class: 'ag-detail' }, detail) : null,
+        step.tokens ? h('span', { class: 'ag-detail' }, `${num(step.tokens.input)} tokens in, ${num(step.tokens.output)} out`) : null));
+      rows.push({ step, bar });
+      rows.forEach(place);
+    },
+    doing(text) { pending.textContent = `${text}…`; pending.hidden = false; },
+    finish(ms) { pending.hidden = true; total = Math.max(total, ms || 0); rows.forEach(place); },
+  };
+}
+
+function evidence(run, c) {
+  const where = c.type === 'file' ? `${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : c.path;
+  const what = c.type === 'file' ? h('code', null, c.quote) : c.type === 'commit' ? h('span', null, c.subject) : h('span', null, `${c.contributor} has changed this file`);
+  return h('li', { class: `ag-proof ${c.type}` }, h('a', { href: sourceLink(run, c), target: '_blank', rel: 'noreferrer' }, where), what);
+}
+
+const claim = (run, text, citations, why) => h('li', { class: 'ag-claim' },
+  h('p', null, text), why ? h('p', { class: 'muted' }, why) : null,
+  h('ul', { class: 'ag-proofs', 'aria-label': 'Evidence' }, citations.map(c => evidence(run, c))));
+
+function section(run, title, items, key) {
+  if (!items.length) return h('section', null, h('h4', null, title), h('p', { class: 'muted' }, 'Nothing that passed the check.'));
+  return h('section', null, h('h4', null, title), h('ul', { class: 'ag-claims' }, items.map(x => claim(run, x[key], x.citations, x.why))));
+}
+
+function successor(run) {
+  const s = run.brief.successor;
+  if (!s) return h('p', { class: 'muted' }, 'The agent’s suggestion did not pass the check, so there is none.');
+  if (!s.contributor) return h('p', null, h('strong', null, 'Nobody yet. '), s.reason);
+  return h('ul', { class: 'ag-claims' }, h('li', { class: 'ag-claim' }, h('p', null, h('strong', null, `${s.contributor}. `), s.reason), h('ul', { class: 'ag-proofs', 'aria-label': 'Evidence' }, s.citations.map(c => evidence(run, c)))));
+}
+
+function thrownOut(run) {
+  const first = run.checks[0];
+  const retried = run.checks.length > 1;
+  const list = items => h('ul', { class: 'ag-rejected' }, items);
+  if (run.rejected.length) {
+    return h('section', { class: 'ag-thrown' }, h('h4', null, `Thrown out by the check (${run.rejected.length})`),
+      list(run.rejected.map(r => h('li', null, h('s', null, r.text || '(no text)'), h('span', null, r.reasons.join('; '))))));
+  }
+  if (retried && first.rejected) {
+    return h('section', { class: 'ag-thrown' }, h('h4', null, `The check rejected ${plural(first.rejected, 'claim')} on the first try`),
+      h('p', { class: 'muted' }, 'The agent was told why and filed again. The reasons it was given:'),
+      list(first.reasons.map(r => h('li', null, h('span', null, r)))));
+  }
+  return h('section', { class: 'ag-thrown' }, h('h4', null, 'Nothing was thrown out'), h('p', { class: 'muted' }, 'Every citation held up on the first try.'));
+}
+
+export function markdown(run) {
+  const cite = c => `  - [${c.type === 'file' ? `${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : c.path}](${sourceLink(run, c)})${c.quote ? `: \`${c.quote.replace(/`/g, "'")}\`` : c.subject ? `: ${c.subject}` : c.contributor ? `: ${c.contributor} has changed it` : ''}`;
+  const part = (title, items, key) => [`## ${title}`, ...items.flatMap(x => [`- ${x[key]}`, ...x.citations.map(cite)]), ''];
+  const s = run.brief.successor;
+  return [
+    `# Handover brief: ${run.person} of ${run.repo}`, '',
+    `Commit ${run.head.slice(0, 7)}. ${run.person} is the only author of ${run.soleFiles} of ${run.files} files.`, '',
+    run.brief.summary, '',
+    ...part('At risk', run.brief.at_risk, 'claim'), ...part('What the code does', run.brief.how_it_works, 'claim'), ...part('Ask before they leave', run.brief.questions, 'question'),
+    '## Who takes over', s?.contributor ? `- ${s.contributor}: ${s.reason}` : `- Nobody yet. ${s?.reason || ''}`, ...(s?.citations || []).map(cite), '',
+    `Each citation was checked against the repository by a program. That shows the evidence is real, not that the conclusion follows. Written by an agent (${run.models.join(', ')}); Sentry trace ${run.traceId}.`, '',
+  ].join('\n');
+}
+
+function download(run) {
+  const url = URL.createObjectURL(new Blob([markdown(run)], { type: 'text/markdown' }));
+  const a = h('a', { href: url, download: `handover-${run.repo.replace('/', '-')}-${run.person.replace(/\s+/g, '-').toLowerCase()}.md` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** The finished brief. */
+export function briefView(run, note) {
+  const total = run.checks.at(-1).claims;
+  const backed = run.checks.at(-1).accepted;
+  const stat = (value, label) => h('div', null, h('dd', null, value), h('dt', null, label));
+  return h('article', { class: 'ag-brief' },
+    h('h2', null, `${run.person} of ${run.repo}`),
+    h('p', { class: 'subtitle' }, `The only author of ${plural(run.soleFiles, 'file')} out of ${num(run.files)}, at commit ${run.head.slice(0, 7)}. Last commit ${run.lastCommit}${run.inactive ? ', over a year before the newest one' : ''}.`),
+    note ? h('p', { class: 'banner' }, note) : null,
+    h('dl', { class: 'ag-stats' },
+      stat(`${backed} of ${total}`, 'claims backed by git'),
+      stat(seconds(run.ms), run.waitMs ? `agent time, ${seconds(run.waitMs)} of it waiting` : 'agent time'),
+      stat(`${run.usage.calls} / ${run.toolCalls}`, 'model / tool calls'),
+      stat(num(run.usage.input + run.usage.output), 'tokens')),
+    h('p', { class: 'mono muted ag-trace' }, `Sentry trace ${run.traceId}, ${run.models.join(', ')}`),
+    run.brief.summary ? h('p', { class: 'ag-summary' }, run.brief.summary, h('span', { class: 'muted' }, ' (The agent’s own summary, not checked.)')) : null,
+    section(run, 'What is at risk', run.brief.at_risk, 'claim'),
+    section(run, 'What the code does', run.brief.how_it_works, 'claim'),
+    section(run, 'Ask them before they leave', run.brief.questions, 'question'),
+    h('section', null, h('h4', null, 'Who should take over'), successor(run)),
+    thrownOut(run),
+    h('p', null, h('button', { type: 'button', class: 'primary', onClick: () => download(run) }, 'Download the brief')));
+}
+
+/** Put a run's two panels in the stage. */
+export function layout(stage, left, right) {
+  replace(stage, h('div', { class: 'ag-grid' }, left, right));
+}

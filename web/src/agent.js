@@ -1,0 +1,173 @@
+// The agent page: saved runs (no quota, no sign-in), and live runs on a public repository.
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/public-sans';
+import '@fontsource-variable/jetbrains-mono';
+import './style.css';
+import './agent.css';
+import { h, replace, num, plural, reducedMotion } from './dom.js';
+import { scanRepo, ApiError } from './api.js';
+import { timeline, briefView, layout } from './agent-view.js';
+import { traced } from './trace.js';
+import { fileIndex } from '../../scan/repograph.js';
+import { parseRepo } from '../../scan/repo-url.js';
+
+const stage = document.getElementById('stage');
+const chips = document.getElementById('runs');
+const findForm = document.getElementById('find');
+const input = document.getElementById('repo');
+const errorLine = document.getElementById('live-error');
+const peopleBox = document.getElementById('people');
+
+let turn = 0; // bumps whenever the stage is taken over, so a late answer is dropped
+let running = false;
+
+/* Saved runs */
+
+const getJson = async url => { const res = await fetch(url); if (!res.ok) throw new ApiError('network', 'Could not load that.'); return res.json(); };
+
+function current(slug) {
+  for (const b of chips.querySelectorAll('button')) b.toggleAttribute('aria-current', b.dataset.slug === slug);
+}
+
+async function openSaved(slug, { scroll = false } = {}) {
+  if (!/^[a-z0-9-]+$/.test(slug) || running) return;
+  const mine = ++turn;
+  current(slug);
+  let run;
+  try { run = await getJson(`/agent-runs/${slug}.json`); } catch { if (mine === turn) replace(stage, h('p', { class: 'form-error' }, 'That saved run could not be loaded.')); return; }
+  if (mine !== turn) return;
+  const trace = timeline();
+  const right = h('div', { class: 'ag-right' }, h('p', { class: 'muted' }, 'Replaying the run…'));
+  layout(stage, trace.el, right);
+  if (scroll) stage.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+  // No replay for people who asked for less motion, or in a background tab, where timers are slowed to a crawl.
+  const pause = reducedMotion() || document.hidden ? 0 : Math.min(160, 2200 / run.steps.length);
+  for (const step of run.steps) {
+    trace.add(step);
+    if (pause) await new Promise(r => setTimeout(r, pause));
+    if (mine !== turn) return;
+  }
+  trace.finish(run.ms);
+  replace(right, briefView(run, `A saved run, recorded ${run.startedAt.slice(0, 10)} with the live agent. Its steps replay faster than they happened.`));
+}
+
+async function savedRuns() {
+  let index;
+  try { index = await getJson('/agent-runs/index.json'); } catch { replace(stage, h('p', { class: 'muted' }, 'No saved runs are available. You can still run the agent below.')); return; }
+  replace(chips, h('span', { class: 'chips-label' }, 'Saved runs:'),
+    index.map(r => h('button', { type: 'button', class: 'chip', dataset: { slug: r.slug }, onClick: () => { history.replaceState(null, '', `#${r.slug}`); openSaved(r.slug, { scroll: true }); } }, r.repo)));
+  const asked = location.hash.slice(1);
+  openSaved(index.some(r => r.slug === asked) ? asked : index[0].slug);
+}
+
+/* Live runs */
+
+const hex = buffer => new Uint8Array(buffer);
+const zeroBits = bytes => { let n = 0; for (const b of bytes) { if (b === 0) { n += 8; continue; } return n + Math.clz32(b) - 24; } return n; };
+
+/** The small proof of work the server asks for, so that scripted floods cost something. */
+async function solve(ticket, difficulty) {
+  const encoder = new TextEncoder();
+  for (let start = 0; start < 2_000_000; start += 256) {
+    const hashes = await Promise.all(Array.from({ length: 256 }, (_, i) => crypto.subtle.digest('SHA-256', encoder.encode(`${ticket}:${start + i}`))));
+    const found = hashes.findIndex(x => zeroBits(hex(x)) >= difficulty);
+    if (found >= 0) return String(start + found);
+  }
+  throw new ApiError('proof', 'The browser check could not be completed.');
+}
+
+async function lines(response, take) {
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value;
+    let nl;
+    while ((nl = buffer.indexOf('\n')) >= 0) { if (buffer.slice(0, nl).trim()) take(JSON.parse(buffer.slice(0, nl))); buffer = buffer.slice(nl + 1); }
+  }
+  if (buffer.trim()) take(JSON.parse(buffer));
+}
+
+async function investigate(repo, person) {
+  if (running) return;
+  running = true;
+  const mine = ++turn;
+  current(null);
+  errorLine.textContent = '';
+  for (const b of peopleBox.querySelectorAll('button')) b.disabled = true;
+  const trace = timeline();
+  const right = h('div', { class: 'ag-right' }, h('h2', null, `${person.label} of ${repo}`), h('p', { class: 'muted' }, 'The brief appears here once it has passed the check. A run usually takes under a minute.'));
+  layout(stage, trace.el, right);
+  stage.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+  const fail = message => replace(right, h('h2', null, 'The run did not finish'), h('p', null, message), h('p', { class: 'muted' }, 'The saved runs above work without the model.'));
+  try {
+    const setup = await getJson('/api/agent');
+    if (setup.blocked) throw new ApiError('region', 'Live runs are not offered in the EU, UK or Switzerland: Google’s free tier does not allow it there.');
+    if (!setup.available) throw new ApiError('off', 'The agent is not set up on this copy of the site.');
+    trace.doing('Checking the browser');
+    const solution = await solve(setup.ticket, setup.difficulty);
+    let finished = false;
+    await traced({ 'fault_line.repo': repo, 'fault_line.person': person.label }, async headers => {
+      const res = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ repo, person: person.id, ticket: setup.ticket, solution }) });
+      if (!res.ok || !res.body) { const body = await res.json().catch(() => null); throw new ApiError(body?.code || 'server', body?.message || `The site answered ${res.status}.`); }
+      await lines(res, message => {
+        if (mine !== turn) return;
+        if (message.type === 'progress' || message.type === 'doing') trace.doing(message.message);
+        else if (message.type === 'step') trace.add(message.step);
+        else if (message.type === 'error') { finished = true; trace.finish(); fail(`${message.message}${message.traceId ? ` (Sentry trace ${message.traceId})` : ''}`); }
+        else if (message.type === 'result') {
+          finished = true;
+          if (message.run.cached) { trace.finish(); for (const step of message.run.steps) trace.add(step); }
+          trace.finish(message.run.ms);
+          replace(right, briefView(message.run, message.run.cached ? 'Someone asked this exact question a moment ago, so this is that run.' : null));
+        }
+      });
+    });
+    if (!finished) throw new ApiError('server', 'The connection closed before the brief arrived.');
+  } catch (e) {
+    trace.finish();
+    fail(e instanceof ApiError ? e.message : 'Could not reach the agent. Check your connection and try again.');
+  } finally {
+    running = false;
+    for (const b of peopleBox.querySelectorAll('button')) b.disabled = false;
+  }
+}
+
+/** Who holds files alone, most first: the same rule the agent uses. */
+function holders(result) {
+  const { authors } = fileIndex(result);
+  const sole = new Map();
+  for (const list of authors) if (list.length === 1) sole.set(list[0].p, (sole.get(list[0].p) || 0) + 1);
+  return [...sole].map(([i, files]) => ({ ...result.people[i], files })).sort((a, b) => b.files - a.files).slice(0, 8);
+}
+
+findForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  errorLine.textContent = '';
+  const ref = parseRepo(input.value);
+  if (!ref) { errorLine.textContent = 'Enter a public GitHub repository as owner/name, or paste its github.com address.'; input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
+  input.removeAttribute('aria-invalid');
+  const repo = `${ref.owner}/${ref.repo}`;
+  const button = findForm.querySelector('button');
+  button.disabled = true;
+  const status = h('p', { class: 'muted', role: 'status' }, 'Reading the repository’s history…');
+  replace(peopleBox, status);
+  try {
+    const result = await scanRepo(repo, { onProgress: p => { status.textContent = `${p.message}…`; } });
+    const list = holders(result);
+    if (!list.length) { replace(peopleBox, h('p', null, `Nobody is the only author of any file in ${repo}, so there is nothing to hand over. Try another repository.`)); return; }
+    replace(peopleBox,
+      h('p', null, `Who might leave ${repo}? These people are the only author of at least one file.`),
+      h('ul', null, list.map(p => h('li', null,
+        h('span', null, h('strong', null, p.label), p.inactive ? h('em', null, ' inactive') : null),
+        h('span', { class: 'muted' }, `${plural(p.files, 'file')} only they wrote, last commit ${p.last}`),
+        h('button', { type: 'button', class: 'quiet', onClick: () => investigate(repo, p) }, 'Investigate')))),
+      h('p', { class: 'muted' }, `${num(result.files.length)} files analysed.`));
+  } catch (e) {
+    replace(peopleBox);
+    errorLine.textContent = e instanceof ApiError ? e.message : 'Something went wrong while reading that repository.';
+  } finally { button.disabled = false; }
+});
+
+savedRuns();

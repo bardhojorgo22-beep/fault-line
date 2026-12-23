@@ -11,17 +11,20 @@ import repos from '../api/repos.js';
 import login from '../api/auth/login.js';
 import callback from '../api/auth/callback.js';
 import logout from '../api/auth/logout.js';
+import agent from '../api/agent.js';
+import tunnel from '../api/tunnel.js';
 
 const dist = fileURLToPath(new URL('./dist/', import.meta.url));
 const port = Number(process.env.PORT) || 4317;
-const API = { '/api/scan': scan, '/api/private-scan': privateScan, '/api/me': me, '/api/repos': repos, '/api/auth/login': login, '/api/auth/callback': callback, '/api/auth/logout': logout };
+const API = { '/api/scan': scan, '/api/private-scan': privateScan, '/api/me': me, '/api/repos': repos, '/api/auth/login': login, '/api/auth/callback': callback, '/api/auth/logout': logout, '/api/agent': agent, '/api/tunnel': tunnel };
+const PAGES = { '/': '/index.html', '/agent': '/agent.html' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 
 http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   if (Object.hasOwn(API, path)) return API[path](req, res);
   // normalize() on an absolute URL path cannot climb above "/", so the join stays inside dist.
-  const file = join(dist, normalize(path === '/' ? '/index.html' : path));
+  const file = join(dist, normalize(PAGES[path] || path));
   try {
     const body = await readFile(file);
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });

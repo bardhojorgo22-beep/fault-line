@@ -89,6 +89,15 @@ test('the check: a citation must be real, shown to the agent, and quoted word fo
   }
 });
 
+test('the check: a signature spread over lines may be quoted on one, but it must still be that code', async () => {
+  const source = 'def echo(\n    message,\n    nl=True,\n):\n    pass\n';
+  const ev = { ...fakeEvidence(), text: async () => source };
+  const seen = () => ({ ...seenAll(), files: new Map([['a.py', new Set([1, 2, 3, 4, 5])]]) });
+  const check = quote => checkBrief({ how_it_works: [{ claim: 'c', citations: [file(quote)] }] }, ev, seen(), { leaving: 0 });
+  assert.equal((await check('def echo(message, nl=True):')).counts.rejected, 0);
+  assert.equal((await check('def echo(message, nl=False):')).counts.rejected, 1);
+});
+
 test('the check: a successor must exist, not be the leaver, be active and have touched a cited file', async () => {
   const cite = who => [{ type: 'authorship', path: 'a.py', contributor: who }];
   const run = async successor => (await checkBrief({ successor }, fakeEvidence(), seenAll(), { leaving: 0 }));
