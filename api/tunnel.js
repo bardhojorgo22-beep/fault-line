@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { send, refuse, sameOrigin } from './_lib/http.js';
 import { visitor } from './_lib/agent/guard.js';
-import { VERSION } from './_lib/agent/version.js';
+import { sentryEnvironment, sentryRelease } from './_lib/agent/version.js';
 
 const SPAN = 'Investigate a handover'; // the same name web/src/trace.js uses
 const MAX_BYTES = 32_000;
@@ -14,8 +14,8 @@ const PER_DAY = 600;
 // The op, names, release and environment are set here: a forged envelope cannot choose them.
 const KEEP_ATTRIBUTE = /^sentry\.(origin|source|sample_rate|segment\.id|sdk\.name|sdk\.version|span\.source)$/;
 const OWN = { 'fault_line.repo': /^[\w.-]{1,39}\/[\w.-]{1,100}$/, 'fault_line.person': /^Contributor \d{1,6}$/, 'fault_line.follow_up': /^[a-z_]{1,24}$/ };
-const environment = () => process.env.VERCEL_ENV || 'development';
-const release = () => `fault-line-agent@${VERSION}`;
+const environment = () => sentryEnvironment();
+const release = () => sentryRelease();
 const text = value => ({ type: 'string', value });
 
 const visits = new Map(); let day = ''; let today = 0;

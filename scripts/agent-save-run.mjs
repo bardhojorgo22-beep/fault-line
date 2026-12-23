@@ -29,7 +29,7 @@ const index = existsSync(indexPath) ? JSON.parse(readFileSync(indexPath, 'utf8')
 
 // What goes to Sentry is also kept here, so that the page can show the spans of a saved run.
 const spans = [];
-startSentry(process.env, {
+startSentry({ ...process.env, FAULT_LINE_ENVIRONMENT: process.env.FAULT_LINE_ENVIRONMENT || 'development' }, {
   transport: options => {
     const base = Sentry.makeNodeTransport(options);
     return {

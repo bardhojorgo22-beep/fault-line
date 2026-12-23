@@ -12,7 +12,7 @@ import { makeGuard, makeTicket, visitor, regionBlocked, zeroBits } from '../../a
 import { runAgent, resetPacing, scrubDeep, forModel, fitMessages, mergeFilings, briefText, LIMITS } from '../../api/_lib/agent/run.js';
 import { makeEvidence, linesUnder } from '../../api/_lib/agent/evidence.js';
 import { REFUSALS, CAPS, refusalReporter } from '../../api/_lib/agent/signals.js';
-import { VERSION } from '../../api/_lib/agent/version.js';
+import { VERSION, sentryEnvironment, sentryRelease } from '../../api/_lib/agent/version.js';
 import { startSentry, flushSentry, Sentry } from '../../api/_lib/agent/sentry.js';
 import handler, { runFor, traced } from '../../api/agent.js';
 import { analyzeRepo } from '../analyze.js';
@@ -1128,4 +1128,11 @@ test('every code a check can give has a title, and names nothing Sentry’s scru
   const given = new Set([...source.matchAll(/\bno\('(\w+)'|why\.push\(\[(?:r\.kind|'(\w+)')|extra\.push\(\['(\w+)'|kinds: \['(\w+)'\]/g)].map(m => m.slice(1).find(Boolean)).filter(Boolean));
   assert.deepEqual([...given].sort(), Object.keys(REFUSALS).sort());
   for (const [kind, title] of Object.entries(REFUSALS)) assert.doesNotMatch(`${kind} ${title}`, /password|secret|passwd|api[-_]key|apikey|auth|credentials|private[-_]?key|token/i);
+});
+
+test('production is the live site alone: a script or a test carries its own environment', () => {
+  assert.equal(sentryEnvironment({ VERCEL_ENV: 'production' }), 'production');
+  assert.equal(sentryEnvironment({}), 'development');
+  assert.equal(sentryEnvironment({ VERCEL_ENV: 'production', FAULT_LINE_ENVIRONMENT: 'eval' }), 'eval'); // as the test set runs
+  assert.equal(sentryRelease({}), `fault-line-agent@${VERSION}`);
 });

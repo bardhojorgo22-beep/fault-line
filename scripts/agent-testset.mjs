@@ -18,7 +18,8 @@ export const TEST_SET = [
   { repo: 'spf13/cobra', at: '7e347144575b042e329f09a3d14110197f6d293a', person: 'c1' },
 ];
 
-startSentry();
+// Never 'production', whatever the shell has: these runs are kept apart from the live site's.
+startSentry({ ...process.env, FAULT_LINE_ENVIRONMENT: process.env.FAULT_LINE_ENVIRONMENT || 'eval' });
 const rows = [];
 for (const { repo, at, person } of TEST_SET) {
   const [owner, name] = repo.split('/');
