@@ -42,7 +42,8 @@ When only one model is available on the free tier it does the second reading its
 - **What the traces led to:** [AGENT_LOG.md](AGENT_LOG.md), with trace IDs and the before/after table from a fixed set
   of three repositories (`node scripts/agent-testset.mjs`).
 - **Public repositories only.** The endpoint reads no cookie and holds no GitHub token, so a private repository is
-  simply "not found". Names and email addresses are removed before anything reaches the model or Sentry. The free
+  simply "not found". Email addresses, and the names found in the history, are removed before anything reaches the model
+  or Sentry (`scripts/agent-privacy-check.mjs` checks it; a very short name, or one only a file has, can slip through). The free
   model tier may use what it is sent to improve Google's products.
 - **Guard rails:** a one-use signed ticket with a small proof of work, four live runs an hour per visitor and 60 a day,
   one at a time, hard caps on turns, tool calls and tokens, waits and model fallback for the free tier's limits, and no
