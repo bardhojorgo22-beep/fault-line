@@ -7,7 +7,7 @@ import './agent.css';
 import './doubts.css';
 import { h, replace, plural, reducedMotion, num, focusOn, say, skipLink } from './dom.js';
 import { scanRepo, ApiError } from './api.js';
-import { timeline, briefView, layout } from './agent-view.js';
+import { runHead, traceCard, storyColumn, briefView, layout } from './agent-view.js';
 import { traced } from './trace.js';
 import { fileIndex } from '../../scan/repograph.js';
 import { parseRepo } from '../../scan/repo-url.js';
@@ -28,6 +28,19 @@ function busy(on) {
   for (const b of [...chips.querySelectorAll('button'), ...peopleBox.querySelectorAll('button')]) b.disabled = on;
 }
 
+/* A finished run on the stage */
+
+/** follow: what briefView takes. card: the trace card already on screen, for a run that has just finished. -> its heading */
+function show(run, { note = null, follow = null, spans = run.spans, card = traceCard(run, spans) } = {}) {
+  let brief = null;
+  const showTurn = id => card.openTurn(id);
+  const story = storyColumn(run, { show: part => brief.show(part), showTurn, spans });
+  brief = briefView(run, note, { follow, showTurn, spans });
+  const head = runHead(run);
+  layout(stage, head, h('div', { class: 'ag-over' }, card.el, story), brief);
+  return head.querySelector('h2');
+}
+
 /* Saved runs */
 
 const getJson = async url => { const res = await fetch(url); if (!res.ok) throw new ApiError('network', 'Could not load that.'); return res.json(); };
@@ -39,45 +52,49 @@ function current(slug) {
   }
 }
 
+let shown = null; // the saved run on the stage
 async function openSaved(slug, { scroll = false, spans = 0 } = {}) {
   if (!/^[a-z0-9-]+$/.test(slug) || running) return;
   const mine = ++turn;
   const opener = document.activeElement;
   current(slug);
-  let run;
-  try { run = await getJson(`/agent-runs/${slug}.json`); } catch { if (mine === turn) replace(stage, h('p', { class: 'form-error', role: 'alert' }, 'That saved run could not be loaded.')); return; }
+  shown = slug;
+  let run; let trace;
+  try {
+    [run, trace] = await Promise.all([getJson(`/agent-runs/${slug}.json`), spans ? getJson(`/agent-runs/${slug}.trace.json`).catch(() => null) : null]);
+  } catch { if (mine === turn) replace(stage, h('p', { class: 'form-error', role: 'alert' }, 'That saved run could not be loaded.')); return; }
   if (mine !== turn) return;
-  const trace = timeline();
-  const right = h('div', { class: 'ag-right' }, h('p', { class: 'muted' }, 'Replaying the run…'));
-  layout(stage, trace.el, right);
-  if (scroll) stage.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
-  // No replay for people who asked for less motion, or in a background tab, where timers are slowed to a crawl.
-  const pause = reducedMotion() || document.hidden ? 0 : Math.min(160, 2200 / run.steps.length);
-  for (const step of run.steps) {
-    trace.add(step);
-    if (pause) await new Promise(r => setTimeout(r, pause));
-    if (mine !== turn) return;
-  }
-  trace.finish(run.ms);
   const recorded = new Map((run.follows || []).map(f => [f.follow, f]));
-  const view = briefView(run, `A saved run, recorded ${run.startedAt.slice(0, 10)} with the live agent. Its steps replay faster than they happened.`, {
-    spans: spans ? { url: `/agent-runs/${slug}.trace.json`, count: spans } : null,
+  const title = show(run, {
+    spans: trace,
+    note: `A saved run, recorded ${run.startedAt.slice(0, 10)} with the live agent: a real run, not an example written by hand.`,
     follow: { ids: [...recorded.keys()], ask: async id => ({ run: recorded.get(id), note: 'Recorded with the live agent, as the brief was.' }) },
   });
-  replace(right, view);
-  // Chosen by hand: take the keyboard to the brief, which also says which run this is, unless it has moved on since.
-  if (scroll && [opener, document.body].includes(document.activeElement)) focusOn(view.querySelector('h2'));
+  // Chosen by hand: take the keyboard to the run, which also says which one this is, unless it has moved on since.
+  if (scroll && [opener, document.body].includes(document.activeElement)) {
+    focusOn(title);
+    stage.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }
 }
 
+let index = [];
 async function savedRuns() {
-  let index;
   try { index = await getJson('/agent-runs/index.json'); } catch { replace(stage, h('p', { class: 'muted' }, 'No saved runs are available. You can still run the agent below.')); return; }
   replace(chips, h('span', { class: 'chips-label' }, 'Saved runs:'),
-    index.map(r => h('button', { type: 'button', class: 'chip', dataset: { slug: r.slug }, onClick: () => { history.replaceState(null, '', `#${r.slug}`); openSaved(r.slug, { scroll: true, spans: r.spans }); } }, r.repo)));
+    index.map(r => {
+      const [owner, name] = r.repo.split('/');
+      return h('button', { type: 'button', class: 'chip', dataset: { slug: r.slug }, onClick: () => { history.replaceState(null, '', `#${r.slug}`); openSaved(r.slug, { scroll: true, spans: r.spans }); } },
+        h('span', { class: 'ag-owner' }, `${owner}/`), name);
+    }));
   const asked = location.hash.slice(1);
   const first = index.find(r => r.slug === asked) || index[0];
   openSaved(first.slug, { spans: first.spans });
 }
+// An address typed or followed in a tab that is already open.
+window.addEventListener('hashchange', () => {
+  const r = index.find(x => x.slug === location.hash.slice(1));
+  if (r && r.slug !== shown) openSaved(r.slug, { scroll: true, spans: r.spans });
+});
 
 /* Live runs */
 
@@ -108,7 +125,10 @@ async function lines(response, take) {
   if (buffer.trim()) take(JSON.parse(buffer));
 }
 
-/** One live request: a ticket, the proof of work, the POST inside a browser span, and the lines that come back. */
+/**
+ * One live request: a ticket, the proof of work, the POST inside a browser span, and the lines that come back.
+ * trace: a trace view that the run is drawn into as it happens.
+ */
 async function request(payload, attributes, trace) {
   const setup = await getJson('/api/agent');
   if (setup.blocked) throw new ApiError('region', 'Live runs are not offered in the EU, UK or Switzerland: Google’s free tier does not allow it there.');
@@ -121,31 +141,30 @@ async function request(payload, attributes, trace) {
     if (!res.ok || !res.body) { const body = await res.json().catch(() => null); throw new ApiError(body?.code || 'server', body?.message || `The site answered ${res.status}.`); }
     await lines(res, message => {
       if (message.type === 'progress' || message.type === 'doing') trace.doing(message.message);
-      else if (message.type === 'step') trace.add(message.step);
+      else if (message.type === 'step') trace.step(message.step);
+      else if (message.type === 'span') trace.span(message.span);
       else if (message.type === 'error') failure = new ApiError(message.code, `${message.message}${message.traceId ? ` (Sentry trace ${message.traceId})` : ''}`);
       else if (message.type === 'result') run = message.run;
     });
   });
   if (failure) throw failure;
   if (!run) throw new ApiError('server', 'The connection closed before the answer arrived.');
-  if (run.cached) for (const step of run.steps) trace.add(step);
-  trace.finish(run.ms);
   return run;
 }
 
 const reachable = e => (e instanceof ApiError ? e : new ApiError('network', 'Could not reach the agent. Check your connection and try again.'));
 const CACHED = 'Someone asked this exact question a moment ago, so this is that run.';
 
-/** A follow-up on a live brief: the same conversation, with its own small trace under the first one. */
-const followLive = (run, under) => async id => {
+/** A follow-up on a live brief: the same conversation, with its own trace under the first one. */
+const followLive = (run, card) => async id => {
   if (running) throw new ApiError('busy', 'The agent is already working.');
   busy(true);
-  const trace = timeline('The follow-up', { key: false });
-  under.append(trace.el);
+  const trace = card.liveTurn(id, FOLLOW_UPS[id]);
   try {
     const answer = await request({ follow: id, token: run.followToken }, { 'fault_line.repo': run.repo, 'fault_line.follow_up': id }, trace);
+    trace.done(answer);
     return { run: answer, note: answer.cached ? CACHED : null };
-  } catch (e) { trace.finish(); throw reachable(e); } finally { busy(false); }
+  } catch (e) { trace.done(null); throw reachable(e); } finally { busy(false); }
 };
 
 async function investigate(repo, person) {
@@ -153,23 +172,38 @@ async function investigate(repo, person) {
   busy(true);
   const mine = ++turn;
   current(null);
+  shown = null;
   errorLine.textContent = '';
-  const trace = timeline();
+  const card = traceCard(null);
   const pending = h('h2', null, `${person.label} of ${repo}`);
-  const right = h('div', { class: 'ag-right' }, pending, h('p', { class: 'muted' }, 'The brief appears here once it has passed the check. A run usually takes under a minute.'));
-  layout(stage, trace.el, right);
+  const head = h('header', { class: 'ag-run-head' }, pending, h('p', { class: 'ag-run-facts' }, 'Running now. Watch each step below as the agent takes it.'));
+  const status = h('aside', { class: 'ag-story ag-waiting', 'aria-label': 'What came of the run' },
+    h('p', { class: 'ag-score' }, h('strong', null, 'Working')),
+    h('p', null, 'The brief appears once it has passed both checks: a program that looks every quote up in git, and a second model that reads whether each quote shows its claim.'),
+    h('p', { class: 'muted' }, 'A run usually takes under a minute, on Google’s free tier.'));
+  layout(stage, head, h('div', { class: 'ag-over' }, card.el, status));
   stage.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
   focusOn(pending); // the button that was pressed is now disabled, which would leave the keyboard nowhere
   try {
-    const run = await request({ repo, person: person.id }, { 'fault_line.repo': repo, 'fault_line.person': person.label }, trace);
+    const run = await request({ repo, person: person.id }, { 'fault_line.repo': repo, 'fault_line.person': person.label }, card.main);
     if (mine !== turn) return;
-    const view = briefView(run, run.cached ? CACHED : null, { follow: run.followToken ? { ids: Object.keys(FOLLOW_UPS), ask: followLive(run, trace.el) } : null });
-    replace(right, view);
-    focusOn(view.querySelector('h2')); // the brief is ready: say so to a screen reader
+    card.finish(run);
+    // Where the keyboard was on a step of the trace, it stays there; otherwise it goes to the finished run.
+    const inTrace = card.el.contains(document.activeElement) && document.activeElement;
+    const title = show(run, { card, note: run.cached ? CACHED : null, follow: run.followToken ? { ids: Object.keys(FOLLOW_UPS), ask: followLive(run, card) } : null });
+    if (inTrace) inTrace.focus({ preventScroll: true });
+    else if (document.activeElement !== input) focusOn(title); // the brief is ready: say so to a screen reader
+    say(`The brief for ${run.person} of ${run.repo} is ready.`);
   } catch (e) {
-    trace.finish();
-    const failed = h('h2', null, 'The run did not finish');
-    replace(right, failed, h('p', { role: 'alert' }, reachable(e).message), h('p', { class: 'muted' }, 'The saved runs above work without the model.'));
+    card.finish(null);
+    // Refused before the first step, there is no trace to show.
+    const began = card.main.el.querySelector('.ag-row');
+    if (!began) card.el.remove();
+    const failed = h('h3', null, began ? 'The run did not finish' : 'The run did not start');
+    const message = reachable(e).message;
+    replace(status, failed, h('p', { role: 'alert' }, message), /saved runs/i.test(message) ? null : h('p', { class: 'muted' }, 'The saved runs above work without the model.'));
+    status.classList.add('failed');
+    head.querySelector('.ag-run-facts').textContent = began ? 'The run stopped. The steps it took are in the trace.' : 'Nothing ran, so there is no trace.';
     focusOn(failed);
   } finally {
     busy(false);

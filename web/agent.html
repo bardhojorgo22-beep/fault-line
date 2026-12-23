@@ -15,7 +15,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
 <body>
-  <a class="skip" href="#stage">Skip to the brief</a>
+  <a class="skip" href="#stage">Skip to the run</a>
   <header class="top">
     <a class="brand" href="/" aria-label="Fault Line, home">
       <span>Fault</span>
@@ -30,10 +30,14 @@
 
   <main>
   <section class="ag-ask">
-    <h1>What leaves with them?</h1>
-    <p class="pitch">Pick a public repository and one person who might go. An agent reads their code and its history and writes the handover brief. Then a program checks every citation against git, a second model reads whether each quote shows its claim, and what fails is thrown out. Every step is traced with Sentry, and people are numbered, not named.</p>
-    <p class="ag-jump"><a href="#live-h">Run it on a repository yourself</a><a href="#lessons">What the traces showed</a></p>
-    <nav id="runs" class="chips" aria-label="Saved runs"></nav>
+    <div class="ag-ask-top">
+      <h1>What leaves with them?</h1>
+      <p class="pitch">An agent writes the handover brief for one person leaving a public repository. A program and a second model strike out claims that their own quotes don’t show, and Sentry traces every step.</p>
+    </div>
+    <div class="ag-pick-run">
+      <nav id="runs" class="chips" aria-label="Saved runs"></nav>
+      <p class="ag-jump"><a href="#live-h">Try your own repository</a><a href="#lessons">What the traces showed</a></p>
+    </div>
   </section>
 
   <div id="stage" class="ag-stage" tabindex="-1">
@@ -45,7 +49,7 @@
     <p id="live-closed" class="banner" role="status" hidden></p>
     <form id="find" class="scan" novalidate>
       <label for="repo" class="sr">Public GitHub repository</label>
-      <input id="repo" name="repo" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/repository (public)" />
+      <input id="repo" name="repo" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/repository" />
       <button type="submit" class="primary">Find its people</button>
     </form>
     <p id="try" class="chips" hidden><span class="chips-label">Or try:</span></p>
@@ -66,11 +70,11 @@
         <p>The model named on each call showed that the writer ran out of quota mid-run, and its replacement wrote the second attempt and then read it, while the page said a second model had. Each run now records who read what, and the page says so.</p>
         <p class="mono muted">trace 6ccc9e7e15d642a597a7b3359cc13aeb</p></li>
       <li><h3>Much of a run was spent waiting</h3>
-        <p>In the first version, 19 of one run’s 33 seconds were the free tier’s rate limit. The facts every run needs are now fetched before the model is asked anything, so it asks fewer times.</p>
+        <p>In the first version, 19 of one run’s 33 seconds were the free tier’s rate limit. The facts every run needs are now fetched before the model is asked anything, so it no longer spends a turn asking for them.</p>
         <p class="mono muted">trace d12146de700f45559a608c5e70ea4ef8</p></li>
     </ol>
     <details class="ag-more">
-      <summary>Ten more things the traces showed</summary>
+      <summary>Ten more things learned on the way</summary>
     <ol class="ag-lessons" start="5">
       <li><h3>It read only the tops of files</h3>
         <p>Every read returned the first 50 lines, and none of 29 citations pointed below line 60. The agent now outlines a file and reads where the behaviour is.</p>
@@ -79,21 +83,21 @@
         <p>In Sentry, a tool call’s arguments showed only <code>[attribution line removed]</code>. The program that strips names ran over the whole JSON, and a <code>"contributor":</code> key looked like an author line. It now cleans the text inside, one value at a time.</p>
         <p class="mono muted">trace 947ea46d2e6d490eac4668a5b60ae484 and later show the arguments</p></li>
       <li><h3>The links pointed to the wrong lines</h3>
-        <p>A test written for something else showed that the check reported where its search began, not where the quote was: up to 11 lines early, in every version until then.</p></li>
+        <p>Found by a test, not a trace: the check reported where its search began, not where the quote was, up to 11 lines early, in every version until then.</p></li>
       <li><h3>A second attempt could erase the first</h3>
         <p>Asked to repair one claim, the model once re-filed all of them badly, and that replaced eight that had passed. A second filing can now only add.</p>
         <p class="mono muted">trace 10b35e2fa9014c15a176457fd676e507</p></li>
       <li><h3>Lines it had not seen counted as seen</h3>
         <p>A live run asked to read a file and filed its brief in the same turn. The read finished before the check ran. A brief is now checked against what had been read when it was written.</p>
         <p class="mono muted">trace 814a626ac8a64236aa3a8e09200cf366</p></li>
-      <li><h3>One tool was a quarter of a run</h3>
+      <li><h3>One tool was a fifth of a run</h3>
         <p>The span for the tool that collects comments and fix commits took 2.1 of 9.9 seconds: it fetched its files one after another. They are now fetched together, with the same output.</p>
         <p class="mono muted">trace b7035301fafe436fa37227edbd1e871d</p></li>
       <li><h3>Some questions have no quote</h3>
         <p>Asked what had been changed most recently, the agent filed seven claims and none passed. The two follow-up questions offered are those whose answers are written in the code and its history.</p>
         <p class="mono muted">trace fab357ecf6c44129adc4871ebfb00722</p></li>
       <li><h3>Half a sentence proves half a claim</h3>
-        <p>Many claims the second reader marked “partly” quoted a comment’s first line, cut mid-sentence. The check now finishes the sentence from lines the agent was shown. On the same 10 claims, judged three times each, fully shown went from 25 to 30 of 30.</p>
+        <p>Many claims the second reader marked “partly” quoted a comment’s first line, cut mid-sentence. The check now finishes the sentence from lines the agent was shown. On the same 10 claims, judged three times each, “fully shown” went from 25 to 30 of the 30 verdicts.</p>
         <p class="mono muted">trace 4d115dd2228444b8891c6036189977e8</p></li>
       <li><h3>A silent model was asked twice</h3>
         <p>A live run failed after about 67 seconds, 60 of them spent waiting on a model that had already been silent once. A model that stalls is now left at once when another can be asked. The next run met the same stall, waited once and finished.</p>
@@ -109,10 +113,13 @@
   <section class="ag-how" aria-labelledby="records-h">
     <h2 id="records-h">What Sentry records about every run</h2>
     <p>Each live run is one trace: this page’s request, the repository scan, every model call with its tokens and latency, every tool call with its arguments and result, every wait for the free tier’s rate limit, the check, with <code>claims_total</code>, <code>claims_with_evidence</code> and <code>claims_unsupported</code>, and the second reader, as an agent of its own, with <code>claims_shown</code> and <code>claims_not_shown</code>. A follow-up question is another turn under the same conversation ID. Those traces are how the agent was improved.</p>
-    <figure class="ag-figure">
-      <a href="/trace-anatomy.png" target="_blank" rel="noreferrer"><img src="/trace-anatomy.png" width="1650" height="2324" loading="lazy" alt="One run’s 30 spans on one clock: the request, the repository scan, the agent with its tools and model calls, both checks and the second reader, with a refused claim and a failed model call in red." /></a>
-      <figcaption class="muted">The spans of one run, drawn from what the SDK sent. It is not a Sentry screenshot. Open it to read the small print.</figcaption>
-    </figure>
+    <details class="ag-more">
+      <summary>A whole run as one picture</summary>
+      <figure class="ag-figure">
+        <a href="/trace-anatomy.png" target="_blank" rel="noreferrer"><img src="/trace-anatomy.png" width="1650" height="2324" loading="lazy" alt="One run’s 30 spans on one clock: the request, the repository scan, the agent with its tools and model calls, both checks and the second reader, with a refused claim and a failed model call in red." /></a>
+        <figcaption class="muted">The spans of one run, drawn from what the SDK sent. It is not a Sentry screenshot. Open it to read the small print.</figcaption>
+      </figure>
+    </details>
     <p class="muted">The check proves that the evidence is real and was read. The second reader removes claims their quotes do not show and marks those shown only in part; it is a model judging a model, and can be wrong. Summaries are the model’s own words. Citations link to the public repository on GitHub, where authors are named; Fault Line itself only numbers them.</p>
   </section>
   <p id="say" class="sr" role="status"></p>

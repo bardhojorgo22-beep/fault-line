@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { failedWord } from '../../web/src/agent-view.js';
+import { rowsFromSteps } from '../../web/src/trace-rows.js';
 
 const web = file => readFileSync(new URL(`../../web/${file}`, import.meta.url), 'utf8');
 
@@ -30,10 +30,22 @@ test('every kind of bar in the trace stands out from its track (3:1)', () => {
   }
 });
 
-test('a failed or rejected step says so in words, not only in red', () => {
-  assert.equal(failedWord({ kind: 'check', label: 'Checked 9 claims' }), 'some rejected');
-  assert.equal(failedWord({ kind: 'check', label: 'Second reader: 6 claims' }), 'some rejected');
-  assert.equal(failedWord({ kind: 'check', label: 'Second reader unavailable' }), 'failed');
-  assert.equal(failedWord({ kind: 'model', label: 'gemini' }), 'failed');
-  assert.equal(failedWord({ kind: 'tool', label: 'read_file a.py' }), 'failed');
+test('a failed, refused or struck step says so in words, not only in red', () => {
+  const step = (n, kind, label, detail, status = 'ok') => ({ n, at: n * 100, ms: 50, kind, label, detail, status });
+  const rows = rowsFromSteps([
+    step(1, 'model', 'gemini', 'gemini: it was overloaded and refused', 'error'),
+    step(2, 'tool', 'read_file a.py', 'There is no file of that name.', 'error'),
+    step(3, 'check', 'Checked 9 claims', '8 hold up, 1 do not', 'error'),
+    step(4, 'check', 'Second reader: 6 claims', '3 shown by their quotes, 2 partly, 1 not', 'error'),
+    step(5, 'check', 'Second reader unavailable', 'no answer in time', 'error'),
+  ]);
+  assert.deepEqual(rows.map(r => [r.bad, r.title]), [
+    ['failed', 'Model call failed: it was overloaded and refused'],
+    ['failed', 'read_file'],
+    ['refused', 'Git check: 8 hold, 1 refused'],
+    ['struck', 'Second reader: 3 shown, 2 partly, 1 struck'],
+    ['failed', 'Second reader unavailable'],
+  ]);
+  // A tool's title is its name, so the row adds the word itself.
+  assert.match(web('src/trace-view.js'), /r\.bad && !\/\(refused\|struck\|failed\|unavailable\)\/\.test\(r\.title\)/);
 });

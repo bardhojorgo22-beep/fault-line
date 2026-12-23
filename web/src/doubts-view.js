@@ -21,10 +21,11 @@ function summary(doubts) {
   return `${num(doubts.found)} found: ${counts}. ${searched(doubts)}`;
 }
 
-const where = d => (d.type === 'commit' ? `commit ${d.sha}` : `${d.path}:${d.line}`);
+export const doubtPlace = d => (d.type === 'commit' ? `commit ${d.sha}` : `${d.path}:${d.line}`);
+const where = doubtPlace;
 
 /** Only what is known about who wrote it. */
-function attribution(d) {
+export function attribution(d) {
   const who = d.type === 'commit' ? `From the message of a commit recorded under their name, ${d.date}. The code may have changed since.`
     : d.others ? `${d.others === 1 ? 'One other person has' : `${num(d.others)} other people have`} changed this file too, so the comment may not be theirs.`
       : 'The history shows nobody else changing this file.';
