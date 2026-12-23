@@ -713,3 +713,16 @@ test('outline: functions with no keyword are found in Java, C#, C and Rust, and 
   // A long line costs nothing: the extra patterns skip it.
   assert.equal(isDefinition('a/r.c', `int ${'x '.repeat(5000)}(`), false);
 });
+
+test('a very large file is refused without being downloaded to the end', async () => {
+  const { makeEvidence } = await import('../../api/_lib/agent/evidence.js');
+  let sent = 0;
+  const endless = () => new Response(new ReadableStream({ pull(c) { sent++; c.enqueue(new Uint8Array(100_000)); if (sent > 1000) c.close(); } }));
+  const evidence = makeEvidence({
+    ref: { owner: 'o', repo: 'r' }, head: 'a'.repeat(40), fetchImpl: async () => endless(),
+    result: { files: [{ p: 'data.json', k: 'config', t: 1, r: 1 }], people: [], deps: [], stats: {}, authors: [], others: [] },
+    walk: { log: [] }, order: [], objects: new Map(), identifier: { everyone: () => [] },
+  });
+  await assert.rejects(() => evidence.text('data.json'), { code: 'too_large' });
+  assert.ok(sent < 10, `${sent} pieces were read`);
+});
