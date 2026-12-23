@@ -299,6 +299,14 @@ When the outline is full, comments that warn are kept first. **No end-to-end eff
 google/gson the model read files directly and never called `outline` (12 of 12 claims kept, 8 of 8 fully shown, 30,856
 tokens, trace `845d3782df7b4ae0a6044e2d108a6c0e`).
 
+## Measured: does anyone's name get through?
+
+`node scripts/agent-privacy-check.mjs` runs the agent's tools on real repositories and searches everything returned for
+every email address and for the names and handles history gives each contributor. On 8 repositories (4,067 contributors,
+641 tool results, 870,293 characters): **0 got through**. As a control, the same search over the same files as GitHub
+serves them finds 45. No model is called. The limit stays: a name that appears only inside a file and never in the
+history is not known to be a name, and very short names are left alone.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
