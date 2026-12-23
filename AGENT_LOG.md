@@ -282,6 +282,23 @@ brief. One run each, both written by `gemini-3.1-flash-lite`:
 
 Model calls include the second reader's. The second run's release label is v25: the version was raised afterwards.
 
+## 26. v28: the outline was nearly empty for Java, C#, C
+
+Running every tool on 12 public repositories found no crash, but the code showed a blind spot: `outline` recognised a
+definition only by a keyword such as `function`, `def` or `class`. Measured on one real file each:
+
+| File | Lines | Definitions before | After |
+|---|---|---|---|
+| gson `JsonReader.java` | 2063 | 4 | 61 |
+| Newtonsoft.Json `JsonSerializer.cs` | 1229 | 1 | 27 |
+| hiredis `hiredis.c` | 1230 | 0 | 53 |
+| ripgrep `hiargs.rs` | 1659 | 38 | 59 |
+
+Fixed with patterns added by file type, so Python, JavaScript and Go (the fixed test set) are read exactly as before.
+When the outline is full, comments that warn are kept first. **No end-to-end effect is claimed:** in one v28 run on
+google/gson the model read files directly and never called `outline` (12 of 12 claims kept, 8 of 8 fully shown, 30,856
+tokens, trace `845d3782df7b4ae0a6044e2d108a6c0e`).
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
