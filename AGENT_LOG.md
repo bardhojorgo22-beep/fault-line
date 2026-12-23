@@ -408,6 +408,33 @@ when it is under a quarter). Two tests compare the counts with `git log` on a re
 **After**, the same repository on the website (trace `ecc3233ed89749ff8539a4090276055b`, v36): "Contributor 14 has
 changed 8 of the 40 files only Contributor 1 wrote. Most of this code would be new to them."
 
+## 33. Four reviews of the live site, about 09:00 on 23 December
+
+Separate reviewers read it as a strict judge, as a phone visitor, as someone trying to break it, and checked every
+number in the post. What they found and was true, each fixed with a test or a check:
+
+- A crafted file could keep a text pattern busy for minutes, and a small git pack could unpack to gigabytes. Patterns
+  and the unpacked size are bounded; on 738 source files of six repositories the imports found did not change.
+- One request with an object for a repository name gave a 500; one visitor could use the whole day's live runs; the
+  trace tunnel would have forwarded made-up spans.
+- On a phone the page jumped during a follow-up, and there was no way back up.
+- The post cited a wrong trace and said the grading model is never used by the agent; it is its third writer.
+
+## 34. v37 and v38: a question the trace lost, and where the time goes
+
+- A follow-up question came last in a message the trace cuts at 4,000 characters, so a follow-up's trace did not
+  contain its question. It is near the top now, and the run's own span carries what was asked and answered. The second
+  reader became a `gen_ai.decide` span. A brief sent back no longer marks `submit_brief` as a failed tool.
+- In five saved v36 runs, tools took under a second per run and model calls nearly all the rest. The second reader
+  took about 1 s as a rule, and 18.1 s and 16.7 s once each on 578 and 674 input tokens (traces
+  `3d4a50b2c2624494b715792db1942a99`, `991e78512b23467fba349686f49146a8`).
+- v38: if it has not answered after 6 s the same request is sent again and the first answer is taken; verdicts are
+  kept when a claim is filed again; it is given up on after 15 s instead of 30.
+- After: in the five v38 saved runs no reader call took more than 4.6 s, so **the second request has never fired
+  outside its test**. Agent time went from 15.3–45.6 s to 13.6–41.4 s, and the test set from 121.1 to 38.9 s. That is
+  the service having a better spell, not this change. The writer is now the slow part: one first call took 29.6 s,
+  just under its 30 s limit (tornado, `ac5cfe629c844269a5d38c4bba107bfa`).
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
@@ -445,6 +472,18 @@ Totals over the three repositories (one run each per row):
 | v14 | 97,677 | 9,434 | 58.1 (3.0) | 18 / 24 | 1 of 28 | 0 of 31 | 3 of 3 | 26 | 945 | 18 of 23 | 16 |
 | v15 | 59,211 | 6,942 | 36.0 (1.5) | 14 / 19 | 2 of 23 | 9 of 30 | 2 of 3 | 18 | 588 | 16 of 21 | 9 |
 | v16 | 44,314 | 4,527 | 33.4 (1.5) | 11 / 21 | 1 of 27 | 0 of 27 | 3 of 3 | 27 | 771 | 34 of 34 | 21 |
+| v36 | 46,211 | 4,049 | 121.1 (1.5) | 11 / 22 | 2 of 28 | 3 of 30 | 3 of 3 | 27 | 651 | 34 of 37 | 20 |
+| v38 | 82,281 | 5,242 | 38.9 (1.5) | 16 / 25 | 5 of 26 | 4 of 27 | 2 of 3 | 23 | 795 | 18 of 26 | 9 |
+
+v17 to v35 have no row: the main model's free requests for the day ran out, and a row from another model would not be
+comparable. v36 was run at 09:04 on 23 December, just after the quota reset, without the outside grader. Its agent time
+(121 s against 33 s for v16) is one run per repository. In two of its three runs the second read ended up with the
+writer's own model, which fits 3.1 Flash-Lite not answering within 30 s; the test set does not keep its spans, so the
+traces below are where to see it.
+
+v38 asks the writer the same thing as v36 for a first brief, so the gaps between those two rows (input tokens up by
+three quarters, time down by two thirds, one more claim left out, one successor fewer) are run-to-run variation and
+the service, not progress.
 
 Trace IDs (click, express, cobra):
 
@@ -465,6 +504,8 @@ Trace IDs (click, express, cobra):
 - v14: `78c2886bcd834a3bb22724972aca4324` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `bd101b275f964e4da99e128e16dac3dd` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `2ad8ca365f9c4d3f958e7755c6a34c56` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
 - v15: `10b35e2fa9014c15a176457fd676e507` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `4eecb34f5ab946a89a744da40b9655d7` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `79f5a6329a6247a2a2e031801d7d400e` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
 - v16: `17165748ba2b4e93bebf888ff7e1df31` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `75aeec42ed544e9da5b2cefb53e03bea` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `1840f952d6734ad39b6826c7338e5d0d` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
+- v36: `43f3bca2e1b448e09a482651d760a2e0`, `b6161e4b71e840d7a2ca75acc8998788`, `8e3313ffae504de7b39de1698fb693c1` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
+- v38: `955c27d6fa634fbea27986edb47085e7`, `5e4891354f054f94b05f863a9c215eb3`, `f3a7897452f240d998e58b659de0271c` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
 
 Claims (not questions) read by the outside grader, `gemini-3.6-flash`:
 

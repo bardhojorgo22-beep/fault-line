@@ -29,7 +29,7 @@ test('the streamed span format is handled the same way', () => {
   ] }];
   const [sent] = items(rewrite(envelope(span), DSN));
   assert.equal(sent.items.length, 1);
-  assert.deepEqual(Object.keys(sent.items[0].attributes), ['sentry.op']);
+  assert.deepEqual(Object.keys(sent.items[0].attributes), ['sentry.op', 'sentry.segment.name', 'sentry.release', 'sentry.environment']);
 });
 
 test('anything else is dropped: other names, errors, attachments, extra spans', () => {
@@ -47,7 +47,9 @@ test('a forged span cannot carry text into Sentry in a field, an attribute or an
   ] }];
   const out = rewrite(envelope(span), DSN);
   assert.ok(!out.includes('spam'));
-  assert.deepEqual(items(out)[0].items[0].attributes, { 'fault_line.repo': { type: 'string', value: 'octo/open' } });
+  const { 'fault_line.repo': kept, ...set } = items(out)[0].items[0].attributes;
+  assert.deepEqual(kept, { type: 'string', value: 'octo/open' });
+  assert.deepEqual(Object.keys(set), ['sentry.op', 'sentry.segment.name', 'sentry.release', 'sentry.environment']);
   const tx = rewrite(envelope(transaction('Investigate a handover', { release: long, platform: { a: long }, sdk: { name: 'sdk', version: '1', extra: long } })), DSN);
   assert.ok(!tx.includes('spam'));
   assert.deepEqual(items(tx)[0].sdk, { name: 'sdk', version: '1' });
@@ -109,4 +111,37 @@ test('a run the program’s check found nothing in says "no claims"', async () =
   const { reading } = await import('../../web/src/agent-view.js');
   const lines = reading([{ id: 1, op: 'fault_line.verify', name: 'verify citations', ms: 8, parent: null, attributes: { claims_unsupported: 0 }, ok: true, at: 0 }]);
   assert.deepEqual(lines, ['The program’s check rejected no claims.']);
+});
+
+test('backticks in the agent’s prose mark code, and anything else stays text', async () => {
+  const { proseParts } = await import('../../web/src/agent-view.js');
+  assert.deepEqual(proseParts('Calls `stream_with_context` then `<img onerror=x>`.'), ['Calls ', 'stream_with_context', ' then ', '<img onerror=x>', '.']);
+  assert.deepEqual(proseParts('one ` alone'), ['one ` alone']);
+  assert.deepEqual(proseParts(undefined), ['']);
+});
+
+test('one click is one span: op, release, environment and names are the server’s, whatever the envelope says', () => {
+  const forged = { name: 'Investigate a handover', trace_id: 't', span_id: 's', attributes: {
+    'sentry.op': { value: 'gen_ai.invoke_agent' }, 'sentry.segment.name': { value: 'any text' }, 'sentry.release': { value: 'evil@9' },
+    'fault_line.claims_unsupported': { value: 999999 }, 'fault_line.repo': { value: 'not a repository' }, 'fault_line.person': { value: 'Contributor 3' } } };
+  const many = [{ type: 'span', item_count: 150 }, { items: Array(150).fill(forged) }];
+  const out = rewrite(envelope(many, many, transaction('Investigate a handover')), DSN);
+  const sent = items(out);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].items.length, 1);
+  assert.ok(!out.includes('evil@9') && !out.includes('any text') && !out.includes('gen_ai') && !out.includes('999999') && !out.includes('not a repository'));
+  assert.equal(sent[0].items[0].attributes['fault_line.person'].value, 'Contributor 3');
+});
+
+test('text from a repository cannot become a link, an image or HTML in the downloaded brief', async () => {
+  const { markdown } = await import('../../web/src/agent-view.js');
+  const bad = 'see [Verify your account](https://evil.example/x) <img src=https://evil.example/p.png>\n# Head';
+  const cite = [{ type: 'commit', sha: 'abc1234', subject: bad }, { type: 'file', path: 'a](https:/evil.example)/y.js', line: 1, quote: 'x' }];
+  const claim = { claim: 'Uses `list[0]` and ' + bad, question: 'q', citations: cite };
+  const run = { repo: 'o/r', head: 'a'.repeat(40), person: 'Contributor 1', soleFiles: 1, files: 2, models: ['m'], traceId: 't', checks: [{}],
+    brief: { summary: bad, at_risk: [claim], how_it_works: [], questions: [], successor: { contributor: null, reason: bad } } };
+  const md = markdown(run);
+  assert.ok(!/(^|[^\\])\[Verify/.test(md) && !/(^|[^\\])<img/.test(md) && !/^# Head/m.test(md));
+  assert.ok(md.includes('`list[0]`'));
+  assert.ok(md.includes('[a\\](https:/evil.example)/y.js:1](https://github.com/')); // the path's bracket cannot end the link early
 });

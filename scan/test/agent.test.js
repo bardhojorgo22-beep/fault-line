@@ -366,8 +366,8 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   assert.equal(run.brief.how_it_works.length, 1); // the other one stands on the same line as a risk
   assert.doesNotMatch(bodies[0].input[0].content[0].text, /read_file already returned/); // dozens of files: nothing is chosen for the model
   assert.deepEqual(run.checks.map(c => [c.claims, c.rejected]), [[6, 1], [5, 0]]);
-  assert.equal(run.usage.calls, 5); // three turns of the agent, and the second reader after each filing
-  assert.equal(run.usage.input, 3400);
+  assert.equal(run.usage.calls, 4); // three turns of the agent, and one second reading: the second filing added nothing new
+  assert.equal(run.usage.input, 3200);
   assert.ok(events.some(e => e.type === 'step' && e.step.status === 'error'), 'the missing file shows as a failed step');
   assert.match(bodies[1].input.at(-1).result[0].text, /no file/); // the model was told why the tool failed
   assert.match(JSON.stringify(bodies[2].input), /rejected_claims/);
@@ -386,8 +386,17 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   assert.ok(all.every(s => s.trace_id === request.trace_id), 'one request, one trace');
   assert.equal(agent.parent_span_id, request.span_id);
   assert.equal(byName('chat gemini-3.5-flash-lite').length, 3);
-  assert.equal(byName('chat gemini-3.1-flash-lite').length, 2);
-  assert.equal(byName('invoke_agent support-judge').length, 2);
+  assert.equal(byName('decide gemini-3.1-flash-lite').length, 1); // the second filing had nothing new to read
+  // Sentry's decision span: what is judged and one question per item going in, one answer per question coming out.
+  const [decided] = byName('decide gemini-3.1-flash-lite');
+  assert.equal(attr(decided, 'gen_ai.operation.name'), 'decide');
+  const [judged] = JSON.parse(attr(decided, 'gen_ai.input.messages'));
+  assert.ok(judged.type === 'evaluation' && judged.state.startsWith('1. Claim:') && judged.questions.item_1.type === 'choice');
+  assert.ok(judged.questions.item_1.criteria[JSON.parse(attr(decided, 'gen_ai.output.messages'))[0].answers.item_1.choice]);
+  assert.ok(byName('execute_tool submit_brief').every(s => s.status !== 'error'), 'a brief sent back is not a failed tool');
+  assert.match(attr(byName('invoke_agent handover-agent')[0], 'gen_ai.input.messages'), /Handover brief for Contributor/);
+  assert.match(attr(byName('invoke_agent handover-agent')[0], 'gen_ai.output.messages'), /assistant/);
+  assert.equal(byName('invoke_agent support-judge').length, 1);
   assert.equal(byName('scan repository').length, 1);
   const [scanSpan] = byName('scan repository');
   assert.deepEqual(all.filter(s => s.parent_span_id === scanSpan.span_id).sort((a, b) => a.start_timestamp - b.start_timestamp).map(s => s.name),
@@ -568,7 +577,7 @@ test('the second reader: a claim its quote does not show is sent back with the c
 
   const bodies = []; const judged = [];
   const run = await runAgent({ ...base, evidence: evidence(), fetchImpl: model(script, bodies, { verdict, judged }) });
-  assert.equal(judged.length, 2);
+  assert.equal(judged.length, 1, 'the same claims filed again are not read again');
   assert.equal(judged[0].model, 'gemini-3.1-flash-lite'); // not the model that wrote the brief
   assert.match(JSON.stringify(bodies.at(-1).input), /second reader says/);
   assert.match(bodies.at(-1).input.at(-1).result[0].text, /Under src\/core\.js line 4:\n5\| \}/, 'the code under the weak quote is handed back');
@@ -695,6 +704,8 @@ test('a follow-up is the same conversation: the question and earlier claims are 
   await Sentry.flush(2000);
   const first = JSON.stringify(asked[0].input);
   assert.ok(first.includes('What breaks first?') && first.includes('The ordering rule could be lost.'));
+  assert.ok(first.indexOf('What breaks first?') < 300, 'near the top: traces cut long messages at the end');
+  assert.match(attr(spans().find(s => s.name === 'invoke_agent handover-agent'), 'gen_ai.input.messages'), /What breaks first\?/);
   assert.equal(run.follow, 'careful');
   assert.equal(run.conversationId, 'run_first');
   assert.equal(run.brief.how_it_works.length, 1);
@@ -841,4 +852,33 @@ test('who knows a file: everyone who changed it, not only the three the scan kee
   const changed = new Set(fx.git(['log', '--no-merges', '--format=%ae', '--', 'src/c.js']).toString().split('\n').filter(Boolean));
   assert.ok(people.length >= 6, `all of them are listed: ${people.length}`);
   assert.ok(people.length >= changed.size - 1, 'as many people as git names (one person used two addresses)');
+});
+
+test('a second reader that does not answer is asked again, and the first answer is taken', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing(); SENT.length = 0;
+  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  const fx = fixtureWithPeople();
+  const gh = github(fx, []);
+  let seenByScan = null;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
+  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
+  const answer = { summary: 'The order.', at_risk: [], questions: [], successor: { contributor: 'none', reason: '', citations: [] },
+    how_it_works: [{ claim: 'The order of the steps matters.', citations: [{ type: 'file', path: 'src/core.js', quote: 'NOTE: the order matters here' }] }] };
+  const writer = model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', answer]]], []);
+  let asked = 0; let cancelled = false;
+  const fetchImpl = (url, init) => {
+    if (!JSON.parse(init.body).system_instruction.startsWith('You check a handover brief')) return writer(url, init);
+    if (++asked === 1) return new Promise((_, reject) => init.signal.addEventListener('abort', () => { cancelled = true; reject(new DOMException('aborted', 'AbortError')); }));
+    return Promise.resolve(new Response(JSON.stringify({ status: 'completed', usage: { total_input_tokens: 10, total_output_tokens: 5 },
+      steps: [{ type: 'function_call', id: 'r', name: 'report', arguments: { verdicts: [{ item: 1, verdict: 'shown', why: 'it says so' }] } }] }), { status: 200 }));
+  };
+  const run = await runAgent({ evidence, person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_twice', sleep: async () => {},
+    follow: { id: 'careful', question: 'What breaks first?', claims: [] }, limits: { ...LIMITS, hedgeAfter: 20 }, fetchImpl });
+  await Sentry.flush(2000);
+  assert.equal(asked, 2);
+  assert.ok(cancelled, 'the slow request is dropped');
+  assert.equal(run.checks.at(-1).support.shown, 1);
+  const reads = spans().filter(s => s.name.startsWith('decide ') && attr(s, 'gen_ai.conversation.id') === 'run_twice');
+  assert.equal(reads.length, 2);
+  assert.ok(reads.every(s => s.status !== 'error'), 'the dropped request is not a failure');
 });

@@ -4,12 +4,19 @@
 import { randomBytes } from 'node:crypto';
 import { send, refuse, sameOrigin } from './_lib/http.js';
 import { visitor } from './_lib/agent/guard.js';
+import { VERSION } from './_lib/agent/version.js';
 
 const SPAN = 'Investigate a handover'; // the same name web/src/trace.js uses
 const MAX_BYTES = 32_000;
 const PER_VISITOR_PER_HOUR = 40;
 const PER_DAY = 600;
-const KEEP_ATTRIBUTE = /^(sentry\.(op|origin|source|sample_rate|release|environment|segment\.\w+|sdk\.\w+|span\.\w+)|fault_line\.\w+)$/;
+// What the browser SDK adds that is worth keeping, and the page's own three attributes, each only in its own shape.
+// The op, names, release and environment are set here: a forged envelope cannot choose them.
+const KEEP_ATTRIBUTE = /^sentry\.(origin|source|sample_rate|segment\.id|sdk\.name|sdk\.version|span\.source)$/;
+const OWN = { 'fault_line.repo': /^[\w.-]{1,39}\/[\w.-]{1,100}$/, 'fault_line.person': /^Contributor \d{1,6}$/, 'fault_line.follow_up': /^[a-z_]{1,24}$/ };
+const environment = () => process.env.VERCEL_ENV || 'development';
+const release = () => `fault-line-agent@${VERSION}`;
+const text = value => ({ type: 'string', value });
 
 const visits = new Map(); let day = ''; let today = 0;
 const localSecret = randomBytes(32).toString('hex');
@@ -46,7 +53,10 @@ const small = v => (typeof v === 'string' && v.length <= 200) || typeof v === 'n
 const pick = (object, keys) => Object.fromEntries(keys.filter(k => small(object?.[k])).map(k => [k, object[k]]));
 const keep = object => Object.fromEntries(Object.entries(object || {})
   .map(([k, v]) => [k, v && typeof v === 'object' ? pick(v, ['type', 'value', 'unit']) : v])
-  .filter(([k, v]) => KEEP_ATTRIBUTE.test(k) && (typeof v === 'object' && v ? 'value' in v : small(v))));
+  .filter(([k, v]) => {
+    const value = typeof v === 'object' && v ? v.value : v;
+    return value !== undefined && small(value) && (OWN[k] ? OWN[k].test(value) : KEEP_ATTRIBUTE.test(k));
+  }));
 
 /** The item as we are willing to send it, or null. */
 function clean({ header, payload }) {
@@ -54,13 +64,15 @@ function clean({ header, payload }) {
     if (payload.transaction !== SPAN || (payload.spans || []).length) return null;
     const t = payload.contexts?.trace;
     if (!t) return null;
-    const trace = { ...pick(t, ['trace_id', 'span_id', 'op', 'status', 'origin']), data: keep(t.data) };
-    const rest = pick(payload, ['event_id', 'start_timestamp', 'timestamp', 'release', 'environment', 'platform']);
+    const trace = { ...pick(t, ['trace_id', 'span_id', 'status', 'origin']), op: 'ui.action.click', data: { 'sentry.op': 'ui.action.click', ...keep(t.data) } };
+    const rest = { ...pick(payload, ['event_id', 'start_timestamp', 'timestamp', 'platform']), release: release(), environment: environment() };
     return { header: { type: 'transaction' }, payload: { type: 'transaction', transaction: SPAN, ...rest, sdk: pick(payload.sdk, ['name', 'version']), contexts: { trace }, spans: [] } };
   }
   if (header.type === 'span') {
     const fields = ['name', 'span_id', 'trace_id', 'parent_span_id', 'start_timestamp', 'end_timestamp', 'is_segment', 'status'];
-    const items = (payload.items || []).filter(s => s.name === SPAN).map(s => ({ ...pick(s, fields), attributes: keep(s.attributes) }));
+    const set = { 'sentry.op': text('ui.action.click'), 'sentry.segment.name': text(SPAN), 'sentry.release': text(release()), 'sentry.environment': text(environment()) };
+    // The page sends one span for one click.
+    const items = (payload.items || []).filter(s => s.name === SPAN).slice(0, 1).map(s => ({ ...pick(s, fields), attributes: { ...keep(s.attributes), ...set } }));
     if (!items.length) return null;
     return { header: { type: 'span', item_count: items.length, ...pick(header, ['content_type']) }, payload: { items } };
   }
@@ -69,7 +81,7 @@ function clean({ header, payload }) {
 
 /** -> the envelope to send on, or null if nothing in it is ours. */
 export function rewrite(buf, dsn) {
-  const items = parseEnvelope(buf).map(clean).filter(Boolean);
+  const items = parseEnvelope(buf).map(clean).filter(Boolean).slice(0, 1);
   if (!items.length) return null;
   const lines = [JSON.stringify({ sent_at: new Date().toISOString(), dsn })];
   for (const { header, payload } of items) {

@@ -13,7 +13,7 @@ Captions are drafts. Change them if the screenshot shows something else. Nobody 
 If a view shows a dollar cost, Sentry has calculated it from the models' list prices. The key is on the free tier with no
 billing, so nothing was charged: say so under any screenshot that shows a cost.
 
-**If you only take six, take 1, 2, 7, 8, 10 and 11.**
+**If you only take seven, take 1, 2, 7, 8, 10, 11 and 13.**
 
 ## Before
 
@@ -26,19 +26,19 @@ billing, so nothing was charged: say so under any screenshot that shows a cost.
 4. **It only read the tops of files.** Trace `9c602a5911a94d9aa6203ecb0a105786` (the very first run), a `read_file`
    span with its result. *"Every read returned lines 1 to 50, so the briefs quoted imports."*
 5. **One slow tool.** Trace `b7035301fafe436fa37227edbd1e871d` (express), the `execute_tool caveats` span.
-   *"A quarter of the run was one tool fetching files one at a time."*
+   *"Over a fifth of the run was one tool fetching files one at a time."*
 
 ## After
 
-6. **The current agent's trace.** Trace `6ccc9e7e15d642a597a7b3359cc13aeb` (click), the whole waterfall.
-   *"Facts are fetched before the first model call, files are read where the behaviour is, and a second agent reads
-   every claim."*
-7. **The check span, after.** Same trace, `verify citations` attributes.
+6. **The current agent's trace.** Trace `77a2c0893875457ea827ad9463b2a7f7` (requests, v38), the whole waterfall.
+   *"Facts are fetched before the first model call, a program checks every citation and a second agent reads every
+   claim. One model call failed and was tried again."*
+7. **The check span, after.** Same trace, the first `verify citations` span, its attributes.
    *"claims_total, claims_with_evidence and claims_unsupported, with claims_detail showing what backs each claim."*
-8. **The second reader.** Same trace, the `invoke_agent support-judge` span.
-   *"A second agent reads each claim beside its quotes: claims_shown, claims_partly_shown, claims_not_shown."*
-9. **The slow tool, fixed.** The `execute_tool caveats` span of the same trace (or compare by release, number 12).
-   *"The same tool, its files fetched together."*
+8. **The second reader.** Same trace, the first `decide` span under `invoke_agent support-judge`, its input and output.
+   *"A second agent reads each claim beside its quotes: one question per claim in, one verdict per question out."*
+9. **The slow tool, fixed.** The `execute_tool caveats` span of the same trace (0.6 s here; or compare by release,
+   number 12). *"The same tool, its files fetched together."*
 10. **One trace from the click.** Trace `636e9098f60f48c98e90de6a71e051b6` (live, from the website): `Investigate a
     handover` (`ui.action.click`), `POST /api/agent`, the scan and the agent.
     *"From the button to the brief in one trace, across browser and server."*

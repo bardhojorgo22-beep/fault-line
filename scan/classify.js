@@ -78,4 +78,4 @@ export function identityKeys(name, email) {
 }
 
 /** Something that reads like an email address. A result never carries one, not even inside a name or a path. */
-export const looksLikeEmail = s => /[^\s/@<>]+@(?!\d+x\.)[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/.test(String(s));
+export const looksLikeEmail = s => /[^\s/@<>]{1,254}@(?!\d+x\.)[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/.test(String(s));

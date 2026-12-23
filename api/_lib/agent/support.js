@@ -45,6 +45,16 @@ export const itemsOf = brief => ['at_risk', 'how_it_works', 'questions'].flatMap
 
 export const judgePrompt = items => items.map((x, i) => `${i + 1}. ${x.section === 'questions' ? 'Question' : 'Claim'}: ${x.text}\n${x.citations.map(evidenceLine).join('\n')}`).join('\n\n');
 
+const CHOICES = { shown: 'the quoted text states or directly does what it says', partly: 'about the same thing, but it says more than the quotes show', not_shown: 'unrelated, or too generic to show anything' };
+/** The same items in the shape of a Sentry decision span: what is judged, and one question for each item. */
+export function decisionInput(items, scrub) {
+  const state = scrub(judgePrompt(items));
+  return { type: 'evaluation', state: state.length > 16000 ? `${state.slice(0, 16000)}…` : state,
+    questions: Object.fromEntries(items.map((x, i) => [`item_${i + 1}`, { type: 'choice', instructions: `Do the quotes of item ${i + 1} show it?`, criteria: CHOICES }])) };
+}
+export const decisionOutput = (verdicts, scrub) => ({ type: 'evaluation',
+  answers: Object.fromEntries(verdicts.flatMap((v, i) => (v ? [[`item_${i + 1}`, { type: 'choice', choice: v.verdict, reason: scrub(v.why) }]] : []))) });
+
 /**
  * One call. -> { verdicts: [{ verdict, why } | null per item], usage, response }. A missing or odd verdict is null:
  * that claim counts as not judged, never as rejected.

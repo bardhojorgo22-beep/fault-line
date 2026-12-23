@@ -49,13 +49,15 @@ export default async function handler(req, res) {
   let follow = null;
   if (body?.follow !== undefined) {
     // Everything but the choice of question comes from the token this server signed.
-    const from = Object.hasOwn(FOLLOW_UPS, String(body.follow)) ? openFollow(cfg.secret, body.token) : null;
+    const id = typeof body.follow === 'string' ? body.follow : '';
+    const from = Object.hasOwn(FOLLOW_UPS, id) && typeof body.token === 'string' ? openFollow(cfg.secret, body.token) : null;
     if (!from) return refuse(res, 400, 'bad_follow', 'That follow-up has expired. Run the agent again to ask it.');
     ref = parseRepo(from.repo); personId = from.personId;
-    follow = { id: String(body.follow), question: FOLLOW_UPS[body.follow], claims: from.claims, head: from.head, conversationId: from.conversationId };
+    follow = { id, question: FOLLOW_UPS[id], claims: from.claims, head: from.head, conversationId: from.conversationId };
   }
   if (!ref || !personId) return refuse(res, 400, 'bad_input', 'Choose a public repository and a contributor.');
-  const no = guard.admit({ secret: cfg.secret, who: visitor(req, cfg.secret), ticket: body.ticket, solution: body.solution });
+  const plain = v => (typeof v === 'string' ? v : '');
+  const no = guard.admit({ secret: cfg.secret, who: visitor(req, cfg.secret), ticket: plain(body.ticket), solution: plain(body.solution) });
   if (no) return refuse(res, no.status, no.code, no.message);
 
   res.statusCode = 200;
@@ -67,15 +69,17 @@ export default async function handler(req, res) {
   const timer = setTimeout(() => abort.abort(new AgentError('timeout', 'The run took too long. Try a smaller repository, or a saved run.')), RUN_MS);
   res.on('close', () => abort.abort(new AgentError('left', 'The visitor left.')));
   startSentry();
+  let free = false; // no model was asked: the run does not count against the day's shared total
   try {
     await traced(req.headers, () => runFor({ cfg, ref, personId, write, signal: abort.signal, follow }));
   } catch (e) {
     const known = e instanceof AgentError || e instanceof ScanError;
+    free = e instanceof ScanError || e?.code === 'nothing_to_hand_over';
     if (!known) { console.error('agent failed:', e?.name, e?.stack?.split('\n')[1]?.trim()); Sentry.captureException(e, { tags: { agent_error: 'server' } }); }
     write({ type: 'error', code: known ? e.code : 'server', message: known ? e.message : 'The agent failed on our side. The saved runs still work.', traceId: e?.traceId });
   } finally {
     clearTimeout(timer);
-    guard.done();
+    guard.done({ refund: free });
     await flushSentry();
     res.end();
   }

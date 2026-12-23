@@ -3,7 +3,8 @@
 import { h, replace, num, plural, reducedMotion } from './dom.js';
 import { FOLLOW_UPS } from '../../api/_lib/agent/questions.js';
 
-const enc = path => String(path).split('/').map(encodeURIComponent).join('/');
+// Brackets would end a Markdown link early.
+const enc = path => String(path).split('/').map(encodeURIComponent).join('/').replace(/\(/g, '%28').replace(/\)/g, '%29');
 export function sourceLink(run, c) {
   const base = `https://github.com/${run.repo.split('/').map(encodeURIComponent).join('/')}`;
   if (c.type === 'file') return `${base}/blob/${run.head}/${enc(c.path)}#L${c.line}`;
@@ -35,12 +36,26 @@ function secondReading(run) {
   return known.every(Boolean) ? 'same' : known.some(Boolean) ? 'partly' : 'other';
 }
 
+/** Scrolls to a part of the page and puts the keyboard there. */
+const goTo = part => {
+  if (!part) return;
+  part.tabIndex = -1;
+  part.focus({ preventScroll: true });
+  part.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+};
+
+/** Prose as the agent writes it, with `code` in backticks: those parts become code elements, as text, never as markup. */
+export const proseParts = text => String(text ?? '').split(/`([^`\n]+)`/);
+const prose = text => proseParts(text).map((part, i) => (i % 2 ? h('code', { class: 'ag-tick' }, part) : part));
+
 /** The run's steps against its own clock. Returns { el, add(step), doing(text), finish(totalMs) }. */
 export function timeline(title = 'How it got there', { key = true } = {}) {
   const list = h('ol', { class: 'ag-steps' });
   const pending = h('p', { class: 'ag-doing', role: 'status' }); // emptied, never hidden, so a screen reader hears what appears in it
   const el = h('div', { class: 'ag-timeline' },
     h('h2', null, title),
+    // On a narrow screen the steps are below the brief.
+    !key ? null : h('button', { type: 'button', class: 'ag-see ag-narrow ag-back', onClick: e => goTo(e.target.closest('.ag-grid')?.querySelector('.ag-brief')) }, 'Back to the brief'),
     !key ? null : h('ul', { class: 'ag-key', 'aria-label': 'Step kinds' },
       ...[['model', 'Model call'], ['tool', 'Tool call'], ['check', 'Check passed'], ['bad', 'Rejected or failed'], ['wait', 'Waiting for the rate limit']].map(([k, label]) => h('li', null, h('span', { class: `ag-swatch k-${k}` }), label))),
     list, pending);
@@ -100,7 +115,7 @@ function evidence(run, c) {
 
 const PARTLY = 'Second reader: the quotes are about this, but the claim says more than they show.';
 const claim = (run, text, citations, why, support) => h('li', { class: 'ag-claim' },
-  h('p', null, text), why ? h('p', { class: 'muted' }, why) : null,
+  h('p', null, ...prose(text)), why ? h('p', { class: 'muted' }, ...prose(why)) : null,
   support === 'partly' ? h('p', { class: 'ag-partly' }, PARTLY) : null,
   h('ul', { class: 'ag-proofs', 'aria-label': 'Evidence' }, citations.map(c => evidence(run, c))));
 
@@ -119,8 +134,8 @@ function overlapText(run, s) {
 function successor(run) {
   const s = run.brief.successor;
   if (!s) return h('p', { class: 'muted' }, 'The agent’s suggestion did not pass the check, so there is none.');
-  if (!s.contributor) return h('p', null, h('strong', null, 'Nobody yet. '), s.reason);
-  return h('ul', { class: 'ag-claims' }, h('li', { class: 'ag-claim' }, h('p', null, h('strong', null, `${s.contributor}. `), s.reason), h('ul', { class: 'ag-proofs', 'aria-label': 'Evidence' }, s.citations.map(c => evidence(run, c))), s.overlap ? h('p', { class: 'muted ag-overlap' }, overlapText(run, s)) : null));
+  if (!s.contributor) return h('p', null, h('strong', null, 'Nobody yet. '), ...prose(s.reason));
+  return h('ul', { class: 'ag-claims' }, h('li', { class: 'ag-claim' }, h('p', null, h('strong', null, `${s.contributor}. `), ...prose(s.reason)), h('ul', { class: 'ag-proofs', 'aria-label': 'Evidence' }, s.citations.map(c => evidence(run, c))), s.overlap ? h('p', { class: 'muted ag-overlap' }, overlapText(run, s)) : null));
 }
 
 // The reasons were written for the agent. A reader needs what was wrong, not how it was told to repair it.
@@ -134,13 +149,13 @@ function thrownOut(run) {
   const list = items => h('ul', { class: 'ag-rejected' }, items);
   if (run.rejected.length) {
     return h('section', { class: 'ag-thrown' }, h('h3', null, `Thrown out by the check (${run.rejected.length})`),
-      list(run.rejected.map(r => h('li', null, h('s', null, r.text || '(no text)'), h('span', null, r.reasons.map(forReader).join(' '))))));
+      list(run.rejected.map(r => h('li', null, h('s', null, ...prose(r.text || '(no text)')), h('span', null, ...prose(r.reasons.map(forReader).join(' ')))))));
   }
   const firstCount = first.rejected + (first.support?.notShown || 0);
   if (retried && firstCount) {
     return h('section', { class: 'ag-thrown' }, h('h3', null, `The checks rejected ${plural(firstCount, 'claim')} on the first try`),
       h('p', { class: 'muted' }, 'The agent was told why and filed again. The reasons it was given:'),
-      list(first.reasons.map(r => h('li', null, h('span', null, forReader(r))))));
+      list(first.reasons.map(r => h('li', null, h('span', null, ...prose(forReader(r)))))));
   }
   return h('section', { class: 'ag-thrown' }, h('h3', null, 'Nothing was thrown out'), h('p', { class: 'muted' }, 'Every citation held up on the first try.'));
 }
@@ -151,17 +166,21 @@ export const inlineCode = text => {
   return fence.length > 1 ? `${fence} ${text} ${fence}` : `\`${text}\``;
 };
 
+/** Text from a repository or the model, for the downloaded file: it cannot make a link, an image, HTML or a heading. Code in
+    backticks stays code. */
+const plain = text => proseParts(String(text ?? '').replace(/\s*[\r\n]+\s*/g, ' ')).map((part, i) => (i % 2 ? `\`${part}\`` : part.replace(/[[\]<>]/g, '\\$&'))).join('');
+
 export function markdown(run) {
-  const cite = c => `  - [${c.type === 'file' ? `${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : c.path}](${sourceLink(run, c)})${c.quote ? `: ${inlineCode(c.quote)}` : c.subject ? `: ${c.subject}` : c.contributor ? `: ${c.contributor} has changed it` : ''}`;
-  const part = (title, items, key) => [`## ${title}`, ...items.flatMap(x => [`- ${x[key]}${x.support === 'partly' ? ' _(the quotes show only part of this)_' : ''}`, ...x.citations.map(cite)]), ''];
+  const cite = c => `  - [${plain(c.type === 'file' ? `${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : c.path)}](${sourceLink(run, c)})${c.quote ? `: ${inlineCode(c.quote)}` : c.subject ? `: ${plain(c.subject)}` : c.contributor ? `: ${c.contributor} has changed it` : ''}`;
+  const part = (title, items, key) => [`## ${title}`, ...items.flatMap(x => [`- ${plain(x[key])}${x.support === 'partly' ? ' _(the quotes show only part of this)_' : ''}`, ...x.citations.map(cite)]), ''];
   const s = run.brief.successor;
   return [
     `# Handover brief: ${run.person} of ${run.repo}`, '',
     `Commit ${run.head.slice(0, 7)}. ${run.person} is the only author of ${run.soleFiles} of ${run.files} files.`, '',
-    run.brief.summary, '',
+    plain(run.brief.summary), '',
     ...part('At risk', run.brief.at_risk, 'claim'), ...part('What the code does', run.brief.how_it_works, 'claim'), ...part('Ask before they leave', run.brief.questions, 'question'),
     ...(run.answers || []).flatMap(a => part(a.question, [...a.brief.how_it_works, ...a.brief.at_risk], 'claim')),
-    '## Who takes over', s?.contributor ? `- ${s.contributor}: ${s.reason}${s.overlap ? ` ${overlapText(run, s)}` : ''}` : `- Nobody yet. ${s?.reason || ''}`, ...(s?.citations || []).map(cite), '',
+    '## Who takes over', s?.contributor ? `- ${s.contributor}: ${plain(s.reason)}${s.overlap ? ` ${overlapText(run, s)}` : ''}` : `- Nobody yet. ${plain(s?.reason)}`, ...(s?.citations || []).map(cite), '',
     `Each citation was checked against the repository by a program, which shows that the evidence is real.${run.checks.at(-1).support ? ` ${READERS[secondReading(run)].plan} then removed claims their quotes do not show; it can be wrong.` : ''} Written by an agent (${run.models.join(', ')}); Sentry trace ${run.traceId}.`, '',
   ].join('\n');
 }
@@ -176,7 +195,7 @@ function download(run) {
 const attribute = value => h('dd', null, typeof value === 'string' ? value : JSON.stringify(value));
 
 /** The spans of a saved run as Sentry received them, loaded when opened. A visitor cannot see our Sentry project. */
-const SPAN_KIND = { 'gen_ai.chat': 'model', 'gen_ai.execute_tool': 'tool', 'gen_ai.invoke_agent': 'agent', 'fault_line.verify': 'check', 'fault_line.wait': 'wait' };
+const SPAN_KIND = { 'gen_ai.chat': 'model', 'gen_ai.decide': 'model', 'gen_ai.execute_tool': 'tool', 'gen_ai.invoke_agent': 'agent', 'fault_line.verify': 'check', 'fault_line.wait': 'wait' };
 const spanKind = s => (s.ok ? SPAN_KIND[s.op] || 'other' : 'bad');
 // The attributes worth reading without opening the span, under the names Sentry files them by.
 const AT_A_GLANCE = ['claims_total', 'claims_with_evidence', 'claims_unsupported', 'claims_shown', 'claims_partly_shown', 'claims_not_shown', 'gen_ai.usage.input_tokens', 'gen_ai.usage.output_tokens', 'error.type'];
@@ -188,8 +207,8 @@ const FAILURE = { daily_quota: 'out of free requests for the day', rate_limit: '
 /** The few things a reader looks for in a trace, counted from the run's own spans. */
 export function reading(spans) {
   const byId = new Map(spans.map(s => [s.id, s]));
-  const chats = spans.filter(s => s.op === 'gen_ai.chat');
-  const reads = chats.filter(s => byId.get(s.parent)?.name?.includes('support-judge'));
+  const chats = spans.filter(s => s.op === 'gen_ai.chat' || s.op === 'gen_ai.decide'); // recordings before v37 read with chat
+  const reads = chats.filter(s => s.op === 'gen_ai.decide' || byId.get(s.parent)?.name?.includes('support-judge'));
   const writes = chats.filter(s => !reads.includes(s));
   const tools = spans.filter(s => s.op === 'gen_ai.execute_tool' && !s.name.endsWith('submit_brief'));
   const checks = spans.filter(s => s.op === 'fault_line.verify');
@@ -301,22 +320,11 @@ export function briefView(run, note, { spans = null, follow = null } = {}) {
   // On a narrow screen the steps come after the whole brief, so there is a way down to them.
   const toSteps = h('button', {
     type: 'button', class: 'ag-see ag-narrow',
-    onClick: e => {
-      const steps = e.target.closest('.ag-grid')?.querySelector('.ag-timeline');
-      if (!steps) return;
-      steps.tabIndex = -1;
-      steps.focus({ preventScroll: true });
-      steps.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
-    },
+    onClick: e => goTo(e.target.closest('.ag-grid')?.querySelector('.ag-timeline')),
   }, 'See the steps it took');
   const leftOut = run.rejected.length ? h('button', {
     type: 'button', class: 'ag-see',
-    onClick: e => {
-      const list = e.target.closest('.ag-brief').querySelector('.ag-thrown');
-      list.tabIndex = -1;
-      list.focus({ preventScroll: true }); // so that keyboard and screen reader users arrive there too
-      list.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
-    },
+    onClick: e => goTo(e.target.closest('.ag-brief').querySelector('.ag-thrown')),
   }, `See the ${run.rejected.length} left out`) : null;
   return h('article', { class: 'ag-brief' },
     h('h2', null, `${run.person} of ${run.repo}`),
@@ -331,14 +339,15 @@ export function briefView(run, note, { spans = null, follow = null } = {}) {
     toSteps,
     support && READERS[secondReading(run)].note ? h('p', { class: 'muted ag-trace' }, READERS[secondReading(run)].note) : null,
     spans ? spanTree(spans) : null,
-    run.brief.summary ? h('p', { class: 'ag-summary' }, run.brief.summary, h('span', { class: 'muted' }, ' (The agent’s own summary, not checked.)')) : null,
+    run.brief.summary ? h('p', { class: 'ag-summary' }, ...prose(run.brief.summary), h('span', { class: 'muted' }, ' (The agent’s own summary, not checked.)')) : null,
     section(run, 'What is at risk', run.brief.at_risk, 'claim'),
     section(run, 'What the code does', run.brief.how_it_works, 'claim'),
     section(run, 'Ask them before they leave', run.brief.questions, 'question'),
     h('section', null, h('h3', null, 'Who should take over'), successor(run)),
     thrownOut(run),
     follow && follow.ids.length ? followUps(run, follow) : null,
-    h('p', null, h('button', { type: 'button', class: 'primary', onClick: () => download(run) }, 'Download the brief')));
+    h('p', null, h('button', { type: 'button', class: 'primary', onClick: () => download(run) }, 'Download the brief')),
+    h('button', { type: 'button', class: 'ag-see ag-narrow', onClick: () => goTo(document.querySelector('.ag-ask')) }, 'Choose another run'));
 }
 
 /** Put a run's two panels in the stage. */

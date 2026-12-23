@@ -7,6 +7,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 export const DIFFICULTY = 14; // leading zero bits: about 16,000 hashes, under a second or two in a browser
 export const PER_VISITOR_PER_HOUR = 4;
 export const PER_DAY = 60;
+export const PER_VISITOR_PER_DAY = 10; // one visitor cannot use up everyone's day
 const TICKET_MS = 10 * 60_000;
 
 // Gemini API Additional Terms: only paid services may be offered to users in the EEA, Switzerland or the UK.
@@ -31,9 +32,10 @@ export function zeroBits(buf) {
 }
 export const solves = (ticket, solution, difficulty = DIFFICULTY) => /^\d{1,10}$/.test(solution) && zeroBits(createHash('sha256').update(`${ticket}:${solution}`).digest()) >= difficulty;
 
-export function makeGuard({ perHour = PER_VISITOR_PER_HOUR, perDay = PER_DAY, difficulty = DIFFICULTY } = {}) {
+export function makeGuard({ perHour = PER_VISITOR_PER_HOUR, perDay = PER_DAY, perVisitorDay = PER_VISITOR_PER_DAY, difficulty = DIFFICULTY } = {}) {
   const used = new Map(); // ticket -> expiry
   const visits = new Map(); // visitor -> start times
+  const daily = new Map(); // visitor -> runs started today
   let day = ''; let today = 0; let running = false;
   return {
     difficulty,
@@ -46,15 +48,17 @@ export function makeGuard({ perHour = PER_VISITOR_PER_HOUR, perDay = PER_DAY, di
       if (!solves(ticket, String(solution), difficulty)) return { status: 403, code: 'proof', message: 'The browser check did not pass. Reload the page and try again.' };
       if (running) return { status: 429, code: 'busy', message: 'The agent is working on another request. Try again in a minute, or open a saved run.' };
       const today_ = new Date(now).toISOString().slice(0, 10);
-      if (today_ !== day) { day = today_; today = 0; }
+      if (today_ !== day) { day = today_; today = 0; daily.clear(); }
       if (today >= perDay) return { status: 429, code: 'daily', message: 'Today’s live runs are used up. The saved runs still work.' };
       const recent = (visits.get(who) || []).filter(t => now - t < 3600_000);
       if (recent.length >= perHour) return { status: 429, code: 'visitor', message: `You can start ${perHour} live runs an hour. The saved runs have no limit.` };
+      if ((daily.get(who) || 0) >= perVisitorDay) return { status: 429, code: 'visitor', message: `You can start ${perVisitorDay} live runs a day. The saved runs have no limit.` };
       used.set(ticket, Number(exp));
+      daily.set(who, (daily.get(who) || 0) + 1);
       visits.set(who, [...recent, now]);
       today++; running = true;
       return null;
     },
-    done() { running = false; },
+    done({ refund = false } = {}) { running = false; if (refund && today > 0) today--; },
   };
 }

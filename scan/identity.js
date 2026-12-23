@@ -12,7 +12,7 @@ export function parseMailmap(source = '') {
   const byBoth = new Map(); // "commit name\0commit email" -> { name?, email? }
   for (const raw of String(source).split('\n')) {
     const line = raw.replace(/#.*$/, '').trim();
-    if (!line) continue;
+    if (!line || line.length > 500) continue; // no real mailmap line is longer
     const parts = [...line.matchAll(/([^<>]*)<([^<>]*)>/g)].map(m => ({ name: m[1].trim(), email: m[2].trim().toLowerCase() }));
     if (parts.length === 1) {
       const [p] = parts;

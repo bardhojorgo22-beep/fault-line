@@ -20,16 +20,33 @@ export function joinPath(base, rel) {
 }
 
 // Comments are removed so a commented-out import does not become an edge. Strings stay (they are the specifiers).
-const stripJs = s => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:\\])\/\/[^\n]*/g, '$1');
+// Every pattern here reads files from any public repository, so none may backtrack without a bound: one crafted file of
+// newlines or "/*" used to hold the server for minutes.
+export function stripBlockComments(s) {
+  let out = '';
+  let at = 0;
+  for (;;) {
+    const from = s.indexOf('/*', at);
+    const to = from < 0 ? -1 : s.indexOf('*/', from + 2);
+    if (to < 0) return out + s.slice(at);
+    out += `${s.slice(at, from)} `;
+    at = to + 2;
+  }
+}
+const stripJs = s => stripBlockComments(s).replace(/(^|[^:\\])\/\/[^\n]*/g, '$1');
 
 export function jsSpecifiers(src) {
   const code = stripJs(src);
   const out = new Set();
+  // "import 'x'" or "import ... from 'x'": what stands before the quote is read once, then looked at.
+  for (const m of code.matchAll(/(?:^|[;\n}])[ \t\r]*(?:import|export)(?=[\s{*'"])([\w*$\s{},]{0,2000})['"]([^'"\n]{1,500})['"]/g)) {
+    const between = m[1].trim();
+    if (between === '' || /(^|[\s}*])from$/.test(between)) out.add(m[2]);
+  }
   const patterns = [
-    /(?:^|[;\n}])\s*(?:import|export)\s+(?:type\s+)?(?:[\w*$\s{},]+?\s+from\s+)?['"]([^'"\n]+)['"]/g,
     /\bimport\s*\(\s*['"]([^'"\n]+)['"]\s*\)/g,
     /\brequire\s*\(\s*['"]([^'"\n]+)['"]\s*\)/g,
-    /(?:^|\n)\s*}\s*from\s+['"]([^'"\n]+)['"]/g,
+    /(?:^|\n)[ \t\r]*}\s*from\s+['"]([^'"\n]+)['"]/g,
   ];
   for (const re of patterns) for (const m of code.matchAll(re)) out.add(m[1]);
   return [...out];
@@ -38,7 +55,7 @@ export function jsSpecifiers(src) {
 export function pySpecifiers(src) {
   const out = [];
   const code = src.replace(/("""|''')[\s\S]*?\1/g, ' ').replace(/#[^\n]*/g, '');
-  for (const m of code.matchAll(/^[ \t]*from[ \t]+(\.*)([\w.]*)[ \t]+import[ \t]+(\([\s\S]*?\)|[^\n]+)/gm)) {
+  for (const m of code.matchAll(/^[ \t]*from[ \t]+(\.{0,50}(?!\.))([\w.]{0,500})[ \t]+import[ \t]+(\([^()]{0,4000}\)|[^\n]+)/gm)) {
     const names = m[3].replace(/[()\\]/g, ' ').split(',').map(x => x.trim().split(/\s+as\s+/)[0].trim()).filter(x => /^\w+$/.test(x));
     out.push({ dots: m[1].length, module: m[2], names });
   }
@@ -54,23 +71,23 @@ export function pySpecifiers(src) {
 export function goSpecifiers(src) {
   const code = stripJs(src);
   const out = [];
-  for (const block of code.matchAll(/^import\s*\(([\s\S]*?)\)/gm)) for (const m of block[1].matchAll(/"([^"\n]+)"/g)) out.push(m[1]);
+  for (const block of code.matchAll(/^import\s*\(([^()]{0,10000})\)/gm)) for (const m of block[1].matchAll(/"([^"\n]+)"/g)) out.push(m[1]);
   for (const m of code.matchAll(/^import\s+(?:[\w.]+\s+)?"([^"\n]+)"/gm)) out.push(m[1]);
   return out;
 }
 
 export function rustSpecifiers(src) {
   const code = stripJs(src);
-  const mods = [...code.matchAll(/^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;/gm)].map(m => m[1]);
+  const mods = [...code.matchAll(/^[ \t]*(?:pub(?:\([^)\n]{0,100}\))?[ \t]+)?mod[ \t]+(\w+)[ \t]*;/gm)].map(m => m[1]);
   const uses = [...code.matchAll(/\buse\s+crate::([\w:]+)/g)].map(m => m[1].split('::'));
   return { mods, uses };
 }
 
-export const javaSpecifiers = src => [...stripJs(src).matchAll(/^\s*import\s+(?:static\s+)?([\w.]+)\s*;?\s*$/gm)].map(m => m[1]);
-export const cSpecifiers = src => [...stripJs(src).matchAll(/^\s*#\s*include\s+"([^"\n]+)"/gm)].map(m => m[1]);
+export const javaSpecifiers = src => [...stripJs(src).matchAll(/^[ \t]*import[ \t]+(?:static[ \t]+)?([\w.]+)[ \t]*;?[ \t\r]*$/gm)].map(m => m[1]);
+export const cSpecifiers = src => [...stripJs(src).matchAll(/^[ \t]*#[ \t]*include[ \t]+"([^"\n]+)"/gm)].map(m => m[1]);
 export function rubySpecifiers(src) {
   const out = [];
-  for (const m of src.matchAll(/^\s*(require_relative|require)\s*\(?\s*['"]([^'"\n]+)['"]/gm)) out.push({ relative: m[1] === 'require_relative', spec: m[2] });
+  for (const m of src.matchAll(/^[ \t]*(require_relative|require)[ \t]*\(?[ \t]*['"]([^'"\n]+)['"]/gm)) out.push({ relative: m[1] === 'require_relative', spec: m[2] });
   return out;
 }
 
