@@ -1,6 +1,8 @@
 <!-- DRAFT for Joani. Nothing is posted by Claude. Tags: devchallenge, sentrychallenge. Fill the [SCREENSHOT n] marks from
 docs/SENTRY-SCREENSHOTS.md, check every sentence, and rewrite anything that does not sound like you. -->
 
+<!-- Cover image (1000x420): docs/evidence/dev-cover.png -->
+
 # What leaves with them? A handover agent that has to prove every line
 
 ## What I Built
