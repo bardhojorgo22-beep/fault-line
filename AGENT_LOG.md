@@ -212,7 +212,40 @@ The tool alone, timed without the model, on the first read after GitHub's five-m
 What the tool returned was identical on all five. These are timings from this laptop, not from traces; the traced runs
 show what it is worth in a whole run.
 
+## 21. v23: follow-up questions, chosen by what got through the checks
+
+A brief can now be asked one of a few fixed questions, as further turns of the same conversation. Fixed, so that no
+typed text reaches the model or Sentry. Real runs, one each, claims kept of claims filed:
+
+| Question | Kept | Trace |
+|---|---|---|
+| What breaks first if someone changes this code, and which files lean on it? | 1 of 4 | `6c1c98bc045e479ab3b9597fac1210ab` |
+| Which obvious-looking change would be a mistake? | 0 of 2 | `127fd77890a54f79a148b0150e1829ef` |
+| Which places should a new owner read first? | 1 of 4 | `326bffbead604b51bcf11d1d7b67a383` |
+| What was being changed most recently? | 0 of 7 | `fab357ecf6c44129adc4871ebfb00722` |
+| What has had to be put right before? | 3 of 3 | `b1aa18793fad42bebfde30da3c891f1c` |
+| What do their comments say to be careful about? | 3 of 3 | `e4d16731395d4833a2d0e09a476ce788` |
+
+The second reader was right to refuse the failures: they rested on a `def` line or a class name. The two questions that
+stayed are those whose answers are written down in the repository.
+
+## 22. v23: quoted lines labelled "authorship"
+
+The arguments on a `submit_brief` span (trace `cc069865943f46f9ba81730bcf104eb7`) showed correct quotes filed as
+`"type": "authorship"`, which the check refuses as saying nothing about the code. A citation that carries a quote is now
+checked as a quote, the stricter test. The successor's citations are unchanged.
+
+## 23. One browser trace for the whole visit
+
+A live follow-up on the deployed site showed the same trace ID as its brief (`db736b4f635e41238d47a31e4769aefd`): the
+browser SDK keeps one trace for as long as the page is open, so every investigation piled into it. Each request now
+starts its own, and the conversation ID ties the turns together. Afterwards: brief `636e9098f60f48c98e90de6a71e051b6`,
+follow-up `bb553c4a218343849110de341a758b96`.
+
 ## Also seen
+
+Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
+list would have crashed the run. It was not seen in a real run.
 
 One run lost 6 spans to a network error between this laptop and Sentry. Nothing in the run said so; only the SDK's
 drop report did, which the server now logs.
