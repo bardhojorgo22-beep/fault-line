@@ -39,8 +39,8 @@ do better than a sentence, the program counts: how much of that code the suggest
 [LINK: https://fault-line-alpha.vercel.app/agent]
 
 Saved runs open by themselves, with no sign-in and no quota. Each shows its steps, the evidence under every claim, two
-recorded follow-up answers and **the spans Sentry received for it**, so you can read the instrumentation without access
-to my Sentry project. You can also run it on a repository yourself: live runs share a free quota, are limited to four an
+recorded follow-up answers and **the spans Sentry received for it**, summed up in a few counted lines, so you can read the
+instrumentation without access to my Sentry project. You can also run it on a repository yourself: live runs share a free quota, are limited to four an
 hour per visitor, and are not offered from the EU, UK or Switzerland (Google's terms for the free tier).
 
 ## Code
