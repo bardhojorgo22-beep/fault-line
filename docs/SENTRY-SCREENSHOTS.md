@@ -10,6 +10,9 @@ rather than what to type. Sentry's agent pages are under **Explore → Agents** 
 
 Captions are drafts. Change them if the screenshot shows something else. Nobody has looked at these in Sentry yet.
 
+If a view shows a dollar cost, Sentry has calculated it from the models' list prices. The key is on the free tier with no
+billing, so nothing was charged: say so under any screenshot that shows a cost.
+
 **If you only take six, take 1, 2, 7, 8, 10 and 11.**
 
 ## Before
