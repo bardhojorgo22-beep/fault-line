@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { rowsFromSpans, rowsFromSteps, readerReasons, seconds } from '../../web/src/trace-rows.js';
+import { rowsFromSpans, rowsFromSteps, readerReasons, itemTexts, verdicts, seconds } from '../../web/src/trace-rows.js';
 import { struck, score, firstDoubt, keySentence, forReader, refused, sentBack } from '../../web/src/story.js';
 import { markdown } from '../../web/src/agent-view.js';
 
@@ -76,6 +76,19 @@ test('an entry the model filed with no sentence is not counted as a claim thrown
   const run = { rejected: [{ text: '', reasons: [blank] }], tally: { kept: 3, thrownOut: 1, shown: 3, partly: 0 }, checks: [{ claims: 4, accepted: 3, rejected: 1, reasons: [blank] }, { claims: 0, accepted: 0, rejected: 0, support: { notShown: 0 } }] };
   assert.equal(score(run).kept[0], '3 of 3');
   assert.equal(sentBack(run), 0);
+});
+
+test('every verdict the second reader row shows has the claim it is about', () => {
+  for (const { slug, run, spans } of runs) {
+    for (const d of spans.filter(s => s.op === 'gen_ai.decide' && s.ok)) {
+      const texts = itemTexts(d, spans, run.brief);
+      for (const k of verdicts(d).keys()) assert.ok(texts.get(k)?.length > 10, `${slug}: claim ${k} has no words`);
+    }
+  }
+  // On tornado the third item is the first claim about what the code does, not the third claim of the brief.
+  const [tornado] = runs;
+  const first = tornado.spans.find(s => s.op === 'gen_ai.decide' && s.ok);
+  assert.equal(itemTexts(first, tornado.spans, tornado.run.brief).get(3), tornado.run.brief.how_it_works[0].claim);
 });
 
 test('the download prints each place a claim cites once', () => {

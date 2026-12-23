@@ -1,7 +1,7 @@
 // The trace of a run on screen: a waterfall on one clock, each row a step that opens. It fills in while a visitor's own
 // run happens, and can be replayed afterwards. The rows come from trace-rows.js; only text ever goes into the page.
 import { h, replace, num, plural, reducedMotion } from './dom.js';
-import { rowsFromSpans, rowsFromSteps, tick, seconds, verdicts, judgedTexts, reading, FAILURE } from './trace-rows.js';
+import { rowsFromSpans, rowsFromSteps, tick, seconds, verdicts, itemTexts, reading, FAILURE } from './trace-rows.js';
 
 /** A box that scrolls by itself has to take the keyboard, or what is below its edge cannot be read without a mouse. Only
     while it does scroll: otherwise it would be a stop with nothing to do. */
@@ -45,7 +45,7 @@ function tokenWords(span, step) {
 
 const WORDS = { shown: 'shown', partly: 'partly', not_shown: 'struck' };
 
-/** ctx: { checks (of this turn), turnRows (all rows of this turn) } */
+/** ctx: { rows, checks, spans, brief }, all of this turn. */
 function inside(r, ctx) {
   const [span] = r.spans;
   const [step] = r.steps;
@@ -70,13 +70,13 @@ function inside(r, ctx) {
   }
   if (r.kind === 'judge') {
     const decide = r.spans.filter(s => s.op === 'gen_ai.decide' && s.ok && !attr(s, 'fault_line.request.cancelled')).at(-1);
-    const texts = decide ? judgedTexts(decide) : new Map();
+    const texts = decide ? itemTexts(decide, ctx.spans, ctx.brief) : new Map();
     const list = decide ? [...verdicts(decide)] : [];
     const judged = Number(attr(span, 'claims_judged')) || 0;
     return [
       list.length
         ? h('ol', { class: 'ag-verdicts', 'aria-label': 'Verdicts' }, list.map(([k, v]) => h('li', { class: `v-${v.choice}` },
-          h('strong', null, WORDS[v.choice] || v.choice), ' ', texts.has(k) ? h('span', { class: 'ag-judged' }, texts.get(k), ' ') : h('span', { class: 'muted' }, `Claim ${k}. `), h('span', { class: 'ag-reason' }, v.reason))))
+          h('strong', null, WORDS[v.choice] || v.choice), ' ', texts.has(k) ? h('span', { class: 'ag-judged' }, texts.get(k), ' ') : h('span', { class: 'muted' }, `Claim ${k}, its words cut from this recording: `), h('span', { class: 'ag-reason' }, v.reason))))
         : h('p', { class: 'muted' }, step?.detail || 'A second model reads each claim beside its own quotes, and nothing else.'),
       list.length && judged > list.length ? h('p', { class: 'muted' }, `${plural(judged - list.length, 'more verdict')}: this recording’s copy of the span is cut short.`) : null,
       sentrySide(r.spans),
@@ -108,6 +108,7 @@ export function traceView({ label, live = false }) {
   const spans = new Map();
   let steps = [];
   let checks = null;
+  let brief = null;
   let rows = [];
   let total = 1;
   let ticker = null;
@@ -135,7 +136,7 @@ export function traceView({ label, live = false }) {
   }
   function fill(it) {
     const raw = it.body.querySelector('.ag-raw')?.open;
-    replace(it.body, inside(it.row, { rows, checks }));
+    replace(it.body, inside(it.row, { rows, checks, spans: [...spans.values()], brief }));
     if (raw) it.body.querySelector('.ag-raw').open = true;
   }
 
@@ -256,6 +257,7 @@ export function traceView({ label, live = false }) {
       else for (const [id, s] of spans) if (s.open) spans.set(id, { ...s, open: false, ms: sofar(s) });
       if (run.steps) steps = [...run.steps];
       checks = run.checks || checks;
+      brief = run.brief || brief;
       draw();
       for (const it of items.values()) if (it.details.open) fill(it);
       replay.hidden = !rows.length || reducedMotion();
