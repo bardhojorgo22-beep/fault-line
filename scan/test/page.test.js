@@ -13,7 +13,7 @@ test('paths sort into source, tests, tooling and the rest', () => {
   const tier = (p, k = 'code') => tierOf({ p, k });
   for (const p of ['src/app.py', 'setup.py', 'lib/tools/search.js', 'src/main/java/com/example/App.java']) assert.equal(tier(p), 0, p);
   assert.equal(tier('tests/test_app.py', 'test'), 1);
-  for (const p of ['scripts/release.ts', '.github/scripts/x.js', 'app/migrations/0001.py', 'vite.config.ts', '.eslintrc.js']) assert.equal(tier(p), 2, p);
+  for (const p of ['scripts/release.ts', 'compiler/scripts/build.mjs', 'script/test.sh', '.github/scripts/x.js', 'app/migrations/0001.py', 'vite.config.ts', '.eslintrc.js']) assert.equal(tier(p), 2, p);
   assert.equal(tier('pyproject.toml', 'config'), 2);
   for (const p of ['examples/a/index.js', 'playground/x/main.ts', 'docs_src/a.py', 'demos/chat/chat.py']) assert.equal(tier(p), 3, p);
   assert.equal(tier('docs/releases/1.8.txt', 'docs'), 3);
@@ -54,6 +54,17 @@ test('a checklist line that starts with "the new owner" starts with a capital', 
   const [folder] = handoverPlan(scan({ others: [] }), { personId: 'c1' }).folders;
   assert.equal(folder.successor, null);
   assert.ok(folder.checklist.some(c => c.startsWith('The new owner makes one real change')), folder.checklist.join('|'));
+});
+
+test('the downloaded plan opens with what is at stake and where to start, and the notes say what was not read', () => {
+  const ds = repoDataset(scan({ stats: { filesIgnored: 3, filesGenerated: 1, filesDropped: 0, filesNoHistory: 2 }, depsInfo: { edges: 0, read: 4 }, fetch: { sourcesTruncated: true } }));
+  const md = ds.markdown(ds.plan(ds.defaultKey()));
+  const head = md.slice(0, md.indexOf('\n## '));
+  assert.match(head, /If Contributor 1 leaves, \d+ files stall/);
+  assert.match(head, /Read at commit abc1234\. Start with src\/core\/, /);
+  assert.match(head, /Contributors are numbered/);
+  assert.ok(ds.notes.some(n => n.startsWith('2 other files had no counted change')), ds.notes.join('|'));
+  assert.ok(ds.notes.some(n => n.includes('some import links are missing')), ds.notes.join('|'));
 });
 
 test('the first three folders are named, and their effect is what the engine gives', () => {

@@ -84,6 +84,14 @@ leave, and download a plan for handing it over.
   contributors, and the saved agent run suggested it as successor. Such commits are now treated like bot commits
   (tornado: 348 files became 323; the other four examples are unchanged).
 - Imports could be linked to the wrong file of the same name: flask's page said a one-line test stub was imported by 43 files, and tornado's `import asyncio` went to its own `asyncio.py`. Python imports now resolve as Python would, and Ruby's `net/http` likewise; the examples were rebuilt (flask 210 links to 191, tornado 552 to 506, click 165 to 160).
+- Files were shown as stalled although other active people had changed them: the scan passed on only three of the
+  people who had changed a file without being its author, often ones long gone. Now everyone still active counts. On
+  the saved examples: express 72 stalled became 56, tornado 259 became 211, flask 113 became 108. Suggested
+  successors, shares of changes and resilience scores moved with it.
+- The checklist gave the work and a code-owner line to the person its own card called barely knowing the files.
+- The downloaded plan now opens with what is at stake, the commit and the folders to start with.
+- The page now says when files changed only by bots or AI tools are not shown, and when a very large repository's
+  imports were read only in part.
 - "1 files slow down".
 - On a phone, the input's placeholder was cut off and folder names in the handover plan broke in two. The placeholder
   was still cut off at 320 px; there it is now shorter.

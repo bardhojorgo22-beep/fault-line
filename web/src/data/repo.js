@@ -8,6 +8,7 @@ import { resilience } from '../../../app/src/engine/metrics.js';
 import { num, plural, pct } from '../dom.js';
 
 const CANDIDATES = 14;
+const ALSO_SHOWN = 5;
 const short = p => p.slice(p.lastIndexOf('/') + 1);
 
 /** "113 files stall and 33 slow down", with the verbs agreeing for one file. */
@@ -20,7 +21,7 @@ export function effectsText(stalled, delayed) {
 }
 
 /** What the two words on the map mean for a repository: the engine's rules (backupCandidates, REPO_CONFIG) in one line. */
-export const DEFINITIONS = 'Stalled: they are the file’s only author, and nobody else active has changed it or is an author of a file linked to it. Slowed: someone else could take it over with some learning, or it imports a file that is stalled or slowed.';
+export const DEFINITIONS = 'Stalled: they are the file’s only author, and nobody else active has changed it or is an author of a file linked to it. Slowed: someone else could take it over with some learning, or it imports a stalled or slowed file closely enough for the delay to reach it.';
 
 /** Treemap groups: the first two folder levels. */
 const groupOf = path => { const d = folderOf(path); return d === '(root)' ? '(root)' : d.split('/').slice(0, 2).join('/'); };
@@ -162,6 +163,14 @@ export function repoDataset(scan, { showNames = false, example = null } = {}) {
     return r.text;
   };
 
+  /** Those still active first; past five, a count, including the people the scan counted without listing. */
+  const alsoChanged = (i, who) => {
+    const list = [...touched[i]].sort((a, b) => !!scan.people[a.p].inactive - !!scan.people[b.p].inactive);
+    const rest = list.length - Math.min(list.length, ALSO_SHOWN) + (scan.files[i].u || 0);
+    if (!list.length) return ['Nobody else'];
+    return [...who(list.slice(0, ALSO_SHOWN)), ...(rest ? [`and ${num(rest)} more`] : [])];
+  };
+
   const detail = (id, key) => {
     const i = +id.slice(1);
     const f = scan.files[i];
@@ -173,7 +182,7 @@ export function repoDataset(scan, { showNames = false, example = null } = {}) {
       link: scan.repo.owner ? `https://github.com/${scan.repo.owner}/${scan.repo.name}/blob/${scan.repo.branch || 'HEAD'}/${f.p.split('/').map(encodeURIComponent).join('/')}` : null,
       rows: [
         ['Authors', authors[i].length ? authors[i].map(a => `${label(a.p)}${scan.people[a.p].inactive ? ' (inactive)' : ''} · DOA ${a.doa.toFixed(2)} · ${plural(a.dl, 'change')}`) : ['No one qualifies: knowledge is spread']],
-        ['Also changed it', touched[i].length ? who(touched[i]) : ['Nobody else']],
+        ['Also changed it', alsoChanged(i, who)],
         ['Created by', [f.c >= 0 ? label(f.c) : 'Unknown (a bot or a merge commit)']],
         ['Changes', [`${plural(f.t, 'change')} in all, ${num(f.r)} in the last year, last one ${plural(f.d, 'day')} before the newest commit`]],
         ['Imports', [plural(imports[i].length, 'file')]],
@@ -225,8 +234,22 @@ export function repoDataset(scan, { showNames = false, example = null } = {}) {
     // filesIgnored is everything at HEAD that was not analysed for what it is, generated files included.
     `${plural(summary.files, 'file')} analysed. ${scan.stats.filesIgnored ? `${plural(scan.stats.filesIgnored, 'file')} left out: images and other binaries, lock files, changelogs, and generated, vendored or test-data files.` : 'No files left out.'}`,
     ...(scan.stats.filesDropped ? [`The other ${plural(scan.stats.filesDropped, 'file')}, the least changed, were not analysed: a scan stops at ${num(summary.files)}, so every count here is about those.`] : []),
+    ...(scan.stats.filesNoHistory ? [`${plural(scan.stats.filesNoHistory, 'other file')} had no counted change (only bots, AI tools or merges) and ${scan.stats.filesNoHistory === 1 ? 'is' : 'are'} not shown.`] : []),
     scan.depsInfo ? `${plural(scan.depsInfo.edges, 'import link')} found in ${plural(scan.depsInfo.read, 'source file')}.` : 'Imports were not read.',
+    ...(scan.depsInfo && scan.fetch?.sourcesTruncated ? ['A live scan reads only part of a very large repository’s source files, so some import links are missing.'] : []),
   ];
+
+  /** What the downloaded plan says before its folders: what is at stake, the commit, where to start. */
+  const planSummary = thePlan => {
+    if (!thePlan.personId || !thePlan.folders.length) return [];
+    const s = story(`person:${thePlan.personId}`);
+    const first = thePlan.folders.slice(0, 3).map(f => (f.folder === '(root)' ? 'the repository root' : `${f.folder}/`));
+    return [
+      `${s.lead} ${s.rest}`,
+      `Read at commit ${scan.repo.head}. Start with ${first.length === 1 ? first[0] : `${first.slice(0, -1).join(', ')} and ${first.at(-1)}`}.`,
+      ...(showNames ? [] : ['Contributors are numbered. To see who is who, switch on “Show names from public commits” on the page.']),
+    ];
+  };
 
   const pathOf = id => scan.files[+id.slice(1)].p;
 
@@ -239,7 +262,7 @@ export function repoDataset(scan, { showNames = false, example = null } = {}) {
     people: rows.length ? rows : [], allPeople: scan.people.map((p, i) => ({ key: `person:${p.id}`, label: label(i), inactive: p.inactive, holds: summary.soleByPerson[i].length })),
     rankStep, sortRows, defaultKey, scenario, story, stats, overview, hops, detail, plan, impact,
     nameFor: key => label(personOfKey(key)),
-    markdown: thePlan => planToMarkdown(thePlan, { repo: `${scan.repo.owner}/${scan.repo.name}`, asOf: scan.window.asOf }),
+    markdown: thePlan => planToMarkdown(thePlan, { repo: `${scan.repo.owner}/${scan.repo.name}`, asOf: scan.window.asOf, summary: planSummary(thePlan) }),
     words: { item: 'file', items: 'files', stalled: 'Stalled', delayed: 'Slowed', unit: 'author' },
     legend: [['sole', 'one author'], ['gone', 'one author, inactive'], ['shared', 'two or more authors'], ['none', 'no clear author']],
     hasNames: scan.people.some(p => 'name' in p),
