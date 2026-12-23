@@ -1,0 +1,148 @@
+// What the agent can find out about one public repository, and a record of what it has actually been shown. The
+// verifier accepts a citation only if the cited thing is real AND was shown to the agent.
+import { fileIndex, importanceOf } from '../../../scan/repograph.js';
+import { makeScrubber, PEOPLE_FILES } from './scrub.js';
+
+const RAW = 'https://raw.githubusercontent.com';
+const MAX_FILE = 400_000;
+const MAX_LINES = 140; // per read
+const MAX_CHARS = 5000; // per read
+const LINE_CHARS = 200;
+const isoDay = ts => new Date(ts * 1000).toISOString().slice(0, 10);
+
+export class ToolError extends Error {
+  constructor(code, message) { super(message); this.code = code; }
+}
+
+/** ref: { owner, repo }; the rest is what analyzeRepo's `inspect` hook hands over, plus its result. */
+export function makeEvidence({ ref, result, walk, order, objects, identifier, head, fetchImpl = fetch, signal }) {
+  const newIndex = new Map(order.map((old, n) => [old, n]));
+  const everyone = identifier.everyone();
+  const scrub = makeScrubber(
+    everyone.map((p, old) => ({ ...p, label: newIndex.has(old) ? result.people[newIndex.get(old)].label : '[person]' })),
+    { keep: [ref.owner, ref.repo] });
+
+  const { authors, touched } = fileIndex(result);
+  const indexOf = new Map(result.files.map((f, i) => [f.p, i]));
+  const importers = result.files.map(() => []);
+  const imports = result.files.map(() => []);
+  for (const [a, b] of result.deps || []) { imports[a].push(b); importers[b].push(a); }
+
+  const person = i => result.people[i];
+  const labelToIndex = new Map(result.people.map((p, i) => [p.label, i]));
+  const pathOf = i => result.files[i].p;
+
+  // Commits per file, newest first.
+  const byPath = new Map();
+  const commits = new Map(); // short sha -> { sha, subject, paths:Set }
+  for (const entry of [...walk.log].sort((a, b) => b.ts - a.ts)) {
+    for (const [path] of entry.changes) {
+      if (!indexOf.has(path)) continue;
+      if (!byPath.has(path)) byPath.set(path, []);
+      byPath.get(path).push(entry);
+    }
+  }
+  const subjectOf = sha => {
+    const raw = objects.get(sha)?.data?.toString('utf8') || '';
+    const cut = raw.indexOf('\n\n');
+    return scrub((cut < 0 ? '' : raw.slice(cut + 2)).split('\n')[0], { subject: true }).slice(0, 140).trim();
+  };
+
+  const need = path => {
+    const i = indexOf.get(String(path ?? '').replace(/^\.?\//, ''));
+    if (i === undefined) throw new ToolError('no_such_file', `There is no file "${String(path).slice(0, 120)}" in this repository at this commit (or it is left out as generated or vendored).`);
+    return i;
+  };
+
+  const texts = new Map();
+  /** The file as the agent may see it: people removed. */
+  async function text(path) {
+    const i = need(path);
+    const p = pathOf(i);
+    if (PEOPLE_FILES.test(p)) throw new ToolError('people_file', 'That file is a list of people, which the agent does not read.');
+    if (texts.has(p)) return texts.get(p);
+    const url = `${RAW}/${ref.owner}/${ref.repo}/${head}/${p.split('/').map(encodeURIComponent).join('/')}`;
+    const res = await fetchImpl(url, { signal, redirect: 'error' });
+    if (!res.ok) throw new ToolError('fetch_failed', `GitHub answered ${res.status} for that file.`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > MAX_FILE) throw new ToolError('too_large', 'That file is too large to read.');
+    if (buf.includes(0)) throw new ToolError('binary', 'That file is not text.');
+    const clean = scrub(buf.toString('utf8')).replace(/\r\n?/g, '\n');
+    texts.set(p, clean);
+    return clean;
+  }
+
+  /** A fresh record of what one run has been shown. */
+  const newSeen = () => ({ files: new Map(), commits: new Map(), authorship: new Set() });
+  const sawAuthorship = (seen, path, i) => seen.authorship.add(`${path}\0${person(i).label}`);
+
+  const soleOf = who => result.files.map((_, i) => i).filter(i => authors[i].length === 1 && authors[i][0].p === who)
+    .sort((a, b) => importers[b].length - importers[a].length || importanceOf(result.files[b]) - importanceOf(result.files[a]) || a - b);
+
+  const about = i => {
+    const f = result.files[i];
+    return { path: f.p, kind: f.k, changes: f.t, changes_last_year: f.r, imported_by: importers[i].length };
+  };
+
+  const tools = {
+    list_sole_files(seen, who, { offset = 0 } = {}) {
+      const all = soleOf(who);
+      const page = all.slice(Math.max(0, offset | 0), Math.max(0, offset | 0) + 15);
+      for (const i of page) sawAuthorship(seen, pathOf(i), who);
+      return { only_author: person(who).label, total: all.length, shown: page.length, files: page.map(about) };
+    },
+    async read_file(seen, who, { path, start_line = 1, end_line } = {}) {
+      const body = await text(path);
+      const p = pathOf(need(path));
+      const lines = body.split('\n');
+      const from = Math.max(1, Math.min(lines.length, start_line | 0 || 1));
+      const to = Math.min(lines.length, from + MAX_LINES - 1, Math.max(from, end_line | 0 || from + MAX_LINES - 1));
+      let out = ''; let last = from - 1;
+      for (let n = from; n <= to; n++) {
+        const line = `${n}| ${lines[n - 1].slice(0, LINE_CHARS)}\n`;
+        if (out.length + line.length > MAX_CHARS) break;
+        out += line; last = n;
+      }
+      if (!seen.files.has(p)) seen.files.set(p, new Set());
+      for (let n = from; n <= last; n++) seen.files.get(p).add(n);
+      return { path: p, lines: `${from}-${last} of ${lines.length}`, content: out };
+    },
+    file_history(seen, who, { path } = {}) {
+      const p = pathOf(need(path));
+      const list = byPath.get(p) || [];
+      const shown = list.slice(0, 10).map(e => {
+        const sha = e.sha.slice(0, 7);
+        const subject = subjectOf(e.sha);
+        seen.commits.set(sha, { sha: e.sha, subject, paths: (seen.commits.get(sha)?.paths || new Set()).add(p) });
+        const who7 = newIndex.get(e.who);
+        return { sha, date: isoDay(e.ts), by: who7 === undefined ? 'a bot' : person(who7).label, subject };
+      });
+      return { path: p, commits_in_total: list.length, newest: shown };
+    },
+    file_links(seen, who, { path } = {}) {
+      const i = need(path);
+      return {
+        path: pathOf(i), imports: imports[i].slice(0, 12).map(pathOf), imported_by_count: importers[i].length, imported_by: importers[i].slice(0, 12).map(pathOf),
+        note: result.depsInfo ? undefined : 'Imports were not read for this repository.',
+      };
+    },
+    who_knows(seen, who, { path } = {}) {
+      const i = need(path);
+      const p = pathOf(i);
+      const row = (x, author) => {
+        sawAuthorship(seen, p, x.p);
+        return { contributor: person(x.p).label, author, changes: x.dl, ...(author ? { doa: x.doa } : {}), last_commit: person(x.p).last, inactive: person(x.p).inactive };
+      };
+      return { path: p, people: [...authors[i].map(a => row(a, true)), ...touched[i].map(t => row(t, false))] };
+    },
+  };
+
+  return {
+    head, result, scrub, text, newSeen, tools, soleOf, labelToIndex, person,
+    has: path => indexOf.has(path),
+    isAuthorOrToucher: (path, who) => { const i = indexOf.get(path); return i !== undefined && [...authors[i], ...touched[i]].some(x => x.p === who); },
+    commitTouches: (sha, path) => (byPath.get(path) || []).some(e => e.sha.startsWith(sha)),
+    subjectOf,
+    fileCount: result.files.length,
+  };
+}
