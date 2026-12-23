@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-23 10:11 Tirana)
+# STATUS (updated 2026-12-23 10:17 Tirana)
 
 ## The handover agent (Sentry Agent Tracing challenge)
 
@@ -19,7 +19,7 @@
 - The newest version is not faster or cheaper than earlier ones: see the table and its caveats in `docs/DEV-POST.md`.
 - "Fully shown by their quotes" is often around half: the second reader is a strict model and can be wrong.
 - The free tier often answers "overloaded", which costs a retry. Run limits are counted per server instance.
-- Safari and a real phone are untested. The main page is 2 px wider than a 320 px screen (fix after the video).
+- Safari and a real phone are untested. The main page is 2 px wider than a 320 px screen (fix ready, waits for the video).
 
 ## Needed from Joani
 
@@ -28,8 +28,9 @@
    so that I turn the agent's live runs off (they use your Gemini key).
 2. **Before you record at 2 pm:** click **Download the plan** once and check a file appears in Downloads, then **Sign
    out**, which keeps private repositories off camera.
-3. **After recording:** send "video done". Then the main page links to the agent and the waiting fix for private names in
-   server logs (`fix/private-name-in-logs`) goes live.
+3. **After recording:** send "video done". Then two waiting branches go live: `fix/private-name-in-logs` (private names
+   in server logs, the 320 px overflow) and `fix/main-page-after-video` (link to the agent, names escaped in the plan
+   download).
 4. **By 28 December, 08:59 Tirana:** write the DEV article in your own words from `docs/DEV-POST.md`, add the seven
    screenshots you were sent, and post it. Live runs are blocked in the EU, so use the saved runs from Austria.
 5. **After the Lineage report:** make a new GitHub App client secret and `SESSION_SECRET`, update Vercel, redeploy.

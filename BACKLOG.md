@@ -94,8 +94,10 @@ In order, from the repository root, after `set -a; . ~/.config/fault-line/agent.
 
 ## After the reviews (09:30)
 
-14. After the video: the main page overflows by 2 px at 320 px wide (seen in headless Firefox; the company chips).
-15. After the video: give the main page's plan download the same Markdown escaping as the agent's brief.
+14. Ready, after the video: the main page is 2 px wider than a 320 px screen. The cause is the plan's "needs an
+    owner" labels (not the company chips); fixed on `fix/private-name-in-logs`.
+15. Ready, after the video: Markdown escaping in the plan download, and a link to /agent from the main page, on
+    `fix/main-page-after-video` (merges cleanly with the branch above). Check the header at 320 px after merging.
 16. Done (v39): a slow writing model is asked again after 12 s.
 17. The second request fired once in ten runs (the second reader). After some days of runs, look in Sentry for spans
     with `fault_line.request.second`.
