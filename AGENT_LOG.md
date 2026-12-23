@@ -333,6 +333,13 @@ Writing this test turned up something in the code, not in a trace: the second re
 pace without waiting for it, and gave up on the first 429 or 503. When one model does both jobs, that silently skipped
 the second reading. v30 makes it wait its turn and try once more, each attempt as its own span.
 
+## 28. v31: the second reader did not fall back
+
+Five full runs on unusual repositories (slugify, github/gitignore, a book of notebooks, kilo, xsv), on this laptop with
+nothing sent to Sentry, all finished with a brief. In the first, the steps said the second reader's free requests were
+used up, "so claims are kept on the git check alone", while another model was available: only the writer fell back. v31
+hands the second reading to the next model, the writer's own if that is the only one left, with a test.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a

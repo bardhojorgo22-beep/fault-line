@@ -304,7 +304,8 @@ function model(script, seen, { verdict = () => 'shown', judged = [] } = {}) {
       judged.push(body);
       const items = body.input[0].content[0].text.split('\n\n');
       const verdicts = items.map((text, i) => ({ item: i + 1, verdict: verdict(text, judged.length), why: 'because' }));
-      if (verdicts.some(v => typeof v.verdict === 'number')) return Response.json({ error: { message: 'high demand' } }, { status: 503 });
+      const failed = verdicts.find(v => typeof v.verdict === 'number')?.verdict;
+      if (failed) return Response.json({ error: { message: failed === 429 ? 'Rate limit exceeded (limit: 500 requests per day)' : 'high demand' } }, { status: failed });
       return Response.json({ status: 'requires_action', usage: { total_input_tokens: 200, total_output_tokens: 50 }, steps: [{ type: 'function_call', id: 'j', name: 'report', arguments: { verdicts } }] });
     }
     seen.push(body);
@@ -495,6 +496,29 @@ test('a second reader that is busy is asked once more', { skip: !hasGit() && 'gi
   assert.equal(judged.length, 2);
   assert.ok(run.tally.shown > 0, 'the second answer was used');
   assert.ok(run.steps.some(s => s.kind === 'wait' && /trying once more/.test(s.detail)));
+});
+
+test('a second reader that is out of requests hands over to the other model', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing();
+  const fx = fixtureWithPeople();
+  writeFileSync(`${fx.dir}/src/spent.js`, 'export const spent = 1;\n');
+  fx.git(['add', '-A']);
+  fx.git(['commit', '-q', '-m', 'another file of its own']);
+  fx.head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir }).toString().trim();
+  fx.pack = fx.git(['pack-objects', '-q', '--stdout', '--revs', '--delta-base-offset', '--filter=blob:none'], 'ada', `${fx.head}\n`);
+  const gh = github(fx, []);
+  const scanned = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh });
+  const judged = []; const events = [];
+  await runFor({
+    cfg: { key: 'test-key-not-real', models: ['gemini-3.5-flash-lite'] }, ref: { owner: 'octo', repo: 'open' }, personId: scanned.people[0].id,
+    fetchImpl: withModel(gh, model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]], [], { judged, verdict: (text, n) => (n === 1 ? 429 : 'shown') })),
+    write: m => events.push(m),
+  });
+  const run = events.find(e => e.type === 'result').run;
+  assert.deepEqual(judged.map(b => b.model), ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite']);
+  assert.ok(run.tally.shown > 0, 'the claims were still read a second time');
+  assert.ok(run.steps.some(s => s.label === 'Second reader switched to gemini-3.5-flash-lite'));
+  assert.ok(!run.steps.some(s => s.label === 'Second reader unavailable'));
 });
 
 test('the second reader: a claim its quote does not show is sent back with the code under it, then left out', { skip: !hasGit() && 'git is not available' }, async () => {
