@@ -120,7 +120,11 @@ async function investigate(repo, person) {
           finished = true;
           if (message.run.cached) { trace.finish(); for (const step of message.run.steps) trace.add(step); }
           trace.finish(message.run.ms);
-          replace(right, briefView(message.run, message.run.cached ? 'Someone asked this exact question a moment ago, so this is that run.' : null));
+          const view = briefView(message.run, message.run.cached ? 'Someone asked this exact question a moment ago, so this is that run.' : null);
+          replace(right, view);
+          const heading = view.querySelector('h2');
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true }); // the brief is ready: say so to a screen reader, and leave the page where it is
         }
       });
     });
@@ -170,4 +174,21 @@ findForm.addEventListener('submit', async event => {
   } finally { button.disabled = false; }
 });
 
+/** Say up front when live runs cannot work here, rather than after a scan and a click. */
+async function liveState() {
+  const closed = document.getElementById('live-closed');
+  let setup;
+  try { setup = await getJson('/api/agent'); } catch { return; }
+  if (setup.blocked || !setup.available) {
+    closed.textContent = setup.blocked ? 'Live runs are not offered in the EU, UK or Switzerland, because Google’s free model tier does not allow it there. The saved runs above are real runs and work everywhere.' : 'Live runs are not set up on this copy of the site. The saved runs above work.';
+    closed.hidden = false;
+    return;
+  }
+  // Two small repositories that finish quickly.
+  const tries = document.getElementById('try');
+  tries.append(...['pallets/markupsafe', 'pallets/itsdangerous'].map(repo => h('button', { type: 'button', class: 'chip', onClick: () => { input.value = repo; findForm.requestSubmit(); } }, repo)));
+  tries.hidden = false;
+}
+
 savedRuns();
+liveState();

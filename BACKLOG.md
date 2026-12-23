@@ -2,23 +2,24 @@
 
 Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 December 13:00). Code freeze 26 December 20:00.
 
-## Now
+## Waiting for the free quota to reset (09:00 Tirana, 23 December)
 
-1. Deploy `/agent`, confirm on the live site: saved runs, one live run, browser span through the tunnel, main pages unchanged.
-2. Stress test the deployed endpoint: bad input, huge repository, private repository, limits, phone width.
-3. Re-record the saved runs with the final agent version.
+1. Record the five saved runs with the current agent: click, flask, requests, tornado, fastify.
+2. Run the fixed test set and grade both with the outside grader; add the numbers to AGENT_LOG.md and the DEV draft.
+3. Update the README credits for the saved runs' repositories and licences. Deploy, verify.
 
 ## Next
 
-4. Follow-up questions on a finished brief, checked the same way, in the same conversation: makes Sentry
-   Conversations a real multi-turn view and gives the page something to do after reading.
-5. Show the versions story on the page itself (the before/after table), so a judge sees what the traces changed without
-   opening the repository.
-6. Accessibility pass on `/agent`: keyboard only, focus after a run, screen reader labels for the trace bars.
-7. Find where tokens go (per span) and cut what is wasted; report the number whichever way it goes.
+4. Follow-up questions on a finished brief, checked the same way, in the same conversation (a multi-turn view in Sentry).
+5. Accessibility pass on /agent: keyboard only, focus after a run, screen reader labels.
+6. Where the tokens go, per span; cut what is wasted and report the number.
 
-## Later, or needs Joani
+## Needs Joani
 
-8. Confirm traces, Conversations and dashboards in Sentry's interface (needs a sign-in; Joani).
-9. Link to `/agent` from the main pages: only after the Checkpoint video is recorded.
-10. Sentry alert on `claims_unsupported > 0` or daily-quota errors (changes account settings: Joani decides).
+7. Confirm traces, Conversations and dashboards in Sentry's interface and take the screenshots.
+8. Link to /agent from the main page: only after the Checkpoint video is recorded.
+9. Check the age rule before entering DEV (18+), then post the draft in docs/DEV-POST.md in your own words.
+
+## Done
+
+/agent page, saved runs, live deploy, stress tests (24 cases), second reader, "what the traces showed" on the page.
