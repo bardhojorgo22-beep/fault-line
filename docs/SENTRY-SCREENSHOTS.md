@@ -50,7 +50,7 @@ billing, so nothing was charged: say so under any screenshot that shows a cost.
     follow-up `ce50d8129cfb45ec8a8c3d19e43ccab1`.
     *"Two turns, two traces, one conversation: the brief and the question asked about it."*
 12. **Versions side by side.** [Open this view](https://joani.sentry.io/explore/traces/?project=4512648261861456&statsPeriod=7d&query=span.description%3A%22verify%20citations%22&mode=aggregate&aggregateField=%7B%22groupBy%22%3A%22release%22%7D&aggregateField=%7B%22yAxes%22%3A%5B%22avg%28tags%5Bclaims_unsupported%2Cnumber%5D%29%22%5D%7D)
-    (checked at 10:10 on 23 December), then scroll down to the table. Over 24 hours it showed 2.2 refused claims per
+    (checked at 10:07 on 23 December), then scroll down to the table. Over 24 hours it showed 2.2 refused claims per
     check on `v1` and 0.39 on `v39`. The runs cover different repositories and the check's rules changed between
     versions, so do not call it a controlled comparison.
     *"Refused claims per check, by version of the agent."*
