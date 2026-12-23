@@ -62,7 +62,12 @@ export function yearsSection(years, onTip) {
       h('table', null,
         h('thead', null, h('tr', null, ['Year', 'Files', 'One author', 'Truck factor', 'Authors'].map(t => h('th', null, t)))),
         h('tbody', null, years.map(p => h('tr', null, [p.year, num(p.files), `${Math.round(p.soleShare * 100)}%`, p.truckFactor, num(p.people)].map(v => h('td', null, String(v)))))))));
-  const observer = new ResizeObserver(() => { share.draw(); factor.draw(); });
+  // Redrawn on the next frame, for the same reason as the map.
+  let frame = 0;
+  const observer = new ResizeObserver(() => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => { share.draw(); factor.draw(); });
+  });
   observer.observe(el);
-  return { el, destroy: () => observer.disconnect() };
+  return { el, destroy: () => { observer.disconnect(); cancelAnimationFrame(frame); } };
 }

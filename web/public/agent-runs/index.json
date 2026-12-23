@@ -1,32 +1,5 @@
 [
  {
-  "slug": "pallets-click",
-  "repo": "pallets/click",
-  "person": "Contributor 1",
-  "claims": 12,
-  "backed": 12,
-  "recordedAt": "2026-12-23T08:19:17.110Z",
-  "spans": 21
- },
- {
-  "slug": "pallets-flask",
-  "repo": "pallets/flask",
-  "person": "Contributor 1",
-  "claims": 10,
-  "backed": 8,
-  "recordedAt": "2026-12-23T08:20:06.450Z",
-  "spans": 26
- },
- {
-  "slug": "psf-requests",
-  "repo": "psf/requests",
-  "person": "Contributor 1",
-  "claims": 9,
-  "backed": 8,
-  "recordedAt": "2026-12-23T08:44:04.926Z",
-  "spans": 23
- },
- {
   "slug": "tornadoweb-tornado",
   "repo": "tornadoweb/tornado",
   "person": "Contributor 1",
@@ -43,5 +16,32 @@
   "backed": 10,
   "recordedAt": "2026-12-23T08:23:43.028Z",
   "spans": 29
+ },
+ {
+  "slug": "psf-requests",
+  "repo": "psf/requests",
+  "person": "Contributor 1",
+  "claims": 9,
+  "backed": 8,
+  "recordedAt": "2026-12-23T08:44:04.926Z",
+  "spans": 23
+ },
+ {
+  "slug": "pallets-click",
+  "repo": "pallets/click",
+  "person": "Contributor 1",
+  "claims": 12,
+  "backed": 12,
+  "recordedAt": "2026-12-23T08:19:17.110Z",
+  "spans": 21
+ },
+ {
+  "slug": "pallets-flask",
+  "repo": "pallets/flask",
+  "person": "Contributor 1",
+  "claims": 10,
+  "backed": 8,
+  "recordedAt": "2026-12-23T08:20:06.450Z",
+  "spans": 26
  }
 ]

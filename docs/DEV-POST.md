@@ -263,9 +263,11 @@ One limit to state before reading any result: the frozen grader is the same mode
 
 **Dashboard:** what became of the claims, why they were refused, how the models behaved and what failed. Most of the traffic in it is testing, not visitors.
 
-![The quota monitor](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-6-monitor.jpg)
+![The quota monitor's Issue](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-10-monitor-fired.jpg)
 
-**Monitor:** fires when a model call fails because the day's free quota is gone, which is what would stop a visitor's run. The graph shows the night of 22 to 23 December, before the monitor existed. It had not fired when this was written.
+**Monitor:** fires when a model call fails because the day's free quota is gone. It first fired on the afternoon of 23 December, after my own testing had used up the writing model's requests for the day. In that run (trace `5dd09327573041a9aab0ef6904401987`) the call was refused in 86 ms, the second model took over and the brief was filed. The project's default alert for high-priority issues went off. The larger hump on the left is the night before, when there was no monitor yet.
+
+<!-- CONFIRM: the alert is set to email; check that the message reached your inbox before saying it did. -->
 
 ![A refused claim as an Issue](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-7-refusal-issue.jpg)
 

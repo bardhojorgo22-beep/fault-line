@@ -53,6 +53,8 @@ arrived at least once. No separate alert was added: the project's own issue aler
 
 Why this one: a spent quota is what would stop a judge's live run, and nothing else tells you.
 
+It first fired on 23 December (Issue `FAULT-LINE-7`), when testing used up the writing model's requests for the day, and the project's default high-priority alert (email) was triggered.
+
 ## After the first live run on v40, check
 
 1. Explore, Metrics: `fault_line.runs` is listed and has `environment:production`.
