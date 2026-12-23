@@ -4,7 +4,8 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 
 ## After the free quota resets (09:00 Tirana, 23 December)
 
-1. Re-record flask, requests, tornado and fastify with the main model; read every brief.
+1. Re-record flask, requests, tornado and fastify with the main model; read every brief. Then regenerate
+   docs/evidence/trace-anatomy.png from the new click run and copy it to web/public/ (the agent page shows it).
 2. Run the fixed test set on the current version and grade the briefs with the outside grader; add to AGENT_LOG.md and
    the DEV draft.
 
