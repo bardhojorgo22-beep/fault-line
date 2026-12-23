@@ -882,3 +882,34 @@ test('a second reader that does not answer is asked again, and the first answer 
   assert.equal(reads.length, 2);
   assert.ok(reads.every(s => s.status !== 'error'), 'the dropped request is not a failure');
 });
+
+test('a writer that does not answer is asked again, and the dropped request is not a failure', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing(); SENT.length = 0;
+  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  const fx = fixtureWithPeople();
+  const gh = github(fx, []);
+  let seenByScan = null;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
+  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
+  const answer = { summary: 'The order.', at_risk: [], questions: [], successor: { contributor: 'none', reason: '', citations: [] },
+    how_it_works: [{ claim: 'The order of the steps matters.', citations: [{ type: 'file', path: 'src/core.js', quote: 'NOTE: the order matters here' }] }] };
+  const writer = model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', answer]]], []);
+  let asked = 0; let cancelled = false;
+  const fetchImpl = (url, init) => {
+    if (JSON.parse(init.body).system_instruction.startsWith('You check a handover brief')) return writer(url, init);
+    if (++asked === 1) return new Promise((_, reject) => init.signal.addEventListener('abort', () => { cancelled = true; reject(new DOMException('aborted', 'AbortError')); }));
+    return writer(url, init);
+  };
+  const run = await runAgent({ evidence, person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_slow_writer', sleep: async () => {},
+    follow: { id: 'careful', question: 'What breaks first?', claims: [] }, limits: { ...LIMITS, writerHedgeAfter: 20 }, fetchImpl });
+  await Sentry.flush(2000);
+  assert.equal(asked, 3); // the dropped one, its second, and the turn that files the brief
+  assert.ok(cancelled);
+  assert.equal(run.brief.how_it_works.length, 1);
+  const writes = spans().filter(s => s.name.startsWith('chat ') && attr(s, 'gen_ai.conversation.id') === 'run_slow_writer');
+  assert.equal(writes.length, 3);
+  assert.ok(writes.every(s => s.status !== 'error'));
+  assert.equal(writes.filter(s => attr(s, 'fault_line.request.second')).length, 1);
+  assert.equal(writes.filter(s => attr(s, 'fault_line.request.cancelled')).length, 1);
+  assert.ok(!run.steps.some(s => s.status === 'error'));
+});

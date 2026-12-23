@@ -207,7 +207,8 @@ const FAILURE = { daily_quota: 'out of free requests for the day', rate_limit: '
 /** The few things a reader looks for in a trace, counted from the run's own spans. */
 export function reading(spans) {
   const byId = new Map(spans.map(s => [s.id, s]));
-  const chats = spans.filter(s => s.op === 'gen_ai.chat' || s.op === 'gen_ai.decide'); // recordings before v37 read with chat
+  const asked = spans.filter(s => s.op === 'gen_ai.chat' || s.op === 'gen_ai.decide'); // recordings before v37 read with chat
+  const chats = asked.filter(s => !s.attributes['fault_line.request.cancelled']); // the slower of two identical requests
   const reads = chats.filter(s => s.op === 'gen_ai.decide' || byId.get(s.parent)?.name?.includes('support-judge'));
   const writes = chats.filter(s => !reads.includes(s));
   const tools = spans.filter(s => s.op === 'gen_ai.execute_tool' && !s.name.endsWith('submit_brief'));
@@ -224,6 +225,8 @@ export function reading(spans) {
   }
   const failed = chats.filter(s => !s.ok);
   if (failed.length) lines.push(`${plural(failed.length, 'model call')} failed (${[...new Set(failed.map(s => FAILURE[s.attributes['error.type']] || 'an error'))].join(', ')}), and the run carried on.`);
+  const again = asked.filter(s => s.attributes['fault_line.request.second']).length;
+  if (again) lines.push(`${plural(again, 'request')} got no answer in the usual time and ${again > 1 ? 'were' : 'was'} sent a second time.`);
   const waits = spans.filter(s => s.op === 'fault_line.wait');
   if (waits.length) lines.push(`It waited ${seconds(ms(waits))} for the free tier’s limits.`);
   return lines;
