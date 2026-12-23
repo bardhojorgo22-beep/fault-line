@@ -28,7 +28,7 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
 **Try it without anything**
 - Five saved examples (flask, requests, tornado, express, click): licences checked, no names, no code stored.
 - The Tarnwick Labs demo company from the Jira app, now running in the browser.
-- Works on a phone.
+- Laid out for phones (checked at 390 px width).
 
 **Privacy**
 - Contributors are numbered, not named. On a live scan you can switch names on. Email addresses are never stored or shown.
@@ -83,3 +83,4 @@ In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_L
   ([docs/VALIDATION.md](docs/VALIDATION.md)).
 - Very large histories (over 60 MB to download) are refused.
 - The agent's second reader is a model and can be wrong. Live runs depend on a free quota, which runs out.
+- Checked in Chrome and Firefox; not in Safari.
