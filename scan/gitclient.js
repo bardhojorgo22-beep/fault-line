@@ -26,7 +26,7 @@ const NO_ACCESS = 'Fault Line has not been given access to this repository, or i
 
 async function post({ owner, repo }, body, { fetchImpl = fetch, signal, maxBytes = Infinity, timeoutMs = 45000, auth = null } = {}) {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(new ScanError('timeout', 'GitHub took too long to answer')), timeoutMs);
+  const timer = setTimeout(() => ctl.abort(new ScanError('timeout', 'GitHub took too long to answer. A very large repository does not fit here: try a smaller one.')), timeoutMs);
   const onAbort = () => ctl.abort(signal.reason);
   if (signal?.aborted) onAbort(); else signal?.addEventListener('abort', onAbort, { once: true });
   let res;
