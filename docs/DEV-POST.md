@@ -17,6 +17,18 @@ been retrieved, a successor must be an active person who changed a cited file. T
 beside its quotes and says whether they show it. What fails goes back once, then gets thrown out, and the page shows
 what was thrown out.
 
+```
+ click ─▶ scan the git history ─▶ agent: facts first, then outline / read / history
+                                        │  files a brief, every claim cited
+                                        ▼
+                        check 1 (program): is each quote and commit real, and was it read?
+                                        ▼
+                        check 2 (second model): does the quote show the claim?
+                                        │  what fails goes back once, then is left out
+                                        ▼
+                            brief on screen ─▶ follow-up questions
+```
+
 - **Users:** whoever inherits code, and whoever is about to lose a maintainer.
 - **Model:** Google Gemini on the free tier (3.5 Flash-Lite writes, 3.1 Flash-Lite reads it again; each falls back to
   the other when its quota or capacity runs out, and the page says when one model did both).
