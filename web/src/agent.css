@@ -22,7 +22,7 @@
 .k-tool, .k-switch { background: var(--link); }
 .k-check { background: var(--ok); }
 .k-bad { background: var(--slowed); }
-.k-wait { background: repeating-linear-gradient(135deg, #8a97a0 0 3px, #dbe2e0 3px 6px); }
+.k-wait { background: repeating-linear-gradient(135deg, #68767f 0 3px, #dbe2e0 3px 6px); }
 
 .ag-steps { list-style: none; border-top: 1px solid var(--line); }
 .ag-steps li { display: grid; grid-template-columns: minmax(0, 11.5em) minmax(60px, 1fr) 4.6em; gap: 0 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 0.84rem; }
@@ -71,7 +71,7 @@
 .ag-spans .ag-track { display: block; height: 5px; margin: 3px 0 0; }
 .ag-depth-1 .ag-track { margin-left: -14px; } .ag-depth-2 .ag-track { margin-left: -28px; } .ag-depth-3 .ag-track { margin-left: -42px; }
 .ag-depth-4 .ag-track, .ag-depth-5 .ag-track, .ag-depth-6 .ag-track { margin-left: -56px; }
-.k-agent { background: #9fb4c0; } .k-other { background: #8a97a0; }
+.k-agent { background: #5f7d8f; } .k-other { background: #68767f; }
 .ag-summary { margin-top: 14px; font-size: 1.04rem; max-width: 74ch; }
 .ag-summary span { font-size: 0.8rem; }
 .ag-brief section { margin-top: 26px; }
