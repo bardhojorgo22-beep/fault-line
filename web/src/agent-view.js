@@ -223,7 +223,12 @@ export function briefView(run, note, { spans = null, follow = null } = {}) {
   const tokens = num(run.usage.input + run.usage.output);
   const leftOut = run.rejected.length ? h('button', {
     type: 'button', class: 'ag-see',
-    onClick: e => e.target.closest('.ag-brief').querySelector('.ag-thrown').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' }),
+    onClick: e => {
+      const list = e.target.closest('.ag-brief').querySelector('.ag-thrown');
+      list.tabIndex = -1;
+      list.focus({ preventScroll: true }); // so that keyboard and screen reader users arrive there too
+      list.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+    },
   }, `See the ${run.rejected.length} left out`) : null;
   return h('article', { class: 'ag-brief' },
     h('h2', null, `${run.person} of ${run.repo}`),
