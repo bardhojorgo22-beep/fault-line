@@ -218,6 +218,9 @@ export function rowsFromSpans(spans, steps = []) {
 }
 
 /** The same rows from the agent's own steps. A step's `at` is when it ended. */
+// The same failures as a step words them for the agent's own log, shortened to the words the spans are read with.
+const SAID = { 'its free requests for today are used up': FAILURE.daily_quota, 'too many requests this minute for the free tier': FAILURE.rate_limit, 'it was overloaded and refused': FAILURE.overloaded, 'it could not be reached': FAILURE.network };
+const said = detail => { const why = String(detail || '').replace(/^[^:]*: /, ''); return SAID[why] || why; };
 export function rowsFromSteps(steps) {
   const rows = [];
   for (const s of steps) {
@@ -227,7 +230,7 @@ export function rowsFromSteps(steps) {
     if (s.kind === 'model') {
       const detail = /^asked for (.*)$/.exec(s.detail || '')?.[1];
       rows.push(row({ ...base, kind: 'model', bar: failed ? 'bad' : 'model', note: modelNote(s.label), bad: failed ? 'failed' : null,
-        title: failed ? `Model call failed: ${String(s.detail || '').replace(/^[^:]*: /, '')}` : asks(detail ? detail.split(', ') : []) }));
+        title: failed ? `Model call failed: ${said(s.detail)}` : asks(detail ? detail.split(', ') : []) }));
     } else if (s.kind === 'tool') {
       const [name, ...path] = s.label.split(' ');
       rows.push(row({ ...base, kind: 'tool', tool: name, path: path.join(' '), bar: failed ? 'bad' : 'tool', title: name, note: [path.join(' '), s.detail].filter(Boolean).join(': '), bad: failed ? 'failed' : null }));

@@ -40,7 +40,7 @@ test('a failed, refused or struck step says so in words, not only in red', () =>
     step(5, 'check', 'Second reader unavailable', 'no answer in time', 'error'),
   ]);
   assert.deepEqual(rows.map(r => [r.bad, r.title]), [
-    ['failed', 'Model call failed: it was overloaded and refused'],
+    ['failed', 'Model call failed: overloaded'],
     ['failed', 'read_file'],
     ['refused', 'Git check: 8 hold, 1 refused'],
     ['struck', 'Second reader: 3 shown, 2 partly, 1 struck'],

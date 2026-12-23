@@ -95,6 +95,7 @@ button.quiet.ag-replay { padding: 2px 10px; font-size: 0.82rem; }
 .ag-raw dt, .ag-spans dt { font-family: var(--mono); font-size: 0.72rem; color: var(--ink-2); margin-top: 6px; }
 .ag-raw dd, .ag-spans dd { font-family: var(--mono); font-size: 0.74rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14em; overflow-y: auto; background: var(--paper); padding: 4px 8px; }
 
+.ag-lines:not(:empty) { margin-top: 10px; }
 .ag-turn { margin-top: 8px; border-top: 1px solid var(--line); }
 .ag-turn > summary { cursor: pointer; padding-block: 7px; font-size: 0.84rem; overflow-wrap: anywhere; }
 .ag-turn-note { color: var(--ink-2); }
@@ -108,16 +109,15 @@ button.quiet.ag-replay { padding: 2px 10px; font-size: 0.82rem; }
 .ag-spans li { border-bottom: 1px solid var(--line); padding: 4px 0; }
 .ag-spans li summary { cursor: pointer; }
 .ag-spans li summary > *, .ag-spans li p > * { margin-right: 8px; }
-.ag-spans li > p { padding-left: 1.05em; }
 .ag-spans li > details > dl { margin: 6px 0 4px 1.05em; }
 /* Depth indents the words only, so every bar stays on the same clock. */
-.ag-depth-1 > * > summary, .ag-depth-1 > p { padding-left: 14px; } .ag-depth-2 > * > summary, .ag-depth-2 > p { padding-left: 28px; }
-.ag-depth-3 > * > summary, .ag-depth-3 > p { padding-left: 42px; }
-.ag-depth-4 > * > summary, .ag-depth-5 > * > summary, .ag-depth-6 > * > summary, .ag-depth-4 > p, .ag-depth-5 > p, .ag-depth-6 > p { padding-left: 56px; }
+.ag-depth-1 { --in: 14px; } .ag-depth-2 { --in: 28px; } .ag-depth-3 { --in: 42px; } .ag-depth-4, .ag-depth-5, .ag-depth-6 { --in: 56px; }
+.ag-spans li > * > summary { padding-left: var(--in, 0px); }
+.ag-spans li > p { padding-left: calc(1.05em + var(--in, 0px)); }
 .ag-glance { display: block; font: 0.72rem/1.5 var(--mono); color: var(--ink-2); overflow-wrap: anywhere; }
 .ag-spans .ag-track { display: block; height: 5px; margin: 3px 0 0; }
-.ag-depth-1 .ag-track { margin-left: -14px; } .ag-depth-2 .ag-track { margin-left: -28px; } .ag-depth-3 .ag-track { margin-left: -42px; }
-.ag-depth-4 .ag-track, .ag-depth-5 .ag-track, .ag-depth-6 .ag-track { margin-left: -56px; }
+.ag-spans summary .ag-track { margin-left: calc(-1 * var(--in, 0px)); }
+.ag-spans li > p .ag-track { margin-left: calc(-1.05em - var(--in, 0px)); }
 
 .ag-doing { padding: 8px 0 0; font-size: 0.86rem; color: var(--ink-2); }
 .ag-doing:empty { padding: 0; }

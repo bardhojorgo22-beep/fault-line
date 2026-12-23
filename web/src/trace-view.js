@@ -54,7 +54,7 @@ function inside(r, ctx) {
   }
   if (r.kind === 'model') {
     return [facts([
-      ['Model', r.note],
+      ['Model', span ? span.name.split(' ')[1] : step?.label],
       ['Tokens', tokenWords(span, step)],
       ['Result', r.bad ? `${FAILURE[attr(span, 'error.type')] || 'failed'}${attr(span, 'http.response.status_code') ? ` (HTTP ${attr(span, 'http.response.status_code')})` : ''}` : step?.detail || r.title],
     ]), sentrySide(r.spans)];

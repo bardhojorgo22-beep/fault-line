@@ -75,11 +75,12 @@ export function runHead(run) {
 export function traceCard(run, spans = null) {
   const main = traceView({ label: 'The run', live: !run });
   const sum = h('p', { class: 'ag-wf-sum' }, run ? '' : 'Each step appears here as it happens.');
+  const lines = h('div', { class: 'ag-lines' });
   const turns = h('div', { class: 'ag-turns' });
   const foot = h('div', { class: 'ag-card-foot' });
   const el = h('section', { class: 'ag-card', 'aria-labelledby': 'trace-h' },
     h('div', { class: 'ag-card-head' }, h('h3', { id: 'trace-h' }, 'What the agent did, step by step'), main.replay, sum),
-    main.el, turns, foot);
+    main.el, lines, turns, foot);
   const opened = new Map();
 
   function finish(done, list = done?.spans) {
@@ -89,8 +90,9 @@ export function traceCard(run, spans = null) {
     sum.textContent = shown.spans
       ? `One Sentry trace: ${plural(shown.spans, 'span')} in ${seconds(shown.total)}${tokens}. Open a step to see inside it.`
       : `${plural(done.steps.length, 'step')} in ${seconds(done.ms)}${tokens}. Open a step to see inside it.`;
+    replace(lines, list?.length ? readingList(list) : null);
     replace(foot,
-      list?.length ? [readingList(list), spanTree(list)] : null,
+      list?.length ? spanTree(list) : null,
       h('p', { class: 'mono muted ag-trace' }, `Sentry trace ${done.traceId}, ${done.models.join(', ')}`));
   }
 
