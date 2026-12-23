@@ -1,10 +1,10 @@
 // The successor's first week, built by the program from the ranking (scan/holdings.js: git history and imports) and the
 // brief that passed the checks. It makes no claim of its own: what the model wrote keeps its citations, and the
 // program's own questions are marked as such. No DOM here, so that the plan can be tested by hand.
-import { RISK } from '../../scan/holdings.js';
+import { RISK, READ } from '../../scan/holdings.js';
 import { KIND_WEIGHT } from '../../scan/repograph.js';
 
-export const READ = 6; // files to read in the first week
+export { READ };
 export const PER_DAY = 2;
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 const STANDARD = [

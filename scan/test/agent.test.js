@@ -16,7 +16,8 @@ import { VERSION, sentryEnvironment, sentryRelease } from '../../api/_lib/agent/
 import { startSentry, flushSentry, Sentry } from '../../api/_lib/agent/sentry.js';
 import handler, { runFor, traced } from '../../api/agent.js';
 import { analyzeRepo } from '../analyze.js';
-import { holdings } from '../holdings.js';
+import { holdings, READ } from '../holdings.js';
+import { week } from '../../web/src/week.js';
 import { ScanError } from '../gitclient.js';
 import { pkt, FLUSH, concat } from '../pkt.js';
 import { buildFixture, hasGit, PEOPLE } from './fixture.js';
@@ -794,9 +795,11 @@ test('lines that arrive in the same turn as the brief do not count as read when 
   let seenByScan = null;
   const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
   const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
-  const script = [[['submit_brief', goodBrief('nobody')], ['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]];
+  // src/a.js has no comment that explains anything, so nothing hands its lines over before the model reads it.
+  const early = goodBrief('nobody'); early.how_it_works.push({ claim: 'a is b under another name.', citations: [{ type: 'file', path: 'src/a.js', quote: 'export const a = b;' }] });
+  const script = [[['submit_brief', early], ['read_file', { path: 'src/a.js' }]], [['submit_brief', goodBrief('nobody')]]];
   const run = await runAgent({ evidence, person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_same_turn', fetchImpl: model(script, []), sleep: async () => {} });
-  assert.ok(run.checks[0].rejected > 0, 'the first filing had read nothing');
+  assert.ok(run.checks[0].rejected > 0, 'the first filing had not yet read what it quotes');
   assert.match(run.checks[0].reasons.join(' '), /never read/);
   assert.equal(run.checks[1].rejected, 0);
 });
@@ -904,6 +907,7 @@ test('a follow-up is the same conversation: the question and earlier claims are 
   await Sentry.flush(2000);
   const first = JSON.stringify(asked[0].input);
   assert.ok(first.includes('What breaks first?') && first.includes('The ordering rule could be lost.'));
+  assert.doesNotMatch(first, /in the first week/); // a follow-up has its own question to answer
   assert.ok(first.indexOf('What breaks first?') < 300, 'near the top: traces cut long messages at the end');
   assert.match(attr(spans().find(s => s.name === 'invoke_agent handover-agent'), 'gen_ai.input.messages'), /What breaks first\?/);
   assert.equal(run.follow, 'careful');
@@ -1283,4 +1287,89 @@ test('production is the live site alone: a script or a test carries its own envi
   assert.equal(sentryEnvironment({}), 'development');
   assert.equal(sentryEnvironment({ VERCEL_ENV: 'production', FAULT_LINE_ENVIRONMENT: 'eval' }), 'eval'); // as the test set runs
   assert.equal(sentryRelease({}), `fault-line-agent@${VERSION}`);
+});
+
+// ---- the first week: what the page will list is what the model is told before it writes ------------------------
+
+const namedIn = text => JSON.parse(/reads these in the first week[^\n]*?: (\[[^\n]*?\])\. Write about/.exec(text)?.[1] ?? 'null');
+
+test('the model is told the files the page lists for the first week, in the page’s order, before it writes', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing();
+  const fx = fixtureWithPeople();
+  // A commit of its own: the endpoint keeps finished runs, and another test has asked about the same head.
+  fx.git(['commit', '-q', '--allow-empty', '-m', 'a head of its own']);
+  fx.head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir }).toString().trim();
+  fx.pack = fx.git(['pack-objects', '-q', '--stdout', '--revs', '--delta-base-offset', '--filter=blob:none'], 'ada', `${fx.head}\n`);
+  const gh = github(fx, []);
+  const { people } = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh });
+  const bodies = []; const events = [];
+  await traced({}, () => runFor({
+    cfg: { key: 'k', models: ['gemini-3.5-flash-lite'] }, ref: { owner: 'octo', repo: 'open' }, personId: people[0].id,
+    fetchImpl: withModel(gh, model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]], bodies)), write: m => events.push(m),
+  }));
+  const run = events.find(e => e.type === 'result').run;
+  const listed = week(run).days.flatMap(d => d.files).map(f => f.path); // the page's own code, on the finished run
+  assert.equal(listed.length, READ);
+  const task = bodies[0].input[0].content[0].text;
+  assert.deepEqual(namedIn(task), listed);
+  // The list it already had is in the same order, so there is one ranking and not two.
+  const sole = JSON.parse(/list_sole_files already returned: (.*)/.exec(task)[1]);
+  assert.deepEqual(sole.files.slice(0, READ).map(f => f.path), listed);
+  assert.ok(task.indexOf('in the first week') < 600, 'near the top: traces cut long messages at the end');
+  // The extra input does not grow with the repository: READ names and one sentence.
+  const line = task.split('\n').find(l => l.includes('in the first week'));
+  assert.ok(line.length - JSON.stringify(listed).length < 320, `${line.length} characters`);
+});
+
+test('with every file already in front of it, the model is not told where to start', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing();
+  const fx = fixtureWithPeople();
+  const gh = github(fx, []);
+  let seenByScan = null;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
+  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
+  const few = result.people.findIndex((_, i) => evidence.soleOf(i).length >= 1 && evidence.soleOf(i).length <= 3);
+  assert.ok(few >= 0, 'the fixture has someone with a few small files');
+  const bodies = [];
+  await runAgent({ evidence, person: few, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_few', sleep: async () => {},
+    fetchImpl: model([[['submit_brief', goodBrief('nobody')]]], bodies) });
+  const task = bodies[0].input[0].content[0].text;
+  assert.match(task, /read_file already returned/);
+  assert.doesNotMatch(task, /in the first week/);
+});
+
+/** Nine files of one person, the busiest first; the last by name is a list of people. Each has four explaining comments. */
+function busyFiles() {
+  const paths = [...Array.from({ length: 9 }, (_, i) => `src/f${i}.js`), 'CONTRIBUTORS.md'];
+  const body = Array.from({ length: 4 }, (_, k) => `// NOTE: keep step ${k}, or it breaks\nstep(${k});\nlog(${k});\n\n`).join('');
+  return makeEvidence({
+    ref: { owner: 'o', repo: 'r' }, head: 'a'.repeat(40),
+    // f8 is imported by one file and unchanged; the others are changed lately, f0 the most. CONTRIBUTORS.md most of all.
+    result: { files: paths.map((p, i) => ({ p, k: 'code', t: 1, r: i === 9 ? 10 : i === 8 ? 0 : 10 - i })), people: [{ label: 'Contributor 1' }],
+      authors: paths.map((_, i) => [i, 0, 1, 1]), others: [], deps: [[0, 8]], stats: { filesDropped: 0 } },
+    walk: { log: [], files: new Map() }, order: [0], objects: new Map(), identifier: { everyone: () => [] },
+    fetchImpl: async () => new Response(body),
+  });
+}
+
+test('the agent’s list of files is in the ranking’s order, and a list of people is not named for the first week', () => {
+  const evidence = busyFiles();
+  const listed = evidence.tools.list_sole_files(evidence.newSeen(), 0).files.map(f => f.path);
+  // Points, not import counts: the one imported file has 2 and stands behind files changed far more often.
+  assert.deepEqual(listed, ['CONTRIBUTORS.md', 'src/f0.js', 'src/f1.js', 'src/f2.js', 'src/f3.js', 'src/f4.js', 'src/f5.js', 'src/f6.js', 'src/f7.js', 'src/f8.js']);
+  assert.deepEqual(evidence.firstWeek(0), ['src/f0.js', 'src/f1.js', 'src/f2.js', 'src/f3.js', 'src/f4.js']);
+});
+
+test('the notes handed over go round the riskiest files, so one file cannot take every place', async () => {
+  const evidence = busyFiles();
+  const seen = evidence.newSeen();
+  const notes = (await evidence.tools.caveats(seen, 0)).comments_that_explain_or_warn;
+  assert.equal(notes.length, 14, 'no more than before');
+  // The eight riskiest are read; the people list among them gives nothing, so seven files share the places.
+  const per = Object.fromEntries([...new Set(notes.map(n => n.path))].map(p => [p, notes.filter(n => n.path === p).length]));
+  assert.deepEqual(per, { 'src/f0.js': 2, 'src/f1.js': 2, 'src/f2.js': 2, 'src/f3.js': 2, 'src/f4.js': 2, 'src/f5.js': 2, 'src/f6.js': 2 });
+  assert.deepEqual(notes.slice(0, 2).map(n => [n.path, n.line]), [['src/f0.js', 1], ['src/f0.js', 5]]);
+  // Only what was handed over counts as shown: the two notes of each file, three lines each, and nothing of the others.
+  assert.deepEqual([...seen.files.get('src/f0.js')], [1, 2, 3, 5, 6, 7]);
+  assert.equal(seen.files.size, 7);
 });
