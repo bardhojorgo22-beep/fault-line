@@ -1,0 +1,112 @@
+{
+ "version": "v39",
+ "ranAt": "2026-12-23T08:35:18.459Z",
+ "rows": [
+  {
+   "repo": "pallets/click",
+   "commit": "656c391",
+   "traceId": "d70fc2d260ae4a6b9733551453b27af5",
+   "models": [
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 26800,
+   "agentMs": 18081,
+   "waitMs": 1500,
+   "modelCalls": 5,
+   "toolCalls": 7,
+   "inputTokens": 25652,
+   "outputTokens": 2075,
+   "claimsFirst": 11,
+   "unsupportedFirst": 1,
+   "claims": 11,
+   "unsupported": 0,
+   "kept": 11,
+   "shownByQuote": 6,
+   "partlyShown": 1,
+   "filings": 2,
+   "successor": "Contributor 3",
+   "filesRead": 4,
+   "linesRead": 281,
+   "fileCitations": 10,
+   "belowLine60": 9,
+   "whyCitations": 6,
+   "atRisk": 3,
+   "renamedFields": 0,
+   "escapedQuotes": 1,
+   "reasons": [
+    "attempt 1: at_risk: the quoted text is not in the lines read from src/click/utils.py: \"# and get mojibake instead of exceptions. if possible_binary_reader is None: ret\""
+   ]
+  },
+  {
+   "repo": "expressjs/express",
+   "commit": "43fca52",
+   "traceId": "64f50349e6a3458680717276d2c6a2a8",
+   "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+   ],
+   "totalMs": 20559,
+   "agentMs": 16008,
+   "waitMs": 1500,
+   "modelCalls": 7,
+   "toolCalls": 13,
+   "inputTokens": 61345,
+   "outputTokens": 1528,
+   "claimsFirst": 6,
+   "unsupportedFirst": 1,
+   "claims": 9,
+   "unsupported": 0,
+   "kept": 9,
+   "shownByQuote": 2,
+   "partlyShown": 5,
+   "filings": 2,
+   "successor": "Contributor 25",
+   "filesRead": 4,
+   "linesRead": 507,
+   "fileCitations": 8,
+   "belowLine60": 5,
+   "whyCitations": 0,
+   "atRisk": 4,
+   "renamedFields": 1,
+   "escapedQuotes": 0,
+   "reasons": [
+    "attempt 1: successor: Contributor 25 never changed lib/utils.js"
+   ]
+  },
+  {
+   "repo": "spf13/cobra",
+   "commit": "7e34714",
+   "traceId": "82dd5ce15f934bccbdf217cae57933ef",
+   "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+   ],
+   "totalMs": 23276,
+   "agentMs": 21171,
+   "waitMs": 2364,
+   "modelCalls": 5,
+   "toolCalls": 12,
+   "inputTokens": 30184,
+   "outputTokens": 2354,
+   "claimsFirst": 12,
+   "unsupportedFirst": 0,
+   "claims": 12,
+   "unsupported": 0,
+   "kept": 12,
+   "shownByQuote": 8,
+   "partlyShown": 0,
+   "filings": 1,
+   "successor": "Contributor 2",
+   "filesRead": 5,
+   "linesRead": 278,
+   "fileCitations": 11,
+   "belowLine60": 6,
+   "whyCitations": 7,
+   "atRisk": 4,
+   "renamedFields": 0,
+   "escapedQuotes": 5,
+   "reasons": []
+  }
+ ]
+}

@@ -103,17 +103,19 @@ three:
 | v16 | second reader in the loop; a retry can only add | 27 | 0 of 27 | 44,314 | 4,527 | 33.4 s | 11 / 21 |
 | v36 | twenty versions later | 27 | 3 of 30 | 46,211 | 4,049 | 121.1 s | 11 / 22 |
 | v38 | decision spans; a slow second reader is asked again | 23 | 4 of 27 | 82,281 | 5,242 | 38.9 s | 16 / 25 |
+| v39 | a slow writing model is asked again too | 32 | 0 of 32 | 117,181 | 5,957 | 55.3 s | 17 / 32 |
 
 **Cost: nothing billed**, because the key is on Gemini's free tier. Where Sentry shows a dollar figure, it has worked it
 out from list prices.
 
-**Do not read the last two rows as progress.** v36 and v38 ask the writing model the same thing for a first brief, yet
-input tokens rose by three quarters and time fell by two thirds. One run per repository is a small sample, and most of
-a run is waiting for a free model: in the saved runs the tools take under a second, and one first model call took
-29.6 s. So I claim no trend from a single row.
+**Do not read the last three rows as progress.** v36, v38 and v39 ask the writing model the same thing for a first
+brief, yet input tokens went 46,000, 82,000, 117,000 and time 121, 39, 55 seconds. One run per repository is a small
+sample, and most of a run is waiting for a free model: in the saved runs the tools take under a second, and one first
+model call took 29.6 s. So I claim no trend from a single row.
 
 The spans showed the second reader, usually done in 1 s, taking 18 s on a request of 578 tokens. It is now asked again
-after 6 s and the first answer is taken. No call has stalled since, so that has only run in a test.
+after 6 s, and the writing model after 12 s, and the first answer is taken. The second request is marked on its span
+(`fault_line.request.second`), so Sentry can count how often it happens. So far I have only seen it fire in tests.
 
 ### The claims themselves
 
