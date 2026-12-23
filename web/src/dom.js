@@ -44,3 +44,14 @@ export function focusOn(el) {
   if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
   el.focus({ preventScroll: true });
 }
+
+/** The skip link moves the keyboard without touching the address, which the main page reads as a route. */
+export function skipLink() {
+  const link = document.querySelector('.skip');
+  link.addEventListener('click', event => {
+    event.preventDefault();
+    const target = document.getElementById(link.hash.slice(1));
+    focusOn(target);
+    target.scrollIntoView();
+  });
+}

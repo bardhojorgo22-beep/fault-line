@@ -4,7 +4,7 @@ import '@fontsource-variable/public-sans';
 import '@fontsource-variable/jetbrains-mono';
 import './style.css';
 import './agent.css';
-import { h, replace, plural, reducedMotion, num, focusOn, say } from './dom.js';
+import { h, replace, plural, reducedMotion, num, focusOn, say, skipLink } from './dom.js';
 import { scanRepo, ApiError } from './api.js';
 import { timeline, briefView, layout } from './agent-view.js';
 import { traced } from './trace.js';
@@ -243,5 +243,6 @@ async function liveState() {
   tries.hidden = false;
 }
 
+skipLink();
 savedRuns();
 liveState();

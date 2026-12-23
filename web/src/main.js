@@ -2,7 +2,7 @@ import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/public-sans';
 import '@fontsource-variable/jetbrains-mono';
 import './style.css';
-import { h, replace, num, plural, reducedMotion, say } from './dom.js';
+import { h, replace, num, plural, reducedMotion, say, skipLink } from './dom.js';
 import { loadExampleIndex, loadExample, scanRepo, me, myRepos, signOut } from './api.js';
 import { repoDataset } from './data/repo.js';
 import { demoDataset } from './data/demo.js';
@@ -524,6 +524,7 @@ form.addEventListener('submit', e => {
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { closeInspector(); tip.hidden = true; } });
 window.addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
 window.addEventListener('hashchange', route);
+skipLink();
 
 (async () => {
   try { examples = await loadExampleIndex(); } catch { examples = []; }

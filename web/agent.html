@@ -15,6 +15,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
 <body>
+  <a class="skip" href="#stage">Skip to the brief</a>
   <header class="top">
     <a class="brand" href="/" aria-label="Fault Line, home">
       <span>Fault</span>
@@ -27,6 +28,7 @@
     </nav>
   </header>
 
+  <main>
   <section class="ag-ask">
     <h1>What leaves with them?</h1>
     <p class="pitch">Pick a public repository and one person who might go. An agent reads their code and its history and writes the handover brief. Then a program checks every citation against git, a second model reads whether each quote shows its claim, and what fails is thrown out. Every step is traced with Sentry, and people are numbered, not named.</p>
@@ -34,9 +36,9 @@
     <nav id="runs" class="chips" aria-label="Saved runs"></nav>
   </section>
 
-  <main id="stage" class="ag-stage" tabindex="-1">
+  <div id="stage" class="ag-stage" tabindex="-1">
     <p class="muted">Opening a saved run…</p>
-  </main>
+  </div>
 
   <section class="ag-live" aria-labelledby="live-h">
     <h2 id="live-h">Run it on a repository yourself</h2>
@@ -104,8 +106,8 @@
     <p><a href="https://github.com/bardhojorgo22-beep/fault-line/blob/main/AGENT_LOG.md" target="_blank" rel="noreferrer">The full log, with every version’s numbers</a></p>
   </section>
 
-  <section class="ag-how">
-    <h2>What Sentry records about every run</h2>
+  <section class="ag-how" aria-labelledby="records-h">
+    <h2 id="records-h">What Sentry records about every run</h2>
     <p>Each live run is one trace: this page’s request, the repository scan, every model call with its tokens and latency, every tool call with its arguments and result, every wait for the free tier’s rate limit, the check, with <code>claims_total</code>, <code>claims_with_evidence</code> and <code>claims_unsupported</code>, and the second reader, as an agent of its own, with <code>claims_shown</code> and <code>claims_not_shown</code>. A follow-up question is another turn under the same conversation ID. Those traces are how the agent was improved.</p>
     <figure class="ag-figure">
       <a href="/trace-anatomy.png" target="_blank" rel="noreferrer"><img src="/trace-anatomy.png" width="1650" height="2324" loading="lazy" alt="One run’s 30 spans on one clock: the request, the repository scan, the agent with its tools and model calls, both checks and the second reader, with a refused claim and a failed model call in red." /></a>
@@ -113,8 +115,8 @@
     </figure>
     <p class="muted">The check proves that the evidence is real and was read. The second reader removes claims their quotes do not show and marks those shown only in part; it is a model judging a model, and can be wrong. Summaries are the model’s own words. Citations link to the public repository on GitHub, where authors are named; Fault Line itself only numbers them.</p>
   </section>
-
   <p id="say" class="sr" role="status"></p>
+  </main>
 
   <footer class="foot">
     <p>Fault Line is an estimate from history, not a judgement of anyone. Authorship model: Avelino, Passos, Hora and Valente. Model: Google Gemini. Tracing: Sentry. Fonts: Bricolage Grotesque, Public Sans and JetBrains Mono (SIL Open Font License).</p>
