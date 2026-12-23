@@ -1,6 +1,6 @@
 // One run of the handover agent on screen: its steps as a small trace (what ran, when, for how long), the brief with the
 // evidence printed under each claim, and what the check threw out. Saved runs and live ones use the same code.
-import { h, replace, num, plural, reducedMotion } from './dom.js';
+import { h, replace, num, plural, reducedMotion, focusOn } from './dom.js';
 import { FOLLOW_UPS } from '../../api/_lib/agent/questions.js';
 import { week, whyRanked, ownerPath, METHOD, READ } from './week.js';
 
@@ -45,8 +45,7 @@ function secondReading(run) {
 /** Scrolls to a part of the page and puts the keyboard there. */
 const goTo = part => {
   if (!part) return;
-  part.tabIndex = -1;
-  part.focus({ preventScroll: true });
+  focusOn(part);
   part.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
 };
 
@@ -420,13 +419,13 @@ function followUps(run, follow) {
       (run.answers ||= []).push(answer); // so that the download has it too
       const view = answerView(answer, note);
       answers.append(view);
-      const heading = view.querySelector('h4');
-      heading.tabIndex = -1;
-      heading.focus({ preventScroll: true });
+      focusOn(view.querySelector('h4'));
       for (const b of open) b.disabled = b === chosen;
     } catch (e) {
       error.textContent = e.message;
       for (const b of open) b.disabled = false;
+      // Disabling the pressed button dropped the keyboard: give it back, so that it can be pressed again.
+      if ([chosen, document.body].includes(document.activeElement)) chosen.focus({ preventScroll: true });
     } finally { status.textContent = ''; }
   } }, FOLLOW_UPS[id]));
   run.answers = [];

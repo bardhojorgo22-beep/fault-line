@@ -62,6 +62,8 @@ h1 { font-size: clamp(2rem, 4.2vw, 3rem); font-weight: 800; letter-spacing: -0.0
 .scan input[aria-invalid="true"] { border-color: var(--slowed); }
 button.primary { padding: 10px 20px; border: 2px solid var(--ink); border-radius: 4px; background: var(--ink); color: #fff; font-weight: 600; white-space: nowrap; }
 button.primary:hover { background: #2b3d4d; }
+/* Busy, and still focusable: greyed by colour, so that the focus ring stays at full strength. */
+button.primary[aria-disabled="true"] { cursor: progress; background: var(--ink-2); border-color: var(--ink-2); }
 button.quiet { padding: 5px 10px; border: 1px solid var(--line); border-radius: 4px; background: transparent; }
 button.quiet:hover { border-color: var(--ink); }
 button.link { border: 0; padding: 0; background: none; text-align: left; color: var(--link); text-decoration: underline; }
