@@ -112,16 +112,25 @@ function describe({ folder, list, flagged, soleFiles }, { scan, authors, touched
   };
 }
 
+// Folder and file names come from the repository: in Markdown `__init__.py` would turn bold and `<x>` would vanish.
+const prose = s => String(s ?? '').replace(/[\r\n]+/g, ' ').replace(/[\\`*_[\]<>]/g, '\\$&');
+function code(s) {
+  const value = String(s).replace(/[\r\n]+/g, ' ');
+  const longest = Math.max(0, ...(value.match(/`+/g) || []).map(ticks => ticks.length));
+  const fence = '`'.repeat(longest + 1);
+  return longest ? `${fence} ${value} ${fence}` : `${fence}${value}${fence}`;
+}
+
 export function planToMarkdown(plan, { repo = 'repository', asOf = '' } = {}) {
-  const out = [`# Handover plan: ${repo}`, '', `Based on git history up to ${asOf}. Heuristic suggestions, not instructions.`, ''];
+  const out = [`# Handover plan: ${prose(repo)}`, '', `Based on git history up to ${asOf}. Heuristic suggestions, not instructions.`, ''];
   for (const f of plan.folders) {
-    out.push(`## ${f.folder === '(root)' ? '(repository root)' : `${f.folder}/`}`, '');
-    out.push(`**Flagged:** ${f.flagged.label}${f.flagged.inactive ? ' (inactive)' : ''}`, ...f.flagged.why.map(w => `- ${w}`), '');
+    out.push(`## ${f.folder === '(root)' ? '(repository root)' : `${prose(f.folder)}/`}`, '');
+    out.push(`**Flagged:** ${f.flagged.label}${f.flagged.inactive ? ' (inactive)' : ''}`, ...f.flagged.why.map(w => `- ${prose(w)}`), '');
     const heading = f.successor?.thin ? 'Closest active person, but they barely know these files' : 'Suggested successor';
-    out.push(`**${heading}:** ${f.successor ? `${f.successor.label} (${f.successor.why.join('; ')})` : f.noSuccessorReason}`);
+    out.push(`**${heading}:** ${f.successor ? `${f.successor.label} (${prose(f.successor.why.join('; '))})` : prose(f.noSuccessorReason)}`);
     if (f.successor?.thin) out.push('Plan on pairing them closely, or choose someone else.');
     if (f.second) out.push(`**Also possible:** ${f.second.label}`);
-    out.push('', '**Document first:**', ...f.filesFirst.map(x => `- \`${x.path}\` (${x.why})`), '', '**Checklist:**', ...f.checklist.map(c => `- [ ] ${c}`), '');
+    out.push('', '**Document first:**', ...f.filesFirst.map(x => `- ${code(x.path)} (${prose(x.why)})`), '', '**Checklist:**', ...f.checklist.map(c => `- [ ] ${prose(c)}`), '');
   }
   return out.join('\n');
 }
