@@ -691,3 +691,23 @@ test('the model is given no tool that reaches outside the repository it was aske
   const source = readFileSync(new URL('../../api/agent.js', import.meta.url), 'utf8');
   assert.ok(!/cookie|Authorization|private-scan|unseal/i.test(source.replace(/^\s*\/\/.*$/gm, '')), 'the agent endpoint reads no cookie and sends no token');
 });
+
+test('outline: functions with no keyword are found in Java, C#, C and Rust, and other languages are read as before', async () => {
+  const { isDefinition } = await import('../../api/_lib/agent/evidence.js');
+  const yes = [
+    ['a/Reader.java', '  public final void setLenient(boolean lenient) {'], ['a/Reader.java', '  public JsonReader(Reader in) {'],
+    ['a/Reader.java', '  private static <T> Map<String, T> index(List<T> items) {'],
+    ['a/S.cs', '    internal bool IsCheckAdditionalContentSet()'], ['a/S.cs', '    public static JsonSerializer Create(JsonSerializerSettings? settings)'],
+    ['a/r.c', 'static void *createStringObject(const redisReadTask *task, char *str, size_t len) {'], ['a/r.c', 'int main(int argc, char **argv) {'],
+    ['a/h.rs', '    pub(crate) fn from_low_args('], ['a/h.rs', 'pub(super) struct Config {'], ['a/h.rs', 'unsafe fn raw() {'], ['a/M.kt', '  override suspend fun load() {'],
+  ];
+  const no = [
+    ['a/Reader.java', '  private static final Map<String, Integer> CODES = new HashMap<>();'], ['a/Reader.java', '    return peek(value);'],
+    ['a/r.c', 'static redisReply *createReplyObject(int type);'], ['a/r.c', '    redisContext *c = redisContextInit();'], ['a/r.c', 'else if (x) {'],
+    ['a/h.rs', '    let x = build();'], ['a/x.py', 'int main(int argc) {'], ['a/x.js', '  public final void setLenient(boolean lenient) {'],
+  ];
+  for (const [path, line] of yes) assert.equal(isDefinition(path, line), true, `${path}: ${line}`);
+  for (const [path, line] of no) assert.equal(isDefinition(path, line), false, `${path}: ${line}`);
+  // A long line costs nothing: the extra patterns skip it.
+  assert.equal(isDefinition('a/r.c', `int ${'x '.repeat(5000)}(`), false);
+});
