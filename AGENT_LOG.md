@@ -446,6 +446,12 @@ fired once, for the second reader in `tj/commander.js` (`535123d97e2f4d4eb6e6107
 second answered in 1.5 s, and the first was dropped still unanswered at 7.5 s. How long it would have taken is not
 known. It did not fire for the writer, whose slowest answer was 10.3 s.
 
+## 35. A name remover that ate a host name (seen while making a demo GIF)
+
+A quoted comment in the saved `psf/requests` run read `https://Contributor 31/psf/requests/issues/3578`: one commit
+author goes by `github.com`, and every occurrence of an author's name is replaced. Code-hosting domains are now spared;
+the run was recorded again (`7634c117fa9a473e9d9c3356fa43fb2a`).
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a

@@ -22,9 +22,9 @@
   "repo": "psf/requests",
   "person": "Contributor 1",
   "claims": 9,
-  "backed": 7,
-  "recordedAt": "2026-12-23T08:21:10.939Z",
-  "spans": 30
+  "backed": 8,
+  "recordedAt": "2026-12-23T08:44:04.926Z",
+  "spans": 23
  },
  {
   "slug": "tornadoweb-tornado",
