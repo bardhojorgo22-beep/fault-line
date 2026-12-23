@@ -115,7 +115,11 @@ model call took 29.6 s. So I claim no trend from a single row.
 
 The spans showed the second reader, usually done in 1 s, taking 18 s on a request of 578 tokens. It is now asked again
 after 6 s, and the writing model after 12 s, and the first answer is taken. The second request is marked on its span
-(`fault_line.request.second`), so Sentry can count how often it happens. So far I have only seen it fire in tests.
+(`fault_line.request.second`), so Sentry can count how often it happens. In ten runs on ten
+other repositories it fired once: the second reader of `tj/commander.js` had not answered after 6 s, the second request
+answered in 1.5 s, and the first was dropped, still unanswered at 7.5 s (`535123d97e2f4d4eb6e61073bb882e61`). In the
+same ten runs 14 of 57 writer requests failed, overloaded or on the network, and every run still finished.
+[SCREENSHOT 20]
 
 ### The claims themselves
 

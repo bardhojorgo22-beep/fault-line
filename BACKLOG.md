@@ -97,8 +97,10 @@ In order, from the repository root, after `set -a; . ~/.config/fault-line/agent.
 14. After the video: the main page overflows by 2 px at 320 px wide (seen in headless Firefox; the company chips).
 15. After the video: give the main page's plan download the same Markdown escaping as the agent's brief.
 16. Done (v39): a slow writing model is asked again after 12 s.
-17. The second request has never fired on the live service: after some days of runs, look in Sentry for spans with
-    `fault_line.request.second`.
+17. The second request fired once in ten runs (the second reader). After some days of runs, look in Sentry for spans
+    with `fault_line.request.second`.
+18. A network failure comes back in 0.0 s (probably a connection the server had closed) and then waits 1.5 s before
+    trying again; it could try again at once.
 
 ## Next
 

@@ -7,9 +7,9 @@ reviews, decision spans, five saved runs recorded again with v38 (86/86 quotes a
 GitHub). Test set on v39: 0 of 32 claims left out, 3 of 3 successors, 117,181 input tokens (the most of any version;
 see AGENT_LOG). 105 website tests pass.
 Deployed about 09:38 and checked live: the main page, the express scan (193 files), one live run (11 of 12, 12.6 s).
+Ten more live runs at 09:40 all finished (`docs/agent-evals/live-10-v39.txt`); the second request fired once.
 
-**Not done:** nobody has looked at the traces inside Sentry. The second request to a slow reader has only run in a test.
-Safari and a real phone are untested.
+**Not done:** nobody has looked at the traces inside Sentry. Safari and a real phone are untested.
 
 **Waiting on Joani:** the age rule (18+ for Sentry and Gemini); click Download once and sign out before recording; sign
 in to Sentry in the open Chrome tab and say so (or take the screenshots in `docs/SENTRY-SCREENSHOTS.md`); post the DEV
