@@ -97,9 +97,24 @@ function messages(steps, scrub) {
     if (s.type === 'user_input') out.push({ role: 'user', parts: [{ type: 'text', content: clip(textOf(s.content)) }] });
     else if (s.type === 'model_output') out.push({ role: 'assistant', parts: [{ type: 'text', content: clip(scrub(textOf(s.content))) }] });
     else if (s.type === 'function_call') out.push({ role: 'assistant', parts: [{ type: 'tool_call', id: s.id, name: s.name, arguments: clip(scrubDeep(s.arguments ?? {}, scrub), 2000) }] });
-    else if (s.type === 'function_result') out.push({ role: 'tool', parts: [{ type: 'tool_call_response', id: s.call_id, result: clip(textOf(s.result), 1500) }] });
+    else if (s.type === 'function_result') out.push({ role: 'tool', parts: [{ type: 'tool_call_response', id: s.call_id, name: s.name, content: clip(textOf(s.result), 1500) }] });
   }
   return out;
+}
+
+/** The messages as JSON that still parses when it must be shortened: long parts are cut, then old turns are left out. */
+export function fitMessages(list, max) {
+  let cut = list;
+  for (const each of [Infinity, 1200, 400, 120]) {
+    if (each !== Infinity) cut = list.map(m => ({ ...m, parts: m.parts.map(p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, (k === 'content' || k === 'arguments') && typeof v === 'string' ? clip(v, each) : v]))) }));
+    const text = JSON.stringify(cut);
+    if (text.length <= max) return text;
+  }
+  // The task and the latest turns matter most.
+  for (let from = 2; ; from++) {
+    const text = JSON.stringify([...cut.slice(0, 1), { role: 'assistant', parts: [{ type: 'text', content: `[${from - 1} earlier messages left out]` }] }, ...cut.slice(from)]);
+    if (text.length <= max || from >= cut.length) return text;
+  }
 }
 
 const recent = new Map(); // model -> start times in the last minute, for this server instance
@@ -146,7 +161,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     op: 'gen_ai.chat', name: `chat ${name}`,
     attributes: {
       ...agentAttributes, 'gen_ai.operation.name': 'chat', 'gen_ai.request.model': name,
-      'gen_ai.system_instructions': SYSTEM, 'gen_ai.input.messages': clip(messages(input, evidence.scrub), 30000),
+      'gen_ai.system_instructions': SYSTEM, 'gen_ai.input.messages': fitMessages(messages(input, evidence.scrub), 30000),
       'gen_ai.tool.definitions': JSON.stringify(TOOLS.map(({ type, name: n, description }) => ({ type, name: n, description }))),
     },
   }, async span => {
@@ -165,7 +180,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       const calls = res.steps.filter(s => s.type === 'function_call').map(s => s.name);
       span.setAttributes({
         'gen_ai.response.model': res.model || name, ...(res.id ? { 'gen_ai.response.id': res.id } : {}),
-        'gen_ai.response.finish_reasons': JSON.stringify([res.status]), 'gen_ai.output.messages': clip(messages(res.steps, evidence.scrub), 12000),
+        'gen_ai.response.finish_reasons': JSON.stringify([res.status]), 'gen_ai.output.messages': fitMessages(messages(res.steps, evidence.scrub), 12000),
         'gen_ai.usage.input_tokens': u.input, 'gen_ai.usage.cache_read.input_tokens': u.cached, 'gen_ai.usage.output_tokens': u.output,
         'gen_ai.usage.reasoning.output_tokens': u.thought, 'gen_ai.usage.total_tokens': u.total,
       });

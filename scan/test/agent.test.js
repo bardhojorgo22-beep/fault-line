@@ -9,7 +9,7 @@ import { makeScrubber, PEOPLE_FILES } from '../../api/_lib/agent/scrub.js';
 import { checkBrief } from '../../api/_lib/agent/check.js';
 import { classify } from '../../api/_lib/agent/gemini.js';
 import { makeGuard, makeTicket, visitor, regionBlocked, zeroBits } from '../../api/_lib/agent/guard.js';
-import { runAgent, resetPacing, scrubDeep, forModel } from '../../api/_lib/agent/run.js';
+import { runAgent, resetPacing, scrubDeep, forModel, fitMessages } from '../../api/_lib/agent/run.js';
 import { makeEvidence } from '../../api/_lib/agent/evidence.js';
 import { startSentry, flushSentry, Sentry } from '../../api/_lib/agent/sentry.js';
 import handler, { runFor, traced } from '../../api/agent.js';
@@ -56,6 +56,17 @@ const seenAll = () => ({
 });
 const file = quote => ({ type: 'file', path: 'a.py', quote });
 const judge = async claims => checkBrief({ how_it_works: claims }, fakeEvidence(), seenAll(), { leaving: 0 });
+
+test('messages too long for a span are shortened and are still JSON Sentry can read', () => {
+  const list = [{ role: 'user', parts: [{ type: 'text', content: 'the task' }] }, ...Array.from({ length: 80 }, (_, i) => ({ role: 'tool', parts: [{ type: 'tool_call_response', id: `call${i}`, name: 'read_file', content: 'x"\n'.repeat(2000) }] }))];
+  for (const max of [30000, 12000, 3000]) {
+    const text = fitMessages(list, max);
+    assert.ok(text.length <= max, `${text.length} > ${max}`);
+    const back = JSON.parse(text);
+    assert.equal(back[0].parts[0].content, 'the task');
+    assert.equal(back.at(-1).parts[0].id, 'call79');
+  }
+});
 
 test('the check: a citation must be real, shown to the agent, and quoted word for word', async () => {
   const ok = [
