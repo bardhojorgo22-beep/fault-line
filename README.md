@@ -41,7 +41,9 @@ back once, then thrown out, and the page shows what was thrown out. A second att
   model tier may use what it is sent to improve Google's products.
 - **Guard rails:** a one-use signed ticket with a small proof of work, four live runs an hour per visitor and 60 a day,
   one at a time, hard caps on turns, tool calls and tokens, waits and model fallback for the free tier's limits, and no
-  live runs from the EU, UK or Switzerland (Google's terms for the free tier). The saved runs have no limits.
+  live runs from the EU, UK or Switzerland (Google's terms for the free tier). The saved runs have no limits. The run
+  counters live in each server instance's memory, so they are a brake, not a wall: the hard ceiling is the free quota,
+  and no billing is attached to the key.
 - **Code:** `api/agent.js`, `api/_lib/agent/`, `api/tunnel.js`, `web/agent.html`, `web/src/agent*.js`,
   `web/src/trace.js`, `scan/test/agent.test.js`, `scan/test/tunnel.test.js`.
 
