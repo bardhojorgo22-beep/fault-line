@@ -3,6 +3,11 @@
 Starting point: `50f221a` (13 December). Fault Line was a Jira app: to use it you needed an Atlassian site and had to
 install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
 
+**In short:** paste a GitHub repository, see which files only one person has really written, watch what stalls when they
+leave, and download a plan for handing it over.
+
+![Before the week: the Jira app, which had to be installed. After, on 22 December: the website mapping pallets/flask, today and without one contributor](docs/evidence/before-after.jpg)
+
 ## Added
 
 **Use it on any public GitHub repository**
@@ -52,6 +57,14 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
 - A brief prints as a document: the brief alone, without the site around it.
 
 ## Changed
+- The handover plan lists source code first, then tests, tooling and docs; outside source code, folders where nothing
+  would stall come last. "Do the first 3 folders" now names them and says what happens to both stalled and slowed files,
+  and the plan says how many of the stalled files are source code. Before, the plan for django opened with its release
+  notes and the plan for vite with playground apps.
+- "After the handover" now has its own headline: what would still stall or slow, and what it costs (how many files a
+  second person has to learn). The last tile follows it, and handed-over files are green on the map.
+- A line under the headline says what "stalled" and "slowed" mean for a repository.
+- The site links to these notes, and the map names many more of its files.
 - The engine can name its link types in explanations, can treat "depends on a stalled item" as a delay instead of a
   stop, and can use "has worked on this" to suggest backups. The Jira app uses none of these and behaves as before
   (its 121 tests pass).
@@ -72,7 +85,20 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
   (tornado: 348 files became 323; the other four examples are unchanged).
 - Imports could be linked to the wrong file of the same name: flask's page said a one-line test stub was imported by 43 files, and tornado's `import asyncio` went to its own `asyncio.py`. Python imports now resolve as Python would, and Ruby's `net/http` likewise; the examples were rebuilt (flask 210 links to 191, tornado 552 to 506, click 165 to 160).
 - "1 files slow down".
-- On a phone, the input's placeholder was cut off and folder names in the handover plan broke in two.
+- On a phone, the input's placeholder was cut off and folder names in the handover plan broke in two. The placeholder
+  was still cut off at 320 px; there it is now shorter.
+- On phones (390 and 320 px) most example buttons and the demo company were off the screen, in a row with no scrollbar.
+- At 1280×720 the second map played its departure with only about a third of it on screen. It now waits for most of it.
+- Switching names on for a live scan jumped back to the person the page opens on, while the address still named the
+  chosen one.
+- The demo company's map legend counted pages together with work items, so it read "stalled 20" under "14 work items
+  stall".
+- "Files left out" counted generated files twice and called images and lock files something else. On a repository too
+  large to read whole (django: 849 files over the limit) the page now says the counts are about the files it read.
+- "Someone else" listed every other contributor (545 on flask); now only those who hold a file alone.
+- Small ones: "1 of 1 files"; a checklist line starting with a small letter; a truck factor axis reading 0, 2, 3; a "not
+  hit" key in one colour although unhit files keep three; "Could not map a/undefined" for a half-written address; "Try
+  again" after a repository was refused as too large.
 
 In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_LOG.md)):
 - A claim could pass with a real quote that showed nothing; the second reader was added for this.
@@ -93,4 +119,5 @@ In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_L
   ([docs/VALIDATION.md](docs/VALIDATION.md)).
 - Very large histories (over 60 MB to download) are refused.
 - The agent's second reader is a model and can be wrong. Live runs depend on a free quota, which runs out.
-- Checked in Chrome and Firefox; not in Safari.
+- Checked in Chrome and Firefox. The main page was also checked in WebKit (the build Playwright ships, which is not
+  Safari). Not tried in Safari itself or on a real iPhone.

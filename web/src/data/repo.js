@@ -1,6 +1,6 @@
 // A scanned repository in the shape the dashboard draws. All numbers come from the scan and the engine.
 import { toEngineGraph, repoSummary, fileIndex, folderOf, importanceOf, REPO_CONFIG } from '../../../scan/repograph.js';
-import { handoverPlan, planToMarkdown } from '../../../scan/handover.js';
+import { handoverPlan, planToMarkdown, tierOf } from '../../../scan/handover.js';
 import { simulate } from '../../../app/src/engine/cascade.js';
 import { indexGraph } from '../../../app/src/engine/model.js';
 import { resolveConfig } from '../../../app/src/engine/config.js';
@@ -18,6 +18,9 @@ export function effectsText(stalled, delayed) {
   ].filter(Boolean);
   return effects.length ? effects.join(' and ') : 'no file stalls or slows';
 }
+
+/** What the two words on the map mean for a repository: the engine's rules (backupCandidates, REPO_CONFIG) in one line. */
+export const DEFINITIONS = 'Stalled: they are the file’s only author, and nobody else active has changed it or is an author of a file linked to it. Slowed: someone else could take it over with some learning, or it imports a file that is stalled or slowed.';
 
 /** Treemap groups: the first two folder levels. */
 const groupOf = path => { const d = folderOf(path); return d === '(root)' ? '(root)' : d.split('/').slice(0, 2).join('/'); };
@@ -84,17 +87,21 @@ export function repoDataset(scan, { showNames = false, example = null } = {}) {
     const sole = summary.soleByPerson[i].length;
     const what = effectsText(s.stalled, s.delayed);
     const lead = p.inactive ? `${label(i)} stopped committing on ${p.last}. Without them, ${what}.` : `If ${label(i)} leaves, ${what}.`;
-    const rest = sole ? `${p.inactive ? 'That risk is already here: they are' : 'They are'} the only author of ${num(sole)} of ${plural(summary.files, 'file')}.` : 'Every file they author has another author.';
+    // A very large repository is read only in part, and the sentence must not sound like all of it.
+    const of = scan.stats.filesDropped ? `the ${num(summary.files)} most changed files` : plural(summary.files, 'file');
+    const rest = sole ? `${p.inactive ? 'That risk is already here: they are' : 'They are'} the only author of ${num(sole)} of ${of}.` : 'Every file they author has another author.';
     return { lead, rest };
   };
 
-  const stats = key => {
+  /** thePlan: given while the page shows the departure after the handover, so that the last tile agrees with the map. */
+  const stats = (key, thePlan = null) => {
     const s = key ? scenario(key).summary : null;
+    const then = thePlan?.assignments.length ? after(key, thePlan).summary : s;
     return [
       { value: summary.truckFactor, label: 'Truck factor', help: 'The fewest people whose departure leaves less than half of the files with any author.' },
-      { value: pct(summary.soleShare), label: 'Files with one author', help: `${num(summary.soleFiles)} of ${num(summary.files)} files (degree-of-authorship).` },
+      { value: pct(summary.soleShare), label: 'Files with one author', help: `${num(summary.soleFiles)} of ${plural(summary.files, 'file')} (degree-of-authorship).` },
       { value: num(summary.soleInactive), label: 'Held only by inactive people', help: 'Files whose only author has not committed for a year before the newest commit.' },
-      { value: s ? s.resilienceBefore : resilience(indexGraph(graph, cfg)).score, after: s?.resilienceAfter, label: 'Resilience (0–100)', help: 'High means the active files are shared by several people. The second number is the score without this person.' },
+      { value: s ? s.resilienceBefore : resilience(indexGraph(graph, cfg)).score, after: then?.resilienceAfter, label: 'Resilience (0–100)', help: `High means the active files are shared by several people. The second number is the score without this person${then === s ? '' : ', once the plan is done'}.` },
     ];
   };
 
@@ -108,8 +115,39 @@ export function repoDataset(scan, { showNames = false, example = null } = {}) {
     return out;
   };
   const hops = key => stepsOf(scenario(key).affected);
-  /** The same departure, after each suggested successor has learned the listed files. */
-  const hopsAfterPlan = (key, thePlan) => stepsOf(simulate(healed(thePlan.assignments), { remove: { type: 'person', id: key.replace('person:', '') }, config: REPO_CONFIG }).affected);
+  /** The departure simulated again, after a second person has learned every file in the plan. */
+  const afterCache = new Map(); // key -> result; the plan for a person is always the same one
+  const after = (key, thePlan) => {
+    if (!afterCache.has(key)) afterCache.set(key, simulate(healed(thePlan.assignments), { remove: { type: 'person', id: key.replace('person:', '') }, config: REPO_CONFIG }));
+    return afterCache.get(key);
+  };
+  /** The map after the handover: what would still stall or slow, and which files were handed over. */
+  const hopsAfterPlan = (key, thePlan) => {
+    const steps = stepsOf(after(key, thePlan).affected);
+    for (const a of thePlan.assignments) if (!steps.has(`f${a.file}`)) steps.set(`f${a.file}`, { from: null, state: 'handed', hop: 0, rank: 0 });
+    return steps;
+  };
+  /** Who the plan hands a file to, or null if it is not in the plan. */
+  const handedTo = (id, thePlan) => {
+    const a = thePlan?.assignments.find(x => `f${x.file}` === id);
+    return a ? (a.to === null ? 'a new owner' : label(a.to)) : null;
+  };
+  /** The headline while the page shows "After the handover": the result, and what it costs. */
+  const afterStory = (key, thePlan) => {
+    const s = after(key, thePlan).summary;
+    const files = thePlan.assignments.length;
+    const folders = thePlan.folders.length;
+    const open = thePlan.folders.filter(f => !f.successor || f.successor.thin).length; // "needs an owner" on their cards
+    const left = thePlan.totalFolders - folders;
+    return {
+      lead: `After the handover, ${s.stalled + s.delayed ? effectsText(s.stalled, s.delayed) : 'no file stalls or slows down'}.`,
+      rest: [
+        `The price: a second person has to get to know ${files === 1 ? '1 file' : `each of ${num(files)} files`} in ${plural(folders, 'folder')}.`,
+        open ? `${open === folders ? (open === 1 ? 'That folder has' : `All ${num(open)} folders have`) : `${num(open)} of those folders ${open === 1 ? 'has' : 'have'}`} nobody ready to take over.` : null,
+        left > 0 ? `${plural(left, 'more folder')} ${left === 1 ? 'is' : 'are'} not in the plan.` : null,
+      ].filter(Boolean).join(' '),
+    };
+  };
 
   const nameOfNode = id => (id.startsWith('f') ? scan.files[+id.slice(1)].p : label(indexOfId.get(id)));
 
@@ -147,7 +185,10 @@ export function repoDataset(scan, { showNames = false, example = null } = {}) {
     };
   };
 
-  const plan = key => handoverPlan(scan, { personId: key ? key.replace('person:', '') : null, label, maxFolders: 60 });
+  const plan = key => handoverPlan(scan, {
+    personId: key ? key.replace('person:', '') : null, label, maxFolders: 60,
+    effects: new Map(key ? scenario(key).affected.filter(a => a.state !== 'weakened').map(a => [+a.id.slice(1), a.state]) : []),
+  });
 
   /** What the engine says if each listed successor became a second author of the listed files. */
   const healed = assignments => {
@@ -159,20 +200,21 @@ export function repoDataset(scan, { showNames = false, example = null } = {}) {
   const FIRST = 3;
   const impact = (key, thePlan) => {
     if (!thePlan.assignments.length) return null;
-    const after = healed(thePlan.assignments);
     const res = g => resilience(indexGraph(g, cfg)).score;
-    const out = { resilience: [res(graph), res(after)] };
+    const out = { resilience: [res(graph), res(healed(thePlan.assignments))] };
     if (key) {
       const remove = { type: 'person', id: key.replace('person:', '') };
-      const a = simulate(after, { remove, config: REPO_CONFIG }).summary;
+      const a = after(key, thePlan).summary;
       const b = scenario(key).summary;
       out.stalled = [b.stalled, a.stalled];
       out.slowed = [b.delayed, a.delayed];
+      out.sourceStalled = scenario(key).affected.filter(x => x.state === 'stalled' && tierOf(scan.files[+x.id.slice(1)]) === 0).length;
       if (thePlan.folders.length > FIRST) {
-        // What the riskiest few folders alone would achieve: the part a team can actually start with.
-        const files = new Set(thePlan.folders.slice(0, FIRST).flatMap(f => f.fileIds));
+        // What the first few folders of the list alone would achieve: the part a team can actually start with.
+        const first = thePlan.folders.slice(0, FIRST);
+        const files = new Set(first.flatMap(f => f.fileIds));
         const some = simulate(healed(thePlan.assignments.filter(x => files.has(x.file))), { remove, config: REPO_CONFIG }).summary;
-        out.first = { folders: FIRST, stalled: some.stalled };
+        out.first = { folders: FIRST, names: first.map(f => f.folder), stalled: some.stalled, slowed: some.delayed };
       }
     }
     return out;
@@ -180,19 +222,21 @@ export function repoDataset(scan, { showNames = false, example = null } = {}) {
 
   const notes = [
     `${num(scan.window.commits)} commits from ${scan.window.since} to ${scan.window.until}; ${plural(scan.window.merges, 'merge')} and ${plural(scan.window.bots, 'commit')} by bots and AI tools not counted.`,
-    `${plural(summary.files, 'file')} analysed; ${num(scan.stats.filesIgnored + scan.stats.filesGenerated)} generated, vendored, test-data or changelog files left out${scan.stats.filesDropped ? `; ${num(scan.stats.filesDropped)} least active files not drawn` : ''}.`,
+    // filesIgnored is everything at HEAD that was not analysed for what it is, generated files included.
+    `${plural(summary.files, 'file')} analysed. ${scan.stats.filesIgnored ? `${plural(scan.stats.filesIgnored, 'file')} left out: images and other binaries, lock files, changelogs, and generated, vendored or test-data files.` : 'No files left out.'}`,
+    ...(scan.stats.filesDropped ? [`The other ${plural(scan.stats.filesDropped, 'file')}, the least changed, were not analysed: a scan stops at ${num(summary.files)}, so every count here is about those.`] : []),
     scan.depsInfo ? `${plural(scan.depsInfo.edges, 'import link')} found in ${plural(scan.depsInfo.read, 'source file')}.` : 'Imports were not read.',
   ];
 
   const pathOf = id => scan.files[+id.slice(1)].p;
 
   return {
-    pathOf, hopsAfterPlan, years: scan.years || [], kind: 'repo', key: `${scan.repo.owner}/${scan.repo.name}`, title: `${scan.repo.owner}/${scan.repo.name}`,
+    pathOf, hopsAfterPlan, handedTo, afterStory, definitions: DEFINITIONS, years: scan.years || [], kind: 'repo', key: `${scan.repo.owner}/${scan.repo.name}`, title: `${scan.repo.owner}/${scan.repo.name}`,
     private: !!scan.private,
     subtitle: example ? `Saved example · scanned ${example.scanned} · commit ${scan.repo.head}`
       : scan.private ? `Private repository · read into server memory for this scan, not stored · commit ${scan.repo.head}` : `Live scan · commit ${scan.repo.head}`,
     example, synthetic: false, notes, groups,
-    people: rows.length ? rows : [], allPeople: scan.people.map((p, i) => ({ key: `person:${p.id}`, label: label(i), inactive: p.inactive })),
+    people: rows.length ? rows : [], allPeople: scan.people.map((p, i) => ({ key: `person:${p.id}`, label: label(i), inactive: p.inactive, holds: summary.soleByPerson[i].length })),
     rankStep, sortRows, defaultKey, scenario, story, stats, overview, hops, detail, plan, impact,
     nameFor: key => label(personOfKey(key)),
     markdown: thePlan => planToMarkdown(thePlan, { repo: `${scan.repo.owner}/${scan.repo.name}`, asOf: scan.window.asOf }),

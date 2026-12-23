@@ -8,6 +8,10 @@ drafts the handover.
 **Website: <https://fault-line-alpha.vercel.app>** (public repositories need no account)\
 **Handover agent: <https://fault-line-alpha.vercel.app/agent>** (saved runs need nothing at all)
 
+**New in the "Unfinished Business" week (21-27 December 2026):** the website itself, for public repositories and for
+private ones you choose, the handover plan and the handover agent. Until then Fault Line was only a Jira app.
+[Patch notes](PATCHNOTES.md).
+
 **Entering the Sentry Agent Tracing Challenge:** the [handover agent](#the-handover-agent-traced-with-sentry) and its
 Sentry tracing, written from 23 December 2026. The website's scanner it builds on, and the Jira app further down, came
 before it.

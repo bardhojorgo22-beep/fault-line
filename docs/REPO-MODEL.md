@@ -70,7 +70,12 @@ about that history, not what anyone measured at the time.
 
 ## 6. The handover plan (`scan/handover.js`)
 
-Folders are ranked by the activity of the files one person holds alone. For each:
+Folders come in four tiers, by the best file one person holds alone in them: source code, then tests, then tooling and
+settings (dot folders, top-level script and tool folders, `*.config.*`, migrations), then docs, examples, playgrounds,
+demos and benchmarks. Tiers go by path, so they are a heuristic. Source code folders come first; after them, folders
+where something would stall without the person come before folders where nothing would, each lot in tier order. Within a
+tier: most files stalling, then slowing down, then activity. The website lists at most 60 folders.
+The "first 3 folders" sentence is what the engine gives when only those three are handed over. For each folder:
 
 - **Flagged person and why:** how many files only they author, how many they created, their share of counted changes,
   and whether they are inactive.
