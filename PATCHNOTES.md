@@ -6,7 +6,7 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
 ## Added
 
 **Use it on any public GitHub repository**
-- Paste `owner/repository` and it reads the whole commit history. Public repositories need no account and no token.
+- Paste `owner/repository`, a GitHub link or an SSH remote and it reads the whole commit history. Public repositories need no account and no token.
 - Who has really written each file (degree of authorship, after Avelino et al.), and the truck factor.
 - Import links between files (JavaScript/TypeScript, Python, Go, Rust, Java/Kotlin, C/C++, Ruby).
 
