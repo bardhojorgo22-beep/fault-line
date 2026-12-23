@@ -40,6 +40,7 @@
 .ag-stats > div + div { padding-left: 12px; border-left: 1px solid var(--line); }
 .ag-stats dd { font: 700 1.55rem/1.15 var(--display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .ag-stats dt { font-size: 0.78rem; color: var(--ink-2); }
+.ag-narrow.ag-see { display: none; }
 .ag-see { display: block; margin-top: 2px; padding: 0; background: none; border: 0; font: inherit; color: var(--link); text-decoration: underline; cursor: pointer; }
 .ag-trace { margin-top: 6px; font-size: 0.74rem; }
 .ag-spans { margin-top: 8px; font-size: 0.84rem; }
@@ -118,3 +119,4 @@
   .ag-people li .muted { grid-column: 1 / -1; grid-row: 2; font-size: 0.84rem; }
 }
 #try { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
+@media (max-width: 900px) { .ag-narrow.ag-see { display: block; } }

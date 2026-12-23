@@ -18,10 +18,19 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 7. Judges may paste an SSH address (`git@github.com:owner/repo.git`): it is refused with a clear message.
 8. Done in this review: thrown-out reasons written for the agent; "1 files"; no link preview; no cover for the post.
 
+## Second judge's pass (05:20)
+
+- Done: the first screen did not say it is traced with Sentry, or why people are numbers.
+- Done: on a phone the steps came after a very long brief, with no way down.
+- Done: the download changed backticks in quotes; a very large repository did not say it was partly analysed; span rows
+  hid the claim counts until opened.
+- Suggest to Joani: set the repository's "Website" field on GitHub to the /agent page (an account setting, not mine).
+- Not worth it: keeping scans in memory for follow-ups (the history objects are large, the gain a few seconds);
+  accepting SSH addresses (refused with a clear message).
+
 ## Next
 
 9. Link to /agent from the main page: only after the Checkpoint video is recorded.
-10. A live run repeats the repository scan for each follow-up: keep the scan in memory for a few minutes.
 11. Keyboard and screen reader pass with a real screen reader (only the markup has been checked).
 
 ## Needs Joani

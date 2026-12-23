@@ -231,6 +231,17 @@ export function briefView(run, note, { spans = null, follow = null } = {}) {
   const stat = (value, label) => h('div', null, h('dt', null, label), h('dd', null, value)); // shown number first
   const time = stat(seconds(run.ms), run.waitMs ? `agent time, ${seconds(run.waitMs)} of it waiting` : 'agent time');
   const tokens = num(run.usage.input + run.usage.output);
+  // On a narrow screen the steps come after the whole brief, so there is a way down to them.
+  const toSteps = h('button', {
+    type: 'button', class: 'ag-see ag-narrow',
+    onClick: e => {
+      const steps = e.target.closest('.ag-grid')?.querySelector('.ag-timeline');
+      if (!steps) return;
+      steps.tabIndex = -1;
+      steps.focus({ preventScroll: true });
+      steps.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+    },
+  }, 'See the steps it took');
   const leftOut = run.rejected.length ? h('button', {
     type: 'button', class: 'ag-see',
     onClick: e => {
@@ -250,6 +261,7 @@ export function briefView(run, note, { spans = null, follow = null } = {}) {
         ? [stat(`${run.tally?.shown ?? support.shown} of ${(run.tally?.shown ?? support.shown) + (run.tally?.partly ?? support.partly)}`, 'fully shown by their quotes'), time, stat(tokens, `tokens, in ${run.usage.calls} model and ${run.toolCalls} tool calls`)]
         : [time, stat(`${run.usage.calls} / ${run.toolCalls}`, 'model / tool calls'), stat(tokens, 'tokens')])),
     h('p', { class: 'mono muted ag-trace' }, `Sentry trace ${run.traceId}, ${run.models.join(', ')}`),
+    toSteps,
     support && run.models.length === 1 ? h('p', { class: 'muted ag-trace' }, 'The second reading was done by the same model in a separate request: the other was not available on the free tier.') : null,
     spans ? spanTree(spans) : null,
     run.brief.summary ? h('p', { class: 'ag-summary' }, run.brief.summary, h('span', { class: 'muted' }, ' (The agent’s own summary, not checked.)')) : null,
