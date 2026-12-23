@@ -268,7 +268,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         if (e.code === 'daily_quota') spent.set(model, now() + 3600_000);
         const next = usable().find(m => !tries.has(m));
         if (!next) throw new AgentError(e.code === 'daily_quota' || e.code === 'rate_limit' ? 'quota' : 'model_unavailable', 'The free model is not available right now. The saved runs still work.');
-        step({ kind: 'switch', label: `Switched to ${next}`, detail: `${model}: ${e.code}` });
+        step({ kind: 'switch', label: `Switched to ${next}`, detail: `${model}: ${WHY[e.code] || 'the request failed'}` });
         model = next; switched = true;
         // Thought signatures belong to the model that made them: give the new model the facts, not the old history.
         if (input.length > 1) input.splice(1, input.length - 1, userStep(`What the tools have returned so far:\n${clip(gathered, 24000)}\nUse more tools if something is missing, then call submit_brief.`));
