@@ -305,7 +305,7 @@ tokens, trace `845d3782df7b4ae0a6044e2d108a6c0e`).
 every email address and for the names and handles history gives each contributor. On 8 repositories (4,067 contributors,
 641 tool results, 870,293 characters): **0 got through**. As a control, the same search over the same files as GitHub
 serves them finds 45. No model is called. The limit stays: a name that appears only inside a file and never in the
-history is not known to be a name, and very short names are left alone.
+history is not known to be a name, and very short names are left alone. Run again on 23 December on v36, whose tools list everyone who changed a file: 1,019,133 characters, still 0 got through, and the control still finds 45.
 
 ## Measured: are the saved citations really there?
 
@@ -377,6 +377,36 @@ The download is 78 to 86% of it: GitHub preparing and sending the full history, 
 to take out, so nothing was changed. (A run from the page downloads it twice, once to list the people and once in the
 agent; they are separate serverless functions.)
 
+## 31. The page said a second model had read claims that the writer had read itself (found in a saved trace)
+
+**Seen:** 23 December, reading the model on each `gen_ai.chat` span of the saved click run (trace
+`6ccc9e7e15d642a597a7b3359cc13aeb`, v23). In order: 3.5 writes, 3.5 files the brief, 3.1 reads it, 3.5 fails (daily
+quota), **3.1 files the retry, 3.1 reads it**. The other four saved runs were written and read by 3.1 throughout.
+
+**Why it was wrong:** the page chose its wording by counting the models used: two names meant "a second model then
+removed claims". For this run that was true of the first reading only.
+
+**Fix (v34):** each reading records whether the writer read its own claims (`support.sameModel`, and
+`fault_line.judge.same_model` on the second reader's span). The page and the downloaded plan say "partly by the same
+model" when that happened, and say only "a second reading" for runs recorded before this was noted. 89 tests pass,
+including one assertion for each case. Deployed; the saved runs are re-recorded once the daily quota resets.
+
+## 32. A successor named on the strength of one configuration file (seen in a live run)
+
+**Seen:** 23 December, a live v35 run on the website (pallets/itsdangerous, trace `d79b4ad74c7946bb9eb79b98f31fb426`):
+"Contributor 14 has experience managing repository configuration and workflow files", citing only
+`.pre-commit-config.yaml`. Nothing was false, and nothing said how little of the code that is.
+
+**Also found while fixing it (reading the code, not a trace):** the scan keeps at most three non-authors per file, and
+the agent's tools read that list, although `who_knows` says "every contributor". Counts and candidates could be too low.
+
+**Fix (v36):** the tools read everyone from the full history; the program counts how many of the leaving person's files
+the suggested successor has changed and the page and the download say it ("Most of this code would be new to them"
+when it is under a quarter). Two tests compare the counts with `git log` on a real fixture repository (91 pass).
+
+**After**, the same repository on the website (trace `ecc3233ed89749ff8539a4090276055b`, v36): "Contributor 14 has
+changed 8 of the 40 files only Contributor 1 wrote. Most of this code would be new to them."
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
@@ -444,33 +474,3 @@ Claims (not questions) read by the outside grader, `gemini-3.6-flash`:
 | v10-graded | 1 of 3 | 5 | 2 | 3 | 0 |
 | v11 | 3 of 3 | 17 | 6 | 9 | 2 |
 | v12 | 3 of 3 | 14 | 9 | 5 | 0 |
-
-## 31. The page said a second model had read claims that the writer had read itself (found in a saved trace)
-
-**Seen:** 23 December, reading the model on each `gen_ai.chat` span of the saved click run (trace
-`6ccc9e7e15d642a597a7b3359cc13aeb`, v23). In order: 3.5 writes, 3.5 files the brief, 3.1 reads it, 3.5 fails (daily
-quota), **3.1 files the retry, 3.1 reads it**. The other four saved runs were written and read by 3.1 throughout.
-
-**Why it was wrong:** the page chose its wording by counting the models used: two names meant "a second model then
-removed claims". For this run that was true of the first reading only.
-
-**Fix (v34):** each reading records whether the writer read its own claims (`support.sameModel`, and
-`fault_line.judge.same_model` on the second reader's span). The page and the downloaded plan say "partly by the same
-model" when that happened, and say only "a second reading" for runs recorded before this was noted. 89 tests pass,
-including one assertion for each case. Deployed; the saved runs are re-recorded once the daily quota resets.
-
-## 32. A successor named on the strength of one configuration file (seen in a live run)
-
-**Seen:** 23 December, a live v35 run on the website (pallets/itsdangerous, trace `d79b4ad74c7946bb9eb79b98f31fb426`):
-"Contributor 14 has experience managing repository configuration and workflow files", citing only
-`.pre-commit-config.yaml`. Nothing was false, and nothing said how little of the code that is.
-
-**Also found while fixing it (reading the code, not a trace):** the scan keeps at most three non-authors per file, and
-the agent's tools read that list, although `who_knows` says "every contributor". Counts and candidates could be too low.
-
-**Fix (v36):** the tools read everyone from the full history; the program counts how many of the leaving person's files
-the suggested successor has changed and the page and the download say it ("Most of this code would be new to them"
-when it is under a quarter). Two tests compare the counts with `git log` on a real fixture repository (91 pass).
-
-**After**, the same repository on the website (trace `ecc3233ed89749ff8539a4090276055b`, v36): "Contributor 14 has
-changed 8 of the 40 files only Contributor 1 wrote. Most of this code would be new to them."
