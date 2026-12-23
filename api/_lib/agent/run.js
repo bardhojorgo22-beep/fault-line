@@ -72,6 +72,13 @@ export function scrubDeep(value, scrub) {
   return value;
 }
 
+/** What the model is sent back. File text goes as text: inside JSON it would arrive escaped, and be quoted that way. */
+export function forModel(result) {
+  if (typeof result?.content !== 'string') return JSON.stringify(result);
+  const { content, ...head } = result;
+  return `${JSON.stringify(head)}\n${content}`;
+}
+
 const textOf = content => (Array.isArray(content) ? content.map(c => c.text || '').join('') : String(content ?? ''));
 
 /** Interaction steps -> the message format Sentry reads. */
@@ -235,7 +242,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       verify.setAttributes({
         claims_total: c.counts.claims, claims_with_evidence: c.counts.accepted, claims_unsupported: c.counts.rejected,
         claims_detail: clip(claimsDetail(c), 8000),
-        'fault_line.verify.renamed_fields': c.counts.renamedFields, 'fault_line.verify.citations': c.counts.citations, 'fault_line.verify.citations_failed': c.counts.citationsFailed,
+        'fault_line.verify.renamed_fields': c.counts.renamedFields, 'fault_line.verify.escaped_quotes': c.counts.escapedQuotes, 'fault_line.verify.citations': c.counts.citations, 'fault_line.verify.citations_failed': c.counts.citationsFailed,
         'fault_line.verify.reasons': clip(c.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`))),
       });
       if (c.counts.rejected) verify.setStatus({ code: 2, message: 'invalid_argument' });
@@ -284,7 +291,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
           } else { final = checked; out = { result: { accepted: true } }; }
         } else if (stats.toolCalls >= limits.toolCalls) out = { result: { error: 'No tool calls left. Call submit_brief.' }, isError: true };
         else { stats.toolCalls++; out = await runTool(call); }
-        return { type: 'function_result', name: call.name, call_id: call.id, ...(out.isError ? { is_error: true } : {}), result: [{ type: 'text', text: JSON.stringify(out.result) }] };
+        return { type: 'function_result', name: call.name, call_id: call.id, ...(out.isError ? { is_error: true } : {}), result: [{ type: 'text', text: forModel(out.result) }] };
       }));
       input.push(...results);
     }

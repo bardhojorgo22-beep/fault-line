@@ -10,6 +10,13 @@ const sentence = (item, ...fields) => fields.find(f => typeof item?.[f] === 'str
 const stripNumber = s => String(s ?? '').replace(/^\s*\d+\|\s?/, '');
 const cut = (s, n) => String(s ?? '').slice(0, n);
 
+// A quote copied from JSON-encoded text carries its escapes ("\n", "\""), so that form is tried as well as the plain one.
+const unescaped = s => s.replace(/\\([ntr"'\\])/g, (_, c) => ({ n: '\n', t: ' ', r: '' }[c] ?? c));
+const quoteForms = raw => {
+  const s = String(raw ?? '');
+  return [s, unescaped(s)].map(f => squash(f.split('\n').map(stripNumber).join(' ')));
+};
+
 /** One citation -> { ok: true, citation } or { ok: false, reason }. */
 async function checkCitation(c, evidence, seen) {
   if (!c || typeof c !== 'object') return { ok: false, reason: 'not a citation' };
@@ -26,18 +33,19 @@ async function checkCitation(c, evidence, seen) {
     if (!evidence.has(path)) return { ok: false, reason: `no such file: ${cut(path, 100)}` };
     const shown = seen.files.get(path);
     if (!shown) return { ok: false, reason: `${path} was never read` };
-    const quote = squash(stripNumber(c.quote));
-    if (quote.length < MIN_QUOTE) return { ok: false, reason: `the quote from ${path} is missing or too short to check` };
+    const [plain, fromJson] = quoteForms(c.quote);
+    if (fromJson.length < MIN_QUOTE) return { ok: false, reason: `the quote from ${path} is missing or too short to check` };
     const lines = (await evidence.text(path)).split('\n');
     // The quote may span a few lines; find where it starts among the lines that were actually shown.
     for (const n of [...shown].sort((a, b) => a - b)) {
       let joined = '';
       for (let k = n; k < n + 6 && shown.has(k); k++) {
         joined = squash(`${joined} ${(lines[k - 1] ?? '').slice(0, 200)}`);
-        if (joined.includes(quote)) return { ok: true, citation: { type: 'file', path, quote: cut(quote, 200), line: n } };
+        const found = [plain, fromJson].find(q => q && joined.includes(q));
+        if (found) return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: cut(found, 200), line: n } };
       }
     }
-    return { ok: false, reason: `the quoted text is not in the lines read from ${path}: "${cut(quote, 80)}"` };
+    return { ok: false, reason: `the quoted text is not in the lines read from ${path}: "${cut(plain, 80)}"` };
   }
   if (c.type === 'commit') {
     const sha = String(c.sha ?? '').toLowerCase().slice(0, 7);
@@ -60,7 +68,7 @@ const unknownPeople = (text, evidence) => (String(text).match(/Contributor \d+/g
 export async function checkBrief(raw, evidence, seen, { leaving }) {
   const brief = { summary: cut(raw?.summary, 700), at_risk: [], how_it_works: [], questions: [], successor: null };
   const rejected = [];
-  const counts = { claims: 0, citations: 0, citationsFailed: 0, renamedFields: 0 };
+  const counts = { claims: 0, citations: 0, citationsFailed: 0, renamedFields: 0, escapedQuotes: 0 };
 
   const judge = async (section, text, cites, extra = [], field = 'claim') => {
     counts.claims++;
@@ -71,7 +79,7 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
     for (const c of Array.isArray(cites) ? cites.slice(0, 6) : []) {
       counts.citations++;
       const r = await checkCitation(c, evidence, seen);
-      if (r.ok) good.push(r.citation); else { counts.citationsFailed++; reasons.push(r.reason); }
+      if (r.ok) { good.push(r.citation); if (r.escaped) counts.escapedQuotes++; } else { counts.citationsFailed++; reasons.push(r.reason); }
     }
     const ghosts = unknownPeople(text, evidence);
     if (ghosts.length) reasons.push(`names a contributor that does not exist: ${ghosts[0]}`);

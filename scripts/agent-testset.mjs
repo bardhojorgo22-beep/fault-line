@@ -34,6 +34,7 @@ for (const { repo, at, person } of TEST_SET) {
     claimsFirst: run.checks[0].claims, unsupportedFirst: run.checks[0].rejected, claims: run.checks.at(-1).claims, unsupported: run.checks.at(-1).rejected,
     successor: run.brief.successor?.contributor ?? null,
     renamedFields: run.checks.reduce((n, c) => n + (c.renamedFields || 0), 0),
+    escapedQuotes: run.checks.reduce((n, c) => n + (c.escapedQuotes || 0), 0),
     reasons: run.checks.flatMap(c => c.reasons.map(r => `attempt ${c.attempt}: ${r}`)),
   } : { repo, commit: at.slice(0, 7), failed };
   rows.push(row);

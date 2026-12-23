@@ -1,0 +1,94 @@
+{
+ "version": "v4",
+ "ranAt": "2026-12-23T01:45:29.725Z",
+ "rows": [
+  {
+   "repo": "pallets/click",
+   "commit": "656c391",
+   "traceId": "1e7653ee820a447f81e58c83b22b37ec",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 21357,
+   "agentMs": 17467,
+   "waitMs": 0,
+   "modelCalls": 4,
+   "toolCalls": 12,
+   "inputTokens": 24789,
+   "outputTokens": 2689,
+   "claimsFirst": 11,
+   "unsupportedFirst": 5,
+   "claims": 11,
+   "unsupported": 7,
+   "successor": "Contributor 3",
+   "renamedFields": 0,
+   "reasons": [
+    "attempt 1: how_it_works: the quoted text is not in the lines read from src/click/utils.py: \"def _safecall(func: t.Callable[P, R]) -> t.Callable[P, R | None]:\\n \\\"\\\"\\\"Wraps \"",
+    "attempt 1: how_it_works: the quoted text is not in the lines read from src/click/utils.py: \"def make_str(value: t.Any) -> str:\\n \\\"\\\"\\\"Converts a value into a valid string.\"",
+    "attempt 1: how_it_works: the quoted text is not in the lines read from src/click/exceptions.py: \"class ClickException(Exception):\\n \\\"\\\"\\\"An exception that Click can handle and \"",
+    "attempt 1: how_it_works: the quoted text is not in the lines read from src/click/exceptions.py: \"# The context will be removed by the time we print the message, so cache\\n # the\"",
+    "attempt 1: how_it_works: the quoted text is not in the lines read from src/click/__init__.py: \"from .core import Argument as Argument\\nfrom .core import Command as Command\\nfr\"",
+    "attempt 1: how_it_works: the quoted text is not in the lines read from src/click/types.py: \"# The input type parameter of ParamType defaults to Any. TypeVar defaults\\n# (PE\"",
+    "attempt 1: questions: the quoted text is not in the lines read from src/click/exceptions.py: \"class ClickException(Exception):\\n \\\"\\\"\\\"An exception that Click can handle and \"",
+    "attempt 2: how_it_works: the quoted text is not in the lines read from src/click/utils.py: \"def _safecall(func: t.Callable[P, R]) -> t.Callable[P, R | None]:\\n \\\"\\\"\\\"Wraps \"",
+    "attempt 2: how_it_works: the quoted text is not in the lines read from src/click/exceptions.py: \"class ClickException(Exception):\\n \\\"\\\"\\\"An exception that Click can handle and \"",
+    "attempt 2: how_it_works: the quoted text is not in the lines read from src/click/__init__.py: \"from .core import Argument as Argument\\nfrom .core import Command as Command\\nfr\"",
+    "attempt 2: how_it_works: the quoted text is not in the lines read from src/click/types.py: \"# The input type parameter of ParamType defaults to Any. TypeVar defaults\\n# (PE\"",
+    "attempt 2: questions: the quoted text is not in the lines read from src/click/utils.py: \"def _safecall(func: t.Callable[P, R]) -> t.Callable[P, R | None]:\\n \\\"\\\"\\\"Wraps \"",
+    "attempt 2: questions: the quoted text is not in the lines read from src/click/exceptions.py: \"class ClickException(Exception):\\n \\\"\\\"\\\"An exception that Click can handle and \"",
+    "attempt 2: questions: the quoted text is not in the lines read from src/click/types.py: \"# The input type parameter of ParamType defaults to Any. TypeVar defaults\\n# (PE\""
+   ]
+  },
+  {
+   "repo": "expressjs/express",
+   "commit": "43fca52",
+   "traceId": "df743cb1793d44fcafd4f6c0df314f52",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 11903,
+   "agentMs": 6598,
+   "waitMs": 0,
+   "modelCalls": 3,
+   "toolCalls": 10,
+   "inputTokens": 12772,
+   "outputTokens": 1068,
+   "claimsFirst": 12,
+   "unsupportedFirst": 0,
+   "claims": 12,
+   "unsupported": 0,
+   "successor": "Contributor 25",
+   "renamedFields": 0,
+   "reasons": []
+  },
+  {
+   "repo": "spf13/cobra",
+   "commit": "7e34714",
+   "traceId": "85326f46101649ecb3e80823346f4322",
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "totalMs": 15909,
+   "agentMs": 11910,
+   "waitMs": 0,
+   "modelCalls": 7,
+   "toolCalls": 15,
+   "inputTokens": 37694,
+   "outputTokens": 2504,
+   "claimsFirst": 9,
+   "unsupportedFirst": 3,
+   "claims": 9,
+   "unsupported": 3,
+   "successor": "Contributor 2",
+   "renamedFields": 0,
+   "reasons": [
+    "attempt 1: at_risk: the quoted text is not in the lines read from .golangci.yml: \"version: \\\"2\\\"\"",
+    "attempt 1: how_it_works: the quoted text is not in the lines read from .golangci.yml: \"version: \\\"2\\\"\"",
+    "attempt 1: questions: the quoted text is not in the lines read from .golangci.yml: \"version: \\\"2\\\"\"",
+    "attempt 2: at_risk: the quote from go.mod is missing or too short to check",
+    "attempt 2: how_it_works: the quote from go.mod is missing or too short to check",
+    "attempt 2: questions: the quote from go.mod is missing or too short to check"
+   ]
+  }
+ ]
+}
