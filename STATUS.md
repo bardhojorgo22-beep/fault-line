@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-23 06:58 Tirana)
+# STATUS (updated 2026-12-23 07:00 Tirana)
 
 ## Now: Sentry Agent Tracing Challenge (the handover agent)
 
@@ -32,10 +32,16 @@
 **Not verified:** how traces, Conversations and dashboards look inside Sentry (I am not signed in there).
 
 **Needed from Joani:**
+
+**Before you leave today (2 minutes):** sign in to Sentry in the Chrome tab left open on this computer (the sentry.io
+login page). The DEV challenge requires screenshots from Sentry, and Claude cannot sign in. Once you have, send
+"Sentry is open" from your phone and Claude takes them and puts them in `docs/evidence/`. Skip this if you are under
+18 (item 1).
+
 1. **Age, before you submit anything.** The Checkpoint rules say entrants are 13 to 18. The Sentry challenge and Google's
    Gemini API terms say 18 or older. Only an 18-year-old meets both. If you are under 18: do not enter the Sentry
    challenge, and tell me, so that I turn the agent's live runs off (they use your Gemini key).
-2. Sign in to Sentry and take the screenshots in docs/SENTRY-SCREENSHOTS.md.
+2. The Sentry screenshots in docs/SENTRY-SCREENSHOTS.md (see above; or take them yourself).
 3. Rewrite docs/DEV-POST.md in your own words and post it before 28 December 08:59 Tirana.
 4. After the Checkpoint video: say "video done", so that the main page can link to the agent.
 5. The patch notes and the submission text now include the agent (the video script is unchanged). Cut it if you want the
