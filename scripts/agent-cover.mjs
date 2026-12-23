@@ -33,7 +33,7 @@ const verify = need(spans.find(s => s.op === 'fault_line.verify'), 'the first ch
 const judge = need(spans.find(s => s.op === 'gen_ai.invoke_agent' && s.name.includes('support-judge')), 'the second reader');
 const rows = [
   row('scan repository', spans.find(s => s.op === 'fault_line.scan'), '#8a97a0'),
-  row('caveats', spans.find(s => s.name === 'execute_tool caveats'), '#1d5aa6'),
+  row('warning comments', spans.find(s => s.name === 'execute_tool caveats'), '#1d5aa6'),
   row('chat gemini', chats[0], '#15212b'),
   row(`chat: ${failed.attributes['error.type'] || 'failed'}`, failed, '#e0523a'),
   row(`check: ${count(verify, 'claims_unsupported')} refused`, verify, count(verify, 'claims_unsupported') ? '#e0523a' : '#1d7f4f'),
