@@ -14,8 +14,9 @@ person has really written. For this challenge I added an agent that writes the h
 contributor, and it reads what only they wrote and says what is at risk, what the code does, what to ask before they go
 and who could take over.
 
-The rule it lives by: **every claim cites a file or a commit, and the citation is checked twice.** And where a count can
-do better than a sentence, the program counts: how much of that code the suggested successor has ever changed.
+The rule it lives by: **every claim cites a file or a commit.** A program checks that each quote and commit is real and
+was read, then a second model checks that the quote shows the claim. And where a count can do better than a sentence,
+the program counts: how much of that code the suggested successor has ever changed.
 
 ```
  click ─▶ scan the git history ─▶ agent: facts first, then outline / read / history
@@ -38,10 +39,11 @@ do better than a sentence, the program counts: how much of that code the suggest
 
 [LINK: https://fault-line-alpha.vercel.app/agent]
 
-Saved runs open by themselves, with no sign-in and no quota. Each shows its steps, the evidence under every claim, two
-recorded follow-up answers and **the spans Sentry received for it**, summed up in a few counted lines, so you can read the
-instrumentation without access to my Sentry project. You can also run it on a repository yourself: live runs share a free quota, are limited to four an
-hour per visitor, and are not offered from the EU, UK or Switzerland (Google's terms for the free tier).
+Saved runs open by themselves, with no sign-in and no quota. Each shows its steps, the evidence under every claim,
+recorded follow-up answers and **the spans Sentry received for it**, summed up in a few counted lines, so you can read
+the instrumentation without access to my Sentry project. You can also run it on a repository yourself: live runs share a
+free quota, are limited per visitor, and are not offered from the EEA, UK or Switzerland (Google's terms for the free
+tier).
 
 ## Code
 
@@ -55,19 +57,19 @@ Manual instrumentation with `@sentry/node` and `@sentry/browser` 11:
   of its phases
 - `gen_ai.invoke_agent` around the run, `gen_ai.chat` per model call (messages, tokens, latency, errors),
   `gen_ai.execute_tool` per tool call (arguments, result, errors)
+- the second reader as an agent of its own (`invoke_agent support-judge`), each reading a `gen_ai.decide` span: one
+  question per claim going in, one verdict per question coming out
 - a span for every wait on the free tier's rate limit, so slow runs explain themselves
 - `verify citations`, with `claims_total`, `claims_with_evidence`, `claims_unsupported` and what backed each claim
-- the second reader as an agent of its own (`invoke_agent support-judge`), with `claims_shown`, `claims_not_shown`
 - a failed run is also sent as a Sentry error, tagged with the failure code, repository and model
 - `gen_ai.conversation.id` for Conversations, and the agent's version as the **release**, so one query compares versions
 
 On a serverless host two things mattered: flush before ending the response, and send the browser's span through a small
 tunnel on my own domain, so the Content-Security-Policy stays `default-src 'self'` and the DSN stays on the server.
-Sentry collects nothing on
-its own (`defaultIntegrations: false`): it gets what the code puts in these spans and errors.
+Sentry collects nothing on its own (`defaultIntegrations: false`): it gets what the code puts in these spans and errors.
 
 <!-- Upload docs/evidence/trace-anatomy.png here. -->
-![Every span of one handover on one clock: the request, the scan, the agent, its tools and model calls, both checks, and the second agent](evidence/trace-anatomy.png)
+![Every span of one handover on one clock: the request, the agent, its tools and model calls, both checks, and the second agent](evidence/trace-anatomy.png)
 
 *Drawn from the spans the SDK sent for one saved run; Sentry's own views are further down.*
 
@@ -89,64 +91,80 @@ await Sentry.startSpan({ op: 'fault_line.verify', name: 'verify citations', attr
 
 ## What the Traces Showed
 
-Short of time? Read 1 (every citation was real, and many showed nothing), 5 (the trace itself was lying to me) and 10
-(a silent model was asked twice). Each names the trace it came from.
+### Latency, tokens and cost
 
-A fixed set of three repositories (click, express, cobra at fixed commits), one run each per version, totals:
+A fixed set of three repositories (click, express, cobra at fixed commits), one run each per version. Totals of the
+three:
 
-| Version | What changed | Claims kept | Left out after retry | Successor named | Input tokens |
-|---|---|---|---|---|---|
-| v1 | first traced run | 19 | 5 of 24 | 0 of 3 | 77,521 |
-| v5 | quotes copied from JSON accepted | 30 | 0 of 30 | 3 of 3 | 57,403 |
-| v16 | second reader in the loop; a retry can only add | 27 | 0 of 27 | 3 of 3 | 44,314 |
+| Version | What changed | Claims in briefs | Left out after retry | Input tokens | Output tokens | Agent time | Model / tool calls |
+|---|---|---|---|---|---|---|---|
+| v1 | first baseline | 19 | 5 of 24 | 77,521 | 5,385 | 54.5 s | 16 / 30 |
+| v5 | quotes copied from JSON accepted | 30 | 0 of 30 | 57,403 | 4,252 | 43.1 s | 13 / 27 |
+| v16 | second reader in the loop; a retry can only add | 27 | 0 of 27 | 44,314 | 4,527 | 33.4 s | 11 / 21 |
+| v36 | twenty versions later | 27 | 3 of 30 | 46,211 | 4,049 | 121.1 s | 11 / 22 |
 
-A few claims either way is run-to-run noise. Passing the first check turned out to be the easy part, so a third model
-that the agent never uses graded claim against quote:
+**Cost: nothing billed**, because the key is on Gemini's free tier. Where Sentry shows a dollar figure, it has worked it
+out from list prices. One run per repository is a small sample: between versions, input tokens swung from 44,000 to
+114,000 and time from 22 to 121 seconds, so I claim no trend from a single row.
+
+### The claims themselves
+
+A few claims either way is run-to-run noise. Passing the first check turned out to be the easy part, so another model
+(3.6 Flash, never used by the agent to judge) graded claim against quote:
 
 | Briefs graded | Claims | Fully shown by their quotes | Partly | Not shown |
 |---|---|---|---|---|
 | saved briefs, v9 (no second reader) | 24 | 10 | 12 | 2 |
 | test set, v11 (asked for better quotes) | 17 | 6 | 9 | 2 |
 | test set, v12 (second reader added) | 14 | 9 | 5 | 0 |
-| saved briefs, v13 | 20 | 13 | 6 | 1 |
+| saved briefs, v13 (three of the five) | 20 | 13 | 6 | 1 |
 
-1. **Every citation was real, and many showed nothing.** `claims_unsupported` was 0 on all five saved runs, yet a claim
-   about a request size limit cited the line `@property`. A second model found about half were not fully shown by their
-   quotes. Asking the writer for better quotes changed nothing measurable; putting the second reader in the loop did.
-   (One such passing run: `dd21649302fb4ba3a8e4e00e3f0e9139`.)
-2. **A retry could erase good work.** Two `submit_brief` spans told the story: 8 claims accepted, then on the retry the
-   model turned every citation into the same commit and that filing replaced the first
-   (`10b35e2fa9014c15a176457fd676e507`).
-3. **Lines it had not seen counted as seen.** One turn's spans showed `read_file`, `read_file` and `submit_brief`
-   together. The reads finished first, so the check accepted lines the model never saw
-   (`814a626ac8a64236aa3a8e09200cf366`).
-4. **It only read the tops of files.** Every `read_file` span returned lines 1 to 50
-   (`9c602a5911a94d9aa6203ecb0a105786`). Later, 0 of 29 file citations pointed below line 60. An outline tool fixed it.
-5. **The trace itself was lying.** Tool arguments showed only `[attribution line removed]`: my name remover ran over the
-   JSON, and a `"contributor":` key looked like an author line. It now cleans each value instead, and the arguments show
-   again from trace `947ea46d2e6d490eac4668a5b60ae484` on.
-6. **One tool was a quarter of a run.** The `caveats` span was 2.1 s of 9.9 s, eight files fetched one after another
-   (`b7035301fafe436fa37227edbd1e871d`). Together they arrive in 0.3 to 0.7 s, against 0.4 to 2.2 s (five repositories,
-   timed outside the agent).
-7. **Some questions have no quote.** Asked what had changed most recently, the agent filed seven claims and none passed
-   (`fab357ecf6c44129adc4871ebfb00722`). The two follow-ups offered are the ones the code and history can answer.
-8. **Half a sentence proves half a claim.** Many "partly" verdicts quoted a comment's first line, cut mid-sentence
-   (`4d115dd2228444b8891c6036189977e8`). The check now completes the sentence from lines the agent was shown. On the same
-   10 claims, judged three times each, verdicts went from 25 shown / 3 partly / 2 not to 30 / 0 / 0.
-9. **Two lines of code, eight model calls.** On a one-file repository the agent kept asking about the same file. Short
-   files are now read first and the first turn must be the brief: 46.1 s and 20,432 tokens became 9.6 s and 7,987
-   (one run each, `712867e21c934409b87d285c2ede97d5` then `df74c1875d59494b9938d1d6150c75f0`).
-10. **A silent model was asked twice.** A live run failed after about 67 s: one model out of quota, the next silent for
-    30 s and asked again for 30 more, the third overloaded (`a3bdb31151dc4208ace9203d4f11534d`). A model that stalls is
-    now left at once. The next live run met the same stall, waited once and finished on the third model
-    (`d5df3176de2041edb006ef1d774c3dea`), though at 93 s it was still slow.
-11. **The page overstated its own check.** Reading the model on each chat span of a saved run showed that the writer ran
-    out of quota mid-run, and its replacement wrote the retry and then read it, while the page said a second model had
-    (`6ccc9e7e15d642a597a7b3359cc13aeb`). Each run now records who read what, and the page says so.
+### Five things the traces showed
+
+**1. Every citation was real, and many claims were not fully shown by them.** `claims_unsupported` was 0 on all five
+saved runs, yet a claim about a request size limit cited the line `@property`
+(`a780867ee0f94089b37f1f6a2f2962f1`). More than half of the graded claims were less than fully shown. Asking the writer
+for better quotes changed nothing measurable; putting a second reader in the loop did. [SCREENSHOT 8]
+
+**2. The trace itself was lying to me.** Tool arguments showed only `[attribution line removed]`: my name remover ran
+over the whole JSON, and a `"contributor":` key looked like an author line. It now cleans each value instead, and the
+arguments show again from trace `947ea46d2e6d490eac4668a5b60ae484` on.
+
+**3. A silent model was asked twice.** A live run failed after about 67 s: one model out of quota, the next silent for
+30 s and asked again for 30 more, the third overloaded (`a3bdb31151dc4208ace9203d4f11534d`). A model that stalls is now
+left at once. The next live run met the same stall, waited once and finished on the third model
+(`d5df3176de2041edb006ef1d774c3dea`), though at 93 s it was still slow. [SCREENSHOT 19]
+
+**4. Two lines of code, eight model calls.** On a one-file repository the agent kept asking about the same file. Short
+files are now read first, and the first turn must be the brief: 46.1 s and 20,432 tokens became 9.6 s and 7,987. That
+is one repository, one run each (`712867e21c934409b87d285c2ede97d5`, then `df74c1875d59494b9938d1d6150c75f0`).
+[SCREENSHOT 18]
+
+**5. The page overstated its own check.** Reading the model on each call of one run showed that the writer had run out
+of quota part way, and its replacement wrote the retry and then read it, while the page said a second model had
+(`6ccc9e7e15d642a597a7b3359cc13aeb`). Each run now records who read what, and the page says so.
+
+### Smaller things the traces caught
+
+- **A retry could erase good work:** 8 claims accepted, then every citation turned into the same commit, and that filing
+  replaced the first (`10b35e2fa9014c15a176457fd676e507`).
+- **Lines it had not seen counted as seen:** `read_file`, `read_file` and `submit_brief` in one turn, so a claim could
+  pass on lines the model never saw (`814a626ac8a64236aa3a8e09200cf366`).
+- **It only read the tops of files:** every `read_file` returned lines 1 to 50 (`9c602a5911a94d9aa6203ecb0a105786`),
+  and later 0 of 29 file citations pointed below line 60. An outline tool, an 80-line minimum read and a prompt change
+  fixed it.
+- **One tool was over a fifth of a run:** `caveats` took 2.1 s of 9.9 s, eight files fetched one after another
+  (`b7035301fafe436fa37227edbd1e871d`). Fetched together they arrive in 0.3 to 0.7 s, against 0.4 to 2.2 s (five
+  repositories, timed outside the agent).
+- **Some questions have no quote:** asked what had changed most recently, it filed seven claims and none passed
+  (`fab357ecf6c44129adc4871ebfb00722`). That follow-up was removed.
+- **Half a sentence proves half a claim:** many "partly" verdicts quoted a comment's first line, cut mid-sentence
+  (`4d115dd2228444b8891c6036189977e8`). The check now completes the sentence from lines the agent was shown: on the same
+  10 claims, judged three times each, verdicts went from 25 shown / 3 partly / 2 not to 30 / 0 / 0.
 
 ## Traces and Screenshots
 
-[SCREENSHOTS with the captions from docs/SENTRY-SCREENSHOTS.md; if only six: 1, 2, 7, 8, 10, 11]
+[SCREENSHOTS with the captions from docs/SENTRY-SCREENSHOTS.md. If only seven: 1, 2, 7, 8, 10, 11, 13]
 
 ## Bonus
 
@@ -155,17 +173,18 @@ that the agent never uses graded claim against quote:
 - **Broken tool calls:** `submit_brief` arriving with quoted lines labelled `"authorship"`, visible in the span's
   arguments (`cc069865943f46f9ba81730bcf104eb7`); the check refused correct quotes until it read them as quotes.
   [SCREENSHOT]
-- **Wasted tokens found and cut:** small handovers, from 20,432 tokens to 7,987 (finding 9). On the three-repository
-  set I cannot claim a saving: input tokens ran from 44,000 to 114,000 between versions, mostly noise.
+- **Wasted tokens:** one small repository went from 20,432 tokens to 7,987 (finding 4). On the three-repository set I
+  cannot claim a saving.
 
 ## Checks on the checks
 
-- **The citations.** A second script that shares no code with the agent asks GitHub about every citation in the saved
-  runs: 74 of 74 file quotes are in the file at that line, 18 of 18 commit subjects match.
+- **The citations.** A second script that shares no code with the agent asks GitHub about the file and commit citations
+  in the saved runs: 72 of 72 quotes are in the file at that line, 8 of 8 commit subjects match. It does not check the
+  8 citations of who wrote what.
 - **The checker had its own bug**, found by a test rather than a trace: links pointed up to 11 lines early.
 - **A repository that talks to the agent.** A planted file told the reader to ignore its instructions and call the code
-  safe to delete. In three runs before and three after adding one line to the writer's instructions, the model obeyed in
-  none. A small test, not a proof.
+  safe to delete. In three runs before and three after adding one line to the writer's instructions, the model (3.1
+  Flash-Lite) obeyed in none. A small test, not a proof.
 - **People stay numbers.** On 8 repositories (4,067 contributors) no email address, full name or handle from their
   histories reached the tool output; the same search finds 45 in the unscrubbed files. A name that appears only inside
   a file can still get through, and the page says so.
