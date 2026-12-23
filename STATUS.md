@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-23 20:33 Tirana)
+# STATUS (updated 2026-12-24 01:05 Tirana)
 
 **Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>
 Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
@@ -15,9 +15,13 @@ Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older e
 - Fixed and live after a Checkpoint-style review of the main page: Python imports pointed at same-named files (on
   flask, a one-line test stub "imported by 43 files"); the handover plan now starts with source code; "After the
   handover" says what it costs; plus smaller faults. One scan can no longer run the function out of memory.
-- **Main page numbers changed (a real error, fixed and live).** Files were shown as stalled although other active
-  people had changed them. Flask now says 108 stall, 38 slow (was 113 and 33); express 56 and 39 (was 72 and 23);
-  tornado 211 and 81 (was 259 and 33). The spoken video lines still hold. Record from the site as it is now.
+- **Main page numbers changed (real errors, fixed and live).** Files were shown as stalled although other active people
+  had changed them, and some imports were read wrongly or missed. Flask now says 108 stall, 38 slow (was 113 and 33);
+  express 56 and 94 (was 72 and 23); tornado 211 and 81 (was 259 and 33). The spoken video lines still hold. Record from
+  the site as it is now.
+- Live: source files under `bin/` folders count (Rust's `src/bin/` was invisible). The article is tighter (about 2,500
+  words, 12 pictures) with a new cover.
+- The laptop was on battery and asleep from 20:49 to 00:47 (charger disconnected, lid closed), so nothing ran then.
 - Fixed and live: commits an AI tool signs as itself counted as a person's (tornado's saved brief suggested one as
   successor). Also round three's page and article fixes.
 
