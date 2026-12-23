@@ -84,6 +84,7 @@ leave, and download a plan for handing it over.
   contributors, and the saved agent run suggested it as successor. Such commits are now treated like bot commits
   (tornado: 348 files became 323; the other four examples are unchanged).
 - Imports could be linked to the wrong file of the same name: flask's page said a one-line test stub was imported by 43 files, and tornado's `import asyncio` went to its own `asyncio.py`. Python imports now resolve as Python would, and Ruby's `net/http` likewise; the examples were rebuilt (flask 210 links to 191, tornado 552 to 506, click 165 to 160).
+- Import links in the other languages, checked on real repositories. In cli/cli a CodeQL test stub declaring the project's own Go module took its imports (454 of 656 Go links wrong); Kotlin's `kotlin.jvm.JvmName` went to a `jvm.kt` (27 links in square/okio); JavaScript imports written inside strings counted (29 in vuejs/core). All three are fixed. Also fixed: `require('../../')` never reached a project's root `index.js` (the saved express example goes from 58 links to 154), and in a large monorepo the workspace packages past the first 80 were not linked (TanStack/query: 2,716 links to 4,337).
 - "1 files slow down".
 - On a phone, the input's placeholder was cut off and folder names in the handover plan broke in two. The placeholder
   was still cut off at 320 px; there it is now shorter.

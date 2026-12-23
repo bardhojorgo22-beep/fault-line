@@ -3329,3 +3329,57 @@ accepted: an import that works only because a program edits `sys.path` can now g
 Not redone here: the "imported by" counts inside the saved agent runs still come from the old links (tornado's
 `platform/asyncio.py` says 48); `node scripts/agent-add-holdings.mjs` recounts them without a model. The picture
 `docs/evidence/before-after.jpg` still shows flask's Contributor 4 with 16 slowed.
+
+### Import links in the other languages, audited on real repositories (2026-12-23, night)
+
+Only Python had been checked. Now 16 public repositories were scanned with `analyzeRepo(ref, { names: false })` and
+shallow-cloned, and every link (not a sample) was checked by an independent reader: the TypeScript parser for JS/TS,
+Go's import declarations and `go.mod` files, each Rust crate's module tree, Java/Kotlin `package` lines and declared
+names, C `#include` paths, Ruby `require` lines; 50 links picked at random were also read by eye.
+
+```
+repository (commit)               language     links    wrong        after: links  wrong
+vitejs/vite 46e06b1               JS/TS        2029     1            2085          0
+vuejs/core 82ff518                TS           1873     29           1844          0
+TanStack/query 40991b1            TS           2716     0            4337          0
+axios/axios c044b62               JS            467     2             465          0
+cli/cli 0c8853f                   Go (+174 TS)  830     454 of 656   10389         0
+gin-gonic/gin fb80bbd             Go             82     0              82          0
+BurntSushi/ripgrep 496a9db        Rust           95     0             103          0
+tokio-rs/axum 6627d33             Rust          204     0             204          0
+sharkdp/bat 61398f0               Rust           85     0              85          0
+google/gson e44a74a               Java         1085     0            1085          0
+spring-projects/spring-petclinic  Java           24     0              24          0
+square/okio da3a9d7               Kotlin/Java   165     27            138          0
+redis/redis a4bb354               C             621     0             621          0   (+24 Python, unchanged)
+google/leveldb 2946558            C++/C         499     0             499          0
+sinatra/sinatra 2e3f791           Ruby          101     0             101          0
+jekyll/jekyll 97c3bdc             Ruby           18     0              18          0
+```
+
+What was wrong, and what `scan/imports.js` does now:
+
+- Go: of several `go.mod` files declaring one module path the first listed won, which was
+  `.github/codeql/tests/.../go.mod`. Now the importer's own module, else the one outside test folders, else no link.
+  The "four busiest files" of a package were the first four by name (the scan's files have no `w`); now by commits.
+  Files marked `//go:build ignore` are never picked.
+- Java/Kotlin: a shortened path must end in a capitalised class name, and the file's `package` line must agree.
+- JS/TS: an import inside a string or template literal is skipped (one pass that knows strings, comments and regular
+  expressions; it also stops `'**/*.ts'` opening a comment). `.`, `..` and `dir/` mean the folder's index. Packages
+  sharing a name link only when one of them resolves; a stand-in inside a test folder is only for that folder.
+- Go, Java: imports are read only above the first declaration, so generated code in strings does not count.
+- Rust: outside a `src/` folder, `crate::` starts at the nearest `main.rs` or `lib.rs`, not the file's own folder.
+  This one, `.`/`..`, duplicate package names and the text-block case are shown by tests, not found in the sample.
+- `scan/analyze.js`: up to 400 `package.json`/`go.mod` files are read (was 80), those nearest the root first.
+
+Still missing (no wrong link, just none): Rust grouped `use crate::{a, b}` (ripgrep 99 of 202 targets, axum 194 of
+397, mostly this); Kotlin imports of top-level functions (282 of 426 in okio); anything past 40 links from one file
+(17 in vuejs/core); Ruby `require` of a single name (6 in sinatra).
+
+Examples rebuilt at the same commits, as before: flask, requests, tornado and click come out byte for byte the same.
+express differs only in `deps` and `depsInfo`, 58 -> 154 links, all 154 confirmed by the TypeScript parser. On its
+page only Contributor 1 moves: 72 stalled as before, slowed 23 -> 78, and none is only "weakened" any more (was 22).
+
+`cd scan && npm test`: 223 pass, 0 fail. `cd app && npm test`: 121 pass, 0 fail. The worst 400 KB file made to
+confuse the new JavaScript reader takes 50 ms; a repository of same-named packages built to be slow resolves in 1.2 s
+(3.2 s with the old code).
