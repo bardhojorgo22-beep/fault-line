@@ -4,7 +4,7 @@
 
 **Live:** <https://fault-line-alpha.vercel.app/agent> (agent v30, deployed with the Vercel CLI from this computer).
 
-**Main site, for the video:** walked through at 06:00 on the live site; every element of the script is there and works.
+**Main site, for the video:** walked through at 05:55 on the live site; every element of the script is there and works.
 
 **Works:**
 - Five saved runs (click, flask, requests, tornado, fastify) with no sign-in or quota: the steps, the brief with

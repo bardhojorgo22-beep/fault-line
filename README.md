@@ -57,7 +57,7 @@ When only one model is available on the free tier it does the second reading its
 
 | | When | What |
 |---|---|---|
-| Jira app | before 21 December 2026 (tag at `50f221a`) | The cascade engine, the Atlassian Forge app, the demo company |
+| Jira app | before 21 December 2026 (up to commit `50f221a`) | The cascade engine, the Atlassian Forge app, the demo company |
 | Website | 21 to 23 December 2026 | Public and private repository scanning, the map, the handover plan, deployed on Vercel |
 | Handover agent and Sentry tracing | from 23 December 2026 | Everything in the section above |
 
@@ -77,8 +77,18 @@ Claude for planning and review).
 > wrong: [docs/VALIDATION.md](docs/VALIDATION.md).
 
 The website and the agent were added in the "Unfinished Business" week (21-27 December 2026) on top of the existing
-Jira app; see [PATCHNOTES.md](PATCHNOTES.md). Run it locally with Node 24:
-`npm --prefix web ci && npm --prefix web run build && npm --prefix web run serve`.
+Jira app; see [PATCHNOTES.md](PATCHNOTES.md).
+
+## Run it locally (Node 24)
+
+```bash
+npm --prefix web ci && npm --prefix api ci
+npm --prefix web run build && npm --prefix web run serve    # http://localhost:4317
+npm --prefix scan test                                      # website and agent tests
+```
+
+The saved examples and saved agent runs need nothing else. For live agent runs, set `GEMINI_API_KEY` (a free key from
+Google AI Studio) before `serve`, and `SENTRY_DSN` to have them traced.
 
 # The Jira app (Atlassian Forge)
 

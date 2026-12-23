@@ -1,5 +1,5 @@
 // Run the website on your own machine: the built page (web/dist) plus the same scan function the host runs.
-//   npm --prefix web ci && npm --prefix web run build && npm --prefix web run serve
+//   npm --prefix web ci && npm --prefix api ci && npm --prefix web run build && npm --prefix web run serve
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
