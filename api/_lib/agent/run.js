@@ -317,20 +317,20 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     return Sentry.startSpan({ op: 'gen_ai.invoke_agent', name: `invoke_agent ${JUDGE_AGENT}`, attributes: { ...who, 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.request.model': judge } }, async outer => {
       const t0 = now();
       // One request to the second reader, as its own span: a failed attempt stays visible in the trace.
-      const readOnce = () => Sentry.startSpan({
-        op: 'gen_ai.chat', name: `chat ${judge}`,
-        attributes: { ...who, 'gen_ai.operation.name': 'chat', 'gen_ai.request.model': judge, 'gen_ai.system_instructions': JUDGE_SYSTEM,
+      const readOnce = reader => Sentry.startSpan({
+        op: 'gen_ai.chat', name: `chat ${reader}`,
+        attributes: { ...who, 'gen_ai.operation.name': 'chat', 'gen_ai.request.model': reader, 'gen_ai.system_instructions': JUDGE_SYSTEM,
           'gen_ai.input.messages': fitMessages([{ role: 'user', parts: [{ type: 'text', content: evidence.scrub(judgePrompt(items)) }] }], 20000) },
       }, async span => {
-        emit({ doing: `A second reader (${judge}) is checking that each quote shows its claim` });
-        recent.set(judge, [...(recent.get(judge) || []).filter(t => now() - t < 60000), now()]);
+        emit({ doing: `A second reader (${reader}) is checking that each quote shows its claim` });
+        recent.set(reader, [...(recent.get(reader) || []).filter(t => now() - t < 60000), now()]);
         try {
-          const answer = await judgeSupport(items, { model: judge, key, fetchImpl, signal, timeoutMs: limits.callTimeout });
+          const answer = await judgeSupport(items, { model: reader, key, fetchImpl, signal, timeoutMs: limits.callTimeout });
           const u = answer.usage;
           usage.calls++; for (const k of ['input', 'cached', 'output', 'thought', 'total']) usage[k] += u[k];
-          used.add(judge);
+          used.add(reader);
           span.setAttributes({
-            'gen_ai.response.model': answer.response.model || judge, 'gen_ai.output.messages': fitMessages(messages(answer.response.steps, evidence.scrub), 12000),
+            'gen_ai.response.model': answer.response.model || reader, 'gen_ai.output.messages': fitMessages(messages(answer.response.steps, evidence.scrub), 12000),
             'gen_ai.usage.input_tokens': u.input, 'gen_ai.usage.cache_read.input_tokens': u.cached, 'gen_ai.usage.output_tokens': u.output,
             'gen_ai.usage.reasoning.output_tokens': u.thought, 'gen_ai.usage.total_tokens': u.total,
           });
@@ -341,28 +341,42 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
           throw e;
         }
       });
-      let verdicts;
-      try {
-        // It keeps to the same pace as the writer, which matters when one model does both.
-        const times = (recent.get(judge) || []).filter(t => now() - t < 60000);
-        const limit = RPM[judge] || 5;
-        if (times.length >= limit) await wait(60000 - (now() - times[times.length - limit]) + 250, `${judge} allows ${limit} requests a minute on the free tier`);
-        try { verdicts = await readOnce(); }
+      // One reader's turn: it keeps to the same pace as the writer (which matters when one model does both jobs), and
+      // a passing failure is tried once more.
+      const readBy = async reader => {
+        const times = (recent.get(reader) || []).filter(t => now() - t < 60000);
+        const limit = RPM[reader] || 5;
+        if (times.length >= limit) await wait(60000 - (now() - times[times.length - limit]) + 250, `${reader} allows ${limit} requests a minute on the free tier`);
+        try { return await readOnce(reader); }
         catch (e) {
           const delay = e.code === 'rate_limit' ? (e.retryAfter || 10) * 1000 : 1500;
           if (!(e instanceof ModelError) || !['rate_limit', 'overloaded', 'timeout', 'network'].includes(e.code) || delay > limits.longestWait) throw e;
           stats.retries++;
-          await wait(delay, `${judge}: ${e.code === 'rate_limit' ? 'too many requests this minute' : e.code}, trying once more`);
-          verdicts = await readOnce();
+          await wait(delay, `${reader}: ${e.code === 'rate_limit' ? 'too many requests this minute' : e.code}, trying once more`);
+          return readOnce(reader);
         }
-      } catch (e) {
-        if (!(e instanceof ModelError)) throw e;
-        if (e.code === 'daily_quota') spent.set(judge, now() + 3600_000);
-        outer.setStatus({ code: 2, message: 'internal_error' });
-        outer.setAttribute('error.type', e.code);
-        step({ kind: 'check', label: 'Second reader unavailable', detail: `${WHY[e.code] || 'it did not answer'}, so claims are kept on the git check alone`, ms: now() - t0, status: 'error' });
-        return null;
+      };
+      // A reader that cannot answer hands over to another model, the writer's own if that is the only one left.
+      let verdicts, reader = judge;
+      for (const tried = new Set(); ;) {
+        try { verdicts = await readBy(reader); break; }
+        catch (e) {
+          if (!(e instanceof ModelError)) throw e;
+          if (e.code === 'daily_quota') spent.set(reader, now() + 3600_000);
+          tried.add(reader);
+          const next = e.code === 'auth' ? null : [...JUDGES, model].find(m => !tried.has(m) && !(spent.get(m) > now()));
+          if (next) {
+            step({ kind: 'switch', label: `Second reader switched to ${next}`, detail: `${reader}: ${WHY[e.code] || 'the request failed'}` });
+            reader = next;
+            continue;
+          }
+          outer.setStatus({ code: 2, message: 'internal_error' });
+          outer.setAttribute('error.type', e.code);
+          step({ kind: 'check', label: 'Second reader unavailable', detail: `${WHY[e.code] || 'it did not answer'}, so claims are kept on the git check alone`, ms: now() - t0, status: 'error' });
+          return null;
+        }
       }
+      outer.setAttribute('gen_ai.request.model', reader);
       const tally = { shown: 0, partly: 0, notShown: 0 };
       const dropped = new Set();
       items.forEach((x, i) => {
