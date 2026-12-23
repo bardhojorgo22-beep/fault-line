@@ -1,7 +1,8 @@
 # One dashboard and one monitor for the agent
 
-What to click together in Sentry's UI. **Nothing here has been created or seen in Sentry yet**: the signals were checked
-in the envelopes the SDK produces (`scan/test/agent.test.js`), so confirm each widget shows data before quoting it.
+Both were created in Sentry on 23 December 2026: the dashboard with nine widgets, and the monitor built on spans (see
+below). Eight widgets showed data. "Turned away for quota" was empty, because no quota refusal had been sent since the
+counter was added.
 
 ## Before you start
 
@@ -44,15 +45,13 @@ too, so an unfiltered sum counts every run twice. Its cost is also priced at one
 
 ## The monitor: the free quota ran out
 
-Monitors, Create Monitor, Metric (the Application Metrics template).
+"Daily model quota ran out": project Fault Line, environment `production`, dataset **Spans**, count, filter
+`error.type:daily_quota`, interval 1 hour, above 0, priority high, resolves on its own.
 
-- Project: the Fault Line project. Environment: `production`.
-- Metric: `fault_line.quota_refusals`, sum. Filter: `limit:daily_quota`. Interval: 1 hour.
-- Fixed threshold: above 0, priority high; resolve on its own when back to 0.
-- Alert: email to yourself.
+It is built on spans and not on `fault_line.quota_refusals`, because Sentry's picker only offers a metric that has
+arrived at least once. No separate alert was added: the project's own issue alerts apply to it.
 
-Why this one: a spent quota is what would stop a judge's live run, and nothing else tells you. To have it before v40 is
-deployed, use dataset Spans with `gen_ai.operation.type:ai_client error.type:daily_quota`, count above 0.
+Why this one: a spent quota is what would stop a judge's live run, and nothing else tells you.
 
 ## After the first live run on v40, check
 

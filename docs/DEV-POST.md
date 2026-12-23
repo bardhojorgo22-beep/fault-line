@@ -7,8 +7,8 @@ cover_image: https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/mai
 
 <!-- DRAFT for the author to rewrite and post. Claude posts nothing. Before posting:
 1. Search for CONFIRM. Each one marks a first-person sentence about what you did or decided. Fix it or delete it.
-2. Search for SCREENSHOT and EVAL. They are empty slots, hidden until filled. Fill them or delete them.
-3. Image links point at the main branch. They work once the docs/post branch is merged.
+2. The screenshots and the evaluation table are filled in. Look at every picture once before posting.
+3. Image links point at the main branch.
 4. If the saved runs are recorded again, redo the saved-run table and every "of 30" number.
 
 Other titles:
@@ -34,11 +34,9 @@ Then another model, Gemini 3.6 Flash, was asked to grade each claim beside its q
 
 This post is about what the traces showed and what changed. It also covers the best thing the agent has found since: a code comment that says "I don't really understand why."
 
-<!-- SCREENSHOT 1: trace a780867ee0f94089b37f1f6a2f2962f1, the submit_brief span with its input open on the max_content_length claim and its only quote "@property". If it fits, the verify citations span too (claims_total 8, claims_unsupported 0).
-Suggested image line and caption:
-![The filing, with its one quote](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-1-property.jpg)
-**Before:** the claim and all of its evidence, in the tool call's arguments. The check accepted it.
--->
+![The filing, with its one quote, and the check that passed it](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-1-property.jpg)
+
+**Before:** the claim and all of its evidence, in the tool call's arguments, and below it the check's own numbers: 8 claims, 0 unsupported.
 
 ## What I Built
 
@@ -51,7 +49,7 @@ For this challenge I added an agent that writes the handover. Pick a repository 
 - what to ask them before they go
 - who could take over, with a count of how much of that code this person has ever changed
 - the files ranked by risk, a plan for the first week, and a download
-- **doubts they never closed**: comments and commit messages that admit something is not understood, is a workaround or is unfinished. A program finds these by pattern. No model is asked.
+- **doubts left in their files and commits**: comments and commit messages that admit something is not understood, is a workaround or is unfinished. A program finds these by pattern. No model is asked.
 
 The rule it works under: **every claim cites a line of a file or a commit.** Then it is checked twice.
 
@@ -70,16 +68,11 @@ git history -> agent: facts first, then outline / read / history -> files a brie
 
 **https://fault-line-alpha.vercel.app/agent**, no sign-in.
 
-Saved runs need no quota. Each shows the brief, the lines behind each claim, what was thrown out, and the spans that run sent to Sentry, so you can inspect the instrumentation without access to my Sentry project. You can also run it on a repository yourself. Live runs share a small free quota, are limited per visitor, and are not offered from the EEA, UK or Switzerland (Google's terms for the free tier).
-
-<!-- This GIF was recorded before the page was redesigned. Record it again or delete it. -->
-![A saved run on psf/requests: the agent's steps, the claims with the lines behind them, who should take over, and the spans](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/agent-tour.gif)
+Saved runs need no quota, and each shows the brief, the lines behind each claim, what was thrown out and the spans it sent to Sentry. You can also run it on a repository yourself, within a small shared quota (not from the EEA, UK or Switzerland, by Google's free-tier terms).
 
 ## Code
 
 https://github.com/bardhojorgo22-beep/fault-line. The agent is in `api/_lib/agent/`. The build log, with trace IDs, is [`AGENT_LOG.md`](https://github.com/bardhojorgo22-beep/fault-line/blob/main/AGENT_LOG.md).
-
-<!-- Once the evaluation branch is merged, add: The evaluation harness and every raw run are in `eval/`. -->
 
 ## How I Traced My Agent with Sentry
 
@@ -119,8 +112,6 @@ Sentry.startSpanManual({ op: 'gen_ai.chat', name: `chat ${name}`, attributes: {
 
 Since version 40, Sentry also gets a warning Issue when a claim is refused, grouped by the kind of refusal and capped at 4 a run and 20 an hour on one server instance, and counters for claims, refusals, runs and quota refusals.
 
-<!-- CONFIRM that a refusal Issue and these metrics have really arrived in Sentry (screenshots 5 to 7). If they have not, cut this paragraph. -->
-
 Two details mattered. A serverless function has to flush before it ends the response. And the browser's span goes through a small tunnel on the same domain, so the page keeps `Content-Security-Policy: default-src 'self'`.
 
 ## What the Traces Showed
@@ -144,7 +135,7 @@ The five saved runs you can open on the site:
 | tornadoweb/tornado | 41.4 s | 7 / 9 | 41,548 / 2,012 | 5 of 6 |
 | fastify/fastify | 32.6 s | 6 / 7 | 30,454 / 1,466 | 4 of 6 |
 
-Nearly all of an agent run is model calls: in five saved runs of version 36, tools took under a second per run. In the saved tornado run, one model call took 29.6 of the request's 45.8 seconds, just under its 30-second limit. The repository scan was one opaque bar until it got child spans: 78 to 86% of it is downloading the history from GitHub (three runs).
+Nearly all of an agent run is model calls: tools took under a second per run. In the saved tornado run one call took 29.6 of 45.8 seconds. The repository scan was one opaque bar until it got child spans: 78 to 86% of it is downloading history from GitHub (three runs).
 
 **Cost: nothing was billed**, because the key is on the free tier. Sentry works out what list prices would have been: $2.17 for 24 hours that held 507 agent runs (test runs included), and about a cent a conversation ($0.0113, under $0.01 and $0.0127 for the three in the picture).
 
@@ -182,11 +173,9 @@ On the three-repository set the grader then found 9 of 14 fully shown, 5 partly 
 
 **What the trace showed.** A run from the website should start with the browser's click span. In Sentry the trace started at `POST /api/agent`. A search of the whole project for `span.op:ui.action.click` found 0 of 5.1K spans. Yet Sentry's ingest had answered 200 every time, and the server had logged `forwarded`.
 
-<!-- SCREENSHOT 2: Explore > Traces, query span.op:ui.action.click, time range 23 December ending 09:30 Tirana, showing no results. Or one website run from before 09:50 whose trace starts at POST /api/agent.
-Suggested image line and caption:
 ![No click spans](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-2-no-click.jpg)
-**Before:** no click span had ever arrived, although every send was answered 200.
--->
+
+**Before:** no click span in 4.6K spans, over the hours before the fix.
 
 **The cause.** The tunnel rebuilt the header of the envelope (the package the SDK sends) with only the time and the DSN. It dropped the trace context that the browser SDK puts there. Two test spans proved it: the one sent without the context got 200 and never appeared, the one sent with it arrived.
 
@@ -208,19 +197,19 @@ The lesson: an accepted envelope is not a stored span.
 
 **The change.** A model that says nothing for a whole timeout is now left at once when there is another to ask. A quick refusal is still tried once more.
 
-**The trace after.** The next live run met the same stall. It waited once, moved on to 3.6 Flash and finished, with 11 of 16 claims kept. It still took 93 seconds, because one stall is still 30 seconds.
+**The trace after.** The next live run met the same stall. It waited once, moved on to 3.6 Flash and finished, with 11 of 16 claims kept. It still took 93 seconds: the 30-second stall, then two requests to 3.6 Flash that took 30 and 24 seconds.
 
-<!-- SCREENSHOT 3: trace d5df3176de2041edb006ef1d774c3dea, the waterfall with one 30 s chat span on 3.1 Flash-Lite, no second try, then 3.6 Flash finishing.
-Suggested image line and caption:
 ![One stall, then another model](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-3-after-stall.jpg)
-**After:** one 30-second wait instead of two, and a finished brief.
--->
+
+**After:** one 30-second `timeout`, no second try, then 3.6 Flash.
 
 Later versions go further. The traces showed the second reader answering in about a second as a rule, and taking 18.1 s and 16.7 s once each. So if the second reader has not answered after 6 seconds, or the writer after 12, the same request is sent again and the first answer wins. In the ten live runs this fired once.
 
-![Two decide spans, 7.48 s and 1.48 s](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/20-asked-twice.jpg)
+One later run shows most of the machinery in a single waterfall (trace `eea4be37190149d1aba5416eb934af65`). The writing model was overloaded twice. The agent waited 1.5 seconds and moved to 3.1 Flash-Lite. The program's check refused 1 of 12 claims and questions, the second reader read the claims that were left, and a second filing of 2 passed. It took 43 seconds from the click.
 
-**Asked twice:** no answer after 6 s, so the request went again and was answered in 1.5 s. The first (7.48 s) was dropped, not counted as a failure.
+![One run: overload, wait, another model, both checks and a second filing](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-9-overload-fallback.jpg)
+
+**One click:** yellow spans are the two overloaded calls and the filing that had a claim refused.
 
 ## The handover itself: "I don't really understand why"
 
@@ -236,63 +225,51 @@ The agent turned the comment into a question to ask them:
 
 > Why does SelectorThread.close cause a deadlock during interpreter shutdown in CI environments?
 
-The program also lists it first under "doubts they never closed", with its own question: "what happens there, what have you ruled out, and what should nobody change until it is understood?"
+The program also lists it first under "Doubts left in their files and commits", with its own question: "what happens there, what have you ruled out, and what should nobody change until it is understood?"
 
 The size of the handover, from the same run:
 
 - Contributor 1 is counted as the only author of 271 of the 348 files analysed. Nobody else has ever changed 135 of them.
 - The pattern search found 118 doubts: 24 things not understood, 35 workarounds, 13 unfinished and 46 TODOs. A pattern can take a plain description for a doubt, and it misses doubts put in other words.
 
-<!-- SCREENSHOT 4: trace ac5cfe629c844269a5d38c4bba107bfa, the submit_brief span with its input open on the question that cites tornado/platform/asyncio.py line 71.
-Suggested image line and caption:
 ![The question and the comment it rests on](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-4-tornado-question.jpg)
-**The same comment in the trace:** what the agent filed, and the line it filed it from.
--->
+
+**The same comment in the trace:** the three lines the agent quoted and the question it filed from them.
 
 ## Evaluation
 
-During the build, Gemini 3.6 Flash graded each claim against its quotes (claims only, questions not counted):
+The numbers above are one run per repository: a direction, not a rate. The larger evaluation uses 14 public repositories pinned to a commit: 8 to develop on and 6 held out, which nobody tunes on, with 3 runs each. Every brief is graded by a frozen copy of version 39's second reader. A different model reads the first run of each repository as a second opinion.
 
-| What was graded | Claims | Fully shown | Partly | Not shown |
-|---|---|---|---|---|
-| Five saved briefs, version 9, no second reader | 24 | 10 | 12 | 2 |
-| Three-repository set, version 11, "quote better" in the prompt | 17 | 6 | 9 | 2 |
-| Three-repository set, version 12, second reader added | 14 | 9 | 5 | 0 |
-| Three saved briefs, version 13 | 20 | 13 | 6 | 1 |
+| Version 39, the baseline | Development | Held out |
+|---|---|---|
+| Runs finished | 24 of 24 | 18 of 18 |
+| Claims fully shown by their quotes | 83 of 141 (59%) | 61 of 96 (64%) |
+| Partly shown / not shown | 55 / 3 | 23 / 12 |
+| Claims and questions left out, per run | 0.8 | 1.8 |
+| Unsupported on the first filing, per run | 2.0 | 1.9 |
+| Successor named | 24 of 24 | 16 of 18 |
+| Input tokens per run, mean | 31,702 | 38,594 |
+| Agent time, median (range) | 15.5 s (7 to 48) | 15.8 s (5 to 41) |
 
-That is one run per repository: a direction, not a rate.
+Nothing has been tuned on either set yet: this is the line later versions have to beat. Single runs vary a lot (a repository's runs range from no claim fully shown to all of them), and guzzle was the hard case, with 5 claims and questions left out per run.
 
-The larger evaluation uses 14 public repositories pinned to a commit: 8 to develop on and 6 held out, which nobody tunes on, with 3 runs each. Every brief is graded by a frozen copy of version 39's second reader. A different model reads the first run of each repository as a second opinion.
-
-<!-- EVAL: the results table, from eval/results/<version>/summary.md. Columns: development, held out (and the newer version if it was run). Rows: runs finished out of asked; claims fully shown (share, with range); partly; not shown; left out; unsupported on the first filing; input and output tokens; agent time (median and range). -->
-
-<!-- EVAL: two or three plain sentences: what held on the held-out set, what did not, what got worse, and how far the second model agreed with the grader (with the sample size). -->
+A second model, Gemini 3.6 Flash, graded 47 of the same claims and gave the same verdict on 37 (79%). The grader's own model changes about one verdict in four on a second reading, so a few points between versions would mean nothing. The harness and every raw run are in [`eval/`](https://github.com/bardhojorgo22-beep/fault-line/tree/main/eval).
 
 One limit to state before reading any result: the frozen grader is the same model with the same prompt as the second reader in the agent, which already removes what it calls "not shown". So "not shown" is close to zero by construction, and this grader is not independent.
 
 ## Traces and Screenshots
 
-<!-- SCREENSHOT 5: the dashboard "Fault Line: evidence quality" (docs/SENTRY-DASHBOARD.md), with data in: claims by verdict, why claims are refused, runs by outcome, model latency p50 and p95.
-Suggested image line and caption:
 ![The evidence quality dashboard](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-5-dashboard.jpg)
-**Dashboard:** what became of the claims, and how the models behaved.
--->
 
-<!-- SCREENSHOT 6: the metric monitor on fault_line.quota_refusals (limit:daily_quota, production). The caption must say truthfully whether it has ever fired.
-Suggested image line and caption:
+**Dashboard:** what became of the claims, why they were refused, how the models behaved and what failed. Most of the traffic in it is testing, not visitors.
+
 ![The quota monitor](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-6-monitor.jpg)
-**Monitor:** the free quota running out is what would stop a visitor's run.
--->
 
-<!-- SCREENSHOT 7: one "Claim refused: ..." Issue, showing the claim, the reason and the link to its trace.
-Suggested image line and caption:
+**Monitor:** fires when a model call fails because the day's free quota is gone, which is what would stop a visitor's run. The graph shows the night of 22 to 23 December, before the monitor existed. It had not fired when this was written.
+
 ![A refused claim as an Issue](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-7-refusal-issue.jpg)
-**A refused claim as an Issue,** one per kind of refusal, linked to the check that refused it.
--->
 
-![Version 1's trace of a run](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/01-first-version-trace.jpg)
-
-**Where it started:** version 1, one run in 10.1 s: a scan, model calls, tools and the citation check. Compare the click-to-brief trace above.
+**A refused claim as an Issue:** what was filed, why the check refused it and the trace it came from.
 
 The traces behind this post (the free plan keeps them for 30 days, so the screenshots are the lasting record):
 
@@ -311,33 +288,11 @@ The traces behind this post (the free plan keeps them for 30 days, so the screen
 
 **Conversations.** A brief and its follow-up question are two turns in two traces under one conversation ID.
 
-<!-- SCREENSHOT 8: Explore > Agents > Conversations, one run of version 40 or later with a follow-up, readable as question and answer.
-Suggested image line and caption:
 ![A brief and a follow-up as a conversation](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-8-conversation.jpg)
-**One conversation:** the handover, then the question asked about it.
--->
 
-**A broken tool call.** `submit_brief` arrived with correct quoted lines labelled `"authorship"`, a label the check refuses as evidence about code. The arguments on the span showed it. A citation that carries a quote is now checked as a quote (trace `cc069865943f46f9ba81730bcf104eb7`).
-
-![submit_brief arguments with a quote labelled authorship](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/21-broken-tool-call.jpg)
-
-**Broken tool call:** a `quote` with `type: "authorship"`.
-
-**Wasted tokens.** A repository with one two-line file cost 8 model calls and 20,432 tokens, asking about the same file again and again. Short files are now read before the model is asked, and the first turn must be the brief: 4 calls, 7,987 tokens. Time fell from 46.1 to 9.6 seconds, but a single model call took 30 of the first run's seconds, so the saving to claim is the tokens.
-
-![Before: eight model calls, one of 30 seconds](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/18a-empty-repo-before.jpg)
-
-**Before:** model call after model call on two lines of code.
-
-![After: the brief is filed at once](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/18b-empty-repo-after.jpg)
-
-**After:** read, file, check, done (trace `df74c1875d59494b9938d1d6150c75f0`, before: `712867e21c934409b87d285c2ede97d5`).
+**One conversation:** the end of the handover, then, under a second trace, the follow-up question and its answer.
 
 **Sentry's scrubbing.** The evidence attribute arrived as `[Filtered]`. Sentry's default scrubbing blanks a value that mentions "auth" or a token, and the claims said "author". Each claim is now its own attribute, so a match hides one claim and not all of them.
-
-![Claim attributes, one of nine filtered](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/07-check-after.jpg)
-
-**One of nine hidden** instead of the whole list.
 
 ## Limits
 
@@ -374,7 +329,7 @@ I built this with Claude Code, and it did most of the work you can see: it wrote
 My part was to choose the project and the challenge, set the goals and the rules, and create the accounts and keys.
 
 <!-- CONFIRM -->
-I did not write the code by hand. I did not grade any claim by hand either: every "fully shown" here is a model's verdict.
+I did not grade any claim by hand either: every "fully shown" here is a model's verdict.
 
 <!-- CONFIRM -->
 I checked this post against the live site and Sentry, and rewrote it in my own words.
