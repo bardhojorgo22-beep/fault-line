@@ -3,7 +3,7 @@
 import { Sentry } from './sentry.js';
 import { interact, usageOf, ModelError, RPM, DEFAULT_MODELS } from './gemini.js';
 import { checkBrief, SECTIONS } from './check.js';
-import { judgeSupport, itemsOf, judgePrompt, JUDGE_SYSTEM, JUDGES } from './support.js';
+import { judgeSupport, itemsOf, decisionInput, decisionOutput, JUDGE_SYSTEM, JUDGES } from './support.js';
 import { VERSION } from './version.js';
 
 export const AGENT = 'handover-agent';
@@ -321,9 +321,9 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       const t0 = now();
       // One request to the second reader, as its own span: a failed attempt stays visible in the trace.
       const readOnce = reader => Sentry.startSpan({
-        op: 'gen_ai.chat', name: `chat ${reader}`,
-        attributes: { ...who, 'gen_ai.operation.name': 'chat', 'gen_ai.request.model': reader, 'gen_ai.system_instructions': JUDGE_SYSTEM,
-          'gen_ai.input.messages': fitMessages([{ role: 'user', parts: [{ type: 'text', content: evidence.scrub(judgePrompt(items)) }] }], 20000) },
+        op: 'gen_ai.decide', name: `decide ${reader}`,
+        attributes: { ...who, 'gen_ai.operation.name': 'decide', 'gen_ai.request.model': reader, 'gen_ai.system_instructions': JUDGE_SYSTEM,
+          'gen_ai.input.messages': JSON.stringify([decisionInput(items, evidence.scrub)]) },
       }, async span => {
         emit({ doing: `A second reader (${reader}) is checking that each quote shows its claim` });
         recent.set(reader, [...(recent.get(reader) || []).filter(t => now() - t < 60000), now()]);
@@ -333,7 +333,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
           usage.calls++; for (const k of ['input', 'cached', 'output', 'thought', 'total']) usage[k] += u[k];
           used.add(reader);
           span.setAttributes({
-            'gen_ai.response.model': answer.response.model || reader, 'gen_ai.output.messages': fitMessages(messages(answer.response.steps, evidence.scrub), 12000),
+            'gen_ai.response.model': answer.response.model || reader, 'gen_ai.output.messages': JSON.stringify([decisionOutput(answer.verdicts, evidence.scrub)]),
             'gen_ai.usage.input_tokens': u.input, 'gen_ai.usage.cache_read.input_tokens': u.cached, 'gen_ai.usage.output_tokens': u.output,
             'gen_ai.usage.reasoning.output_tokens': u.thought, 'gen_ai.usage.total_tokens': u.total,
           });
@@ -424,7 +424,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     checks.push({ attempt: checks.length + 1, ...checked.counts, support, reasons: checked.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`)) });
     const thin = wanted.filter(s => checked.brief[s].length < atLeast);
     const again = canRetry && (checked.rejected.length > 0 || thin.length > 0 || !total);
-    if (again) { span.setStatus({ code: 2, message: 'invalid_argument' }); span.setAttribute('error.type', 'claim_rejected'); }
+    // Sending a brief back is the check working, not a failed tool: the failure is on the check's own span.
     span.setAttribute('gen_ai.tool.call.result', clip({ accepted, rejected, not_shown_by_quote: support?.notShown ?? null, returned_to_model: again }));
     return { checked, again, thin };
   });
@@ -446,6 +446,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     }
     const input = [userStep([
       `Handover brief for ${who.label} of ${repo}.`, // Sentry titles the conversation with this line
+      ...(follow ? [`The reader now asks: "${follow.question}"`] : []), // near the top: traces cut long messages at the end
       `Repository: ${repo}, ${evidence.fileCount} files analysed.`,
       `The contributor who might leave: ${who.label} (last commit ${who.last}${who.inactive ? ', inactive: no commit for a year' : ''}).`,
       `list_sole_files already returned: ${JSON.stringify(facts.result)}`,
@@ -454,7 +455,6 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       ...short.map(r => `read_file already returned: ${JSON.stringify(r.result)}`),
       ...(follow ? [
         `The brief has already been filed. Its claims: ${JSON.stringify(follow.claims)}`,
-        `The reader now asks: "${follow.question}"`,
         'You have been shown nothing yet in this turn: read_file or file_history before quoting what they did not already return above. Then answer with submit_brief: 1 to 4 claims that answer the question in how_it_works, each cited; leave at_risk and questions empty; successor contributor "none" with an empty reason. Do not repeat what the brief already says.',
       ] : [short.length ? 'Those are all the files only they wrote, in full: there is nothing more to find. File the brief with submit_brief.' : 'Investigate, then file the brief with submit_brief.']),
     ].join('\n'))];
@@ -535,7 +535,9 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     };
     const read = { why: reasoned, files: seen.files.size, lines: [...seen.files.values()].reduce((n, s) => n + s.size, 0), fileCitations: fileCites.length, belowLine60: fileCites.filter(c => c.line > 60).length };
 
+    const said = [final.brief.summary, ...keptClaims.map(c => `- ${c.claim}`), ...final.brief.questions.map(q => `? ${q.question}`)].join('\n');
     root.setAttributes({
+      'gen_ai.output.messages': JSON.stringify([{ role: 'assistant', parts: [{ type: 'text', content: clip(evidence.scrub(said), 8000) }] }]),
       'fault_line.turns': stats.turns, 'fault_line.tool_calls': stats.toolCalls, 'fault_line.input_tokens': usage.input, 'fault_line.output_tokens': usage.output,
       'fault_line.wait_ms': Math.round(stats.waitMs),
       'fault_line.lines_read': read.lines, 'fault_line.citations_with_a_reason': read.why, 'fault_line.files_read': read.files, 'fault_line.citations_below_line_60': read.belowLine60,
@@ -557,7 +559,9 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     Sentry.setConversationId(conversationId);
     return Sentry.startSpan({
       op: 'gen_ai.invoke_agent', name: `invoke_agent ${AGENT}`,
-      attributes: { ...agentAttributes, 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.request.model': model, 'fault_line.repo': repo, 'fault_line.commit': evidence.head.slice(0, 7), 'fault_line.person': who.label, 'fault_line.agent_version': VERSION },
+      attributes: { ...agentAttributes, 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.request.model': model, 'fault_line.repo': repo, 'fault_line.commit': evidence.head.slice(0, 7), 'fault_line.person': who.label, 'fault_line.agent_version': VERSION,
+        // What was asked, in the reader's words: the first turn of the conversation, or a follow-up question.
+        'gen_ai.input.messages': JSON.stringify([{ role: 'user', parts: [{ type: 'text', content: follow ? follow.question : `Handover brief for ${who.label} of ${repo}.` }] }]) },
     }, async root => {
       try { return await loop(root); } catch (e) {
         const code = e.code || 'internal_error';

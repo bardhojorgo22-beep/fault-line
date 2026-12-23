@@ -18,13 +18,13 @@ const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const n = v => Number(v).toLocaleString('en-US');
 const time = ms => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`);
 
-const colour = s => (!s.ok ? '#d6452b' : s.op === 'gen_ai.chat' ? '#16212b' : s.op === 'gen_ai.execute_tool' ? '#2b64a8' : s.op === 'fault_line.verify' ? '#2f7d5a' : s.op === 'fault_line.wait' ? '#c99a2e' : '#8a9aa3');
+const colour = s => (!s.ok ? '#d6452b' : s.op === 'gen_ai.chat' || s.op === 'gen_ai.decide' ? '#16212b' : s.op === 'gen_ai.execute_tool' ? '#2b64a8' : s.op === 'fault_line.verify' ? '#2f7d5a' : s.op === 'fault_line.wait' ? '#c99a2e' : '#8a9aa3');
 
 /** The attributes worth reading at a glance, by their real names. */
 function glance(s) {
   const a = s.attributes || {};
   const keys = ['gen_ai.usage.input_tokens', 'gen_ai.usage.output_tokens', 'claims_total', 'claims_with_evidence', 'claims_unsupported', 'claims_shown', 'claims_partly_shown', 'claims_not_shown', 'error.type'];
-  return keys.filter(k => a[k] !== undefined && !(k.startsWith('gen_ai.usage') && s.op !== 'gen_ai.chat'))
+  return keys.filter(k => a[k] !== undefined && !(k.startsWith('gen_ai.usage') && s.op !== 'gen_ai.chat' && s.op !== 'gen_ai.decide'))
     .map(k => `${k.replace('gen_ai.usage.', '')} ${typeof a[k] === 'number' ? n(a[k]) : a[k]}`).join('   ');
 }
 
@@ -37,7 +37,7 @@ const NOTES = [
   [s => s.name.includes('submit_brief') && !s.ok, 'A claim was refused, so this filing is marked failed and goes back once.'],
   [s => s.op === 'fault_line.verify', 'A program checks every citation against the repository.'],
   [s => s.name.includes('support-judge'), 'A second agent reads each claim beside its quotes.'],
-  [s => s.op === 'gen_ai.chat' && !s.ok, 'A model call failed. error.type is on the span, and the run carries on.'],
+  [s => (s.op === 'gen_ai.chat' || s.op === 'gen_ai.decide') && !s.ok, 'A model call failed. error.type is on the span, and the run carries on.'],
 ];
 const used = new Set();
 

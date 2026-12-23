@@ -386,7 +386,16 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   assert.ok(all.every(s => s.trace_id === request.trace_id), 'one request, one trace');
   assert.equal(agent.parent_span_id, request.span_id);
   assert.equal(byName('chat gemini-3.5-flash-lite').length, 3);
-  assert.equal(byName('chat gemini-3.1-flash-lite').length, 2);
+  assert.equal(byName('decide gemini-3.1-flash-lite').length, 2);
+  // Sentry's decision span: what is judged and one question per item going in, one answer per question coming out.
+  const [decided] = byName('decide gemini-3.1-flash-lite');
+  assert.equal(attr(decided, 'gen_ai.operation.name'), 'decide');
+  const [judged] = JSON.parse(attr(decided, 'gen_ai.input.messages'));
+  assert.ok(judged.type === 'evaluation' && judged.state.startsWith('1. Claim:') && judged.questions.item_1.type === 'choice');
+  assert.ok(judged.questions.item_1.criteria[JSON.parse(attr(decided, 'gen_ai.output.messages'))[0].answers.item_1.choice]);
+  assert.ok(byName('execute_tool submit_brief').every(s => s.status !== 'error'), 'a brief sent back is not a failed tool');
+  assert.match(attr(byName('invoke_agent handover-agent')[0], 'gen_ai.input.messages'), /Handover brief for Contributor/);
+  assert.match(attr(byName('invoke_agent handover-agent')[0], 'gen_ai.output.messages'), /assistant/);
   assert.equal(byName('invoke_agent support-judge').length, 2);
   assert.equal(byName('scan repository').length, 1);
   const [scanSpan] = byName('scan repository');
@@ -695,6 +704,8 @@ test('a follow-up is the same conversation: the question and earlier claims are 
   await Sentry.flush(2000);
   const first = JSON.stringify(asked[0].input);
   assert.ok(first.includes('What breaks first?') && first.includes('The ordering rule could be lost.'));
+  assert.ok(first.indexOf('What breaks first?') < 300, 'near the top: traces cut long messages at the end');
+  assert.match(attr(spans().find(s => s.name === 'invoke_agent handover-agent'), 'gen_ai.input.messages'), /What breaks first\?/);
   assert.equal(run.follow, 'careful');
   assert.equal(run.conversationId, 'run_first');
   assert.equal(run.brief.how_it_works.length, 1);

@@ -195,7 +195,7 @@ function download(run) {
 const attribute = value => h('dd', null, typeof value === 'string' ? value : JSON.stringify(value));
 
 /** The spans of a saved run as Sentry received them, loaded when opened. A visitor cannot see our Sentry project. */
-const SPAN_KIND = { 'gen_ai.chat': 'model', 'gen_ai.execute_tool': 'tool', 'gen_ai.invoke_agent': 'agent', 'fault_line.verify': 'check', 'fault_line.wait': 'wait' };
+const SPAN_KIND = { 'gen_ai.chat': 'model', 'gen_ai.decide': 'model', 'gen_ai.execute_tool': 'tool', 'gen_ai.invoke_agent': 'agent', 'fault_line.verify': 'check', 'fault_line.wait': 'wait' };
 const spanKind = s => (s.ok ? SPAN_KIND[s.op] || 'other' : 'bad');
 // The attributes worth reading without opening the span, under the names Sentry files them by.
 const AT_A_GLANCE = ['claims_total', 'claims_with_evidence', 'claims_unsupported', 'claims_shown', 'claims_partly_shown', 'claims_not_shown', 'gen_ai.usage.input_tokens', 'gen_ai.usage.output_tokens', 'error.type'];
@@ -207,8 +207,8 @@ const FAILURE = { daily_quota: 'out of free requests for the day', rate_limit: '
 /** The few things a reader looks for in a trace, counted from the run's own spans. */
 export function reading(spans) {
   const byId = new Map(spans.map(s => [s.id, s]));
-  const chats = spans.filter(s => s.op === 'gen_ai.chat');
-  const reads = chats.filter(s => byId.get(s.parent)?.name?.includes('support-judge'));
+  const chats = spans.filter(s => s.op === 'gen_ai.chat' || s.op === 'gen_ai.decide'); // recordings before v37 read with chat
+  const reads = chats.filter(s => s.op === 'gen_ai.decide' || byId.get(s.parent)?.name?.includes('support-judge'));
   const writes = chats.filter(s => !reads.includes(s));
   const tools = spans.filter(s => s.op === 'gen_ai.execute_tool' && !s.name.endsWith('submit_brief'));
   const checks = spans.filter(s => s.op === 'fault_line.verify');
