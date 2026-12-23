@@ -1,10 +1,10 @@
-# STATUS (updated 2026-12-23 07:42 Tirana)
+# STATUS (updated 2026-12-23 07:47 Tirana)
 
 ## Now: Sentry Agent Tracing Challenge (the handover agent)
 
 **Live:** <https://fault-line-alpha.vercel.app/agent> (agent v36, deployed with the Vercel CLI from this computer).
 
-**Main site, for the video:** checked again at 07:37 on the live site; the deploys since changed only the agent page and server; every element of the script is there and works.
+**Main site, for the video:** its actions were clicked through on the live site at 07:46 (opening story, After the handover, demo company, a live Map it, the plan and its button); every element of the script is there and works. The demo company is dated 14 December (its data notes say so), so its "first on 2026-12-21" is in the past.
 
 **Works:**
 - Five saved runs (click, flask, requests, tornado, fastify) with no sign-in or quota: the steps, the brief with
