@@ -6,6 +6,7 @@
 reviews, decision spans, five saved runs recorded again with v38 (86/86 quotes and 20/20 commit subjects match
 GitHub). Test set on v39: 0 of 32 claims left out, 3 of 3 successors, 117,181 input tokens (the most of any version;
 see AGENT_LOG). 105 website tests pass.
+Deployed about 09:38 and checked live: the main page, the express scan (193 files), one live run (11 of 12, 12.6 s).
 
 **Not done:** nobody has looked at the traces inside Sentry. The second request to a slow reader has only run in a test.
 Safari and a real phone are untested.
