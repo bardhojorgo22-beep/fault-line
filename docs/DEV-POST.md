@@ -127,7 +127,7 @@ turned out to be the easy part, so a third model that the agent never uses grade
 1. **Every citation was real, and many showed nothing.** The `verify citations` span said `claims_unsupported: 0` on
    all five saved runs. Reading them, a claim about a request size limit cited the line `@property`, and a second model
    judging claim against quote found about half were not fully shown. Asking the writer for better quotes changed
-   nothing measurable; putting the second reader in the loop did. (A passing brief that cited no code:
+   nothing measurable; putting the second reader in the loop did. (A passing brief whose claims about the code cited no code:
    `dd21649302fb4ba3a8e4e00e3f0e9139`.)
 2. **A retry could erase good work.** Two `submit_brief` spans told the story: the first filing had 8 claims accepted,
    then the model turned every citation into the same commit and that filing replaced it
