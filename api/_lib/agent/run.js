@@ -10,7 +10,7 @@ export const AGENT = 'handover-agent';
 export const JUDGE_AGENT = 'support-judge';
 export { VERSION };
 export const MIN_CLAIMS = 2; // fewer than this in "at risk" or "how it works" is not yet a handover
-export const LIMITS = { turns: 8, toolCalls: 16, outputTokens: 4000, inputBudget: 90000, checkRetries: 1, longestWait: 45000, callTimeout: 30000, hedgeAfter: 6000 };
+export const LIMITS = { turns: 8, toolCalls: 16, outputTokens: 4000, inputBudget: 90000, checkRetries: 1, longestWait: 45000, callTimeout: 30000, hedgeAfter: 6000, judgeTimeout: 15000 };
 
 export class AgentError extends Error {
   constructor(code, message) { super(message); this.name = 'AgentError'; this.code = code; }
@@ -357,7 +357,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         emit({ doing: `A second reader (${reader}) is checking that each quote shows its claim` });
         recent.set(reader, [...(recent.get(reader) || []).filter(t => now() - t < 60000), now()]);
         try {
-          const answer = await judgeSupport(fresh, { model: reader, key, fetchImpl, signal: signal ? AbortSignal.any([signal, cancel]) : cancel, timeoutMs: limits.callTimeout });
+          const answer = await judgeSupport(fresh, { model: reader, key, fetchImpl, signal: signal ? AbortSignal.any([signal, cancel]) : cancel, timeoutMs: limits.judgeTimeout });
           const u = answer.usage;
           usage.calls++; for (const k of ['input', 'cached', 'output', 'thought', 'total']) usage[k] += u[k];
           used.add(reader);
