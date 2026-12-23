@@ -4,7 +4,7 @@ import '@fontsource-variable/public-sans';
 import '@fontsource-variable/jetbrains-mono';
 import './style.css';
 import './agent.css';
-import { h, replace, num, plural, reducedMotion } from './dom.js';
+import { h, replace, plural, reducedMotion } from './dom.js';
 import { scanRepo, ApiError } from './api.js';
 import { timeline, briefView, layout } from './agent-view.js';
 import { traced } from './trace.js';
@@ -192,7 +192,7 @@ findForm.addEventListener('submit', async event => {
         h('span', null, h('strong', null, p.label), p.inactive ? h('em', null, ' inactive') : null),
         h('span', { class: 'muted' }, `${plural(p.files, 'file')} only they wrote, last commit ${p.last}`),
         h('button', { type: 'button', class: 'quiet', onClick: () => investigate(repo, p) }, 'Investigate')))),
-      h('p', { class: 'muted' }, `${num(result.files.length)} files analysed.`));
+      h('p', { class: 'muted' }, `${plural(result.files.length, 'file')} analysed.`));
   } catch (e) {
     replace(peopleBox);
     errorLine.textContent = e instanceof ApiError ? e.message : 'Something went wrong while reading that repository.';

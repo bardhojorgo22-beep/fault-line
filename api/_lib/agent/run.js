@@ -157,6 +157,7 @@ export function withoutRepeats(brief) {
 
 const recent = new Map(); // model -> start times in the last minute, for this server instance
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+const SHORT = { files: 3, lines: 140 }; // this little code is read up front
 const spent = new Map(); // model -> do not try again before this time (daily quota)
 const WHY = {
   daily_quota: 'its free requests for today are used up', rate_limit: 'too many requests this minute for the free tier',
@@ -400,12 +401,22 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     const heirs = await runTool({ name: 'successor_candidates', arguments: {} });
     const why = await runTool({ name: 'caveats', arguments: {} });
     stats.toolCalls += 3;
+    // Someone who wrote only a few short files leaves nothing to search: read them before the model is asked anything.
+    const short = [];
+    if (!follow && facts.result.total <= SHORT.files) {
+      const sizes = await Promise.all(facts.result.files.map(f => evidence.text(f.path).then(t => t.split('\n').length, () => Infinity)));
+      if (sizes.reduce((a, b) => a + b, 0) <= SHORT.lines) {
+        for (const f of facts.result.files) short.push(await runTool({ name: 'read_file', arguments: { path: f.path } }));
+        stats.toolCalls += short.length;
+      }
+    }
     const input = [userStep([
       `Repository: ${repo}, ${evidence.fileCount} files analysed.`,
       `The contributor who might leave: ${who.label} (last commit ${who.last}${who.inactive ? ', inactive: no commit for a year' : ''}).`,
       `list_sole_files already returned: ${JSON.stringify(facts.result)}`,
       `successor_candidates already returned: ${JSON.stringify(heirs.result)}`,
       `caveats already returned: ${JSON.stringify(why.result)}`,
+      ...short.map(r => `read_file already returned: ${JSON.stringify(r.result)}`),
       ...(follow ? [
         `The brief has already been filed. Its claims: ${JSON.stringify(follow.claims)}`,
         `The reader now asks: "${follow.question}"`,
