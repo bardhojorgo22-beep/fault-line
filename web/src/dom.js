@@ -35,6 +35,10 @@ export const plural = (n, one, many = `${one}s`) => `${num(n)} ${n === 1 ? one :
 export const pct = x => `${Math.round(x * 100)}%`;
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Tells a screen reader that something has arrived. The line is in the page from the start: a live region that appears
+    already filled is often not read. */
+export const say = text => { document.getElementById('say').textContent = text; };
+
 /** Puts the keyboard on something that is not a control, such as the heading of a new panel, and leaves the page where it is. */
 export function focusOn(el) {
   if (!el.hasAttribute('tabindex')) el.tabIndex = -1;

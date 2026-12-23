@@ -2,7 +2,7 @@ import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/public-sans';
 import '@fontsource-variable/jetbrains-mono';
 import './style.css';
-import { h, replace, num, plural, reducedMotion } from './dom.js';
+import { h, replace, num, plural, reducedMotion, say } from './dom.js';
 import { loadExampleIndex, loadExample, scanRepo, me, myRepos, signOut } from './api.js';
 import { repoDataset } from './data/repo.js';
 import { demoDataset } from './data/demo.js';
@@ -139,6 +139,7 @@ function notice(title, message, ...actions) {
   cleanup(); cleanup = () => {};
   document.title = 'Fault Line';
   replace(stage, h('div', { class: 'notice' }, h('h2', null, title), h('p', null, message), h('div', { class: 'notice-actions' }, actions)));
+  say(`${title}. ${message}`);
 }
 
 function progress(repo) {
@@ -422,6 +423,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
   timers.push(setTimeout(rank, 60));
 
   document.title = `${ds.title} · Fault Line`;
+  say(`The map of ${ds.title} is ready.`);
 }
 
 /* ---------- routes ---------- */

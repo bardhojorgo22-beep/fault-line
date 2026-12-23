@@ -4,7 +4,7 @@ import '@fontsource-variable/public-sans';
 import '@fontsource-variable/jetbrains-mono';
 import './style.css';
 import './agent.css';
-import { h, replace, plural, reducedMotion, num, focusOn } from './dom.js';
+import { h, replace, plural, reducedMotion, num, focusOn, say } from './dom.js';
 import { scanRepo, ApiError } from './api.js';
 import { timeline, briefView, layout } from './agent-view.js';
 import { traced } from './trace.js';
@@ -203,7 +203,12 @@ findForm.addEventListener('submit', async event => {
   try {
     const result = await scanRepo(repo, { onProgress: p => { status.textContent = `${p.message}…`; } });
     const list = holders(result);
-    if (!list.length) { replace(peopleBox, h('p', null, `Nobody is the only author of any file in ${repo}, so there is nothing to hand over. Try another repository.`)); return; }
+    if (!list.length) {
+      const none = `Nobody is the only author of any file in ${repo}, so there is nothing to hand over. Try another repository.`;
+      replace(peopleBox, h('p', null, none));
+      say(none);
+      return;
+    }
     const intro = h('p', null, `Who might leave ${repo}? These people are the only author of at least one file.`);
     replace(peopleBox,
       intro,
@@ -212,6 +217,7 @@ findForm.addEventListener('submit', async event => {
         h('span', { class: 'muted' }, `${plural(p.files, 'file')} only they wrote, last commit ${p.last}`),
         h('button', { type: 'button', class: 'quiet', onClick: () => investigate(repo, p) }, 'Investigate')))),
       h('p', { class: 'muted' }, `${plural(result.files.length, 'file')} analysed.${result.stats.filesDropped ? ` This repository is very large: ${num(result.stats.filesDropped)} of its least active files were left out.` : ''}`));
+    say(`${plural(list.length, 'person', 'people')} found in ${repo}.`);
     if (running) busy(true); // a scan finished while the agent was still working
     // On to the list, unless the reader has gone elsewhere or started typing another name.
     else if ([opener, document.body].includes(document.activeElement) && input.value === asked) focusOn(intro);
