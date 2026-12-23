@@ -117,6 +117,9 @@ leave, and download a plan for handing it over.
   15% and is 50%). For someone who has left it now says "at least" where the scan cannot know.
 - With names switched on, a contributor's git name went into the downloaded handover plan's headings as Markdown, so
   a name could become a link or an image there. The headings now escape it, as the checklist already did.
+- One commit dated in the future (a broken clock) counted as the newest day: everybody else then looked inactive,
+  nothing looked changed in the last year, and the year-by-year charts ran to that date. Such dates are now ignored
+  there, as dates before 1980 already were.
 
 In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_LOG.md)):
 - A claim could pass with a real quote that showed nothing; the second reader was added for this.
