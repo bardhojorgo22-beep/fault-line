@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-23 19:15 Tirana)
+# STATUS (updated 2026-12-23 20:05 Tirana)
 
 **Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>
 Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
@@ -12,6 +12,11 @@ Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older e
 - `docs/DEV-POST.md` rewritten, with screenshots and the evaluation table (about 2,800 words). README has a diagram.
   `docs/PLAIN-EXPLAINER.md` teaches the project from the start, with judge questions.
 - Fixed: a rewrite that held only questions hid what the second reader had found.
+- Fixed and live after a Checkpoint-style review of the main page: Python imports pointed at same-named files (on
+  flask, a one-line test stub "imported by 43 files"); the handover plan now starts with source code; "After the
+  handover" says what it costs; plus smaller faults. One scan can no longer run the function out of memory.
+- On screen the site now differs a little from the video on flask: the first 3 folders take stalled files from 113 to
+  72 (video: 79), and one contributor card moved up. The spoken lines still hold.
 - Fixed and live: commits an AI tool signs as itself counted as a person's (tornado's saved brief suggested one as
   successor). Also round three's page and article fixes.
 
@@ -37,8 +42,10 @@ Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older e
 
 ## Needed from Joani
 1. **One eligibility question about the Sentry entry**, asked in chat. Answer it before posting.
-2. **The DEV post, by 28 Dec 08:59 Tirana:** rewrite it in your own words. Fix or delete each `CONFIRM` sentence, then
+2. **Demo video:** `docs/SUBMISSION.md` still lists it as to record. If it is recorded, add its link there and on
+   Devpost. It matters more than any remaining fix.
+3. **The DEV post, by 28 Dec 08:59 Tirana:** rewrite it in your own words. Fix or delete each `CONFIRM` sentence, then
    post it.
-3. **26 or 27 Dec:** read the Lineage terms and privacy pages before I upload the report.
-4. **Before the Lineage upload:** the account step described in chat.
-5. **Optional:** the repository's "About" line on GitHub still describes only the Jira app.
+4. **26 or 27 Dec:** read the Lineage terms and privacy pages before I upload the report.
+5. **Before the Lineage upload:** the account step described in chat.
+6. **Optional:** the repository's "About" line on GitHub still describes only the Jira app.

@@ -61,6 +61,14 @@ did not add up, a code sample that never ended its span).
    tornado figures and the cover.
 4. A fourth round of judges.
 
+## Checkpoint review of the main page (23 December, evening): about 73 of 100
+
+**Fixed and live:** import links to same-named files; contradictory numbers in the demo company; plan starting with
+release notes; "after the handover" looking like nothing; stalled/slowed undefined; animation playing off screen; the
+names switch changing the person; wrong "files left out"; examples hidden on phones; unknown addresses; small items.
+**Left:** demo video and Lineage report (not code); a very large repository is refused only after about 26 s; the patch
+notes' wording is still technical.
+
 ## Ranked
 
 "Checked": also seen by a second judge or by the merge pass (code, saved runs, live page, no model call).
