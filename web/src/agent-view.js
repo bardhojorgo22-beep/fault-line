@@ -2,12 +2,18 @@
 // evidence printed under each claim, and what the check threw out. Saved runs and live ones use the same code.
 import { h, replace, num, plural, reducedMotion } from './dom.js';
 import { FOLLOW_UPS } from '../../api/_lib/agent/questions.js';
+import { week, whyRanked, ownerPath, METHOD, READ } from './week.js';
 
 // Brackets would end a Markdown link early.
 const enc = path => String(path).split('/').map(encodeURIComponent).join('/').replace(/\(/g, '%28').replace(/\)/g, '%29');
+const repoUrl = run => `https://github.com/${run.repo.split('/').map(encodeURIComponent).join('/')}`;
+const fileUrl = (run, path) => `${repoUrl(run)}/blob/${run.head}/${enc(path)}`;
+const whereOf = c => (c.type === 'file' ? `${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : c.path);
+/** One of each place: a claim may quote the same line twice. */
+const places = citations => [...new Map((citations || []).map(c => [whereOf(c), c])).values()];
 export function sourceLink(run, c) {
-  const base = `https://github.com/${run.repo.split('/').map(encodeURIComponent).join('/')}`;
-  if (c.type === 'file') return `${base}/blob/${run.head}/${enc(c.path)}#L${c.line}`;
+  const base = repoUrl(run);
+  if (c.type === 'file') return `${fileUrl(run, c.path)}#L${c.line}`;
   if (c.type === 'commit') return `${base}/commit/${encodeURIComponent(c.sha)}`;
   return `${base}/commits/${run.head}/${enc(c.path)}`;
 }
@@ -108,7 +114,7 @@ export function timeline(title = 'How it got there', { key = true } = {}) {
 const breakable = text => text.split(/(?<=\/)|(?=:\d+$)/).flatMap((part, i) => (i ? [h('wbr'), part] : [part]));
 
 function evidence(run, c) {
-  const where = c.type === 'file' ? `${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : c.path;
+  const where = whereOf(c);
   const what = c.type === 'file' ? h('code', null, c.quote) : c.type === 'commit' ? h('span', null, c.subject) : h('span', null, `${c.contributor} has changed this file`);
   return h('li', { class: `ag-proof ${c.type}` }, h('a', { href: sourceLink(run, c), target: '_blank', rel: 'noreferrer' }, ...breakable(where)), what);
 }
@@ -170,8 +176,50 @@ export const inlineCode = text => {
     backticks stays code. */
 const plain = text => proseParts(String(text ?? '').replace(/\s*[\r\n]+\s*/g, ' ')).map((part, i) => (i % 2 ? `\`${part}\`` : part.replace(/[[\]<>]/g, '\\$&'))).join('');
 
+const mdPath = path => inlineCode(String(path).replace(/[\r\n]+/g, ' '));
+
+/** The ranking, the first week and reviewer lines, for the downloaded file. Empty for a run without a ranking. */
+function takeoverMarkdown(run) {
+  const plan = week(run);
+  if (!plan) return [];
+  const { person } = run;
+  const held = run.holdings;
+  const where = citations => places(citations).map(c => `[${plain(whereOf(c))}](${sourceLink(run, c)})`).join(', ');
+  const said = c => `  - ${plain(c.claim)}${c.support === 'partly' ? ' _(the quotes show only part of this)_' : ''} (${where(c.citations)})`;
+  const asked = q => `  - [ ] ${plain(q.question)} ${q.standard ? '_(a standard question from the program)_' : `(${where(q.citations)})`}`;
+  const days = plan.days.flatMap((d, i) => [
+    `### ${d.day}: read and ask`, '',
+    ...d.files.map(f => `- [ ] Read ${mdPath(f.path)}${f.inBrief ? '' : ' (the brief says nothing about this one)'}`),
+    ...(d.claims.length ? ['- What the brief says about them:', ...d.claims.map(said)] : []),
+    ...(i === 0 && plan.rest.length ? ['- Also in the brief, about other files or commits:', ...plan.rest.map(said)] : []),
+    `- ${askWho(run)}, at the end of the day:`, ...d.asks.map(asked), '',
+  ]);
+  const { claim, path } = plan.change;
+  const lines = held.files.filter(f => f.rank <= READ).map(f => ownerPath(f.path)).filter(Boolean);
+  const fence = '`'.repeat(Math.max(3, ...lines.flatMap(l => (l.match(/`+/g) || []).map(t => t.length + 1))));
+  return [
+    `## What ${person} holds alone, riskiest first`, '',
+    `A heuristic computed by the program from git history and imports. ${heldText(run)}`, '',
+    ...held.files.filter(f => f.rank <= TOP).map(f => `${f.rank}. ${mdPath(f.path)}: ${whyRanked(f).join('; ')}.`), '',
+    METHOD, '',
+    '## A first week (put together by the program from that ranking and the brief)', '',
+    ...days,
+    `### ${plan.change.day}: one small real change`, '',
+    ...(claim ? [`- [ ] In ${mdPath(path)}, write a test that fails if this stops being true, or a comment beside the line if it cannot be tested. Look first for a test that already does.`, said(claim)]
+      : [`- [ ] Make one small change in ${mdPath(path)} that you would make anyway, such as a missing test or a clearer comment.`]),
+    `- [ ] ${reviewText(run)}`, '',
+    `### ${plan.wrap.day}: close the gaps`, '',
+    ...closing(run).map(line => `- [ ] ${line}`), '',
+    ...(lines.length ? [
+      '## CODEOWNERS', '',
+      'Lines to start from, so that changes to these files ask for a review. Put a real handle where it says `@OWNER_HANDLE`, then remove the `#`.', '',
+      fence, ...lines.map(l => `# ${l} @OWNER_HANDLE`), fence, '',
+    ] : []),
+  ];
+}
+
 export function markdown(run) {
-  const cite = c => `  - [${plain(c.type === 'file' ? `${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : c.path)}](${sourceLink(run, c)})${c.quote ? `: ${inlineCode(c.quote)}` : c.subject ? `: ${plain(c.subject)}` : c.contributor ? `: ${c.contributor} has changed it` : ''}`;
+  const cite = c => `  - [${plain(whereOf(c))}](${sourceLink(run, c)})${c.quote ? `: ${inlineCode(c.quote)}` : c.subject ? `: ${plain(c.subject)}` : c.contributor ? `: ${c.contributor} has changed it` : ''}`;
   const part = (title, items, key) => [`## ${title}`, ...items.flatMap(x => [`- ${plain(x[key])}${x.support === 'partly' ? ' _(the quotes show only part of this)_' : ''}`, ...x.citations.map(cite)]), ''];
   const s = run.brief.successor;
   return [
@@ -181,8 +229,83 @@ export function markdown(run) {
     ...part('At risk', run.brief.at_risk, 'claim'), ...part('What the code does', run.brief.how_it_works, 'claim'), ...part('Ask before they leave', run.brief.questions, 'question'),
     ...(run.answers || []).flatMap(a => part(a.question, [...a.brief.how_it_works, ...a.brief.at_risk], 'claim')),
     '## Who takes over', s?.contributor ? `- ${s.contributor}: ${plain(s.reason)}${s.overlap ? ` ${overlapText(run, s)}` : ''}` : `- Nobody yet. ${plain(s?.reason)}`, ...(s?.citations || []).map(cite), '',
+    ...takeoverMarkdown(run),
     `Each citation was checked against the repository by a program, which shows that the evidence is real.${run.checks.at(-1).support ? ` ${READERS[secondReading(run)].plan} then removed claims their quotes do not show; it can be wrong.` : ''} Written by an agent (${run.models.join(', ')}); Sentry trace ${run.traceId}.`, '',
   ].join('\n');
+}
+
+// Words the page and the downloaded file share.
+const TOP = 12; // of the ranking, how much is listed
+const askWho = run => (run.inactive ? `If ${run.person} can still be reached, ask them` : `Ask ${run.person}`);
+const reviewText = run => (run.inactive ? 'Ask whoever reviews code here to check it.' : `Have ${run.person} review it.`);
+function heldText(run) {
+  const { total, alone, importsRead } = run.holdings;
+  const others = !alone ? 'Someone else has changed each of them at least once.' : `Nobody else has ever changed ${alone === total ? (total === 1 ? 'it' : 'any of them') : `${num(alone)} of them`}.`;
+  return `${run.person} is the only author of ${plural(total, 'file')}. ${others}${importsRead ? '' : ' Imports were only partly read here, so those counts may be low.'}`;
+}
+function closing(run) {
+  const left = run.holdings.total - Math.min(READ, run.holdings.total);
+  return [
+    `${askWho(run)} about whatever is still open.`,
+    'For each file you read, agree who is second and add them as a reviewer. The download has CODEOWNERS lines to start from.',
+    'Write what you learned next to the code.',
+    ...(left ? [`${plural(left, 'more file is', 'more files are')} held by ${run.person} alone: take the next ones from the ranking.`] : []),
+  ];
+}
+
+const links = (run, citations) => h('span', { class: 'ag-cites' }, places(citations).map(c => h('a', { href: sourceLink(run, c), target: '_blank', rel: 'noreferrer' }, ...breakable(whereOf(c)))));
+const pathLink = (run, path) => h('a', { class: 'ag-path', href: fileUrl(run, path), target: '_blank', rel: 'noreferrer' }, ...breakable(path));
+const folderName = folder => (folder === '(root)' ? 'the top folder' : `${folder}/`);
+
+/** For the person who takes the code over: what is riskiest, then what to do in the first week. */
+function takeover(run) {
+  const plan = week(run);
+  if (!plan) return null;
+  const held = run.holdings;
+  const listed = held.files.filter(f => f.rank <= TOP);
+  const row = f => h('li', { value: f.rank }, pathLink(run, f.path), h('span', { class: 'ag-why' }, whyRanked(f).join(' · ')));
+  const ranked = list => h('ol', { class: 'ag-rank' }, list.map(row));
+  const label = text => h('p', { class: 'ag-label' }, text);
+  const said = c => h('li', null, ...prose(c.claim), c.support === 'partly' ? h('span', { class: 'muted' }, ' (the quotes show only part of this)') : null, links(run, c.citations));
+  const asked = q => h('li', null, ...prose(q.question), q.standard ? h('span', { class: 'muted' }, ' (a standard question from the program)') : links(run, q.citations));
+  const day = (name, title, open, ...body) => h('details', { class: 'ag-day', open }, h('summary', null, h('strong', null, name), `: ${title}`), ...body);
+  const { claim, path } = plan.change;
+
+  return h('section', { class: 'ag-takeover' },
+    h('h3', null, 'If you are taking this over'),
+    h('p', { class: 'muted' }, 'Put together by the program from git history, imports and the claims above. No model wrote the order or the plan.'),
+    h('h4', null, `What only ${run.person} holds, riskiest first`),
+    h('p', null, heldText(run), held.folderCount > 1 ? ` Most are in ${held.folders.slice(0, 3).map(f => `${folderName(f.folder)} (${num(f.files)})`).join(', ')}.` : ''),
+    ranked(listed.slice(0, READ)),
+    listed.length > READ ? h('details', { class: 'ag-rest' }, h('summary', null, `Ranks ${listed[READ].rank} to ${listed.at(-1).rank}`), ranked(listed.slice(READ))) : null,
+    h('details', { class: 'ag-rest' }, h('summary', null, 'How this is ranked (a heuristic)'), h('p', { class: 'muted' }, METHOD)),
+    h('h4', null, 'Your first week'),
+    plan.days.map((d, i) => day(d.day, `read ${plural(d.files.length, 'file')}, ask ${plural(d.asks.length, 'question')}`, i === 0,
+      label('Read'),
+      h('ul', null, d.files.map(f => h('li', null, pathLink(run, f.path), f.inBrief ? null : h('span', { class: 'muted' }, ' The brief says nothing about this one.')))),
+      d.claims.length ? [label('What the brief says about them'), h('ul', null, d.claims.map(said))] : null,
+      i === 0 && plan.rest.length ? [label('Also in the brief, about other files or commits'), h('ul', null, plan.rest.map(said))] : null,
+      label(`${askWho(run)}, at the end of the day`),
+      h('ul', null, d.asks.map(asked)))),
+    day(plan.change.day, 'make one small real change', false,
+      claim
+        ? [h('p', null, 'In ', pathLink(run, path), ', write a test that fails if this stops being true, or a comment beside the line if it cannot be tested. Look first for a test that already does.'), h('ul', null, said(claim))]
+        : h('p', null, 'Make one small change in ', pathLink(run, path), ' that you would make anyway, such as a missing test or a clearer comment.'),
+      h('p', null, reviewText(run))),
+    day(plan.wrap.day, 'close the gaps', false, h('ul', null, closing(run).map(line => h('li', null, line)))));
+}
+
+/** Folded parts are opened for paper, and folded again afterwards. */
+let printing = false;
+function unfoldForPrint() {
+  if (printing) return;
+  printing = true;
+  let opened = [];
+  window.addEventListener('beforeprint', () => {
+    opened = [...document.querySelectorAll('.ag-takeover details:not([open])')];
+    for (const d of opened) d.open = true;
+  });
+  window.addEventListener('afterprint', () => { for (const d of opened) d.open = false; opened = []; });
 }
 
 function download(run) {
@@ -325,6 +448,8 @@ export function briefView(run, note, { spans = null, follow = null } = {}) {
     type: 'button', class: 'ag-see ag-narrow',
     onClick: e => goTo(e.target.closest('.ag-grid')?.querySelector('.ag-timeline')),
   }, 'See the steps it took');
+  const handover = takeover(run);
+  unfoldForPrint();
   const leftOut = run.rejected.length ? h('button', {
     type: 'button', class: 'ag-see',
     onClick: e => goTo(e.target.closest('.ag-brief').querySelector('.ag-thrown')),
@@ -339,6 +464,7 @@ export function briefView(run, note, { spans = null, follow = null } = {}) {
         ? [stat(`${run.tally?.shown ?? support.shown} of ${(run.tally?.shown ?? support.shown) + (run.tally?.partly ?? support.partly)}`, 'claims fully shown by their quotes'), time, stat(tokens, `tokens, in ${run.usage.calls} model and ${run.toolCalls} tool calls`)]
         : [time, stat(`${run.usage.calls} / ${run.toolCalls}`, 'model / tool calls'), stat(tokens, 'tokens')])),
     h('p', { class: 'mono muted ag-trace' }, `Sentry trace ${run.traceId}, ${run.models.join(', ')}`),
+    handover ? h('button', { type: 'button', class: 'ag-see', onClick: () => goTo(handover) }, 'Taking this over? See the risk ranking and a first week') : null,
     toSteps,
     support && READERS[secondReading(run)].note ? h('p', { class: 'muted ag-trace' }, READERS[secondReading(run)].note) : null,
     spans ? spanTree(spans) : null,
@@ -348,8 +474,11 @@ export function briefView(run, note, { spans = null, follow = null } = {}) {
     section(run, 'Ask them before they leave', run.brief.questions, 'question'),
     h('section', null, h('h3', null, 'Who should take over'), successor(run)),
     thrownOut(run),
+    handover,
     follow && follow.ids.length ? followUps(run, follow) : null,
-    h('p', null, h('button', { type: 'button', class: 'primary', onClick: () => download(run) }, 'Download the brief')),
+    h('p', { class: 'ag-export' },
+      h('button', { type: 'button', class: 'primary', onClick: () => download(run) }, 'Download the brief'),
+      h('button', { type: 'button', class: 'quiet', onClick: () => window.print() }, 'Print or save as PDF')),
     h('button', { type: 'button', class: 'ag-see ag-narrow', onClick: () => goTo(document.querySelector('.ag-ask')) }, 'Choose another run'));
 }
 

@@ -6,6 +6,7 @@
 // simply not found, and nothing private can reach the model or Sentry.
 import { randomBytes } from 'node:crypto';
 import { parseRepo } from '../scan/repo-url.js';
+import { holdings, citedPaths } from '../scan/holdings.js';
 import { analyzeRepo } from '../scan/analyze.js';
 import { lsRefs, ScanError } from '../scan/gitclient.js';
 import { send, refuse, sameOrigin, readJson } from './_lib/http.js';
@@ -135,6 +136,8 @@ export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at 
     conversationId: follow?.conversationId || `run_${randomBytes(9).toString('hex')}`, follow,
     emit: step => write(step.doing ? { type: 'doing', message: step.doing } : { type: 'step', step }),
   });
+  // What the leaver holds alone, ranked for whoever takes over. Counted from the history: no model is asked.
+  if (!follow) run.holdings = holdings(result, seenByScan.walk, seenByScan.order, person, { include: citedPaths(run.brief) });
   if (!follow && cfg.secret) run.followToken = signFollow(cfg.secret, run, personId);
   finished.set(cacheKey, run);
   if (finished.size > 30) finished.delete(finished.keys().next().value);

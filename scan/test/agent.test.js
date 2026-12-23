@@ -14,6 +14,7 @@ import { makeEvidence, linesUnder } from '../../api/_lib/agent/evidence.js';
 import { startSentry, flushSentry, Sentry } from '../../api/_lib/agent/sentry.js';
 import handler, { runFor, traced } from '../../api/agent.js';
 import { analyzeRepo } from '../analyze.js';
+import { holdings } from '../holdings.js';
 import { ScanError } from '../gitclient.js';
 import { pkt, FLUSH, concat } from '../pkt.js';
 import { buildFixture, hasGit, PEOPLE } from './fixture.js';
@@ -408,6 +409,9 @@ test('a whole run: scan, tools, a rejected claim sent back, the finished brief, 
   assert.deepEqual(checks.map(c => [attr(c, 'claims_total'), attr(c, 'claims_with_evidence'), attr(c, 'claims_unsupported')]), [[6, 5, 1], [5, 5, 0]]);
   assert.equal(attr(byName('invoke_agent handover-agent')[0], 'claims_unsupported'), 1); // the invented claim, never repaired
   assert.deepEqual([run.tally.kept, run.tally.thrownOut], [4, 1]);
+  // The ranking for whoever takes over comes with the brief, counted from the history.
+  assert.equal(run.holdings.total, run.soleFiles);
+  assert.equal(run.holdings.files[0].rank, 1);
   const submit = byName('execute_tool submit_brief')[0];
   assert.match(attr(submit, 'gen_ai.tool.call.arguments'), /"contributor":"none"/); // readable, not "[attribution line removed]"
   assert.equal(attr(byName('execute_tool read_file').find(s => attr(s, 'error.type')), 'error.type'), 'no_such_file');
@@ -832,6 +836,12 @@ test('the successor: how many of the leaver’s own files they have changed is c
   assert.ok(expected > 0 && expected < sole.length, `the fixture gives a partial overlap: ${expected} of ${sole.length}`);
   assert.deepEqual(evidence.overlap(ada, bo.label), { files: expected, of: sole.length });
   assert.equal(evidence.overlap(ada, 'Contributor 999'), null);
+  // The ranking says "nobody else has ever changed it" only where git says so too.
+  const ranked = holdings(result, seenByScan.walk, seenByScan.order, ada, { top: 100 });
+  assert.equal(ranked.total, sole.length);
+  const byOthers = new Set(['bo', 'cy'].flatMap(who => fx.git(['log', '--no-merges', `--author=${who}@example.com`, '--name-only', '--format=']).toString().split('\n')).filter(Boolean));
+  assert.ok(ranked.files.some(f => f.others) && ranked.files.some(f => !f.others), 'the fixture has both kinds');
+  for (const f of ranked.files) assert.equal(f.others === 0, !byOthers.has(f.path), f.path);
 });
 
 test('who knows a file: everyone who changed it, not only the three the scan keeps', { skip: !hasGit() && 'git is not available' }, async () => {
