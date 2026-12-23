@@ -4,7 +4,7 @@
 //   set -a; . ~/.config/fault-line/agent.env; set +a
 //   npm --prefix api ci && node scripts/agent-testset.mjs
 //
-// Writes docs/agent-evals/<version>.json. A run that cannot happen (quota, outage) is recorded as such, not skipped.
+// Writes docs/agent-evals/<version>.json (or <version>-<suffix>.json if a suffix is given). A run that cannot happen (quota, outage) is recorded as such, not skipped.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runFor, agentConfig, traced } from '../api/agent.js';
@@ -33,6 +33,7 @@ for (const { repo, at, person } of TEST_SET) {
     modelCalls: run.usage.calls, toolCalls: run.toolCalls, inputTokens: run.usage.input, outputTokens: run.usage.output,
     claimsFirst: run.checks[0].claims, unsupportedFirst: run.checks[0].rejected, claims: run.checks.at(-1).claims, unsupported: run.checks.at(-1).rejected,
     successor: run.brief.successor?.contributor ?? null,
+    filesRead: run.read.files, linesRead: run.read.lines, fileCitations: run.read.fileCitations, belowLine60: run.read.belowLine60,
     renamedFields: run.checks.reduce((n, c) => n + (c.renamedFields || 0), 0),
     escapedQuotes: run.checks.reduce((n, c) => n + (c.escapedQuotes || 0), 0),
     reasons: run.checks.flatMap(c => c.reasons.map(r => `attempt ${c.attempt}: ${r}`)),
@@ -41,7 +42,8 @@ for (const { repo, at, person } of TEST_SET) {
   console.log(JSON.stringify(row));
 }
 const dir = fileURLToPath(new URL('../docs/agent-evals/', import.meta.url));
+const name = [VERSION, process.argv[2]].filter(Boolean).join('-'); // a suffix, to keep a second set of rows for one version
 mkdirSync(dir, { recursive: true });
-writeFileSync(`${dir}${VERSION}.json`, `${JSON.stringify({ version: VERSION, ranAt: new Date().toISOString(), rows }, null, 1)}\n`);
-console.log(`wrote docs/agent-evals/${VERSION}.json`);
+writeFileSync(`${dir}${name}.json`, `${JSON.stringify({ version: VERSION, ranAt: new Date().toISOString(), rows }, null, 1)}\n`);
+console.log(`wrote docs/agent-evals/${name}.json`);
 process.exit(0);

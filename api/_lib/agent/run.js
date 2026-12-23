@@ -296,16 +296,20 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       input.push(...results);
     }
     if (!final) throw new AgentError('no_brief', 'The agent ran out of turns before filing a brief.');
+    // How much of the code the agent actually saw, and how much of the brief rests on more than the top of a file.
+    const fileCites = SECTIONS.flatMap(s => final.brief[s]).flatMap(x => x.citations).filter(c => c.type === 'file');
+    const read = { files: seen.files.size, lines: [...seen.files.values()].reduce((n, s) => n + s.size, 0), fileCitations: fileCites.length, belowLine60: fileCites.filter(c => c.line > 60).length };
 
     root.setAttributes({
       'fault_line.turns': stats.turns, 'fault_line.tool_calls': stats.toolCalls, 'fault_line.input_tokens': usage.input, 'fault_line.output_tokens': usage.output,
       'fault_line.wait_ms': Math.round(stats.waitMs),
+      'fault_line.lines_read': read.lines, 'fault_line.files_read': read.files, 'fault_line.citations_below_line_60': read.belowLine60,
       claims_total: final.counts.claims, claims_with_evidence: final.counts.accepted, claims_unsupported: final.counts.rejected,
     });
     return {
       v: 1, agentVersion: VERSION, repo, head: evidence.head, person: who.label, inactive: who.inactive, lastCommit: who.last, soleFiles: soleCount, files: evidence.fileCount,
       startedAt: new Date(started).toISOString(), ms: now() - started, models: [...used], ...stats, usage, checks,
-      brief: final.brief, rejected: final.rejected, steps, traceId, conversationId,
+      brief: final.brief, rejected: final.rejected, read, steps, traceId, conversationId,
     };
   };
 
