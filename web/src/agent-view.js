@@ -32,6 +32,8 @@ export function timeline(title = 'How it got there', { key = true } = {}) {
     list, pending);
   const rows = [];
   let total = 1;
+  let tick;
+  const still = () => { clearInterval(tick); pending.textContent = ''; };
   const place = ({ step, bar }) => {
     const ms = step.ms || 0;
     const start = Math.max(0, (step.at || 0) - ms);
@@ -41,7 +43,7 @@ export function timeline(title = 'How it got there', { key = true } = {}) {
   return {
     el,
     add(step) {
-      pending.textContent = '';
+      still();
       total = Math.max(total, step.at || 0);
       const [title, detail] = stepText(step);
       const bar = h('i', { class: `ag-bar k-${step.status === 'error' ? 'bad' : KIND[step.kind] || 'tool'}` });
@@ -54,8 +56,22 @@ export function timeline(title = 'How it got there', { key = true } = {}) {
       rows.push({ step, bar });
       rows.forEach(place);
     },
-    doing(text) { pending.textContent = `${text}…`; },
-    finish(ms) { pending.textContent = ''; total = Math.max(total, ms || 0); rows.forEach(place); },
+    doing(text) {
+      const line = `${text}…`;
+      if (pending.firstChild?.nodeValue === line) return; // the same wait: keep counting
+      still();
+      // A slow model can be silent for half a minute. The seconds show the page has not hung; a screen reader is not
+      // told each one.
+      const count = h('span', { 'aria-hidden': 'true' });
+      pending.append(line, count);
+      const since = Date.now();
+      tick = setInterval(() => {
+        const s = Math.round((Date.now() - since) / 1000);
+        if (s >= 4) count.textContent = ` ${s} s`;
+        if (!pending.isConnected) clearInterval(tick);
+      }, 1000);
+    },
+    finish(ms) { still(); total = Math.max(total, ms || 0); rows.forEach(place); },
   };
 }
 
