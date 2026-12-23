@@ -919,3 +919,26 @@ test('a contributor whose git name is a code host does not break links', async (
   const scrub = makeScrubber([{ label: 'Contributor 31', names: ['github.com', 'Ada Lovelace'], handles: [], mailboxes: [] }]);
   assert.equal(scrub('See https://github.com/psf/requests/issues/3578, says Ada Lovelace'), 'See https://github.com/psf/requests/issues/3578, says Contributor 31');
 });
+
+test('a claim the second reader took out stays out when it cannot be asked about a later filing', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing(); SENT.length = 0;
+  const fx = fixtureWithPeople();
+  const gh = github(fx, []);
+  let seenByScan = null;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
+  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
+  const later = goodBrief('nobody');
+  later.how_it_works.push({ claim: 'A later claim about the order of the steps.', citations: [{ type: 'file', path: 'src/core.js', quote: 'NOTE: the order matters here' }] });
+  const judged = [];
+  const verdict = text => (judged.length > 1 ? 503 : /readiness/.test(text) ? 'not_shown' : 'shown');
+  const run = await runAgent({ evidence, person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_later', sleep: async () => {},
+    fetchImpl: model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]], [['submit_brief', later]]], [], { verdict, judged }) });
+  assert.ok(judged.length > 1, 'the later filing had a new claim to read');
+  const claims = [...run.brief.at_risk, ...run.brief.how_it_works].map(c => c.claim);
+  assert.ok(!claims.some(c => /readiness/.test(c)), claims.join(' | '));
+});
+
+test('a byte-order mark does not hide the first import', async () => {
+  const { decodeSource, jsSpecifiers } = await import('../imports.js');
+  assert.ok(JSON.stringify(jsSpecifiers(decodeSource(Buffer.from('\ufeffimport a from "./a";\n')))).includes('./a'));
+});

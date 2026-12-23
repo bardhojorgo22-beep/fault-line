@@ -6,7 +6,7 @@ import { walkHistory, listFiles, makeTreeReader, parseCommit } from './history.j
 import { classifyPath, isGeneratedContent, looksLikeEmail } from './classify.js';
 import { parseMailmap, makeIdentifier } from './identity.js';
 import { fileAuthorship } from './doa.js';
-import { resolveDeps, IMPORT_LANGS } from './imports.js';
+import { resolveDeps, IMPORT_LANGS, decodeSource } from './imports.js';
 import { timeline } from './timeline.js';
 
 export const SCAN_VERSION = 2;
@@ -138,7 +138,7 @@ export function analyzeHistory({ objects, head, repo, branch, names = false, mai
   return summarise(walk, identifier, { head, repo, branch, names, exclude, maxFiles, contents, extras });
 }
 
-const utf8 = buf => buf.toString('utf8');
+const utf8 = decodeSource;
 
 /**
  * Network: scan one public repository.
