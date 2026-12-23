@@ -10,7 +10,7 @@ install it. Now it is also a website: <https://fault-line-alpha.vercel.app>.
 - Who has really written each file (degree of authorship, after Avelino et al.), and the truck factor.
 - Import links between files (JavaScript/TypeScript, Python, Go, Rust, Java/Kotlin, C/C++, Ruby).
 
-**Private repositories** (needs the site's GitHub App to be registered; not yet tried against real GitHub)
+**Private repositories** (sign-in, the repository list and a private scan were used on the live site on 23 December)
 - Sign in with GitHub, choose which repositories the app may read (read-only), pick one and scan it.
 - Its history and source code are read into the server's memory for the scan and not stored.
 

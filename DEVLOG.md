@@ -3170,3 +3170,10 @@ After redeploying: `/api/me` `available: true`; `/api/auth/login` 302 to GitHub 
 `sign-in failed: GitHubError 200 bad_verification_code`, so GitHub accepted the client ID and secret.
 Also found: this computer's clock is one hour behind GitHub's and Vercel's `Date` headers, so this week's commit
 times are an hour early. They are left as they are.
+
+## 23 December: private repositories used on the live site
+
+The owner signed in and scanned a private repository on https://fault-line-alpha.vercel.app and reported that it
+worked. Vercel's request records for the same hour: `GET /api/repos` 200 twice, `POST /api/private-scan` 200 twice,
+and no scan errors. Sign-out has not been tried against real GitHub (no `/api/auth/logout` request in those records);
+it is covered by the tests with a faked GitHub.
