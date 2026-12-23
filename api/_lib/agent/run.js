@@ -435,8 +435,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
           }
           outer.setStatus({ code: 2, message: 'internal_error' });
           outer.setAttribute('error.type', e.code);
-          step({ kind: 'check', label: 'Second reader unavailable', detail: `${WHY[e.code] || 'it did not answer'}, so claims are kept on the git check alone`, ms: now() - t0, status: 'error' });
-          return null;
+          step({ kind: 'check', label: 'Second reader unavailable', detail: `${WHY[e.code] || 'it did not answer'}, so claims it has not read are kept on the git check alone`, ms: now() - t0, status: 'error' });
+          return judged.size ? applyVerdicts(checked, items, lastReader) : null; // what it has already read still counts
         }
       }
       outer.setAttribute('gen_ai.request.model', reader);

@@ -22,6 +22,9 @@ export function joinPath(base, rel) {
 // Comments are removed so a commented-out import does not become an edge. Strings stay (they are the specifiers).
 // Every pattern here reads files from any public repository, so none may backtrack without a bound: one crafted file of
 // newlines or "/*" used to hold the server for minutes.
+// A byte-order mark would hide a first-line import from the patterns, which only skip spaces and tabs.
+export const decodeSource = buf => buf.toString('utf8').replace(/^\uFEFF/, '');
+
 export function stripBlockComments(s) {
   let out = '';
   let at = 0;
