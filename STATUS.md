@@ -1,22 +1,34 @@
-# STATUS (updated 2026-12-23 03:55 Tirana)
+# STATUS (updated 2026-12-23 04:45 Tirana)
 
 ## Now: Sentry Agent Tracing Challenge (the handover agent)
 
-**Live:** <https://fault-line-alpha.vercel.app/agent> (agent v21, deployed with the Vercel CLI from this computer).
+**Live:** <https://fault-line-alpha.vercel.app/agent> (agent v23, deployed with the Vercel CLI from this computer).
 
-**Works:** saved runs without sign-in or quota; live runs on public repositories with the steps shown as they happen;
-both checks (git, then a second model); traces reaching Sentry from the laptop and from Vercel (ingest answers 200, the
-browser's span goes through /api/tunnel); 73 website tests; 24 hostile requests refused as expected. The main page is
-unchanged, so the video script still holds.
+**Works:**
+- Five saved runs (click, flask, requests, tornado, fastify) with no sign-in or quota: the steps, the brief with
+  evidence, two recorded follow-up answers and the spans Sentry received.
+- Live runs on a public repository, with the steps shown as they happen, and two live follow-up questions (tried on the
+  deployed site).
+- Both checks (git, then a second model), and traces arriving from the laptop and from Vercel (ingest answers 200).
+- 80 website tests. 20 hostile requests refused as expected on the live site. The main page is unchanged, so the video
+  script still holds.
 
-**Not yet done:** saved runs for flask, tornado and fastify, and the final numbers: waiting for Gemini's daily quota to
-reset at 09:00 Tirana. The live saved runs (click, express, requests) were recorded with v17.
-**Not verified:** how the traces, Conversations and dashboards look inside Sentry (I am not signed in there).
-**Known weak spots:** briefs are short when a person's files are mostly configuration or documentation; the second reader
-is a model and can be wrong; the free tier often answers "overloaded", which costs a retry.
+**Weak or broken:**
+- The main model's free daily quota ran out while the saved runs were being recorded: flask, requests, tornado and
+  fastify were written and second-read by the smaller model, and the page says so. They are to be re-recorded after the
+  reset at 09:00.
+- "Fully shown by their quotes" is often around half: the second reader is strict, and it is a model, so it can be wrong.
+- Briefs are short when a person's files are mostly configuration or documentation.
+- The free tier often answers "overloaded", which costs a retry. Run limits are counted per server instance.
 
-**Needed from Joani:** sign in to Sentry and take the screenshots (docs/SENTRY-SCREENSHOTS.md). Before entering the DEV
-challenge check the age rule: DEV's contest rules and Google's Gemini API terms both require 18 or older.
+**Not verified:** how traces, Conversations and dashboards look inside Sentry (I am not signed in there).
+
+**Needed from Joani:**
+1. Check the age rule before entering: DEV's contest rules and Google's Gemini API terms both require 18 or older.
+2. Sign in to Sentry and take the screenshots in docs/SENTRY-SCREENSHOTS.md.
+3. Rewrite docs/DEV-POST.md in your own words and post it before 28 December 08:59 Tirana.
+4. After the Checkpoint video: say "video done", so that the main page can link to the agent.
+
 Live agent runs are refused for visitors in the EU (Google's free-tier terms), so from Austria use the saved runs.
 
 ---
