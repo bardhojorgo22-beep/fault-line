@@ -36,6 +36,9 @@
 
 **Needed from Joani:**
 
+**Before you record at 2 pm:** click **Download the plan** once and check that a file appears in Downloads (its content is
+right, but I could not confirm that your browser saves it), then **Sign out**, which keeps private repositories off camera.
+
 **Before you leave today (2 minutes):** sign in to Sentry in the Chrome tab left open on this computer (the sentry.io
 login page). The DEV challenge requires screenshots from Sentry, and Claude cannot sign in. Once you have, send
 "Sentry is open" from your phone and Claude takes them and puts them in `docs/evidence/`. Skip this if you are under
