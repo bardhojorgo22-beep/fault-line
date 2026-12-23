@@ -112,6 +112,18 @@ From the v6 run: citations with every field but `type`, and quotes spanning more
 type is now inferred (and checked as strictly), and the window is 12 lines. Also fixed here: a contributor whose email
 begins `public@` had made the name remover replace the word "public" in the first brief.
 
+## 9. v8: the briefs passed the check and still said little
+
+Reading the five saved v7 runs: 4 of 40 citations pointed at anything that said *why* (a comment or a commit), and
+click's two "at risk" items were "Contributor 1 is the primary author of …", resting on authorship alone. Both were
+true and checkable, and useless to a successor. v8 adds `caveats`, run before the first turn: the explanatory and
+warning comments, and the fix and revert commits, in the files only that person wrote. An "at risk" claim resting on
+authorship alone is now rejected. On the test set all three first submissions held (8, 8 and 7 claims) with 9 citations
+giving a reason. click's brief now says why detached streams are unwrapped and why a missing encoding is treated as
+ASCII; cobra's names a lint check disabled for Go 1.15 build tags. The briefs are short (798 to 1,236 output tokens).
+
+The check does not measure usefulness, so this one came from reading the output.
+
 ## Before and after
 
 One run per repository per row. Differences of a few claims between rows are within run-to-run noise; v5 run twice
@@ -119,16 +131,17 @@ One run per repository per row. Differences of a few claims between rows are wit
 
 Totals over the three repositories (one run each per row):
 
-| Version | Input tokens | Output tokens | Agent time, s (waiting) | Model / tool calls | Unsupported, first try | Left out after retry | Successor named | Lines read | File citations below line 60 |
-|---|---|---|---|---|---|---|---|---|---|
-| v1 | 77,521 | 5,385 | 54.5 (19.4) | 16 / 30 | 11 of 27 | 5 of 24 | 0 of 3 | not measured | not measured |
-| v2 | 101,066 | 8,900 | 62.4 (29.7) | 19 / 35 | 4 of 28 | 0 of 27 | 2 of 3 | not measured | not measured |
-| v3 | 63,036 | 5,686 | 30.7 (0.0) | 13 / 33 | 10 of 28 | 9 of 28 | 3 of 3 | not measured | not measured |
-| v4 | 75,255 | 6,261 | 36.0 (0.0) | 14 / 37 | 8 of 32 | 10 of 32 | 3 of 3 | not measured | not measured |
-| v5 | 57,403 | 4,252 | 43.1 (0.0) | 13 / 27 | 0 of 30 | 0 of 30 | 3 of 3 | not measured | not measured |
-| v5-depth | 72,967 | 5,569 | 36.5 (1.5) | 14 / 38 | 0 of 28 | 0 of 28 | 3 of 3 | 381 | 0 of 29 |
-| v6 | 77,401 | 5,119 | 25.3 (0.0) | 14 / 30 | 5 of 29 | 2 of 28 | 3 of 3 | 554 | 17 of 21 |
-| v7 | 45,307 | 4,402 | 22.0 (1.5) | 10 / 25 | 1 of 27 | 0 of 27 | 3 of 3 | 498 | 11 of 17 |
+| Version | Input tokens | Output tokens | Agent time, s (waiting) | Model / tool calls | Unsupported, first try | Left out after retry | Successor named | Lines read | File citations below line 60 | Citations giving a reason |
+|---|---|---|---|---|---|---|---|---|---|---|
+| v1 | 77,521 | 5,385 | 54.5 (19.4) | 16 / 30 | 11 of 27 | 5 of 24 | 0 of 3 | not measured | not measured | not measured |
+| v2 | 101,066 | 8,900 | 62.4 (29.7) | 19 / 35 | 4 of 28 | 0 of 27 | 2 of 3 | not measured | not measured | not measured |
+| v3 | 63,036 | 5,686 | 30.7 (0.0) | 13 / 33 | 10 of 28 | 9 of 28 | 3 of 3 | not measured | not measured | not measured |
+| v4 | 75,255 | 6,261 | 36.0 (0.0) | 14 / 37 | 8 of 32 | 10 of 32 | 3 of 3 | not measured | not measured | not measured |
+| v5 | 57,403 | 4,252 | 43.1 (0.0) | 13 / 27 | 0 of 30 | 0 of 30 | 3 of 3 | not measured | not measured | not measured |
+| v5-depth | 72,967 | 5,569 | 36.5 (1.5) | 14 / 38 | 0 of 28 | 0 of 28 | 3 of 3 | 381 | 0 of 29 | not measured |
+| v6 | 77,401 | 5,119 | 25.3 (0.0) | 14 / 30 | 5 of 29 | 2 of 28 | 3 of 3 | 554 | 17 of 21 | not measured |
+| v7 | 45,307 | 4,402 | 22.0 (1.5) | 10 / 25 | 1 of 27 | 0 of 27 | 3 of 3 | 498 | 11 of 17 | not measured |
+| v8 | 73,139 | 2,888 | 46.4 (0.0) | 13 / 22 | 0 of 23 | 0 of 23 | 3 of 3 | 576 | 18 of 23 | 9 |
 
 Trace IDs (click, express, cobra):
 
@@ -140,3 +153,4 @@ Trace IDs (click, express, cobra):
 - v5-depth: `6d19914fe98d4833b90ffdf8f891c417`, `2c18109e0bea4f3db3abac2e50463d85`, `3d3918d6f39a4e3e90045f4664b124a6`
 - v6: `5e71397e682d4ea996b58026bb986397`, `985cdbd817cc4f9388f7238a63ca7ae0`, `c2cef07d7ffa4aefb23bac3ea1254597`
 - v7: `6e7eaeeeb5ac434e878acd0a856c999c`, `16562e9f3e0141b99af1bc452e9fd21d`, `d7a73157a3644132b8ae52958c06eb39` (gemini-3.1-flash-lite)
+- v8: `a91edd035e1b479f9c02e097d8d41041`, `ae751453f335484583c06cdc32a3f76e`, `afe446af8df040599a2c7a4610cccf1b`
