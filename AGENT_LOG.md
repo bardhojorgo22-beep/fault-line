@@ -445,6 +445,11 @@ Totals over the three repositories (one run each per row):
 | v14 | 97,677 | 9,434 | 58.1 (3.0) | 18 / 24 | 1 of 28 | 0 of 31 | 3 of 3 | 26 | 945 | 18 of 23 | 16 |
 | v15 | 59,211 | 6,942 | 36.0 (1.5) | 14 / 19 | 2 of 23 | 9 of 30 | 2 of 3 | 18 | 588 | 16 of 21 | 9 |
 | v16 | 44,314 | 4,527 | 33.4 (1.5) | 11 / 21 | 1 of 27 | 0 of 27 | 3 of 3 | 27 | 771 | 34 of 34 | 21 |
+| v36 | 46,211 | 4,049 | 121.1 (1.5) | 11 / 22 | 2 of 28 | 3 of 30 | 3 of 3 | 27 | 651 | 34 of 37 | 20 |
+
+v17 to v35 have no row: the main model's free requests for the day ran out, and a row from another model would not be
+comparable. v36 was run at 09:04 on 23 December, just after the quota reset, without the outside grader. Its agent time
+(121 s against 33 s for v16) is one run per repository and is looked into below.
 
 Trace IDs (click, express, cobra):
 
@@ -465,6 +470,7 @@ Trace IDs (click, express, cobra):
 - v14: `78c2886bcd834a3bb22724972aca4324` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `bd101b275f964e4da99e128e16dac3dd` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `2ad8ca365f9c4d3f958e7755c6a34c56` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
 - v15: `10b35e2fa9014c15a176457fd676e507` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `4eecb34f5ab946a89a744da40b9655d7` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `79f5a6329a6247a2a2e031801d7d400e` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
 - v16: `17165748ba2b4e93bebf888ff7e1df31` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `75aeec42ed544e9da5b2cefb53e03bea` (gemini-3.5-flash-lite, gemini-3.1-flash-lite), `1840f952d6734ad39b6826c7338e5d0d` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
+- v36: `43f3bca2e1b448e09a482651d760a2e0`, `b6161e4b71e840d7a2ca75acc8998788`, `8e3313ffae504de7b39de1698fb693c1` (gemini-3.5-flash-lite, gemini-3.1-flash-lite)
 
 Claims (not questions) read by the outside grader, `gemini-3.6-flash`:
 
