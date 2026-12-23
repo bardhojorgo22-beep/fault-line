@@ -107,6 +107,7 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
       const from = sentence(item, field, section === 'questions' ? 'claim' : 'question', 'text');
       if (from && from !== field) counts.renamedFields++;
       const text = from ? item[from] : '';
+      if (!text && !item?.citations?.length) continue; // an empty entry is not a claim
       const cites = await judge(section, text, item?.citations, [], field);
       if (!cites) continue;
       const clean = { citations: cites, [section === 'questions' ? 'question' : 'claim']: cut(evidence.scrub(text), 500) };
