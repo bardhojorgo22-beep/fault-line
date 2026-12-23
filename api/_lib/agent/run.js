@@ -346,7 +346,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         if (e.code === 'daily_quota') spent.set(judge, now() + 3600_000);
         outer.setStatus({ code: 2, message: 'internal_error' });
         outer.setAttribute('error.type', e.code);
-        step({ kind: 'check', label: 'Second reader unavailable', detail: `${e.code}: claims kept on the git check alone`, ms: now() - t0, status: 'error' });
+        step({ kind: 'check', label: 'Second reader unavailable', detail: `${WHY[e.code] || 'it did not answer'}, so claims are kept on the git check alone`, ms: now() - t0, status: 'error' });
         return null;
       }
       const tally = { shown: 0, partly: 0, notShown: 0 };
