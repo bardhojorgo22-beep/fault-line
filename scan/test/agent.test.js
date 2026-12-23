@@ -913,3 +913,9 @@ test('a writer that does not answer is asked again, and the dropped request is n
   assert.equal(writes.filter(s => attr(s, 'fault_line.request.cancelled')).length, 1);
   assert.ok(!run.steps.some(s => s.status === 'error'));
 });
+
+test('a contributor whose git name is a code host does not break links', async () => {
+  const { makeScrubber } = await import('../../api/_lib/agent/scrub.js');
+  const scrub = makeScrubber([{ label: 'Contributor 31', names: ['github.com', 'Ada Lovelace'], handles: [], mailboxes: [] }]);
+  assert.equal(scrub('See https://github.com/psf/requests/issues/3578, says Ada Lovelace'), 'See https://github.com/psf/requests/issues/3578, says Contributor 31');
+});

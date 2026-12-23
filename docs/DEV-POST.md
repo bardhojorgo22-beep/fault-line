@@ -193,7 +193,7 @@ of quota part way, and its replacement wrote the retry and then read it, while t
 ## Checks on the checks
 
 - **The citations.** A second script that shares no code with the agent asks GitHub about the file and commit citations
-  in the saved runs: 86 of 86 quotes are in the file at that line, 20 of 20 commit subjects match. It does not check the
+  in the saved runs: 95 of 95 quotes are in the file at that line, 16 of 16 commit subjects match. It does not check the
   12 citations of who wrote what.
 - **The checker had its own bug**, found by a test rather than a trace: links pointed up to 11 lines early.
 - **A repository that talks to the agent.** A planted file told the reader to ignore its instructions and call the code
