@@ -138,6 +138,9 @@ that the agent never uses graded claim against quote:
     30 s and asked again for 30 more, the third overloaded (`a3bdb31151dc4208ace9203d4f11534d`). A model that stalls is
     now left at once. The next live run met the same stall, waited once and finished on the third model
     (`d5df3176de2041edb006ef1d774c3dea`), though at 93 s it was still slow.
+11. **The page overstated its own check.** Reading the model on each chat span of a saved run showed that the writer ran
+    out of quota mid-run, and its replacement wrote the retry and then read it, while the page said a second model had
+    (`6ccc9e7e15d642a597a7b3359cc13aeb`). Each run now records who read what, and the page says so.
 
 ## Traces and Screenshots
 

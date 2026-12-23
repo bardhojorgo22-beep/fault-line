@@ -51,6 +51,16 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 - Done: looked into the low truck factor (docs/TRUCK-FACTOR-INVESTIGATION.md). After "video done", add one paragraph to
   VALIDATION.md linking it (VALIDATION.md is frozen until then).
 
+## Fifth pass, as a judge (06:50)
+
+- Done: the page claimed a second model for claims the writer had read itself (AGENT_LOG 31).
+- The agent's unchecked summary called someone "the most frequent successor" before anyone is chosen: tell the writer not
+  to use that word in the summary. Needs quota to measure.
+- "What is at risk" can open with history ("Colorama is no longer used"): sharpen and measure (item 3).
+- The saved click run shows the provider's raw quota message in its steps: goes with the re-record.
+- Not worth it: completing quotes of bare `def` lines (1 of 12 doubted claims in the saved runs quotes one).
+- Not worth it: the replay of a saved run takes at most 2.2 s before the brief shows.
+
 ## Next
 
 9. Link to /agent from the main page: only after the Checkpoint video is recorded.
