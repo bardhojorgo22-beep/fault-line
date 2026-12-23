@@ -26,6 +26,15 @@ const formError = document.getElementById('scan-error');
 const tip = h('div', { class: 'tip', role: 'status', hidden: true });
 const inspector = h('aside', { class: 'inspector', hidden: true, 'aria-label': 'About this file' });
 document.body.append(tip, inspector);
+let opener = null; // where the keyboard was when the file panel was opened
+
+/** The panel is last in the page, so closing it has to hand the keyboard back, or the next Tab leaves the page. */
+function closeInspector() {
+  if (inspector.hidden) return;
+  const inside = inspector.contains(document.activeElement);
+  inspector.hidden = true;
+  if (inside && opener?.isConnected) opener.focus({ preventScroll: true });
+}
 
 let examples = [];
 let cleanup = () => {};
@@ -248,7 +257,8 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
 
   function inspect(id) {
     const d = ds.detail(id, state.key);
-    const close = h('button', { class: 'quiet', type: 'button', onclick: () => { inspector.hidden = true; } }, 'Close');
+    const close = h('button', { class: 'quiet', type: 'button', onclick: closeInspector }, 'Close');
+    if (!inspector.contains(document.activeElement)) opener = document.activeElement;
     replace(inspector,
       h('div', { class: 'inspector-head' }, h('h3', null, d.title), close),
       h('p', { class: 'path' }, d.path),
@@ -511,7 +521,7 @@ form.addEventListener('submit', e => {
   if (location.hash === next) route(); else location.hash = next;
   stage.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
 });
-window.addEventListener('keydown', e => { if (e.key === 'Escape') { inspector.hidden = true; tip.hidden = true; } });
+window.addEventListener('keydown', e => { if (e.key === 'Escape') { closeInspector(); tip.hidden = true; } });
 window.addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
 window.addEventListener('hashchange', route);
 
