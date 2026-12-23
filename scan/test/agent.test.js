@@ -498,6 +498,7 @@ test('a second reader that is busy is asked once more', { skip: !hasGit() && 'gi
   const run = events.find(e => e.type === 'result').run;
   assert.equal(judged.length, 2);
   assert.ok(run.tally.shown > 0, 'the second answer was used');
+  assert.equal(run.checks.at(-1).support.sameModel, false, 'another model did the reading');
   assert.ok(run.steps.some(s => s.kind === 'wait' && /trying once more/.test(s.detail)));
 });
 
@@ -549,6 +550,7 @@ test('a second reader that is out of requests hands over to the other model', { 
   assert.deepEqual(judged.map(b => b.model), ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite']);
   assert.ok(run.tally.shown > 0, 'the claims were still read a second time');
   assert.ok(run.steps.some(s => s.label === 'Second reader switched to gemini-3.5-flash-lite'));
+  assert.equal(run.checks.at(-1).support.sameModel, true, 'the writer read its own claims, and the run says so');
   assert.ok(!run.steps.some(s => s.label === 'Second reader unavailable'));
 });
 

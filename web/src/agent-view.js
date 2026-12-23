@@ -21,6 +21,20 @@ function stepText(step) {
 }
 const KIND = { model: 'model', tool: 'tool', check: 'check', wait: 'wait', switch: 'switch' };
 
+// Who did the second reading. A writer that runs out of quota mid-run can end up reading its own claims, so counting the
+// models used is not enough. Runs recorded before this was noted can only say that there was a second reading.
+const READERS = {
+  other: { plan: 'A second model', note: null },
+  partly: { plan: 'A second reading, partly by the same model,', note: 'Part of the second reading was done by the model that had written the claims, in a separate request: the other was not available on the free tier.' },
+  same: { plan: 'A second reading by the same model', note: 'The second reading was done by the same model in a separate request: the other was not available on the free tier.' },
+  unknown: { plan: 'A second reading', note: null },
+};
+function secondReading(run) {
+  const known = run.checks.filter(c => c.support && 'sameModel' in c.support).map(c => c.support.sameModel);
+  if (!known.length) return run.models.length === 1 ? 'same' : 'unknown';
+  return known.every(Boolean) ? 'same' : known.some(Boolean) ? 'partly' : 'other';
+}
+
 /** The run's steps against its own clock. Returns { el, add(step), doing(text), finish(totalMs) }. */
 export function timeline(title = 'How it got there', { key = true } = {}) {
   const list = h('ol', { class: 'ag-steps' });
@@ -141,7 +155,7 @@ export function markdown(run) {
     ...part('At risk', run.brief.at_risk, 'claim'), ...part('What the code does', run.brief.how_it_works, 'claim'), ...part('Ask before they leave', run.brief.questions, 'question'),
     ...(run.answers || []).flatMap(a => part(a.question, [...a.brief.how_it_works, ...a.brief.at_risk], 'claim')),
     '## Who takes over', s?.contributor ? `- ${s.contributor}: ${s.reason}` : `- Nobody yet. ${s?.reason || ''}`, ...(s?.citations || []).map(cite), '',
-    `Each citation was checked against the repository by a program, which shows that the evidence is real.${run.checks.at(-1).support ? ` ${run.models.length === 1 ? 'A second reading by the same model' : 'A second model'} then removed claims their quotes do not show; it can be wrong.` : ''} Written by an agent (${run.models.join(', ')}); Sentry trace ${run.traceId}.`, '',
+    `Each citation was checked against the repository by a program, which shows that the evidence is real.${run.checks.at(-1).support ? ` ${READERS[secondReading(run)].plan} then removed claims their quotes do not show; it can be wrong.` : ''} Written by an agent (${run.models.join(', ')}); Sentry trace ${run.traceId}.`, '',
   ].join('\n');
 }
 
@@ -280,7 +294,7 @@ export function briefView(run, note, { spans = null, follow = null } = {}) {
         : [time, stat(`${run.usage.calls} / ${run.toolCalls}`, 'model / tool calls'), stat(tokens, 'tokens')])),
     h('p', { class: 'mono muted ag-trace' }, `Sentry trace ${run.traceId}, ${run.models.join(', ')}`),
     toSteps,
-    support && run.models.length === 1 ? h('p', { class: 'muted ag-trace' }, 'The second reading was done by the same model in a separate request: the other was not available on the free tier.') : null,
+    support && READERS[secondReading(run)].note ? h('p', { class: 'muted ag-trace' }, READERS[secondReading(run)].note) : null,
     spans ? spanTree(spans) : null,
     run.brief.summary ? h('p', { class: 'ag-summary' }, run.brief.summary, h('span', { class: 'muted' }, ' (The agent’s own summary, not checked.)')) : null,
     section(run, 'What is at risk', run.brief.at_risk, 'claim'),
