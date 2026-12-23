@@ -626,10 +626,13 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
 
 /** Every claim of one submission, with the git data behind it or the reason it has none. */
 function claimsDetail({ brief, rejected }) {
-  const cited = c => (c.type === 'file' ? `file ${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : `authorship ${c.contributor} ${c.path}`);
+  const cited = c => (c.type === 'file' ? `file ${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : `changes by ${c.contributor} ${c.path}`);
   const backed = [...SECTIONS, 'successor'].flatMap(section => [brief[section]].flat().filter(x => x?.citations?.length)
     .map(x => ({ section, claim: String(x.claim || x.question || x.reason || '').slice(0, 120), backed_by: x.citations.map(cited) })));
-  return [...rejected.map(r => ({ section: r.section, claim: r.text.slice(0, 120), unsupported_because: r.reasons })), ...backed];
+  const all = [...rejected.map(r => ({ section: r.section, claim: r.text.slice(0, 120), unsupported_because: r.reasons })), ...backed];
+  // Sentry's default scrubbing blanks a whole string that contains "auth", so the citation type is not called by its
+  // name here. A claim that is itself about authentication or tokens is still blanked, and the counts remain.
+  return JSON.parse(JSON.stringify(all).replace(/authorship/gi, 'record of changes'));
 }
 
 /** One line for the live view, from a tool's result. */
