@@ -27,7 +27,7 @@ export function startSentry(env = process.env, { transport = logged, force = fal
     dsn: env.SENTRY_DSN,
     tracesSampleRate: 1,
     defaultIntegrations: false,
-    environment: env.VERCEL_ENV || 'development',
+    environment: env.SENTRY_ENVIRONMENT || env.VERCEL_ENV || 'development', // the evaluation in eval/ sends "eval"
     release: env.FAULT_LINE_RELEASE || `fault-line-agent@${VERSION}`,
     serverName: 'fault-line', // not the machine's host name
     transport,
