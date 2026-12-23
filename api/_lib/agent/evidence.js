@@ -15,7 +15,7 @@ const CAUTION = /(#|\/\/|\/\*|^\s*\*)\s?.*\b(note|warning|important|hack|workaro
 const isoDay = ts => new Date(ts * 1000).toISOString().slice(0, 10);
 
 export class ToolError extends Error {
-  constructor(code, message) { super(message); this.code = code; }
+  constructor(code, message) { super(message); this.name = 'ToolError'; this.code = code; }
 }
 
 /** ref: { owner, repo }; the rest is what analyzeRepo's `inspect` hook hands over, plus its result. */
