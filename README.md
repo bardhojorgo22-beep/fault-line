@@ -4,6 +4,7 @@
 drafts the handover.
 
 **Website: <https://fault-line-alpha.vercel.app>** (public repositories need no account)
+**Handover agent: <https://fault-line-alpha.vercel.app/agent>** (saved runs need nothing at all)
 
 ![Before the week: the Jira app. After: the website mapping pallets/flask, today and without one contributor](docs/evidence/before-after.jpg)
 
@@ -18,12 +19,55 @@ drafts the handover.
 - **Five saved examples** (flask, requests, tornado, express, click) work even if GitHub is unavailable, and the
   fictional company from the original app runs entirely in your browser.
 
+## The handover agent, traced with Sentry
+
+Pick a public repository and one contributor. An agent (Google Gemini, free tier) reads the files only they wrote,
+their history, what imports them and who else has touched them, and writes a handover brief: what is at risk, what the
+code does, what to ask before they go and who should take over. **A program then checks every citation** against the
+repository: the file must have been read and the quote must be in it, the commit must exist and have been retrieved,
+the successor must be an active person who changed a cited file. What fails is sent back once, then thrown out, and the
+page shows what was thrown out.
+
+- **Every run is one Sentry trace:** the browser's request, the repository scan, each model call (tokens, latency,
+  errors), each tool call (arguments, result, errors), each wait for the rate limit, and the check, with
+  `claims_total`, `claims_with_evidence` and `claims_unsupported`. Runs carry a conversation ID for Sentry
+  Conversations, and the agent's version as the release, so versions can be compared.
+- **What the traces led to:** [AGENT_LOG.md](AGENT_LOG.md), with trace IDs and the before/after table from a fixed set
+  of three repositories (`node scripts/agent-testset.mjs`).
+- **Public repositories only.** The endpoint reads no cookie and holds no GitHub token, so a private repository is
+  simply "not found". Names and email addresses are removed before anything reaches the model or Sentry. The free
+  model tier may use what it is sent to improve Google's products.
+- **Guard rails:** a one-use signed ticket with a small proof of work, four live runs an hour per visitor and 60 a day,
+  one at a time, hard caps on turns, tool calls and tokens, waits and model fallback for the free tier's limits, and no
+  live runs from the EU, UK or Switzerland (Google's terms for the free tier). The saved runs have no limits.
+- **Code:** `api/agent.js`, `api/_lib/agent/`, `api/tunnel.js`, `web/agent.html`, `web/src/agent*.js`,
+  `web/src/trace.js`, `scan/test/agent.test.js`, `scan/test/tunnel.test.js`.
+
+## What was there before, and what is new
+
+| | When | What |
+|---|---|---|
+| Jira app | before 21 December 2026 (tag at `50f221a`) | The cascade engine, the Atlassian Forge app, the demo company |
+| Website | 21 to 23 December 2026 | Public and private repository scanning, the map, the handover plan, deployed on Vercel |
+| Handover agent and Sentry tracing | from 23 December 2026 | Everything in the section above |
+
+The agent builds on the website's scanner (who wrote what, imports, contributor numbering).
+
+**Built with:** [`@sentry/node` and `@sentry/browser`](https://github.com/getsentry/sentry-javascript) (MIT), the
+[Gemini API](https://ai.google.dev/) over plain HTTP, [Vite](https://vite.dev/) (MIT), the fonts Bricolage Grotesque,
+Public Sans and JetBrains Mono from [Fontsource](https://fontsource.org/) (SIL Open Font License), and the
+degree-of-authorship model of Avelino, Passos, Hora and Valente. The saved agent runs quote short lines from
+[pallets/click](https://github.com/pallets/click) and [pallets/flask](https://github.com/pallets/flask) (BSD-3-Clause),
+[expressjs/express](https://github.com/expressjs/express) (MIT), [psf/requests](https://github.com/psf/requests) and
+[spf13/cobra](https://github.com/spf13/cobra) (Apache-2.0). Written with AI coding tools (Claude Code for most code,
+Claude for planning and review).
+
 > **Honesty note:** this is a **heuristic** built from commit history, not a measurement of what anyone knows. How it
 > works and what it cannot see: [docs/REPO-MODEL.md](docs/REPO-MODEL.md). How it was checked, including where it is
 > wrong: [docs/VALIDATION.md](docs/VALIDATION.md).
 
-The website was added in the "Unfinished Business" week (21-27 December 2026) on top of the existing Jira app; see
-[PATCHNOTES.md](PATCHNOTES.md). Run it locally with Node 24:
+The website and the agent were added in the "Unfinished Business" week (21-27 December 2026) on top of the existing
+Jira app; see [PATCHNOTES.md](PATCHNOTES.md). Run it locally with Node 24:
 `npm --prefix web ci && npm --prefix web run build && npm --prefix web run serve`.
 
 # The Jira app (Atlassian Forge)

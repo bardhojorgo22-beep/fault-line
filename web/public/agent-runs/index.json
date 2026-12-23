@@ -1,0 +1,42 @@
+[
+ {
+  "slug": "pallets-click",
+  "repo": "pallets/click",
+  "person": "Contributor 1",
+  "claims": 6,
+  "backed": 6,
+  "recordedAt": "2026-12-23T02:01:37.200Z"
+ },
+ {
+  "slug": "expressjs-express",
+  "repo": "expressjs/express",
+  "person": "Contributor 1",
+  "claims": 9,
+  "backed": 9,
+  "recordedAt": "2026-12-23T02:01:28.212Z"
+ },
+ {
+  "slug": "pallets-flask",
+  "repo": "pallets/flask",
+  "person": "Contributor 1",
+  "claims": 8,
+  "backed": 8,
+  "recordedAt": "2026-12-23T02:00:57.801Z"
+ },
+ {
+  "slug": "psf-requests",
+  "repo": "psf/requests",
+  "person": "Contributor 1",
+  "claims": 9,
+  "backed": 9,
+  "recordedAt": "2026-12-23T02:01:14.168Z"
+ },
+ {
+  "slug": "spf13-cobra",
+  "repo": "spf13/cobra",
+  "person": "Contributor 1",
+  "claims": 8,
+  "backed": 8,
+  "recordedAt": "2026-12-23T02:01:53.955Z"
+ }
+]

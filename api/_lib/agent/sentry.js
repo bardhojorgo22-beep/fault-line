@@ -12,6 +12,8 @@ const logged = options => {
     send: async envelope => {
       const answer = await base.send(envelope);
       console.log(`sentry: sent ${envelope[1].map(([item]) => item.type).join('+')} -> ${answer?.statusCode ?? 'no answer'}`);
+      // A client report is the SDK saying it dropped something. Say what and why (counts only).
+      for (const [item, payload] of envelope[1]) if (item.type === 'client_report') console.log(`sentry: dropped ${JSON.stringify(payload?.discarded_events)}`);
       return answer;
     },
     flush: timeout => base.flush(timeout),

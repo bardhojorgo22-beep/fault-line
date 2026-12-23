@@ -124,6 +124,21 @@ ASCII; cobra's names a lint check disabled for Go 1.15 build tags. The briefs ar
 
 The check does not measure usefulness, so this one came from reading the output.
 
+## 10. v9: 8 of 8 verified, and nothing about the code cited the code
+
+The saved v8 run on `pallets/flask` (trace `dd21649302fb4ba3a8e4e00e3f0e9139`) passed the check completely. Reading it,
+all three "what the code does" claims rested only on "Contributor 1 has changed this file". True, checkable, and no
+evidence at all for what the file does. My checker was asking "is this citation real?" and not "can this kind of
+citation support this kind of claim?". Authorship now supports only the successor.
+
+## 11. v10: a signature spread over lines, quoted on one
+
+click, v9 (trace `627385a3d4ab40e990a1f67ef7284b54`): the quote `def echo(message: …` was refused twice. The source
+spreads the signature over several lines; the model quoted it on one, so the spaces inside the brackets differed.
+Spacing and a trailing comma just inside brackets no longer count; the text still has to match.
+
+v10's own refusals were right: a comment the model had reworded, and a quote too short to check.
+
 ## Before and after
 
 One run per repository per row. Differences of a few claims between rows are within run-to-run noise; v5 run twice
@@ -142,6 +157,8 @@ Totals over the three repositories (one run each per row):
 | v6 | 77,401 | 5,119 | 25.3 (0.0) | 14 / 30 | 5 of 29 | 2 of 28 | 3 of 3 | 554 | 17 of 21 | not measured |
 | v7 | 45,307 | 4,402 | 22.0 (1.5) | 10 / 25 | 1 of 27 | 0 of 27 | 3 of 3 | 498 | 11 of 17 | not measured |
 | v8 | 73,139 | 2,888 | 46.4 (0.0) | 13 / 22 | 0 of 23 | 0 of 23 | 3 of 3 | 576 | 18 of 23 | 9 |
+| v9 | 53,367 | 4,794 | 36.2 (1.5) | 9 / 22 | 4 of 27 | 1 of 27 | 3 of 3 | 598 | 26 of 31 | 13 |
+| v10 | 86,752 | 3,840 | 34.0 (0.0) | 14 / 22 | 3 of 22 | 1 of 21 | 3 of 3 | 548 | 15 of 19 | 11 |
 
 Trace IDs (click, express, cobra):
 
@@ -154,3 +171,5 @@ Trace IDs (click, express, cobra):
 - v6: `5e71397e682d4ea996b58026bb986397`, `985cdbd817cc4f9388f7238a63ca7ae0`, `c2cef07d7ffa4aefb23bac3ea1254597`
 - v7: `6e7eaeeeb5ac434e878acd0a856c999c`, `16562e9f3e0141b99af1bc452e9fd21d`, `d7a73157a3644132b8ae52958c06eb39` (gemini-3.1-flash-lite)
 - v8: `a91edd035e1b479f9c02e097d8d41041`, `ae751453f335484583c06cdc32a3f76e`, `afe446af8df040599a2c7a4610cccf1b`
+- v9: `627385a3d4ab40e990a1f67ef7284b54`, `1a1171b4cf5d4ebfbbaadbe9342138f8`, `90e946d7bc5c4996a4e86ed9185f6951`
+- v10: `c3c6979458154f6eb478459db37c8ed9`, `8b20ce57564b4789b97e9f083c34074d`, `6c21ce262a1a4f53a63ac8d2dc6db29a`

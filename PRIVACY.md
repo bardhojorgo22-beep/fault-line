@@ -58,8 +58,14 @@ Questions or deletion requests: open an issue at https://github.com/bardhojorgo2
 
 ## The website (fault-line-alpha.vercel.app)
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
+- **The handover agent** (/agent) works on public repositories only: it reads no cookie and has no GitHub token. During
+  a live run, the files and commit subjects the agent reads are sent to Google's Gemini API on its free tier (Google
+  may use that content to improve its products, and people may review it), and the run is recorded in Sentry (hosted in
+  Germany): prompts, answers, tool results, token counts and timings. Contributors' names, handles and email addresses
+  are removed first. Your address is kept only as a keyed hash, in memory, to limit how often you can run it. The page
+  sends Sentry one timing span through this site's own server.
 - **Public repositories** need no sign-in and set no cookie. The server reads the repository's history, and source files
   to find imports, into memory for the scan. Nothing is stored. The host (Vercel) keeps ordinary request logs, which
   include the address asked for, so for a public scan the repository's name.
@@ -70,5 +76,6 @@ Last updated: 2026-12-22
 - **The sign-in** is kept only in an encrypted cookie in your browser, for at most 8 hours. Signing out revokes it.
 - **Results** go to your browser only and are not cached. Contributors are numbered unless you ask for names. Email
   addresses are used in memory to tell authors apart and are never stored or shown.
-- No analytics and no tracking. Saved examples are public projects, with no names and no code.
+- No analytics and no tracking. Saved examples are public projects, with no names and no code; the agent's saved runs
+  quote short lines of code from permissively licensed public projects.
 - To withdraw access: GitHub, Settings, Applications.
