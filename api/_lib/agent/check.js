@@ -88,7 +88,9 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
     const good = [];
     if (!squash(text)) reasons.push(`there is no text: put one sentence in the "${field}" field`);
     if (!Array.isArray(cites) || !cites.length) reasons.push('it cites nothing');
-    for (const c of Array.isArray(cites) ? cites.slice(0, 6) : []) {
+    for (let c of Array.isArray(cites) ? cites.slice(0, 6) : []) {
+      // A quoted line labelled "authorship" is a file citation with the wrong label: check the quote, which is stricter.
+      if (section !== 'successor' && c?.type === 'authorship' && c.quote && c.path) c = { ...c, type: 'file' };
       counts.citations++;
       const r = await checkCitation(c, evidence, seen);
       if (r.ok) { good.push(r.citation); if (r.escaped) counts.escapedQuotes++; } else { counts.citationsFailed++; reasons.push(r.reason); }

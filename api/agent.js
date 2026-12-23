@@ -1,6 +1,7 @@
 // The handover agent, for PUBLIC repositories only.
 //  GET  /api/agent  -> whether live runs are possible here, and a one-use ticket.
 //  POST /api/agent  {repo, person, ticket, solution} -> the run as JSON lines, step by step.
+//  POST /api/agent  {follow, token, ticket, solution} -> one of the fixed follow-up questions on a finished run.
 // This endpoint never reads cookies and never has a token: the repository is read anonymously, so a private one is
 // simply not found, and nothing private can reach the model or Sentry.
 import { randomBytes } from 'node:crypto';
@@ -13,6 +14,7 @@ import { makeEvidence } from './_lib/agent/evidence.js';
 import { runAgent, AgentError } from './_lib/agent/run.js';
 import { DEFAULT_MODELS } from './_lib/agent/gemini.js';
 import { startSentry, flushSentry, Sentry } from './_lib/agent/sentry.js';
+import { FOLLOW_UPS, signFollow, openFollow } from './_lib/agent/follow.js';
 
 const MAX_BYTES = 60e6;
 const RUN_MS = 240_000; // inside the function's 300 s, so the visitor still gets a message
@@ -41,9 +43,17 @@ export default async function handler(req, res) {
   if (!sameOrigin(req)) return refuse(res, 403, 'origin', 'Start the agent from the Fault Line page.');
   if (!cfg.key) return refuse(res, 503, 'off', 'The agent is not set up on this copy of the site.');
   if (regionBlocked(req)) return refuse(res, 451, 'region', 'Live runs are not offered in the EU, UK or Switzerland: Google’s free tier does not allow it. The saved runs work everywhere.');
-  const body = await readJson(req).catch(() => null); // not JSON, broken or too long: refused below as bad input
-  const ref = parseRepo(body?.repo);
-  const personId = typeof body?.person === 'string' && /^c\d{1,5}$/.test(body.person) ? body.person : null;
+  const body = await readJson(req, 16_000).catch(() => null); // not JSON, broken or too long: refused below as bad input
+  let ref = parseRepo(body?.repo);
+  let personId = typeof body?.person === 'string' && /^c\d{1,5}$/.test(body.person) ? body.person : null;
+  let follow = null;
+  if (body?.follow !== undefined) {
+    // Everything but the choice of question comes from the token this server signed.
+    const from = Object.hasOwn(FOLLOW_UPS, String(body.follow)) ? openFollow(cfg.secret, body.token) : null;
+    if (!from) return refuse(res, 400, 'bad_follow', 'That follow-up has expired. Run the agent again to ask it.');
+    ref = parseRepo(from.repo); personId = from.personId;
+    follow = { id: String(body.follow), question: FOLLOW_UPS[body.follow], claims: from.claims, head: from.head, conversationId: from.conversationId };
+  }
   if (!ref || !personId) return refuse(res, 400, 'bad_input', 'Choose a public repository and a contributor.');
   const no = guard.admit({ secret: cfg.secret, who: visitor(req, cfg.secret), ticket: body.ticket, solution: body.solution });
   if (no) return refuse(res, no.status, no.code, no.message);
@@ -58,7 +68,7 @@ export default async function handler(req, res) {
   res.on('close', () => abort.abort(new AgentError('left', 'The visitor left.')));
   startSentry();
   try {
-    await traced(req.headers, () => runFor({ cfg, ref, personId, write, signal: abort.signal }));
+    await traced(req.headers, () => runFor({ cfg, ref, personId, write, signal: abort.signal, follow }));
   } catch (e) {
     const known = e instanceof AgentError || e instanceof ScanError;
     if (!known) { console.error('agent failed:', e?.name, e?.stack?.split('\n')[1]?.trim()); Sentry.captureException(e, { tags: { agent_error: 'server' } }); }
@@ -82,11 +92,14 @@ export function traced(headers, fn) {
 }
 
 /** Scan the repository anonymously, then run the agent on it. at: a fixed commit, used by the test set only. */
-export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at = null }) {
+export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at = null, follow = null }) {
   write({ type: 'progress', message: 'Reading the public repository' });
   const net = { fetchImpl, signal };
-  const head = at || (await lsRefs(ref, net)).head; // anonymous: a private repository is "not found" here and nothing follows
-  const cacheKey = `${ref.owner}/${ref.repo}@${head}#${personId}`.toLowerCase();
+  // Anonymous: a private repository is "not found" here and nothing follows. A follow-up asks again, then reads the
+  // commit its brief was about.
+  const newest = at ? null : (await lsRefs(ref, net)).head;
+  const head = follow?.head || at || newest;
+  const cacheKey = `${ref.owner}/${ref.repo}@${head}#${personId}#${follow?.id || ''}`.toLowerCase();
   if (finished.has(cacheKey)) { write({ type: 'result', run: { ...finished.get(cacheKey), cached: true } }); return; }
 
   let seenByScan = null;
@@ -101,9 +114,10 @@ export async function runFor({ cfg, ref, personId, write, signal, fetchImpl, at 
 
   const run = await runAgent({
     evidence, person, key: cfg.key, models: cfg.models, repo: `${ref.owner}/${ref.repo}`, signal, fetchImpl,
-    conversationId: `run_${randomBytes(9).toString('hex')}`,
+    conversationId: follow?.conversationId || `run_${randomBytes(9).toString('hex')}`, follow,
     emit: step => write(step.doing ? { type: 'doing', message: step.doing } : { type: 'step', step }),
   });
+  if (!follow && cfg.secret) run.followToken = signFollow(cfg.secret, run, personId);
   finished.set(cacheKey, run);
   if (finished.size > 30) finished.delete(finished.keys().next().value);
   write({ type: 'result', run });

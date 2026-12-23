@@ -10,6 +10,7 @@ import { timeline, briefView, layout } from './agent-view.js';
 import { traced } from './trace.js';
 import { fileIndex } from '../../scan/repograph.js';
 import { parseRepo } from '../../scan/repo-url.js';
+import { FOLLOW_UPS } from '../../api/_lib/agent/questions.js';
 
 const stage = document.getElementById('stage');
 const chips = document.getElementById('runs');
@@ -48,7 +49,11 @@ async function openSaved(slug, { scroll = false, spans = 0 } = {}) {
     if (mine !== turn) return;
   }
   trace.finish(run.ms);
-  replace(right, briefView(run, `A saved run, recorded ${run.startedAt.slice(0, 10)} with the live agent. Its steps replay faster than they happened.`, spans ? { url: `/agent-runs/${slug}.trace.json`, count: spans } : null));
+  const recorded = new Map((run.follows || []).map(f => [f.follow, f]));
+  replace(right, briefView(run, `A saved run, recorded ${run.startedAt.slice(0, 10)} with the live agent. Its steps replay faster than they happened.`, {
+    spans: spans ? { url: `/agent-runs/${slug}.trace.json`, count: spans } : null,
+    follow: { ids: [...recorded.keys()], ask: async id => ({ run: recorded.get(id), note: 'Recorded with the live agent, as the brief was.' }) },
+  }));
 }
 
 async function savedRuns() {
@@ -90,6 +95,46 @@ async function lines(response, take) {
   if (buffer.trim()) take(JSON.parse(buffer));
 }
 
+/** One live request: a ticket, the proof of work, the POST inside a browser span, and the lines that come back. */
+async function request(payload, attributes, trace) {
+  const setup = await getJson('/api/agent');
+  if (setup.blocked) throw new ApiError('region', 'Live runs are not offered in the EU, UK or Switzerland: Google’s free tier does not allow it there.');
+  if (!setup.available) throw new ApiError('off', 'The agent is not set up on this copy of the site.');
+  trace.doing('Checking the browser');
+  const solution = await solve(setup.ticket, setup.difficulty);
+  let run = null; let failure = null;
+  await traced(attributes, async headers => {
+    const res = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ ...payload, ticket: setup.ticket, solution }) });
+    if (!res.ok || !res.body) { const body = await res.json().catch(() => null); throw new ApiError(body?.code || 'server', body?.message || `The site answered ${res.status}.`); }
+    await lines(res, message => {
+      if (message.type === 'progress' || message.type === 'doing') trace.doing(message.message);
+      else if (message.type === 'step') trace.add(message.step);
+      else if (message.type === 'error') failure = new ApiError(message.code, `${message.message}${message.traceId ? ` (Sentry trace ${message.traceId})` : ''}`);
+      else if (message.type === 'result') run = message.run;
+    });
+  });
+  if (failure) throw failure;
+  if (!run) throw new ApiError('server', 'The connection closed before the answer arrived.');
+  if (run.cached) for (const step of run.steps) trace.add(step);
+  trace.finish(run.ms);
+  return run;
+}
+
+const reachable = e => (e instanceof ApiError ? e : new ApiError('network', 'Could not reach the agent. Check your connection and try again.'));
+const CACHED = 'Someone asked this exact question a moment ago, so this is that run.';
+
+/** A follow-up on a live brief: the same conversation, with its own small trace under the first one. */
+const followLive = (run, under) => async id => {
+  if (running) throw new ApiError('busy', 'The agent is already working.');
+  running = true;
+  const trace = timeline('The follow-up', { key: false });
+  under.append(trace.el);
+  try {
+    const answer = await request({ follow: id, token: run.followToken }, { 'fault_line.repo': run.repo, 'fault_line.follow_up': id }, trace);
+    return { run: answer, note: answer.cached ? CACHED : null };
+  } catch (e) { trace.finish(); throw reachable(e); } finally { running = false; }
+};
+
 async function investigate(repo, person) {
   if (running) return;
   running = true;
@@ -101,38 +146,17 @@ async function investigate(repo, person) {
   const right = h('div', { class: 'ag-right' }, h('h2', null, `${person.label} of ${repo}`), h('p', { class: 'muted' }, 'The brief appears here once it has passed the check. A run usually takes under a minute.'));
   layout(stage, trace.el, right);
   stage.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
-  const fail = message => replace(right, h('h2', null, 'The run did not finish'), h('p', null, message), h('p', { class: 'muted' }, 'The saved runs above work without the model.'));
   try {
-    const setup = await getJson('/api/agent');
-    if (setup.blocked) throw new ApiError('region', 'Live runs are not offered in the EU, UK or Switzerland: Google’s free tier does not allow it there.');
-    if (!setup.available) throw new ApiError('off', 'The agent is not set up on this copy of the site.');
-    trace.doing('Checking the browser');
-    const solution = await solve(setup.ticket, setup.difficulty);
-    let finished = false;
-    await traced({ 'fault_line.repo': repo, 'fault_line.person': person.label }, async headers => {
-      const res = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ repo, person: person.id, ticket: setup.ticket, solution }) });
-      if (!res.ok || !res.body) { const body = await res.json().catch(() => null); throw new ApiError(body?.code || 'server', body?.message || `The site answered ${res.status}.`); }
-      await lines(res, message => {
-        if (mine !== turn) return;
-        if (message.type === 'progress' || message.type === 'doing') trace.doing(message.message);
-        else if (message.type === 'step') trace.add(message.step);
-        else if (message.type === 'error') { finished = true; trace.finish(); fail(`${message.message}${message.traceId ? ` (Sentry trace ${message.traceId})` : ''}`); }
-        else if (message.type === 'result') {
-          finished = true;
-          if (message.run.cached) { trace.finish(); for (const step of message.run.steps) trace.add(step); }
-          trace.finish(message.run.ms);
-          const view = briefView(message.run, message.run.cached ? 'Someone asked this exact question a moment ago, so this is that run.' : null);
-          replace(right, view);
-          const heading = view.querySelector('h2');
-          heading.tabIndex = -1;
-          heading.focus({ preventScroll: true }); // the brief is ready: say so to a screen reader, and leave the page where it is
-        }
-      });
-    });
-    if (!finished) throw new ApiError('server', 'The connection closed before the brief arrived.');
+    const run = await request({ repo, person: person.id }, { 'fault_line.repo': repo, 'fault_line.person': person.label }, trace);
+    if (mine !== turn) return;
+    const view = briefView(run, run.cached ? CACHED : null, { follow: run.followToken ? { ids: Object.keys(FOLLOW_UPS), ask: followLive(run, trace.el) } : null });
+    replace(right, view);
+    const heading = view.querySelector('h2');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true }); // the brief is ready: say so to a screen reader, and leave the page where it is
   } catch (e) {
     trace.finish();
-    fail(e instanceof ApiError ? e.message : 'Could not reach the agent. Check your connection and try again.');
+    replace(right, h('h2', null, 'The run did not finish'), h('p', null, reachable(e).message), h('p', { class: 'muted' }, 'The saved runs above work without the model.'));
   } finally {
     running = false;
     for (const b of peopleBox.querySelectorAll('button')) b.disabled = false;
