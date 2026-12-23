@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-23 07:08 Tirana)
+# STATUS (updated 2026-12-23 07:09 Tirana)
 
 ## Now: Sentry Agent Tracing Challenge (the handover agent)
 
@@ -43,7 +43,8 @@ login page). The DEV challenge requires screenshots from Sentry, and Claude cann
    challenge, and tell me, so that I turn the agent's live runs off (they use your Gemini key).
 2. The Sentry screenshots in docs/SENTRY-SCREENSHOTS.md (see above; or take them yourself).
 3. Rewrite docs/DEV-POST.md in your own words and post it before 28 December 08:59 Tirana.
-4. After the Checkpoint video: say "video done", so that the main page can link to the agent.
+4. After the Checkpoint video: say "video done", so that the main page can link to the agent and the fix waiting on
+   `fix/private-name-in-logs` (a private repository's name in server logs) can go live.
 5. The patch notes and the submission text now include the agent (the video script is unchanged). Cut it if you want the
    two entries kept apart.
 6. The GitHub repository's "About" line still says "Atlassian Forge app (Codegeist 2026)", and judges land there. It is
