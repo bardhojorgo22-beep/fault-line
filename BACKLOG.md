@@ -71,6 +71,8 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 - Done: Firefox checked at both widths; counted lines above each run's spans; a brief prints as a document; the page's
   list of lessons now has the two the post had and it lacked (the trace itself was wrong; the page overstated its check).
 - Done on the branch, for after the video: keyboard focus on the person row, "1 files", placeholder, folder names.
+- At 320 px the live main page is 2 px wider than the screen (the plan's owner column, fixed on the branch: re-check
+  after the merge). `/agent` and the demo fit.
 - Idea for Joani: a "this claim is wrong" button sending Sentry user feedback tied to the trace. Not built: it lets any
   visitor write into the Sentry project.
 
