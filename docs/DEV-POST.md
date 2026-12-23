@@ -32,7 +32,7 @@ The check passed it. It asked only whether the quote was real: the file had been
 
 Then another model, Gemini 3.6 Flash, graded the five claims beside their quotes. It found 2 fully shown, 1 partly and 2 not shown. Across all five briefs saved from that version, 10 of 24 claims were fully shown.
 
-Here is what the traces showed and what changed, and the best thing the agent has found since: a code comment that says "I don't really understand why."
+Here is what the traces showed and what changed, and the best thing found since: a code comment that says "I don't really understand why."
 
 ![The filing, with its one quote, and the check that passed it](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-1-property.jpg)
 
@@ -215,7 +215,7 @@ In [tornadoweb/tornado](https://github.com/tornadoweb/tornado/blob/e57c0f31284b2
 
 > SelectorThread.close joins our (daemon) thread. If we don't join it here, we may get a deadlock during interpreter shutdown. **I don't really understand why.** This deadlock happens every time in CI (both travis and appveyor) but I've never been able to reproduce locally.
 
-Only Contributor 1 is counted as author of that file (the product numbers people instead of naming them). The sentence first appeared on 11 October 2020, in commit `15832bc4`, written by the file's most frequent author. `git blame` on that line today names a different person, who reworded the comment on 14 September 2026 (commit `95be3bd3`). Fifteen other people have changed the file, so others have had the chance to see it.
+Only Contributor 1 is counted as author of that file (the product numbers people instead of naming them). The sentence first appeared on 11 October 2020, in commit `15832bc4`, written by the file's most frequent author. An AI coding tool's account reworded the comment on 14 September 2026 (commit `95be3bd3`), so `git blame` on that line names the tool today. Fourteen other people have changed the file, so others have had the chance to see it.
 
 This is what leaves with a person: the comment does not say what its author tried or ruled out.
 
@@ -294,6 +294,8 @@ The traces behind this post (the free plan keeps them for 30 days, so the screen
 
 - The second reader is a model judging a model of the same family, and can be wrong. In the saved click run it counts "format_eta calculates and formats remaining time" as fully shown on the bare line `def format_eta(self) -> str:`.
 - In the five saved runs it counts 17 of 30 claims as fully shown. It judges claims only, not questions or the summary.
+- Commits that an AI tool signs as itself are left out, like bots: nobody can be asked about them. Tornado has 25 files
+  that only such an account ever changed; they are not on the map.
 - "Only author" comes from commit history. It cannot see reviews or conversations, and a moved file looks new. A comment in such a file was not necessarily typed by that person.
 - The doubt search reads only the source files the scan had opened, plus their commit messages.
 - **Names.** Email addresses, and names and handles found in the history, are removed before text goes to Gemini or Sentry. A first name or surname on its own, in a file or a commit message, is **not** removed. It reaches both.

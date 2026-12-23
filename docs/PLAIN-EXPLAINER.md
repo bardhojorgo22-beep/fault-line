@@ -45,7 +45,8 @@ git on five large projects, with no mismatches.
 It leaves out copied third-party code, build output, lock files, images, generated files, test data and changelogs.
 
 Two commits count as the same person if the repository says so (in a file called `.mailmap`), if the email is the
-same, or if a full name of two or more words is the same. Bots and merge commits are not counted. People appear as
+same, or if a full name of two or more words is the same. Bots, merge commits and commits an AI tool signs as itself
+(nobody can be asked about them) are not counted. People appear as
 "Contributor 1", "Contributor 2" and so on.
 
 ### Who counts as an author

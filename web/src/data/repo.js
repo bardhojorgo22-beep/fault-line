@@ -179,7 +179,7 @@ export function repoDataset(scan, { showNames = false, example = null } = {}) {
   };
 
   const notes = [
-    `${num(scan.window.commits)} commits from ${scan.window.since} to ${scan.window.until}; ${plural(scan.window.merges, 'merge')} and ${plural(scan.window.bots, 'bot commit')} not counted.`,
+    `${num(scan.window.commits)} commits from ${scan.window.since} to ${scan.window.until}; ${plural(scan.window.merges, 'merge')} and ${plural(scan.window.bots, 'commit')} by bots and AI tools not counted.`,
     `${plural(summary.files, 'file')} analysed; ${num(scan.stats.filesIgnored + scan.stats.filesGenerated)} generated, vendored, test-data or changelog files left out${scan.stats.filesDropped ? `; ${num(scan.stats.filesDropped)} least active files not drawn` : ''}.`,
     scan.depsInfo ? `${plural(scan.depsInfo.edges, 'import link')} found in ${plural(scan.depsInfo.read, 'source file')}.` : 'Imports were not read.',
   ];
