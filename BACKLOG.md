@@ -38,6 +38,12 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 - Idea, not taken: let the second reader rewrite a "partly" claim down to what its quotes show. It would raise the
   share shown, but nothing would check the rewrite.
 
+## Fourth pass (06:00 to 06:20)
+
+- Done: README run command crashed on a fresh clone; citation links split inside a line number; the second reader did
+  not fall back to another model; a silent model was asked twice; a slow run looked hung (seconds shown now).
+- Done: DEV draft given its required opening line, a trace ID per finding, a drawn trace, and cut to about 1,750 words.
+
 ## Next
 
 9. Link to /agent from the main page: only after the Checkpoint video is recorded.
