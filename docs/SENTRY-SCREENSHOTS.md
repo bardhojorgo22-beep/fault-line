@@ -8,14 +8,14 @@ and replace the ID in the browser's address with the one you want.
 The exact query syntax for your own numbers is not spelled out in Sentry's docs, so steps 12 and 18 say what to pick
 rather than what to type. Sentry's agent pages are under **Explore → Agents** (tabs: Conversations, Traces, LLM Calls).
 
-Captions are drafts. Change them if the screenshot shows something else. Claude has seen numbers 1, 2, 7, 8, 10, 11, 12 and 13 in Sentry;
+Captions are drafts. Change them if the screenshot shows something else. Claude has seen numbers 1, 2, 7, 8, 10 to 13 and 18 to 21 in Sentry;
 the others not yet. Set the time range to 7D or more. Website runs before 09:53 on 23 December have no click span (AGENT_LOG 37).
 
 If a view shows a dollar cost, Sentry has calculated it from the models' list prices. The key is on the free tier with no
 billing, so nothing was charged: say so under any screenshot that shows a cost.
 
 **If you only take seven, take 1, 2, 7, 8, 10, 11 and 13.** Claude took these seven on 23 December and sent them to you
-(copies on the laptop in `C:\Users\HP\Pictures\fault-line-sentry`).
+(copies on the laptop in `C:\Users\HP\Pictures\fault-line-sentry`), then 18 (two images), 19, 20 and 21.
 
 ## Before
 
@@ -75,3 +75,7 @@ billing, so nothing was charged: say so under any screenshot that shows a cost.
 20. **A slow answer, asked twice.** Trace `535123d97e2f4d4eb6e61073bb882e61` (commander.js), the two `decide` spans
     under `invoke_agent support-judge`. *"No answer after 6 s, so the same request went again and was answered in
     1.5 s. The first is marked as dropped, not as failed."*
+21. **A tool call with the wrong label.** Trace `cc069865943f46f9ba81730bcf104eb7`, the first `submit_brief` span: its
+    input, `citations` opened. *"A quoted line arrived labelled \"authorship\". The check refused a correct quote until it
+    read these as quotes."*
+

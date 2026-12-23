@@ -473,7 +473,8 @@ one trace of 28 spans from click to brief (`bd9648e038f14c24835bedb01eb813d4`), 
 Every `verify citations` span in Sentry showed `claims_detail: [Filtered]`: the counts were there, what backed each claim
 was not. Probe span `d20b990d3a7956f529c785f81513dae1`: a value containing `authorship` came back `[Filtered]`, the same
 sentence worded `changes by` came through, and a value containing `token` was blanked too. This is Sentry's default data
-scrubbing, which stays on. Renaming the citation label alone was not enough on the live run
+scrubbing, which stays on. It did this to custom attributes: the same word inside `gen_ai.tool.call.arguments` is shown
+(`cc069865943f46f9ba81730bcf104eb7`). Renaming the citation label alone was not enough on the live run
 (`3362c65720ae40dc8b31fecfd1ba8f91`, still blanked), because claims say 'author' themselves. Now each claim is its own
 attribute (`claim_01`, ...) and the claim text is not reworded to get past the filter. Live run
 `93d0e6108cb146febea8a05c4efc5c6f`: 9 claims, 2 unsupported, 8 attributes readable, 1 blanked.

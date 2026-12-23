@@ -170,8 +170,8 @@ of quota part way, and its replacement wrote the retry and then read it, while t
 - **The trace itself was lying to me:** tool arguments showed only `[attribution line removed]`, because my name
   remover ran over the whole JSON and a `"contributor":` key looked like an author line. Arguments show again from
   `947ea46d2e6d490eac4668a5b60ae484` on.
-- **`[Filtered]` where the evidence should be:** Sentry's default scrubbing blanks a whole value that mentions 'auth'
-  or a token, and my one claim list always said 'authorship'. Each claim is now its own attribute, so a match hides
+- **`[Filtered]` where the evidence should be:** Sentry's default scrubbing blanked my custom attribute: a value that
+  mentions 'auth' or a token goes, and my one claim list always said 'authorship'. Each claim is now its own attribute, so a match hides
   one claim, not all of them (`93d0e6108cb146febea8a05c4efc5c6f`: 8 of 9 readable).
 - **A retry could erase good work:** 8 claims accepted, then every citation turned into the same commit, and that filing
   replaced the first (`10b35e2fa9014c15a176457fd676e507`).
@@ -199,7 +199,7 @@ of quota part way, and its replacement wrote the retry and then read it, while t
   [SCREENSHOT 11]
 - **Broken tool calls:** `submit_brief` arriving with quoted lines labelled `"authorship"`, visible in the span's
   arguments (`cc069865943f46f9ba81730bcf104eb7`); the check refused correct quotes until it read them as quotes.
-  [SCREENSHOT]
+  [SCREENSHOT 21]
 - **Wasted tokens:** one small repository went from 20,432 tokens to 7,987 (finding 4). On the three-repository set I
   cannot claim a saving.
 
