@@ -1,0 +1,521 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "development",
+ "repo": "DaveGamble/cJSON",
+ "commit": "6d9f2443ab071f86e5d9b43025a40929ec41c46c",
+ "person": "c1",
+ "language": "C",
+ "n": 1,
+ "startedAt": "2026-12-23T10:24:37.314Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 9,
+  "claimsKept": 9,
+  "claimsLeftOut": 0,
+  "gradedClaims": 6,
+  "fullyShown": 2,
+  "partlyShown": 4,
+  "notShown": 0,
+  "shareFullyShown": 33.333333333333336,
+  "questionsGraded": 2,
+  "questionsShown": 0,
+  "ownReaderShown": 6,
+  "ownReaderPartly": 0,
+  "unsupportedFirst": 1,
+  "unsupportedFirstByGit": 1,
+  "unsupportedFirstByReader": 0,
+  "claimsFirst": 9,
+  "successorNamed": 1,
+  "inputTokens": 24432,
+  "outputTokens": 2477,
+  "modelCalls": 5,
+  "toolCalls": 5,
+  "agentSeconds": 19.952,
+  "waitSeconds": 3,
+  "totalSeconds": 21.436,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "98bd5eb6223d436eb83bd8c8b6fd928b"
+ },
+ "requests": {
+  "requests": 8,
+  "writerRequests": 8,
+  "pacedMs": 0,
+  "failures": {
+   "overloaded": 3
+  },
+  "byModel": {
+   "gemini-3.5-flash-lite": 6,
+   "gemini-3.1-flash-lite": 2
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 29,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T10:24:59.036Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "Hardcoded recursion and circular reference limits prevent parsing deeply nested JSON, which may break if users attempt to parse complex structures.",
+    "verdict": "partly",
+    "why": "Shows the constants exist, but not that they cause breakage or prevent parsing when exceeded."
+   },
+   {
+    "section": "at_risk",
+    "text": "Code relying on directly modifying internal struct members like valueint instead of using provided setters (e.g., cJSON_SetNumberValue) will trigger bugs as direct writes are deprecated.",
+    "verdict": "shown",
+    "why": "The comment explicitly warns that direct writes are deprecated and recommends the setter."
+   },
+   {
+    "section": "at_risk",
+    "text": "The version check between cJSON.c and cJSON.h requires manual sync during updates, and mismatching versions will cause compilation failure.",
+    "verdict": "partly",
+    "why": "Shows the error exists, but not that updates require manual sync or specifically causes compilation failures."
+   },
+   {
+    "section": "how_it_works",
+    "text": "Users can override memory management functions like malloc/free by supplying custom hooks via cJSON_InitHooks before calling any other library functions.",
+    "verdict": "partly",
+    "why": "Shows the function exists, but not that it is the mechanism for overriding malloc/free."
+   },
+   {
+    "section": "how_it_works",
+    "text": "The library uses internal helper functions to safely set numeric values, handling type checking and state updates for the cJSON object.",
+    "verdict": "partly",
+    "why": "Shows the helper exists, but not that it handles type checking and state updates internally."
+   },
+   {
+    "section": "how_it_works",
+    "text": "The library represents JSON data as a linked list of cJSON structures, using 'next' and 'prev' pointers for siblings and a 'child' pointer for nested objects or arrays.",
+    "verdict": "shown",
+    "why": "The definitions of 'next', 'prev', and 'child' pointers support the structure described."
+   },
+   {
+    "section": "questions",
+    "text": "What were the specific cross-platform challenges encountered with the Unity testing framework configuration?",
+    "verdict": "not_shown",
+    "why": "The quote discusses the existence of challenges but mentions no specific cross-platform details."
+   },
+   {
+    "section": "questions",
+    "text": "Are the default limits of 1000 for nesting and 10000 for circular references arbitrary, or were they chosen based on empirical testing?",
+    "verdict": "not_shown",
+    "why": "The quote defines the constant but does not explain the reasoning behind the value choice."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "DaveGamble/cJSON",
+  "head": "6d9f2443ab071f86e5d9b43025a40929ec41c46c",
+  "person": "Contributor 1",
+  "inactive": true,
+  "lastCommit": "2019-05-16",
+  "soleFiles": 83,
+  "files": 101,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T10:24:38.966Z",
+  "ms": 19952,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 5,
+  "turns": 3,
+  "waitMs": 3000,
+  "retries": 2,
+  "usage": {
+   "calls": 5,
+   "input": 24432,
+   "cached": 0,
+   "output": 2477,
+   "thought": 1058,
+   "total": 26909
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 9,
+    "citations": 12,
+    "citationsFailed": 1,
+    "renamedFields": 0,
+    "escapedQuotes": 2,
+    "inferredNames": 0,
+    "accepted": 8,
+    "rejected": 1,
+    "support": {
+     "shown": 5,
+     "partly": 0,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": [
+     "how_it_works: the quoted text is not in the lines read from cJSON.h: \"typedef struct cJSON\\n{\\n /* next/prev allow you to walk array/object chains. Al\""
+    ]
+   },
+   {
+    "attempt": 2,
+    "claims": 1,
+    "citations": 3,
+    "citationsFailed": 0,
+    "renamedFields": 0,
+    "escapedQuotes": 0,
+    "inferredNames": 0,
+    "accepted": 1,
+    "rejected": 0,
+    "support": {
+     "shown": 1,
+     "partly": 0,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": []
+   }
+  ],
+  "brief": {
+   "summary": "The library is a lightweight JSON parser for C that manages data using linked structures for nodes and nested objects. It provides flexible memory management hooks and includes protection against common security vulnerabilities like stack overflows and NULL dereferences.",
+   "successor": {
+    "contributor": "Contributor 12",
+    "reason": "Contributor 12 has actively maintained and fixed critical issues in both the core parser (cJSON.c) and utility functions (cJSON_Utils.c) recently.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "cJSON.c",
+      "contributor": "Contributor 12"
+     },
+     {
+      "type": "authorship",
+      "path": "cJSON_Utils.c",
+      "contributor": "Contributor 12"
+     },
+     {
+      "type": "authorship",
+      "path": "CMakeLists.txt",
+      "contributor": "Contributor 12"
+     }
+    ],
+    "overlap": {
+     "files": 6,
+     "of": 83
+    }
+   },
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "cJSON.h",
+       "quote": "#ifndef CJSON_NESTING_LIMIT define CJSON_NESTING_LIMIT 1000 endif",
+       "line": 136
+      },
+      {
+       "type": "file",
+       "path": "cJSON.h",
+       "quote": "#ifndef CJSON_CIRCULAR_LIMIT define CJSON_CIRCULAR_LIMIT 10000 endif",
+       "line": 142
+      }
+     ],
+     "claim": "Hardcoded recursion and circular reference limits prevent parsing deeply nested JSON, which may break if users attempt to parse complex structures.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "cJSON.h",
+       "quote": "/* writing to valueint is DEPRECATED, use cJSON_SetNumberValue instead */",
+       "line": 116
+      }
+     ],
+     "claim": "Code relying on directly modifying internal struct members like valueint instead of using provided setters (e.g., cJSON_SetNumberValue) will trigger bugs as direct writes are deprecated.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "cJSON.c",
+       "quote": "#if (CJSON_VERSION_MAJOR != 1) || (CJSON_VERSION_MINOR != 7) || (CJSON_VERSION_PATCH != 19) error cJSON.h and cJSON.c have different versions. Make sure that both have the same.",
+       "line": 120
+      }
+     ],
+     "claim": "The version check between cJSON.c and cJSON.h requires manual sync during updates, and mismatching versions will cause compilation failure.",
+     "support": "shown"
+    }
+   ],
+   "how_it_works": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "cJSON.h",
+       "quote": "CJSON_PUBLIC(void) cJSON_InitHooks(cJSON_Hooks* hooks);",
+       "line": 150
+      }
+     ],
+     "claim": "Users can override memory management functions like malloc/free by supplying custom hooks via cJSON_InitHooks before calling any other library functions.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "cJSON.c",
+       "quote": "CJSON_PUBLIC(double) cJSON_SetNumberHelper(cJSON *object, double number)",
+       "line": 411
+      }
+     ],
+     "claim": "The library uses internal helper functions to safely set numeric values, handling type checking and state updates for the cJSON object.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "cJSON.h",
+       "quote": "struct cJSON *next;",
+       "line": 106
+      },
+      {
+       "type": "file",
+       "path": "cJSON.h",
+       "quote": "struct cJSON *prev;",
+       "line": 107
+      },
+      {
+       "type": "file",
+       "path": "cJSON.h",
+       "quote": "struct cJSON *child;",
+       "line": 109
+      }
+     ],
+     "claim": "The library represents JSON data as a linked list of cJSON structures, using 'next' and 'prev' pointers for siblings and a 'child' pointer for nested objects or arrays.",
+     "support": "shown"
+    }
+   ],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "tests/unity/examples/unity_config.h",
+       "quote": "* unity_internals.h header file. We don't necessarily recommend opening that * file unless you really need to. That file is proof that a cross-platform * library is challenging to build.",
+       "line": 14
+      }
+     ],
+     "question": "What were the specific cross-platform challenges encountered with the Unity testing framework configuration?",
+     "why": "The configuration file suggests non-trivial hurdles for cross-platform support."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "cJSON.h",
+       "quote": "#ifndef CJSON_NESTING_LIMIT define CJSON_NESTING_LIMIT 1000 endif",
+       "line": 136
+      }
+     ],
+     "question": "Are the default limits of 1000 for nesting and 10000 for circular references arbitrary, or were they chosen based on empirical testing?",
+     "why": "These limits define the security posture regarding stack exhaustion."
+    }
+   ]
+  },
+  "rejected": [],
+  "tally": {
+   "kept": 9,
+   "thrownOut": 0,
+   "shown": 6,
+   "partly": 0
+  },
+  "read": {
+   "why": 6,
+   "files": 4,
+   "lines": 113,
+   "fileCitations": 11,
+   "belowLine60": 10
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 2,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "83 files only they wrote",
+    "ms": 0
+   },
+   {
+    "n": 2,
+    "at": 3,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "4 active people have changed these files",
+    "ms": 1
+   },
+   {
+    "n": 3,
+    "at": 576,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "14 comments that explain or warn, 8 fix commits",
+    "ms": 573
+   },
+   {
+    "n": 4,
+    "at": 2993,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, file_history",
+    "ms": 2416,
+    "tokens": {
+     "input": 4320,
+     "output": 133
+    }
+   },
+   {
+    "n": 5,
+    "at": 2994,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history cJSON.c",
+    "detail": "445 commits",
+    "ms": 0
+   },
+   {
+    "n": 6,
+    "at": 2994,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file cJSON.h",
+    "detail": "lines 100-179 of 307",
+    "ms": 1
+   },
+   {
+    "n": 7,
+    "at": 5758,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 2763
+   },
+   {
+    "n": 8,
+    "at": 7260,
+    "status": "ok",
+    "kind": "wait",
+    "label": "Waited 1.5 s",
+    "detail": "gemini-3.5-flash-lite: overloaded, trying once more",
+    "ms": 1500
+   },
+   {
+    "n": 9,
+    "at": 9872,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 2611
+   },
+   {
+    "n": 10,
+    "at": 9872,
+    "status": "ok",
+    "kind": "switch",
+    "label": "Switched to gemini-3.1-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused"
+   },
+   {
+    "n": 11,
+    "at": 13469,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 3597,
+    "tokens": {
+     "input": 8659,
+     "output": 1310
+    }
+   },
+   {
+    "n": 12,
+    "at": 13499,
+    "status": "error",
+    "kind": "check",
+    "label": "Checked 9 claims",
+    "detail": "8 hold up, 1 do not",
+    "ms": 29
+   },
+   {
+    "n": 13,
+    "at": 14630,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 5 claims",
+    "detail": "5 shown by their quotes, 0 partly, 0 not",
+    "ms": 1130
+   },
+   {
+    "n": 14,
+    "at": 17082,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 2451,
+    "tokens": {
+     "input": 10121,
+     "output": 836
+    }
+   },
+   {
+    "n": 15,
+    "at": 17083,
+    "status": "ok",
+    "kind": "check",
+    "label": "Checked 1 claim",
+    "detail": "every citation holds up",
+    "ms": 1
+   },
+   {
+    "n": 16,
+    "at": 19285,
+    "status": "ok",
+    "kind": "wait",
+    "label": "Waited 1.5 s",
+    "detail": "gemini-3.5-flash-lite: overloaded, trying once more",
+    "ms": 1500
+   },
+   {
+    "n": 17,
+    "at": 19950,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 1 claim",
+    "detail": "1 shown by their quotes, 0 partly, 0 not",
+    "ms": 2867
+   }
+  ],
+  "traceId": "98bd5eb6223d436eb83bd8c8b6fd928b",
+  "conversationId": "run_dad9ef3c8465a64fbc"
+ }
+}

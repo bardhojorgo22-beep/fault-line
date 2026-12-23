@@ -1,0 +1,574 @@
+{
+ "schema": 1,
+ "agentVersion": "v39",
+ "set": "heldOut",
+ "repo": "guzzle/guzzle",
+ "commit": "fbc5dc33a2e3acbac915b72caa9a61340c4103e4",
+ "person": "c1",
+ "language": "PHP",
+ "n": 1,
+ "startedAt": "2026-12-23T10:25:55.403Z",
+ "quotaDay": "2026-12-23",
+ "metrics": {
+  "ok": true,
+  "claimsTotal": 13,
+  "claimsKept": 4,
+  "claimsLeftOut": 9,
+  "gradedClaims": 2,
+  "fullyShown": 1,
+  "partlyShown": 1,
+  "notShown": 0,
+  "shareFullyShown": 50,
+  "questionsGraded": 2,
+  "questionsShown": 2,
+  "ownReaderShown": 2,
+  "ownReaderPartly": 0,
+  "unsupportedFirst": 8,
+  "unsupportedFirstByGit": 8,
+  "unsupportedFirstByReader": 0,
+  "claimsFirst": 12,
+  "successorNamed": 0,
+  "inputTokens": 62688,
+  "outputTokens": 4049,
+  "modelCalls": 7,
+  "toolCalls": 11,
+  "agentSeconds": 37.243,
+  "waitSeconds": 1.5,
+  "totalSeconds": 40.702,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "traceId": "009dca13e8304e9381b5daa7ffc8081a"
+ },
+ "requests": {
+  "requests": 10,
+  "writerRequests": 10,
+  "pacedMs": 0,
+  "failures": {
+   "overloaded": 2
+  },
+  "byModel": {
+   "gemini-3.5-flash-lite": 6,
+   "gemini-3.1-flash-lite": 4
+  }
+ },
+ "pacedMs": 0,
+ "sentry": {
+  "environment": "eval",
+  "on": true,
+  "spansSent": 34,
+  "rejectedSends": 0,
+  "dropped": []
+ },
+ "failed": null,
+ "grade": {
+  "grader": "second-reader-v39",
+  "model": "gemini-3.1-flash-lite",
+  "hash": "f9e5b6128f895233",
+  "gradedAt": "2026-12-23T10:26:36.690Z",
+  "items": [
+   {
+    "section": "at_risk",
+    "text": "The stream handler needs to handle refused connections gracefully without relying on a timeout if the address is immediately refused.",
+    "verdict": "shown",
+    "why": "The commit subject explicitly states the fix addresses stream handlers giving up on refused addresses without a timeout."
+   },
+   {
+    "section": "at_risk",
+    "text": "cURL error 65 handling is specific to certain libcurl versions (8.14/8.15) and may require future adjustments as libcurl evolves.",
+    "verdict": "partly",
+    "why": "The commit subject mentions the issue on those versions but says nothing about future adjustments or libcurl evolution."
+   },
+   {
+    "section": "questions",
+    "text": "What specific edge cases are covered by the 'best-effort' connection release that are critical to avoid masking rejection errors?",
+    "verdict": "shown",
+    "why": "The comment directly addresses the purpose of the 'best-effort' release in the context of avoiding masking rejection."
+   },
+   {
+    "section": "questions",
+    "text": "How should we handle situations where an externally provided cURL handle causes conflicts with the internal factory cache that we cannot inspect?",
+    "verdict": "shown",
+    "why": "The comment explicitly defines the problem: externally supplied handles' caches cannot be inspected, leading to potential conflicts."
+   }
+  ]
+ },
+ "run": {
+  "v": 1,
+  "agentVersion": "v39",
+  "repo": "guzzle/guzzle",
+  "head": "fbc5dc33a2e3acbac915b72caa9a61340c4103e4",
+  "person": "Contributor 1",
+  "inactive": false,
+  "lastCommit": "2026-12-17",
+  "soleFiles": 135,
+  "files": 189,
+  "filesDropped": 0,
+  "startedAt": "2026-12-23T10:25:59.014Z",
+  "ms": 37243,
+  "models": [
+   "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite"
+  ],
+  "toolCalls": 11,
+  "turns": 6,
+  "waitMs": 1500,
+  "retries": 1,
+  "usage": {
+   "calls": 7,
+   "input": 62688,
+   "cached": 19961,
+   "output": 4049,
+   "thought": 1441,
+   "total": 66737
+  },
+  "checks": [
+   {
+    "attempt": 1,
+    "claims": 12,
+    "citations": 12,
+    "citationsFailed": 8,
+    "renamedFields": 3,
+    "escapedQuotes": 2,
+    "inferredNames": 0,
+    "accepted": 4,
+    "rejected": 8,
+    "support": {
+     "shown": 2,
+     "partly": 0,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": [
+     "at_risk: the quoted text is not in the lines read from src/Handler/CurlFactory.php: \"a stateful __toString() could otherwise produce one value for the signature and \"",
+     "at_risk: the quoted text is not in the lines read from src/Handler/StreamHandler.php: \"The stream handler cannot cap streamed connections, so a configured cap marker r\"",
+     "at_risk: the quoted text is not in the lines read from src/Handler/CurlMultiHandler.php: \"callback can re-enter tick(), and the nested frame must not clear the outer fram\"",
+     "how_it_works: the quoted text is not in the lines read from src/Handler/CurlFactory.php: \"String-valued proxy credential cURL options whose values feed the connection-reu\"",
+     "how_it_works: the quoted text is not in the lines read from src/Handler/StreamHandler.php: \"The stream handler cannot cap streamed connections, so a configured cap marker r\"",
+     "how_it_works: the quoted text is not in the lines read from src/Handler/StreamHandler.php: \"NetworkRecvFailed is omitted because PHP currently emits it for handshake-time c\"",
+     "how_it_works: the quoted text is not in the lines read from src/Handler/CurlMultiHandler.php: \"The eager, wait, and required modes are request options, not handler options; Mu\"",
+     "questions: the quoted text is not in the lines read from src/Handler/CurlMultiHandler.php: \"callback can re-enter tick(), and the nested frame must not clear the outer fram\""
+    ]
+   },
+   {
+    "attempt": 2,
+    "claims": 12,
+    "citations": 12,
+    "citationsFailed": 8,
+    "renamedFields": 0,
+    "escapedQuotes": 2,
+    "inferredNames": 0,
+    "accepted": 4,
+    "rejected": 8,
+    "support": {
+     "shown": 2,
+     "partly": 0,
+     "notShown": 0,
+     "sameModel": false
+    },
+    "reasons": [
+     "at_risk: the quoted text is not in the lines read from src/Handler/CurlFactory.php: \"a stateful __toString() could otherwise produce one value for the signature\"",
+     "at_risk: the quoted text is not in the lines read from src/Handler/StreamHandler.php: \"The stream handler cannot cap streamed connections, so a configured cap marker r\"",
+     "at_risk: the quoted text is not in the lines read from src/Handler/CurlMultiHandler.php: \"A callback can re-enter tick(), and the nested frame must not clear the outer fr\"",
+     "how_it_works: the quoted text is not in the lines read from src/Handler/CurlFactory.php: \"String-valued proxy credential cURL options whose values feed the connection-reu\"",
+     "how_it_works: the quoted text is not in the lines read from src/Handler/StreamHandler.php: \"NetworkRecvFailed is omitted because PHP currently emits it for handshake-time c\"",
+     "how_it_works: the quoted text is not in the lines read from src/Handler/CurlMultiHandler.php: \"The eager, wait, and required modes are request options, not handler options\"",
+     "how_it_works: the quoted text is not in the lines read from src/Handler/CurlMultiHandler.php: \"A callback can re-enter tick(), and the nested frame must not clear the outer fr\"",
+     "questions: the quoted text is not in the lines read from src/Handler/CurlMultiHandler.php: \"A callback can re-enter tick(), and the nested frame must not clear the outer fr\""
+    ]
+   }
+  ],
+  "brief": {
+   "summary": "Contributor 1 has been the primary maintainer of Guzzle's core HTTP handler implementations, including the cURL and stream-based transport layers. They are responsible for the complex logic surrounding connection reuse, proxy authentication, and error classification within these handlers.",
+   "successor": {
+    "contributor": null,
+    "reason": "The agent named no one, although 1 active person has changed some of the files only Contributor 1 wrote.",
+    "citations": []
+   },
+   "at_risk": [
+    {
+     "citations": [
+      {
+       "type": "commit",
+       "sha": "f3cbf49",
+       "subject": "Fix the stream handler giving up after a refused address without a timeout (#4225)",
+       "path": "src/Handler/StreamHandler.php"
+      }
+     ],
+     "claim": "The stream handler needs to handle refused connections gracefully without relying on a timeout if the address is immediately refused.",
+     "support": "shown"
+    },
+    {
+     "citations": [
+      {
+       "type": "commit",
+       "sha": "43a877a",
+       "subject": "Fix every later request failing with cURL error 65 on libcurl 8.14 and 8.15 (#4123)",
+       "path": "src/Handler/CurlFactory.php"
+      }
+     ],
+     "claim": "cURL error 65 handling is specific to certain libcurl versions (8.14/8.15) and may require future adjustments as libcurl evolves.",
+     "support": "shown"
+    }
+   ],
+   "how_it_works": [],
+   "questions": [
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/StreamHandler.php",
+       "quote": "// Best-effort release; a failing transport close must not // mask the rejection.",
+       "line": 532
+      }
+     ],
+     "question": "What specific edge cases are covered by the 'best-effort' connection release that are critical to avoid masking rejection errors?",
+     "why": "It is unclear which specific failures might occur during the close that would be more important than the actual error being thrown."
+    },
+    {
+     "citations": [
+      {
+       "type": "file",
+       "path": "src/Handler/CurlFactory.php",
+       "quote": "// An externally supplied handle's cached contents cannot be // inspected from PHP, so it may own a connection cache populated // outside this factory.",
+       "line": 215
+      }
+     ],
+     "question": "How should we handle situations where an externally provided cURL handle causes conflicts with the internal factory cache that we cannot inspect?",
+     "why": "This suggests a potential for 'invisible' state conflicts that could be hard to debug without internal access."
+    }
+   ]
+  },
+  "rejected": [
+   {
+    "section": "at_risk",
+    "text": "Changing credential option types or adding stateful __toString implementations in proxy authentication may break connection-reuse signatures.",
+    "reasons": [
+     "the quoted text is not in the lines read from src/Handler/CurlFactory.php: \"a stateful __toString() could otherwise produce one value for the signature and \""
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "Configuring connection caps (like max_host_connections) will silently reject response streaming, which is a limitation of the stream handler.",
+    "reasons": [
+     "the quoted text is not in the lines read from src/Handler/StreamHandler.php: \"The stream handler cannot cap streamed connections, so a configured cap marker r\""
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "Nested tick() calls in multi-handler callbacks must preserve the outer frame's guard to avoid clearing deferred work prematurely.",
+    "reasons": [
+     "the quoted text is not in the lines read from src/Handler/CurlMultiHandler.php: \"callback can re-enter tick(), and the nested frame must not clear the outer fram\""
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "The CurlFactory maintains connection-reuse signatures based on string-valued proxy credential options to ensure that credentials match the connection section.",
+    "reasons": [
+     "the quoted text is not in the lines read from src/Handler/CurlFactory.php: \"String-valued proxy credential cURL options whose values feed the connection-reu\""
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "The stream handler prevents response streaming when connection caps are enabled because it lacks native ability to limit these connections.",
+    "reasons": [
+     "the quoted text is not in the lines read from src/Handler/StreamHandler.php: \"The stream handler cannot cap streamed connections, so a configured cap marker r\""
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Stream handler error classification intentionally omits NetworkRecvFailed because PHP uses it for certificate failures during handshakes.",
+    "reasons": [
+     "the quoted text is not in the lines read from src/Handler/StreamHandler.php: \"NetworkRecvFailed is omitted because PHP currently emits it for handshake-time c\""
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "The multi-handler manages multiplexing modes as per-request options rather than configuring the global handler state.",
+    "reasons": [
+     "the quoted text is not in the lines read from src/Handler/CurlMultiHandler.php: \"The eager, wait, and required modes are request options, not handler options; Mu\""
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Are there known scenarios or common user patterns that frequently trigger these nested tick() re-entrancy issues?",
+    "reasons": [
+     "the quoted text is not in the lines read from src/Handler/CurlMultiHandler.php: \"callback can re-enter tick(), and the nested frame must not clear the outer fram\""
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "The CurlMultiHandler uses recursion depth guards to prevent nested tick() calls from incorrectly clearing deferred work during multi-handle execution.",
+    "reasons": [
+     "the quoted text is not in the lines read from src/Handler/CurlMultiHandler.php: \"A callback can re-enter tick(), and the nested frame must not clear the outer fr\""
+    ]
+   }
+  ],
+  "tally": {
+   "kept": 4,
+   "thrownOut": 9,
+   "shown": 2,
+   "partly": 0
+  },
+  "read": {
+   "why": 4,
+   "files": 4,
+   "lines": 343,
+   "fileCitations": 2,
+   "belowLine60": 2
+  },
+  "steps": [
+   {
+    "n": 1,
+    "at": 3,
+    "status": "ok",
+    "kind": "tool",
+    "label": "list_sole_files",
+    "detail": "135 files only they wrote",
+    "ms": 0
+   },
+   {
+    "n": 2,
+    "at": 4,
+    "status": "ok",
+    "kind": "tool",
+    "label": "successor_candidates",
+    "detail": "1 active person has changed these files",
+    "ms": 1
+   },
+   {
+    "n": 3,
+    "at": 1936,
+    "status": "ok",
+    "kind": "tool",
+    "label": "caveats",
+    "detail": "14 comments that explain or warn, 8 fix commits",
+    "ms": 1926
+   },
+   {
+    "n": 4,
+    "at": 3536,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, read_file, file_history, who_knows",
+    "ms": 1599,
+    "tokens": {
+     "input": 4162,
+     "output": 282
+    }
+   },
+   {
+    "n": 5,
+    "at": 3538,
+    "status": "ok",
+    "kind": "tool",
+    "label": "file_history docs/request-options.md",
+    "detail": "184 commits",
+    "ms": 1
+   },
+   {
+    "n": 6,
+    "at": 3538,
+    "status": "ok",
+    "kind": "tool",
+    "label": "who_knows docs/request-options.md",
+    "detail": "2 people have changed it",
+    "ms": 0
+   },
+   {
+    "n": 7,
+    "at": 3538,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file src/Handler/StreamHandler.php",
+    "detail": "lines 90-169 of 2473",
+    "ms": 1
+   },
+   {
+    "n": 8,
+    "at": 3538,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file src/RequestOptions.php",
+    "detail": "lines 50-129 of 576",
+    "ms": 1
+   },
+   {
+    "n": 9,
+    "at": 4572,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for who_knows",
+    "ms": 1033,
+    "tokens": {
+     "input": 7635,
+     "output": 183
+    }
+   },
+   {
+    "n": 10,
+    "at": 4573,
+    "status": "ok",
+    "kind": "tool",
+    "label": "who_knows src/Handler/CurlFactory.php",
+    "detail": "37 people have changed it",
+    "ms": 0
+   },
+   {
+    "n": 11,
+    "at": 5639,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "asked for read_file, read_file",
+    "ms": 1066,
+    "tokens": {
+     "input": 9160,
+     "output": 200
+    }
+   },
+   {
+    "n": 12,
+    "at": 5640,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file src/Handler/CurlFactory.php",
+    "detail": "lines 45-124 of 3602",
+    "ms": 1
+   },
+   {
+    "n": 13,
+    "at": 5640,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file src/Handler/StreamHandler.php",
+    "detail": "lines 98-177 of 2473",
+    "ms": 1
+   },
+   {
+    "n": 14,
+    "at": 10011,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 4371
+   },
+   {
+    "n": 15,
+    "at": 11513,
+    "status": "ok",
+    "kind": "wait",
+    "label": "Waited 1.5 s",
+    "detail": "gemini-3.5-flash-lite: overloaded, trying once more",
+    "ms": 1500
+   },
+   {
+    "n": 16,
+    "at": 14320,
+    "status": "error",
+    "kind": "model",
+    "label": "gemini-3.5-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused",
+    "ms": 2807
+   },
+   {
+    "n": 17,
+    "at": 14320,
+    "status": "ok",
+    "kind": "switch",
+    "label": "Switched to gemini-3.1-flash-lite",
+    "detail": "gemini-3.5-flash-lite: it was overloaded and refused"
+   },
+   {
+    "n": 18,
+    "at": 18047,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 3726,
+    "tokens": {
+     "input": 11904,
+     "output": 1188
+    }
+   },
+   {
+    "n": 19,
+    "at": 18093,
+    "status": "error",
+    "kind": "check",
+    "label": "Checked 12 claims",
+    "detail": "4 hold up, 8 do not",
+    "ms": 45
+   },
+   {
+    "n": 20,
+    "at": 18749,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: 2 claims",
+    "detail": "2 shown by their quotes, 0 partly, 0 not",
+    "ms": 655
+   },
+   {
+    "n": 21,
+    "at": 20812,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for read_file",
+    "ms": 2062,
+    "tokens": {
+     "input": 13788,
+     "output": 540
+    }
+   },
+   {
+    "n": 22,
+    "at": 20812,
+    "status": "ok",
+    "kind": "tool",
+    "label": "read_file src/Handler/CurlMultiHandler.php",
+    "detail": "lines 100-179 of 1729",
+    "ms": 0
+   },
+   {
+    "n": 23,
+    "at": 37138,
+    "status": "ok",
+    "kind": "model",
+    "label": "gemini-3.1-flash-lite",
+    "detail": "asked for submit_brief",
+    "ms": 4322,
+    "tokens": {
+     "input": 15496,
+     "output": 1574
+    }
+   },
+   {
+    "n": 24,
+    "at": 37241,
+    "status": "error",
+    "kind": "check",
+    "label": "Checked 12 claims",
+    "detail": "4 hold up, 8 do not",
+    "ms": 101
+   },
+   {
+    "n": 25,
+    "at": 37241,
+    "status": "ok",
+    "kind": "check",
+    "label": "Second reader: nothing new to read",
+    "detail": "2 shown by their quotes, 0 partly, 0 not",
+    "ms": 0
+   }
+  ],
+  "traceId": "009dca13e8304e9381b5daa7ffc8081a",
+  "conversationId": "run_1fd731b3f5f466468b"
+ }
+}
