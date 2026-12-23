@@ -123,7 +123,8 @@ that the agent never uses graded claim against quote:
 4. **It only read the tops of files.** Every `read_file` span returned lines 1 to 50
    (`9c602a5911a94d9aa6203ecb0a105786`). Later, 0 of 29 file citations pointed below line 60. An outline tool fixed it.
 5. **The trace itself was lying.** Tool arguments showed only `[attribution line removed]`: my name remover ran over the
-   JSON, and a `"contributor":` key looked like an author line (readable from `947ea46d2e6d490eac4668a5b60ae484` on).
+   JSON, and a `"contributor":` key looked like an author line. It now cleans each value instead, and the arguments show
+   again from trace `947ea46d2e6d490eac4668a5b60ae484` on.
 6. **One tool was a quarter of a run.** The `caveats` span was 2.1 s of 9.9 s, eight files fetched one after another
    (`b7035301fafe436fa37227edbd1e871d`). Together they arrive in 0.3 to 0.7 s, against 0.4 to 2.2 s (five repositories,
    timed outside the agent).
