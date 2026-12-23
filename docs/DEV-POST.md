@@ -8,7 +8,8 @@ docs/SENTRY-SCREENSHOTS.md, check every sentence, and rewrite anything that does
 When one person leaves a project, the code stays and the reasons go. **Fault Line** already maps which files only one
 person has really written. For this challenge I added an agent that writes the handover: pick a public repository and
 a contributor, and it reads the files only they wrote, their history, what imports them and who else has touched them,
-then writes what is at risk, what the code does, what to ask before they go, and who could take over.
+then writes what is at risk, what the code does, what to ask before they go, and who could take over. You can then ask
+it a follow-up question, which is another turn of the same conversation.
 
 The rule it lives by: **every claim cites a file or a commit, and the citation is checked twice.** First a program:
 the file must have been read before the brief was written and the quote must be in it, the commit must exist and have
@@ -17,12 +18,15 @@ beside its quotes and says whether they show it. What fails goes back once, then
 what was thrown out.
 
 - **Users:** whoever inherits code, and whoever is about to lose a maintainer.
-- **Model:** Google Gemini on the free tier (3.5 Flash-Lite, falling back to 3.1 Flash-Lite and 3.6 Flash).
+- **Model:** Google Gemini on the free tier (3.5 Flash-Lite writes, 3.1 Flash-Lite reads it again; each falls back to
+  the other when its quota or capacity runs out, and the page says when one model did both).
 - **Harness:** no framework. A tool-calling loop of my own over Gemini's Interactions API, in plain Node on Vercel.
 
 ## Demo
 
-[LINK: https://fault-line-alpha.vercel.app/agent] — saved runs open by themselves, no sign-in and no quota.
+[LINK: https://fault-line-alpha.vercel.app/agent] — saved runs open by themselves, no sign-in and no quota. Each one shows its steps, the brief with the
+evidence under every claim, two recorded follow-up answers, and **the spans Sentry received for it**, so you can read the
+instrumentation without access to my Sentry project.
 
 ## Code
 
@@ -32,7 +36,8 @@ https://github.com/bardhojorgo22-beep/fault-line (the agent: `api/_lib/agent/`, 
 
 Manual instrumentation with `@sentry/node` and `@sentry/browser` 11:
 
-- `ui.action.click` in the browser, `http.server` for the request, so one trace runs from the click to the brief
+- `ui.action.click` in the browser, `http.server` for the request, so one trace runs from the click to the brief (a
+  new trace for each request: by default the browser SDK kept one trace for the whole visit)
 - `gen_ai.invoke_agent` around the run, `gen_ai.chat` per model call (messages, tokens, latency, errors),
   `gen_ai.execute_tool` per tool call (arguments, result, errors)
 - a span for every wait caused by the free tier's rate limit, so slow runs explain themselves
@@ -62,16 +67,27 @@ server.
 5. **It only read the tops of files.** 0 of 29 file citations pointed below line 60. An outline tool fixed the depth.
 6. **The trace itself was lying.** Tool arguments showed only `[attribution line removed]`: my name remover ran over the
    JSON, and a `"contributor":` key looked like an author line.
+7. **One tool was a quarter of a run.** The `caveats` span was 2.1 s of 9.9 s: eight files fetched one after another.
+   Fetched together, the same output arrives in 0.3 to 0.7 s on a cold cache, against 0.4 to 2.2 s before (five
+   repositories, timed outside the agent).
+8. **Some questions have no quote.** Asked what had been changed most recently, the agent filed seven claims and none
+   passed (`fab357ecf6c44129adc4871ebfb00722`). Cause-and-effect questions did little better. The two follow-ups offered
+   are the ones whose answers are written in the code and its history.
 
 ## Traces and Screenshots
 
-[SCREENSHOT 1 … 8 with the captions from docs/SENTRY-SCREENSHOTS.md]
+[SCREENSHOTS with the captions from docs/SENTRY-SCREENSHOTS.md; if only six: 1, 2, 7, 8, 10, 11]
 
 ## Bonus
 
-- **Conversations:** [SCREENSHOT]
-- **A broken tool call:** [SCREENSHOT]
-- **Wasted tokens found and cut:** [NUMBERS]
+- **Conversations:** a brief and its follow-up are two turns, in two traces, under one `gen_ai.conversation.id`.
+  [SCREENSHOT 11]
+- **Broken tool calls:** `submit_brief` arriving with quoted lines labelled `"authorship"`, visible in the span's
+  arguments (`cc069865943f46f9ba81730bcf104eb7`); the check refused correct quotes until a quoted citation was checked
+  as a quote. [SCREENSHOT]
+- **Wasted tokens:** no saving I can honestly claim. Over the same three repositories, input tokens ran from 44,000 to
+  114,000 between versions with one run each, which is mostly noise. About half of the input was served from Gemini's
+  cache (`gen_ai.usage.cache_read.input_tokens`).
 
 ## Credit and honesty
 
