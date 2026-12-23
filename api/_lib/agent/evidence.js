@@ -11,6 +11,18 @@ export const LINE_CHARS = 400; // prose puts a paragraph on one line
 const MIN_LINES = 80; // a narrower request still gets this much: a few lines are rarely enough to explain anything
 // What is worth looking at in a long file: definitions, and comments that explain or warn.
 const DEFINITION = /^\s*(export\s+)?(default\s+)?((public|private|protected|static|abstract|async|final|pub)\s+)*(function\b|class\b|def\b|fn\b|func\b|interface\b|struct\b|enum\b|impl\b|trait\b|type\s+\w+\s+(struct|interface)\b)|^\s*(export\s+)?(const|let|var)\s+\w+\s*=\s*(async\s*)?(\([^)]*\)|\w+)\s*=>|^\s*(module\.)?[\w$]+(\.[\w$]+)+\s*=\s*(async\s+)?function\b/;
+// Languages whose functions often start with no word like "function" or "def". Added by file type, so that every other
+// language is read as before.
+const BY_TYPE = [
+  [/\.(java|cs)$/i, /^\s*(@[\w.]+(\([^)]*\))?\s+)*((public|private|protected|internal|static|final|abstract|synchronized|native|virtual|override|async|sealed|extern|unsafe|partial)\s+)+([\w$.<>\[\],?]+\s+)*[\w$]+(<[^<>()]*>)?\s*\(/],
+  [/\.kts?$/i, /^\s*((public|private|internal|protected|override|suspend|inline|open|abstract)\s+)*fun\b/],
+  [/\.(c|h|cc|cpp|cxx|hh|hpp|m|mm)$/i, /^(?!(if|for|while|switch|return|else|do|case)\b)[A-Za-z_][\w:<>,]*[\s*&]+([A-Za-z_][\w:<>,]*[\s*&]+)*~?[A-Za-z_][\w:]*\s*\([^;]*$/],
+  [/\.rs$/i, /^\s*pub\([^)]*\)\s+((async|unsafe|const)\s+)*(fn|struct|enum|trait|mod)\b|^\s*(pub\s+)?((async|unsafe|const|extern\s+"\w+")\s+)+fn\b/],
+];
+export function isDefinition(path, line) {
+  if (DEFINITION.test(line)) return true;
+  return line.length < 300 && BY_TYPE.some(([type, pattern]) => type.test(path) && pattern.test(line));
+}
 const CAUTION = /(#|\/\/|\/\*|^\s*\*)\s?.*\b(note|warning|important|hack|workaround|xxx|fixme|todo|careful|beware|because|otherwise|legacy|compat|deprecated)\b/i;
 // The "why": comments that explain or warn, and commits that had to put something right. This is what leaves with a person.
 const REASON = /(#|\/\/|\/\*|^\s*\*)\s?.*\b(note|warning|important|hack|workaround|xxx|fixme|todo|careful|beware|because|otherwise|legacy|compat|deprecated|must|avoid|don'?t|cannot|needed|required|prevent|instead|unless)\b|^\s*\.\. (note|warning|deprecated|versionchanged)::/i;
@@ -195,16 +207,26 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
       const body = await text(path);
       const p = pathOf(need(path));
       const lines = body.split('\n');
-      let out = ''; let found = 0;
+      const rows = [];
       for (let n = 1; n <= lines.length; n++) {
         const line = lines[n - 1];
-        if (!DEFINITION.test(line) && !CAUTION.test(line)) continue;
-        found++;
-        const row = `${n}| ${line.slice(0, 120)}\n`;
-        if (out.length + row.length > MAX_CHARS) continue;
-        out += row;
+        const caution = CAUTION.test(line);
+        if (!caution && !isDefinition(p, line)) continue;
+        rows.push({ n, caution, row: `${n}| ${line.slice(0, 120)}\n` });
+      }
+      const found = rows.length;
+      // Where the extra patterns find many methods, the comments that warn are kept first, so they are not crowded out.
+      const first = BY_TYPE.some(([type]) => type.test(p)) ? [...rows].sort((a, b) => b.caution - a.caution || a.n - b.n) : rows;
+      const kept = []; let size = 0;
+      for (const r of first) {
+        if (size + r.row.length > MAX_CHARS) continue;
+        size += r.row.length;
+        kept.push(r);
+      }
+      const out = kept.sort((a, b) => a.n - b.n).map(r => r.row).join('');
+      if (kept.length) {
         if (!seen.files.has(p)) seen.files.set(p, new Set());
-        seen.files.get(p).add(n);
+        for (const r of kept) seen.files.get(p).add(r.n);
       }
       return { path: p, total_lines: lines.length, matching_lines: found, content: out || '(no definitions or notes recognised: use read_file)' };
     },
