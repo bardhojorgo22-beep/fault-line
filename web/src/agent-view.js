@@ -1,6 +1,7 @@
 // One run of the handover agent on screen: its steps as a small trace (what ran, when, for how long), the brief with the
 // evidence printed under each claim, and what the check threw out. Saved runs and live ones use the same code.
 import { h, replace, num, plural } from './dom.js';
+import { FOLLOW_UPS } from '../../api/_lib/agent/questions.js';
 
 const enc = path => String(path).split('/').map(encodeURIComponent).join('/');
 export function sourceLink(run, c) {
@@ -21,12 +22,12 @@ function stepText(step) {
 const KIND = { model: 'model', tool: 'tool', check: 'check', wait: 'wait', switch: 'switch' };
 
 /** The run's steps against its own clock. Returns { el, add(step), doing(text), finish(totalMs) }. */
-export function timeline() {
+export function timeline(title = 'How it got there', { key = true } = {}) {
   const list = h('ol', { class: 'ag-steps' });
   const pending = h('p', { class: 'ag-doing', hidden: true, role: 'status' });
   const el = h('div', { class: 'ag-timeline' },
-    h('h2', null, 'How it got there'),
-    h('ul', { class: 'ag-key', 'aria-label': 'Step kinds' },
+    h('h2', null, title),
+    !key ? null : h('ul', { class: 'ag-key', 'aria-label': 'Step kinds' },
       ...[['model', 'Model call'], ['tool', 'Tool call'], ['check', 'Check passed'], ['bad', 'Rejected or failed'], ['wait', 'Waiting for the rate limit']].map(([k, label]) => h('li', null, h('span', { class: `ag-swatch k-${k}` }), label))),
     list, pending);
   const rows = [];
@@ -108,6 +109,7 @@ export function markdown(run) {
     `Commit ${run.head.slice(0, 7)}. ${run.person} is the only author of ${run.soleFiles} of ${run.files} files.`, '',
     run.brief.summary, '',
     ...part('At risk', run.brief.at_risk, 'claim'), ...part('What the code does', run.brief.how_it_works, 'claim'), ...part('Ask before they leave', run.brief.questions, 'question'),
+    ...(run.answers || []).flatMap(a => part(a.question, [...a.brief.how_it_works, ...a.brief.at_risk], 'claim')),
     '## Who takes over', s?.contributor ? `- ${s.contributor}: ${s.reason}` : `- Nobody yet. ${s?.reason || ''}`, ...(s?.citations || []).map(cite), '',
     `Each citation was checked against the repository by a program, which shows that the evidence is real.${run.checks.at(-1).support ? ' A second model then removed claims their quotes do not show; it can be wrong.' : ''} Written by an agent (${run.models.join(', ')}); Sentry trace ${run.traceId}.`, '',
   ].join('\n');
@@ -150,8 +152,54 @@ function spanTree({ url, count }) {
   return el;
 }
 
+/** One follow-up answer, with its evidence and the trace of the turn that wrote it. */
+function answerView(answer, note) {
+  const claims = [...answer.brief.how_it_works, ...answer.brief.at_risk];
+  return h('article', { class: 'ag-answer' },
+    h('h4', null, answer.question),
+    note ? h('p', { class: 'muted' }, note) : null,
+    claims.length ? h('ul', { class: 'ag-claims' }, claims.map(x => claim(answer, x.claim, x.citations, x.why, x.support))) : h('p', { class: 'muted' }, 'Nothing that passed the check.'),
+    answer.rejected.length ? h('p', { class: 'muted' }, `${plural(answer.rejected.length, 'claim')} thrown out by the checks.`) : null,
+    h('p', { class: 'mono muted ag-trace' }, `Sentry trace ${answer.traceId}, the same conversation as the brief`));
+}
+
+/**
+ * The fixed follow-up questions. follow: { ids, ask(id) -> Promise<{ run, note }> }; saved runs answer at once from the
+ * recording, live ones run the agent again.
+ */
+function followUps(run, follow) {
+  const answers = h('div', null);
+  const status = h('p', { class: 'ag-doing', hidden: true, role: 'status' });
+  const error = h('p', { class: 'form-error', role: 'alert' });
+  const buttons = follow.ids.filter(id => Object.hasOwn(FOLLOW_UPS, id)).map(id => h('button', { type: 'button', class: 'quiet', onClick: async event => {
+    const chosen = event.currentTarget;
+    const open = buttons.filter(b => !b.disabled);
+    for (const b of open) b.disabled = true;
+    error.textContent = '';
+    status.textContent = 'The agent is answering…';
+    status.hidden = false;
+    try {
+      const { run: answer, note } = await follow.ask(id);
+      (run.answers ||= []).push(answer); // so that the download has it too
+      const view = answerView(answer, note);
+      answers.append(view);
+      const heading = view.querySelector('h4');
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      for (const b of open) b.disabled = b === chosen;
+    } catch (e) {
+      error.textContent = e.message;
+      for (const b of open) b.disabled = false;
+    } finally { status.hidden = true; }
+  } }, FOLLOW_UPS[id]));
+  run.answers = [];
+  return h('section', { class: 'ag-follow' }, h('h3', null, 'Ask the agent one more thing'),
+    h('p', { class: 'muted' }, 'Three fixed questions. Each answer is another turn of the same conversation, checked the same way.'),
+    h('div', { class: 'ag-follow-q' }, buttons), status, error, answers);
+}
+
 /** The finished brief. */
-export function briefView(run, note, spans) {
+export function briefView(run, note, { spans = null, follow = null } = {}) {
   const total = run.checks.at(-1).claims;
   const backed = run.checks.at(-1).accepted;
   const support = run.checks.at(-1).support; // null or missing: no second reader on this run
@@ -175,6 +223,7 @@ export function briefView(run, note, spans) {
     section(run, 'Ask them before they leave', run.brief.questions, 'question'),
     h('section', null, h('h3', null, 'Who should take over'), successor(run)),
     thrownOut(run),
+    follow && follow.ids.length ? followUps(run, follow) : null,
     h('p', null, h('button', { type: 'button', class: 'primary', onClick: () => download(run) }, 'Download the brief')));
 }
 

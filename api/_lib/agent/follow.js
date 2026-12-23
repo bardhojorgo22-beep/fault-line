@@ -3,11 +3,7 @@
 // token, so the server keeps nothing and accepts nothing it did not write itself.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-export const FOLLOW_UPS = {
-  breaks: 'If someone changes this code without them, what breaks first, and which files lean on it?',
-  fixed: 'What has had to be put right in this code before, and what should nobody undo?',
-  first_week: 'For whoever takes over: what should they read first, and why?',
-};
+export { FOLLOW_UPS } from './questions.js';
 const MAX_AGE_MS = 24 * 3600_000;
 
 const mac = (secret, text) => createHmac('sha256', secret).update(`agent-follow\0${text}`).digest('base64url');
