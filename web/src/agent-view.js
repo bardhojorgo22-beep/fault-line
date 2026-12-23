@@ -56,17 +56,29 @@ const goTo = part => {
 export const proseParts = text => String(text ?? '').split(/`([^`\n]+)`/);
 const prose = text => proseParts(text).map((part, i) => (i % 2 ? h('code', { class: 'ag-tick' }, part) : part));
 
+/** A box that scrolls by itself has to take the keyboard, or what is below its edge cannot be read without a mouse. Only
+    while it does scroll: otherwise it would be a stop with nothing to do. */
+function keyboardScroll(box) {
+  if (box.scrollHeight > box.clientHeight + 1) box.tabIndex = 0;
+  else if (box.getAttribute('tabindex') === '0') box.removeAttribute('tabindex');
+}
+
 /** The run's steps against its own clock. Returns { el, add(step), doing(text), finish(totalMs) }. */
 export function timeline(title = 'How it got there', { key = true } = {}) {
   const list = h('ol', { class: 'ag-steps' });
   const pending = h('p', { class: 'ag-doing', role: 'status' }); // emptied, never hidden, so a screen reader hears what appears in it
-  const el = h('div', { class: 'ag-timeline' },
+  const el = h('div', { class: 'ag-timeline', role: 'group', 'aria-label': title },
     h('h2', null, title),
     // On a narrow screen the steps are below the brief.
     !key ? null : h('button', { type: 'button', class: 'ag-see ag-narrow ag-back', onClick: e => goTo(e.target.closest('.ag-grid')?.querySelector('.ag-brief')) }, 'Back to the brief'),
     !key ? null : h('ul', { class: 'ag-key', 'aria-label': 'Step kinds' },
       ...[['model', 'Model call'], ['tool', 'Tool call'], ['check', 'Check passed'], ['bad', 'Rejected or failed'], ['wait', 'Waiting for the rate limit']].map(([k, label]) => h('li', null, h('span', { class: `ag-swatch k-${k}` }), label))),
     list, pending);
+  // In a short window the panel scrolls, and has nothing in it that would take the keyboard there. The window can change
+  // height, and the list grows as the run goes on.
+  const fit = new ResizeObserver(() => keyboardScroll(el));
+  fit.observe(el);
+  fit.observe(list);
   const rows = [];
   let total = 1;
   let tick;
@@ -383,8 +395,10 @@ function spanTree({ url, count }) {
         h('ol', null, spans.map(s => {
           const head = [h('code', null, s.op), h('span', null, s.name), h('span', { class: 'ag-ms' }, seconds(s.ms)), s.ok ? null : h('span', { class: 'ag-failed' }, 'error'), glance(s) ? h('span', { class: 'ag-glance' }, glance(s)) : null, track(s)];
           const entries = Object.entries(s.attributes);
+          // A long value scrolls in its own box; how long it is shows only once the span is open.
+          const reach = e => { if (e.currentTarget.open) e.currentTarget.querySelectorAll('dd').forEach(keyboardScroll); };
           return h('li', { class: `ag-depth-${depth(s)}` }, entries.length
-            ? h('details', null, h('summary', null, head), h('dl', null, entries.flatMap(([k, x]) => [h('dt', null, k), attribute(x)])))
+            ? h('details', { ontoggle: reach }, h('summary', null, head), h('dl', null, entries.flatMap(([k, x]) => [h('dt', null, k), attribute(x)])))
             : h('p', null, head));
         })));
     } catch { asked = false; replace(body, h('p', { class: 'muted' }, 'The spans of this run could not be loaded.')); }
