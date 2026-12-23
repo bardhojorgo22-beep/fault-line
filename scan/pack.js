@@ -12,12 +12,19 @@ function sha1(type, data) {
   return h.digest('hex');
 }
 
-/** Apply a git delta to `base`. */
+// What one history may unpack into. The function has 2 GB. Measured 23 Dec 2026, the largest repositories read within
+// the 60 MB download (angular, django, pandas, react): at most 295 MB unpacked, 377,000 objects, and no tree or commit
+// over 200 KB.
+export const PACK_LIMITS = { unpacked: 600e6, objects: 1_000_000, object: 16e6 };
+
 export class PackTooLarge extends Error {
-  constructor(max) { super(`more than ${Math.round(max / 1e6)} MB of objects once unpacked`); this.name = 'PackTooLarge'; this.code = 'too_large'; }
+  constructor(max, what = `${Math.round(max / 1e6)} MB of objects once unpacked`) { super(`more than ${what}`); this.name = 'PackTooLarge'; this.code = 'too_large'; }
 }
 
-/** max: the largest result allowed, checked before it is allocated: a few bytes of delta can ask for gigabytes. */
+/**
+ * Apply a git delta to `base`.
+ * max: the largest result allowed, checked before it is allocated: a few bytes of delta can ask for gigabytes.
+ */
 export function applyDelta(base, delta, max = Infinity) {
   let p = 0;
   const varint = () => { let r = 0; let s = 0; let b; do { b = delta[p++]; r += (b & 0x7f) * 2 ** s; s += 7; } while (b & 0x80); return r; };
@@ -56,15 +63,19 @@ export function applyDelta(base, delta, max = Infinity) {
  * Parse a pack.
  *  keep(type) -> false skips storing that object type in the result (it is still hashed and usable as a delta base).
  *  allowPartial: a pack cut short (aborted stream) yields every complete object before the cut; the trailer is not checked.
- *  maxBytes: the most all objects may take once unpacked; a small compressed pack can hold far more than fits in memory.
+ *  maxBytes: the most that may be unpacked, delta instructions included; a small compressed pack can hold far more than
+ *            fits in memory.
+ *  maxObjects: the most objects; each costs memory of its own, however small it is.
+ *  maxObject: the largest one object may be.
  * Returns { objects: Map<sha, { type, data: Buffer }>, count, total, partial }.
  */
-export function parsePack(input, { allowPartial = false, keep = () => true, maxBytes = 1.2e9 } = {}) {
+export function parsePack(input, { allowPartial = false, keep = () => true, maxBytes = PACK_LIMITS.unpacked, maxObjects = PACK_LIMITS.objects, maxObject = Infinity } = {}) {
   const buf = Buffer.isBuffer(input) ? input : Buffer.from(input.buffer, input.byteOffset, input.length);
   if (buf.length < 12 || buf.toString('latin1', 0, 4) !== 'PACK') throw new Error('not a packfile');
   const version = buf.readUInt32BE(4);
   if (version !== 2 && version !== 3) throw new Error(`unsupported pack version ${version}`);
   const total = buf.readUInt32BE(8);
+  if (total > maxObjects && !allowPartial) throw new PackTooLarge(maxBytes, `${maxObjects} objects`);
   const objects = new Map();
   const byOffset = new Map(); // offset -> { type, data }: every resolved object (delta bases)
   const bySha = new Map(); // sha -> { type, data }: bases for ref-deltas
@@ -86,6 +97,7 @@ export function parsePack(input, { allowPartial = false, keep = () => true, maxB
 
   try {
     for (; seen < total; seen++) {
+      if (seen >= maxObjects) throw new PackTooLarge(maxBytes, `${maxObjects} objects`);
       const start = pos;
       let b = buf[pos++];
       if (b === undefined) throw new Error('eof');
@@ -101,6 +113,7 @@ export function parsePack(input, { allowPartial = false, keep = () => true, maxB
       if (pos >= buf.length) throw new Error('eof');
       // chunkSize = the object's size: with the default 16 KB every small object would keep a whole chunk alive.
       if (size > maxBytes - unpacked) throw new PackTooLarge(maxBytes);
+      if (TYPES[typeNum] && size > maxObject) throw new PackTooLarge(maxBytes, `${Math.round(maxObject / 1e6)} MB in one object`);
       const r = inflateSync(buf.subarray(pos), { info: true, chunkSize: Math.max(64, size + 16), maxOutputLength: Math.max(1, size) });
       // Copy out of the chunk so memory is the objects' own size, not zlib's buffers.
       const data = Buffer.from(r.buffer);
@@ -109,8 +122,9 @@ export function parsePack(input, { allowPartial = false, keep = () => true, maxB
       if (TYPES[typeNum]) store(start, TYPES[typeNum], data);
       else if (typeNum === 6 || typeNum === 7) {
         deltas++;
+        unpacked += data.length; // the instructions count too: those waiting for their base are all held at once
         const base = typeNum === 6 ? byOffset.get(baseOffset) : bySha.get(baseSha);
-        if (base) store(start, base.type, applyDelta(base.data, data, maxBytes - unpacked));
+        if (base) store(start, base.type, applyDelta(base.data, data, Math.min(maxObject, maxBytes - unpacked)));
         else pending.push({ start, baseOffset, baseSha, delta: data });
       } else throw new Error(`unknown object type ${typeNum}`);
     }
@@ -127,7 +141,7 @@ export function parsePack(input, { allowPartial = false, keep = () => true, maxB
       const d = pending[i];
       const base = d.baseSha ? bySha.get(d.baseSha) : byOffset.get(d.baseOffset);
       if (!base) continue;
-      try { store(d.start, base.type, applyDelta(base.data, d.delta, maxBytes - unpacked)); } catch (e) {
+      try { store(d.start, base.type, applyDelta(base.data, d.delta, Math.min(maxObject, maxBytes - unpacked))); } catch (e) {
         if (!(e instanceof PackTooLarge) || !allowPartial) throw e;
         partial = true; progress = false; pending.length = 0;
         break;
