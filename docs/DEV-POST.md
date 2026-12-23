@@ -66,7 +66,23 @@ server.
 
 ## What the Traces Showed
 
-[NUMBERS: the two tables from AGENT_LOG.md "Before and after": the fixed test set, and the outside grader]
+A fixed set of three repositories (click, express, cobra at fixed commits), one run each per version, totals:
+
+| Version | What changed | Claims kept | Left out after retry | Successor named | Input tokens |
+|---|---|---|---|---|---|
+| v1 | first traced run | 19 | 5 of 24 | 0 of 3 | 77,521 |
+| v5 | quotes copied from JSON accepted | 30 | 0 of 30 | 3 of 3 | 57,403 |
+| v16 | second reader in the loop | 27 | 0 of 27 | 3 of 3 | 44,314 |
+
+"Claims kept" moving by a few is run-to-run noise (the same version run twice gave 28 and 30). Passing the first check
+turned out to be the easy part, so a third model that the agent never uses graded claim against quote:
+
+| Briefs graded | Claims | Fully shown by their quotes | Partly | Not shown |
+|---|---|---|---|---|
+| saved briefs, v9 (no second reader) | 24 | 10 | 12 | 2 |
+| test set, v11 (asked for better quotes) | 17 | 6 | 9 | 2 |
+| test set, v12 (second reader added) | 14 | 9 | 5 | 0 |
+| saved briefs, v13 | 20 | 13 | 6 | 1 |
 
 1. **Every citation was real, and many showed nothing.** `claims_unsupported` was 0 on all five saved runs. Reading them,
    a claim about a request size limit cited the line `@property`. A second model judging claim against quote found about

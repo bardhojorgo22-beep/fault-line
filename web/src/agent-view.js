@@ -132,6 +132,10 @@ const attribute = value => h('dd', null, typeof value === 'string' ? value : JSO
 /** The spans of a saved run as Sentry received them, loaded when opened. A visitor cannot see our Sentry project. */
 const SPAN_KIND = { 'gen_ai.chat': 'model', 'gen_ai.execute_tool': 'tool', 'gen_ai.invoke_agent': 'agent', 'fault_line.verify': 'check', 'fault_line.wait': 'wait' };
 const spanKind = s => (s.ok ? SPAN_KIND[s.op] || 'other' : 'bad');
+// The attributes worth reading without opening the span, under the names Sentry files them by.
+const AT_A_GLANCE = ['claims_total', 'claims_with_evidence', 'claims_unsupported', 'claims_shown', 'claims_partly_shown', 'claims_not_shown', 'gen_ai.usage.input_tokens', 'gen_ai.usage.output_tokens', 'error.type'];
+const glance = s => AT_A_GLANCE.filter(k => s.attributes[k] !== undefined && (s.op !== 'gen_ai.invoke_agent' || k.startsWith('claims_')))
+  .map(k => `${k.replace('gen_ai.usage.', '')} ${typeof s.attributes[k] === 'number' ? num(s.attributes[k]) : s.attributes[k]}`).join(', ');
 
 function spanTree({ url, count }) {
   const body = h('div', null, h('p', { class: 'muted' }, 'Loading…'));
@@ -156,7 +160,7 @@ function spanTree({ url, count }) {
       replace(body,
         h('p', { class: 'muted' }, `In the order they started, on one clock of ${seconds(total)}. Open a span to read its attributes; long values are cut here.`),
         h('ol', null, spans.map(s => {
-          const head = [h('code', null, s.op), h('span', null, s.name), h('span', { class: 'ag-ms' }, seconds(s.ms)), s.ok ? null : h('span', { class: 'ag-failed' }, 'error'), track(s)];
+          const head = [h('code', null, s.op), h('span', null, s.name), h('span', { class: 'ag-ms' }, seconds(s.ms)), s.ok ? null : h('span', { class: 'ag-failed' }, 'error'), glance(s) ? h('span', { class: 'ag-glance' }, glance(s)) : null, track(s)];
           const entries = Object.entries(s.attributes);
           return h('li', { class: `ag-depth-${depth(s)}` }, entries.length
             ? h('details', null, h('summary', null, head), h('dl', null, entries.flatMap(([k, x]) => [h('dt', null, k), attribute(x)])))

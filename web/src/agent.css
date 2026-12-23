@@ -58,6 +58,7 @@
 .ag-depth-1 > * > summary, .ag-depth-1 > p { padding-left: 14px; } .ag-depth-2 > * > summary, .ag-depth-2 > p { padding-left: 28px; }
 .ag-depth-3 > * > summary, .ag-depth-3 > p { padding-left: 42px; }
 .ag-depth-4 > * > summary, .ag-depth-5 > * > summary, .ag-depth-6 > * > summary, .ag-depth-4 > p, .ag-depth-5 > p, .ag-depth-6 > p { padding-left: 56px; }
+.ag-glance { display: block; font: 0.72rem/1.5 var(--mono); color: var(--ink-2); overflow-wrap: anywhere; }
 .ag-spans .ag-track { display: block; height: 5px; margin: 3px 0 0; }
 .ag-depth-1 .ag-track { margin-left: -14px; } .ag-depth-2 .ag-track { margin-left: -28px; } .ag-depth-3 .ag-track { margin-left: -42px; }
 .ag-depth-4 .ag-track, .ag-depth-5 .ag-track, .ag-depth-6 .ag-track { margin-left: -56px; }
