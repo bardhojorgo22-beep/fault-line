@@ -4,6 +4,17 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 
 ## After the free quota resets (09:00 Tirana, 23 December)
 
+In order, from the repository root, after `set -a; . ~/.config/fault-line/agent.env; set +a`:
+
+- `NO_GRADE=1 node scripts/agent-testset.mjs` (the current version on the fixed set; add its row to AGENT_LOG.md).
+- `node scripts/agent-save-run.mjs <owner/name>`, one at a time: pallets/click, pallets/flask, psf/requests,
+  tornadoweb/tornado, fastify/fastify. A failed run keeps the old file. Check each new one has both follow-ups and no raw
+  error text, and read the brief.
+- `node scripts/agent-verify-saved.mjs`, then `node scripts/agent-grade.mjs <version>-saved web/public/agent-runs/...`.
+- `node scripts/agent-trace-figure.mjs pallets-click figure.svg`, screenshot it to docs/evidence/trace-anatomy.png and
+  web/public/; update the trace IDs under "After" in docs/SENTRY-SCREENSHOTS.md and the counts in the post.
+- One live run from the browser on the deployed site, then look for "tunnel: forwarded trace" in the Vercel logs.
+
 1. Re-record flask, requests, tornado and fastify with the main model; read every brief. Then regenerate
    docs/evidence/trace-anatomy.png from the new click run and copy it to web/public/ (the agent page shows it).
 2. Run the fixed test set on the current version and grade the briefs with the outside grader; add to AGENT_LOG.md and
