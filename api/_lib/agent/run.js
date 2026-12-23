@@ -410,7 +410,9 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
   const secondRead = checked => {
     // Claims only. A question asserts nothing, and the git check has already tied it to a real line or commit.
     const items = itemsOf(checked.brief).filter(x => x.section !== 'questions');
-    if (!items.length) return null;
+    // No claims in this filing. If an earlier one was read, its verdicts stand: null would tell the page that no second
+    // reader was there at all, and hide what it found.
+    if (!items.length) return judged.size ? { shown: 0, partly: 0, notShown: 0, sameModel: lastReader === model } : null;
     const fresh = items.filter(x => !judged.has(keyOf(x)));
     // What the second reader is sent: the same items, with each file under the name the model knows it by.
     const asRead = fresh.map(x => ({ ...x, citations: x.citations.map(c => (c.path ? { ...c, path: evidence.shown(c.path) } : c)) }));
