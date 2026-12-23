@@ -17,7 +17,7 @@
 - A file that tells the agent what to write was not obeyed in 3 of 3 runs, before and after the line added against it.
 - A README run command that crashed on a fresh clone is fixed and was followed from a new clone.
 - The tests run on GitHub on every push (a badge in the README); both jobs pass on `main`.
-- 89 website tests; 20 hostile requests refused on the live site. The main page is unchanged, so the video script holds.
+- 91 website tests; 20 hostile requests refused on the live site. The main page is unchanged, so the video script holds.
 
 **Weak or broken:**
 - The main model's free daily quota (both keys) is used up until 09:00. The saved runs, mostly written by the smaller

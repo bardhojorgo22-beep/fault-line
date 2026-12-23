@@ -49,7 +49,7 @@ Details: docs/VALIDATION.md.
 - Explain why the truck factor comes out too low on three of the six checked projects. Four differences from the paper's
   setup are tested in [docs/TRUCK-FACTOR-INVESTIGATION.md](TRUCK-FACTOR-INVESTIGATION.md); none explains it
 - Count pull-request reviews as a second sign of who knows a file
-- Check keyboard and screen-reader use, and Firefox and Safari
+- Check keyboard and screen-reader use, and Safari (Firefox was checked on 23 December at desktop and phone width)
 
 Built with AI coding tools (Claude Code for most code, Claude for planning and review); Joani directed, tested and
 checked against real git history.
