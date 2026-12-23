@@ -406,7 +406,13 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       stats.turns = turn;
       // Out of turns, tools or tokens: the model may only file the brief now.
       const force = turn >= limits.turns - 1 || stats.toolCalls >= limits.toolCalls || usage.input > limits.inputBudget || turn > fileBy;
-      const res = await ask(input, force);
+      let res;
+      try { res = await ask(input, force); } catch (e) {
+        // What has already passed both checks is worth more than an error: if it cannot be improved, it stands.
+        if (!firstFiling || !(e instanceof AgentError)) throw e;
+        step({ kind: 'switch', label: 'Kept the first filing', detail: `a second one could not be made: ${e.code}` });
+        break;
+      }
       input.push(...res.steps);
       const calls = res.steps.filter(s => s.type === 'function_call');
       if (!calls.length) { input.push(userStep('Use a tool, or call submit_brief with your findings.')); continue; }
@@ -443,6 +449,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       await Promise.all(calls.filter(c => c.name !== 'submit_brief').map(async call => done.set(call, await run1(call))));
       input.push(...calls.map(c => done.get(c)));
     }
+    if (!final && firstFiling) final = { ...firstFiling, brief: withoutRepeats(firstFiling.brief) };
     if (!final) throw new AgentError('no_brief', 'The agent ran out of turns before filing a brief.');
     // How much of the code the agent actually saw, and how much of the brief rests on more than the top of a file.
     const fileCites = SECTIONS.flatMap(s => final.brief[s]).flatMap(x => x.citations).filter(c => c.type === 'file');
