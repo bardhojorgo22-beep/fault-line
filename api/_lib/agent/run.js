@@ -57,6 +57,14 @@ export const TOOLS = [
 
 const userStep = text => ({ type: 'user_input', content: [{ type: 'text', text }] });
 const clip = (s, n = 4000) => { const t = typeof s === 'string' ? s : JSON.stringify(s); return t.length > n ? `${t.slice(0, n)}…[${t.length - n} more characters]` : t; };
+/** Scrubs the text inside a tool call's arguments, not their JSON: a key like "contributor": is not an attribution line. */
+export function scrubDeep(value, scrub) {
+  if (typeof value === 'string') return scrub(value);
+  if (Array.isArray(value)) return value.map(v => scrubDeep(v, scrub));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, scrubDeep(v, scrub)]));
+  return value;
+}
+
 const textOf = content => (Array.isArray(content) ? content.map(c => c.text || '').join('') : String(content ?? ''));
 
 /** Interaction steps -> the message format Sentry reads. */
@@ -65,7 +73,7 @@ function messages(steps, scrub) {
   for (const s of steps) {
     if (s.type === 'user_input') out.push({ role: 'user', parts: [{ type: 'text', content: clip(textOf(s.content)) }] });
     else if (s.type === 'model_output') out.push({ role: 'assistant', parts: [{ type: 'text', content: clip(scrub(textOf(s.content))) }] });
-    else if (s.type === 'function_call') out.push({ role: 'assistant', parts: [{ type: 'tool_call', id: s.id, name: s.name, arguments: clip(scrub(JSON.stringify(s.arguments ?? {})), 2000) }] });
+    else if (s.type === 'function_call') out.push({ role: 'assistant', parts: [{ type: 'tool_call', id: s.id, name: s.name, arguments: clip(scrubDeep(s.arguments ?? {}, scrub), 2000) }] });
     else if (s.type === 'function_result') out.push({ role: 'tool', parts: [{ type: 'tool_call_response', id: s.call_id, result: clip(textOf(s.result), 1500) }] });
   }
   return out;
@@ -185,7 +193,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     attributes: {
       ...agentAttributes, 'gen_ai.operation.name': 'execute_tool', 'gen_ai.tool.name': call.name,
       'gen_ai.tool.description': TOOLS.find(t => t.name === call.name)?.description || 'unknown',
-      'gen_ai.tool.call.arguments': clip(evidence.scrub(JSON.stringify(call.arguments ?? {})), 2000),
+      'gen_ai.tool.call.arguments': clip(scrubDeep(call.arguments ?? {}, evidence.scrub), 2000),
     },
   }, async span => {
     const t0 = now();
@@ -212,7 +220,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
 
   const submit = (args, canRetry) => Sentry.startSpan({
     op: 'gen_ai.execute_tool', name: 'execute_tool submit_brief',
-    attributes: { ...agentAttributes, 'gen_ai.operation.name': 'execute_tool', 'gen_ai.tool.name': 'submit_brief', 'gen_ai.tool.call.arguments': clip(evidence.scrub(JSON.stringify(args ?? {})), 12000) },
+    attributes: { ...agentAttributes, 'gen_ai.operation.name': 'execute_tool', 'gen_ai.tool.name': 'submit_brief', 'gen_ai.tool.call.arguments': clip(scrubDeep(args ?? {}, evidence.scrub), 12000) },
   }, async span => {
     const t0 = now();
     const checked = await Sentry.startSpan({ op: 'fault_line.verify', name: 'verify citations', attributes: agentAttributes }, async verify => {
