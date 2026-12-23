@@ -346,7 +346,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         if (e.code === 'daily_quota') spent.set(judge, now() + 3600_000);
         outer.setStatus({ code: 2, message: 'internal_error' });
         outer.setAttribute('error.type', e.code);
-        step({ kind: 'check', label: 'Second reader unavailable', detail: `${e.code}: claims kept on the git check alone`, ms: now() - t0, status: 'error' });
+        step({ kind: 'check', label: 'Second reader unavailable', detail: `${WHY[e.code] || 'it did not answer'}, so claims are kept on the git check alone`, ms: now() - t0, status: 'error' });
         return null;
       }
       const tally = { shown: 0, partly: 0, notShown: 0 };
@@ -436,7 +436,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       try { res = await ask(input, force); } catch (e) {
         // What has already passed both checks is worth more than an error: if it cannot be improved, it stands.
         if (!firstFiling || !(e instanceof AgentError)) throw e;
-        step({ kind: 'switch', label: 'Kept the first filing', detail: `a second one could not be made: ${e.code}` });
+        step({ kind: 'switch', label: 'Kept the first filing', detail: `a second one could not be made: ${WHY[e.code] || 'the request failed'}` });
         break;
       }
       input.push(...res.steps);
