@@ -47,6 +47,11 @@
 .ag-claims { list-style: none; border-top: 2px solid var(--ink); }
 .ag-claim { padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
 .ag-claim > p { max-width: 74ch; }
+.ag-lessons { list-style-position: outside; padding-left: 1.3em; max-width: 76ch; }
+.ag-lessons li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ag-lessons li::marker { font-family: var(--display); font-weight: 700; }
+.ag-lessons h3 { font-size: 1.05rem; }
+.ag-lessons p.mono { font-size: 0.75rem; overflow-wrap: anywhere; }
 .ag-claim > .ag-partly { font-size: 0.82rem; color: var(--ink-2); }
 .ag-proofs { list-style: none; margin-top: 6px; display: grid; gap: 4px; }
 .ag-proof { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 2px 12px; align-items: baseline; padding: 4px 8px; background: var(--sheet); border-left: 3px solid var(--ok); font-size: 0.8rem; }

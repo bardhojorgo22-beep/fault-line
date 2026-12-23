@@ -1,5 +1,6 @@
 // Record real runs of the agent as the page's saved examples (web/public/agent-runs/). Real model calls, real traces;
-// what is saved is exactly what a live run returns: contributors numbered, no names or addresses.
+// what is saved is exactly what a live run returns: contributors numbered, no names or addresses. The person is the
+// busiest active one.
 //
 //   set -a; . ~/.config/fault-line/agent.env; set +a
 //   node scripts/agent-save-run.mjs pallets/click [owner/name ...]
@@ -7,6 +8,17 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runFor, agentConfig, traced } from '../api/agent.js';
 import { startSentry, flushSentry } from '../api/_lib/agent/sentry.js';
+import { analyzeRepo } from '../scan/analyze.js';
+import { fileIndex } from '../scan/repograph.js';
+
+/** The active contributor who alone wrote the most: the person a handover is about. */
+async function busiest(ref) {
+  const result = await analyzeRepo(ref, {});
+  const sole = new Map();
+  for (const list of fileIndex(result).authors) if (list.length === 1) sole.set(list[0].p, (sole.get(list[0].p) || 0) + 1);
+  const ranked = [...sole].sort((a, b) => b[1] - a[1]).map(([i]) => result.people[i]);
+  return (ranked.find(p => !p.inactive) || ranked[0]).id;
+}
 
 const dir = fileURLToPath(new URL('../web/public/agent-runs/', import.meta.url));
 mkdirSync(dir, { recursive: true });
@@ -18,7 +30,8 @@ for (const repo of process.argv.slice(2)) {
   const [owner, name] = repo.split('/');
   let run = null;
   try {
-    await traced({}, () => runFor({ cfg: agentConfig(), ref: { owner, repo: name }, personId: 'c1', signal: AbortSignal.timeout(280_000), write: m => { if (m.type === 'result') run = m.run; } }));
+    const personId = await busiest({ owner, repo: name });
+    await traced({}, () => runFor({ cfg: agentConfig(), ref: { owner, repo: name }, personId, signal: AbortSignal.timeout(280_000), write: m => { if (m.type === 'result') run = m.run; } }));
   } catch (e) { console.log(repo, 'failed:', e.code || e.name, e.message, e.traceId || ''); }
   await flushSentry(8000);
   if (!run) continue;
