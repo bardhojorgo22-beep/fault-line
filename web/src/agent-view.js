@@ -481,7 +481,8 @@ export function briefView(run, note, { spans = null, follow = null } = {}) {
     h('button', { type: 'button', class: 'ag-see ag-narrow', onClick: () => goTo(document.querySelector('.ag-ask')) }, 'Choose another run'));
 }
 
-/** Put a run's two panels in the stage. */
-export function layout(stage, left, right) {
-  replace(stage, h('div', { class: 'ag-grid' }, left, right));
+/** Put a run's two panels in the stage. The brief comes first in the page, as it does on a narrow screen, so that the
+    keyboard and a screen reader meet it first; on a wide screen the style sheet puts the steps to its left. */
+export function layout(stage, steps, brief) {
+  replace(stage, h('div', { class: 'ag-grid' }, brief, steps));
 }

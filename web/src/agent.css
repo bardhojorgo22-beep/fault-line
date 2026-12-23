@@ -11,6 +11,9 @@
 
 .ag-stage { padding-block: 18px 36px; border-top: 2px solid var(--ink); min-height: 60vh; scroll-margin-top: 8px; }
 .ag-grid { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: clamp(18px, 3vw, 40px); align-items: start; }
+/* The brief is first in the page (see layout() in agent-view.js); side by side, the steps stand to its left. */
+.ag-grid > .ag-timeline { grid-column: 1; grid-row: 1; }
+.ag-grid > .ag-right { grid-column: 2; grid-row: 1; }
 .ag-timeline { position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow-y: auto; scrollbar-width: thin; min-width: 0; }
 .ag-key { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; margin: 6px 0 10px; font-size: 0.78rem; color: var(--ink-2); }
 .ag-key li { display: inline-flex; align-items: center; gap: 5px; }
@@ -112,7 +115,7 @@
 
 @media (max-width: 900px) {
   .ag-grid { display: flex; flex-direction: column; }
-  .ag-right { order: -1; width: 100%; }
+  .ag-right { width: 100%; }
   .ag-timeline { position: static; max-height: none; width: 100%; }
 }
 @media (max-width: 560px) {
@@ -125,8 +128,7 @@
 }
 #try, #runs { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
 @media (max-width: 900px) { .ag-narrow.ag-see { display: block; } }
-/* The steps come first in the document and last on a narrow screen: anchored to them, the page jumps past an answer
-   added above. */
+/* On a narrow screen the steps are below the brief: anchored to them, the page would jump past an answer added above. */
 .ag-timeline { overflow-anchor: none; }
 .ag-grid:not(:has(.ag-brief)) .ag-back { display: none; }
 .ag-tick { font-family: var(--mono); font-size: 0.86em; overflow-wrap: anywhere; }
