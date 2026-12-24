@@ -16,6 +16,7 @@ const FILES = {
   ].join('\n'),
   'Dates.java': [' * they use. Therefore', ' * avoid storing factories obtained from {@link DateType} in {@code static}', ' * fields, since they only create one adapter.'].join('\n'),
   'go.mod': 'module example.test/thing\n\ngo 1.15\n\nrequire (\n)\n',
+  'reset.go': ['func (c *Context) reset() {', ...Array.from({ length: 14 }, (_, i) => `\tc.field${i} = nil`), '}', '', 'func other() {}'].join('\n'),
   'lint.yml': 'linters:\n  - gofmt\nformatters:\n  - gofmt\n',
 };
 const labels = ['Contributor 1', 'Contributor 2', 'Contributor 3', 'Contributor 4'];
@@ -36,6 +37,14 @@ const seen = () => ({
 const check = (brief, s = seen()) => checkBrief(brief, evidence(), s, { leaving: 0 });
 const file = (path, quote) => ({ type: 'file', path, quote });
 const good = [file('go.mod', 'module example.test/thing')];
+
+test('a short function quoted whole is found, also when it runs over more than twelve lines', async () => {
+  const whole = FILES['reset.go'].split('\n').slice(0, 16).join('\n');
+  const ask = async quote => (await check({ at_risk: [{ claim: 'reset clears every field.', citations: [file('reset.go', quote)] }] })).counts.accepted;
+  assert.equal(await ask(whole), 1);
+  assert.equal(await ask(whole.replace('field9 = nil', 'field9 = 0')), 0, 'one word changed in the middle');
+  assert.equal(await ask(whole.replace('\tc.field9 = nil\n', '')), 0, 'one line left out');
+});
 
 test('field names with stray marks are read, so their claims are checked and not lost', async () => {
   const items = n => Array.from({ length: n }, (_, i) => ({ claim: `claim ${i}`, citations: good }));
