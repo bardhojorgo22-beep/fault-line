@@ -1,11 +1,9 @@
 // How concentration changed: for each year, the commits made by then are replayed in the same order and with the same
 // authorship rules as today's numbers, so the last year equals them.
 import { fileAuthorship, truckFactorOf } from './doa.js';
+import { credibleDates } from './history.js';
 
 const yearOf = ts => new Date(ts * 1000).getUTCFullYear();
-const EARLIEST = Date.UTC(1980, 0, 1) / 1000; // earlier dates are broken clocks
-// Each year is a replay of the whole history, and one commit dated far ahead used to ask for thousands of them.
-const MAX_YEARS = 100;
 
 /**
  * log: [{ ts, who (-1 = bot), changes: [[path, 'A'|'M'|'D']] }] for every non-merge commit.
@@ -15,10 +13,12 @@ const MAX_YEARS = 100;
  */
 export function timeline(log, { keep = () => true, existing = () => null } = {}) {
   let start = Infinity; let end = -Infinity;
-  for (const c of log) if (c.ts >= EARLIEST) { if (c.ts < start) start = c.ts; if (c.ts > end) end = c.ts; }
+  // Each year is a replay of the whole history: a date that cannot be true must not add years (decades, or thousands).
+  const [earliest, latest] = credibleDates();
+  for (const c of log) if (c.ts >= earliest && c.ts <= latest) { if (c.ts < start) start = c.ts; if (c.ts > end) end = c.ts; }
   if (start === Infinity) return [];
   const out = [];
-  const last = Math.min(yearOf(end), yearOf(start) + MAX_YEARS - 1);
+  const last = yearOf(end);
   for (let year = yearOf(start); year <= last; year++) {
     const isLast = year === last;
     const before = Date.UTC(year + 1, 0, 1) / 1000;

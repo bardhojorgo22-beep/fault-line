@@ -82,17 +82,20 @@ function outlook(stalls, slows) {
 
 function describe({ folder, list, flagged, soleFiles, stalls, slows }, { scan, authors, touched, importers, neighbours, label, effects }) {
   const person = scan.people[flagged];
-  let mine = 0; let all = 0;
+  let mine = 0; let all = 0; let floor = false;
   for (const i of list) {
     all += scan.files[i].t; // every counted change, also by people the scan counts but does not list
-    for (const a of authors[i]) if (a.p === flagged) mine += a.dl;
+    const theirs = authors[i].find(a => a.p === flagged) || touched[i].find(t => t.p === flagged);
+    if (theirs) mine += theirs.dl;
+    // Of those who have left, the scan lists only a few per file, and one of the others may be this person.
+    else if (person.inactive && scan.files[i].u) floor = true;
   }
   const created = soleFiles.filter(i => scan.files[i].c === flagged).length;
   const why = [
     `Only author of ${soleFiles.length} of ${plural(list.length, 'file')} here (degree-of-authorship)`,
     effects ? outlook(stalls, slows) : null,
     created ? `Created ${created} of them` : null,
-    all ? `Made ${Math.round((100 * mine) / all)}% of the counted changes in this folder` : null,
+    all ? `Made ${floor ? 'at least ' : ''}${Math.round((100 * mine) / all)}% of the counted changes in this folder` : null,
     person.inactive ? `Inactive: no commit since ${person.last}` : null,
   ].filter(Boolean);
 
@@ -164,11 +167,12 @@ export function planToMarkdown(plan, { repo = 'repository', asOf = '', summary =
   if (summary.length) out.push(...summary.map(prose), '');
   for (const f of plan.folders) {
     out.push(`## ${f.folder === '(root)' ? '(repository root)' : `${prose(f.folder)}/`}`, '');
-    out.push(`**Flagged:** ${f.flagged.label}${f.flagged.inactive ? ' (inactive)' : ''}`, ...f.flagged.why.map(w => `- ${prose(w)}`), '');
+    // With names switched on, a label is whatever somebody typed into git.
+    out.push(`**Flagged:** ${prose(f.flagged.label)}${f.flagged.inactive ? ' (inactive)' : ''}`, ...f.flagged.why.map(w => `- ${prose(w)}`), '');
     const heading = f.successor?.thin ? 'Closest active person, but they barely know these files' : 'Suggested successor';
-    out.push(`**${heading}:** ${f.successor ? `${f.successor.label} (${prose(f.successor.why.join('; '))})` : prose(f.noSuccessorReason)}`);
+    out.push(`**${heading}:** ${f.successor ? `${prose(f.successor.label)} (${prose(f.successor.why.join('; '))})` : prose(f.noSuccessorReason)}`);
     if (f.successor?.thin) out.push('Plan on pairing them closely, or choose someone else.');
-    if (f.second) out.push(`**Also possible:** ${f.second.label}`);
+    if (f.second) out.push(`**Also possible:** ${prose(f.second.label)}`);
     out.push('', '**Document first:**', ...f.filesFirst.map(x => `- ${code(x.path)} (${prose(x.why)})`), '', '**Checklist:**', ...f.checklist.map(c => `- [ ] ${prose(c)}`), '');
   }
   return out.join('\n');

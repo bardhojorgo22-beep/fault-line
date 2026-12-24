@@ -134,6 +134,24 @@ test('the check: a citation must be real, shown to the agent, and quoted word fo
   }
 });
 
+test('the check: a commit subject copied from JSON is the same subject, escapes and all', async () => {
+  const seen = { ...seenAll(), commits: new Map([['abc1234', { subject: 'Revert "Fix the run loop"' }]]) };
+  const check = quote => checkBrief({ how_it_works: [{ claim: 'c', citations: [{ type: 'commit', sha: 'abc1234', quote }] }] }, fakeEvidence(), seen, { leaving: 0 });
+  const copied = await check('Revert \\"Fix the run loop\\"');
+  assert.deepEqual([copied.counts.rejected, copied.counts.escapedQuotes], [0, 1]);
+  assert.equal((await check('Revert "Fix the run loop"')).counts.escapedQuotes, 0);
+  for (const wrong of ['Revert \\"Fix the event loop\\"', 'something else']) assert.equal((await check(wrong)).counts.rejected, 1, wrong);
+});
+
+test('the check: a successor cannot rest on a citation past those that are checked', async () => {
+  // Contributor 2 has worked on b.py only. Six citations are checked, and they are all of a.py.
+  const ev = { ...fakeEvidence(), has: p => p === 'a.py' || p === 'b.py', isAuthorOrToucher: (p, who) => (p === 'b.py') === (who === 1) };
+  const citations = [...Array(6).fill(file('class A:')), { type: 'authorship', path: 'b.py', contributor: 'Contributor 2' }];
+  const r = await checkBrief({ successor: { contributor: 'Contributor 2', reason: 'Changed it.', citations } }, ev, seenAll(), { leaving: 0 });
+  assert.equal(r.brief.successor, null);
+  assert.deepEqual(r.rejected[0].kinds, ['successor_unshown']);
+});
+
 test('the check: a citation names the line the quote begins on, not where the search began', async () => {
   const source = ['import os', '', '# first', 'def save(self):', '    retry(', '        3)', '    return True'].join('\n');
   const ev = { ...fakeEvidence(), text: async () => source };
