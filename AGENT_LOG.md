@@ -586,15 +586,76 @@ commit subjects matched GitHub. Claims fully shown went from 17 of 30 to 21 of 3
   first screen could rarely show what had been quoted. The second reader's refusals have passed the git check, so theirs
   are kept now; the git check's are still left out.
 
-- **True quotes refused.** Looking for time to save: 49 of 65 saved runs (v39 to v41) filed their brief more than once,
-  each refiling costing another model call and another reading. The commonest first refusal was "the quoted text is not in
-  the lines read" (41, in 14 runs). Looked up in the files: 14 were comments quoted across several lines without their `//`
-  or `#` marks, 3 differed only in spacing, 12 were real text outside what had been read, 3 were not in the file at all, 9
-  were multi-line quotes that did not match as written. The joined comments are accepted now when every line is a comment
-  the agent was shown. Not yet measured with the model.
+- **True quotes refused.** Looking for time to save, saved runs of v39 to v41 were searched for the commonest first refusal:
+  "the quoted text is not in the lines read". Some were real comments quoted across several lines without their `//` or `#`
+  marks; those are accepted now when every line is a comment the agent was shown. Not yet measured with the model.
+- **A mistake in that search.** It read all 65 saved runs together, and 23 of them were from the held-out repositories. By
+  our own rule nobody looks at those while changing the agent. So the six repositories stopped being held out that day, and
+  six new ones, never run, were pinned instead (`heldOut2` in `eval/sets.json`). The version 39 baseline and the version 42
+  gate came before this and stand. The counts first written here are replaced by the ones without those runs: 32 of 42 runs
+  filed their brief more than once; 25 such refusals in 9 runs, of which 12 were real text outside what had been read, 9
+  did not match as written, 2 were joined comments and 2 differed only in spacing.
 
 The fixes are on `next/v43` with 250 tests passing. To do: measure v43 against v40 on new repositories, record the five
 runs again, then ask.
+
+## 48. Why claims fail the check: the traces, sorted by cause (24 December, 12:45 to 13:45)
+
+**The question:** which claims are refused, why, and is it the claim's fault or ours?
+
+**The data.** Every `submit_brief` span holds what the agent filed; every `verify citations` span holds what the check said.
+Read from Sentry for 54 runs of v39 to v43 (development, `fresh`, saved and website runs; no held-out ones): 94 filings, 645
+claims checked, 80 refused. 40 of the 54 runs filed twice. The 55 filings with a refusal or a field name the program does
+not know are in `eval/results/traces/filings-24dec.jsonl`.
+
+**What nobody had noticed: claims that were never checked.** Trace `834a202fb6ea4a85821bc2f26f174117` (spf13/cobra, v41):
+every span green, no issue, and the check says `claims_total 4`, `claims_unsupported 0`. The filing's arguments show 11
+items. Two lists arrived under names that start with a stray quotation mark, `"how_it_works` and `"questions`. The program
+looked for `how_it_works` and `questions`, found nothing, and counted nothing. In 18 of the 94 filings a field name was
+wrong; in 9 runs that hid 33 claims. The agent then filed again without knowing what was missing. **Three finished briefs had
+no questions at all** although the agent had written some (`834a202f`, `9745d488`, `b875c6eb`). No count could show it:
+the counts were of what the program had found.
+
+**How it was measured.** `eval/replay-filings.mjs` puts the same 55 filings through a version of the check, with the evidence
+rebuilt from each run's own steps. No model is called, so both versions judge the same claims.
+
+| Cause of the refusal, live version 40 | Refused | In runs | With version 44 |
+|---|---:|---:|---|
+| Field names wrong (`"questions`, `citation`) | 16 | 7 | 15 pass, 1 refused |
+| Words that are not in the file | 16 | 10 | 16 refused |
+| A comment quoted without its `//` or `#`, or with others | 15 | 6 | 15 pass |
+| Evidence for the successor that is not true | 11 | 9 | sentence refused; in 9 the person is kept with what git shows |
+| A quote of a few characters | 9 | 6 | 6 pass, 3 refused |
+| A line our own tool had cut short | 7 | 2 | refused in the replay; the tool shows whole lines now |
+| A line of a file filed as a commit | 6 | 3 | 6 pass |
+| Something else | 2 | 2 | 2 refused |
+| **All** | **82** | | **43 refused** |
+
+The check now sees 473 claims instead of 440. Of the 33 it had never seen, 30 pass and 3 are refused. The replay of version 40
+gives 82 refusals where Sentry recorded 80; the two extra are in one filing (`ec838542`).
+
+**So about half of the refusals were our fault, not the model's.** The 16 with words that are not in the file are what the
+check is for, and they are all still refused.
+
+**What changed (v44, branch `next/v44`, not live):**
+- Field names are put right before the check, and how many is on the span (`fault_line.verify.fields_put_right`). A name that
+  still means nothing is counted too (`fields_unknown`), so a lost list can no longer look like a clean run.
+- A comment is compared by its words, only when every line is a comment. A quote filed as a commit is checked as a quote of
+  the file. The tools show 400 characters of a line instead of 160 (3% more text in 13 repositories).
+- One rule is wider: a quote under 8 characters passes if it is a whole line that stands exactly once in the file.
+- Some rules are stricter. A quote found in several places gets no code added around it. A successor's untrue sentence is
+  removed even when the person is right.
+
+**Is the check weaker?** Every quote it accepted from those filings was altered and tried again (`eval/tamper.mjs`): one word
+changed, left out, added or exchanged, a number changed, another file named. 2,313 altered quotes, 0 accepted.
+
+**Not known yet:** what the model does with the new version. The replay shows what happens to claims already written. The live
+comparison is on 25 December, its rule written down before any run (`eval/results/compare-v44.md`).
+
+**Also fixed, found by a reviewer trying to break it:** a name split over two lines got past the name removal, and ordinary
+words of code were taken for names (`error` in gin, `jinja2` in jinja: 161 lines in 13 repositories shown wrongly to the
+model). A search of 509 tool results from 6 repositories for 2,669 contributors' names, handles and addresses found none; the
+same search finds 92 in the files as GitHub serves them.
 
 ## Also seen
 
