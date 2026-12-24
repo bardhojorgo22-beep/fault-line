@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-24 10:55 Tirana)
+# STATUS (updated 2026-12-24 10:48 Tirana)
 
 **Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>
 Long run in progress until 28 Dec 08:00 at the latest. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.

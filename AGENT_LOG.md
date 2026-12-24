@@ -517,7 +517,7 @@ The saved run is from before the fix and is to be re-recorded.
 
 A check that compares claims with the repository's data cannot catch data that is wrong in itself.
 
-## 44. Quote handling (v41) and first-week files (v42), measured (24 December, 09:15 to 10:55)
+## 44. Quote handling (v41) and first-week files (v42), measured (24 December, 09:15 to 10:48)
 **v41, a replay.** The same 24 saved runs, with their quotes as v41 would file them. The quotes of 67 of the 141 claims
 changed; those were graded five times each, old and new in the same batches, by the same grader
 (`gemini-3.1-flash-lite`). Mean of the five readings: fully shown by the quotes 37.8 before, 53.2 after (of 67); not shown
