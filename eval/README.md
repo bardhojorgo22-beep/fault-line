@@ -67,8 +67,13 @@ shorter than a live one would be; and the grader's batches mix claims from sever
 `sets.json` pins each repository to a commit and one departing contributor.
 
 - **Development** (8 repositories): look at anything, change the agent because of it.
-- **Held out** (6 repositories): **nobody tunes on these.** Look at the totals for the set, not at its briefs. If one of
-  them ever leads to a change in the agent, move it to development and choose a new one.
+- **Held out** (`heldOut2`, 6 repositories): **nobody tunes on these.** Look at the totals for the set, not at its briefs. If
+  one of them ever leads to a change in the agent, it stops being held out: choose a new one.
+- **`heldOut`** (6 repositories) was the held-out set until 24 December. That day its saved runs were read in detail together
+  with the others, by mistake, and examples from them led to a change in version 43. The results from before then (the
+  version 39 baseline, the version 42 gate) were made while it was still held out.
+- **`fresh`** and **`fresh2`** (5 each): new repositories for one comparison between two versions, its rule written down
+  before the first run. After that comparison they may be looked at.
 
 ## Files
 

@@ -1,6 +1,7 @@
 {
  "about": "Repositories for the handover agent's evaluation. Chosen by hand, each pinned to a commit, one departing contributor per repository.",
  "heldOutRule": "HELD-OUT: NOBODY MAY TUNE ON THE heldOut REPOSITORIES. Do not read their briefs, verdicts or errors while changing the agent's prompt, tools, checks or limits, and do not add them to any test or saved run. Look only at the aggregate numbers for the set. If someone does look in detail or changes the agent because of one of them, it stops being held out: move it to development and pick a new one.",
+ "heldOutHistory": "24 December 2026: while looking for the commonest refusals, saved runs of all sets were read together, the heldOut ones included, and examples from them led to a change in version 43. By the rule above those six stopped being held out that day. What was measured on them before then (the version 39 baseline and the version 42 gate) stands. heldOut2 takes their place: no version has run on it and nobody has read anything about it.",
  "personRule": "The active contributor who is the only author of the most files (the rule used to record the page's saved runs). Exception: pallets/click, expressjs/express and spf13/cobra keep the commit and contributor c1 of the older fixed test set (scripts/agent-testset.mjs), so that rows can be compared with it.",
  "runsPerRepo": 3,
  "development": [
@@ -27,5 +28,20 @@
     { "repo": "gin-gonic/gin", "commit": "69f6a439527f6109b7a345d66406228e3934c545", "person": "c1", "language": "Go" },
     { "repo": "BurntSushi/ripgrep", "commit": "496a9db8afade4e21334133af92fabff15f7cf4e", "person": "c1", "language": "Rust" },
     { "repo": "jqlang/jq", "commit": "8e5fe4a2dcb7c6c5b2f13f86684fa05410ae25d8", "person": "c1", "language": "C" }
+  ],
+  "fresh2": [
+    { "repo": "encode/starlette", "commit": "a82d6354056b4a4e6454d95868677077b7fbb60d", "person": "c1", "language": "Python" },
+    { "repo": "sindresorhus/got", "commit": "4167819633e1f340d1279e35a9996676dcbbc35f", "person": "c1", "language": "TypeScript" },
+    { "repo": "labstack/echo", "commit": "207d69645f7c30977d507021d4cf68d604fdaca1", "person": "c1", "language": "Go" },
+    { "repo": "tokio-rs/bytes", "commit": "67edc2b999d669eb4f471aff576e213dbcb58871", "person": "c1", "language": "Rust" },
+    { "repo": "redis/hiredis", "commit": "19a4db2a35f566e1d3f515b11d031020e090bd2f", "person": "c1", "language": "C" }
+  ],
+  "heldOut2": [
+    { "repo": "pytest-dev/pluggy", "commit": "0484f3b0ac17c056a1ddcb0edf1cde924146b63f", "person": "c1", "language": "Python" },
+    { "repo": "gorilla/mux", "commit": "db9d1d0073d27a0a2d9a8c1bc52aa0af4374d265", "person": "c2", "language": "Go" },
+    { "repo": "rust-lang/log", "commit": "38d4dd42bac93ebca745e1d5e935205275ae8861", "person": "c1", "language": "Rust" },
+    { "repo": "square/moshi", "commit": "fda59acd68a0fc884c16f659fcaa899d67d3e7ec", "person": "c1", "language": "Kotlin" },
+    { "repo": "slimphp/Slim", "commit": "ac00f5b242be32668e39e11c72cf301b97bec331", "person": "c2", "language": "PHP" },
+    { "repo": "tj/commander.js", "commit": "6d7d1143f1a681dae2116f216cf255212a6208f8", "person": "c1", "language": "JavaScript" }
   ]
 }
