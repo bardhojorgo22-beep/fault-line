@@ -1,7 +1,15 @@
-# STATUS (updated 2026-12-24 01:05 Tirana)
+# STATUS (updated 2026-12-24 01:45 Tirana)
 
 **Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>
-Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
+Long run in progress until 28 Dec 08:00 at the latest. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
+Work is on the branch `cloud/polish`; nothing more goes to `main` or the live site without Joani's yes.
+
+## Put the laptop back when you are home
+- **`monitor-timeout-ac` must go back to 10.** It was set to 0 (screen never off on mains) on 24 Dec so the laptop stays
+  reachable. Undo: `powercfg /change monitor-timeout-ac 10`.
+- Screen brightness was set from 100% to 0%. Turn it back up.
+- Remote Control now starts with every session (`remoteControlAtStartup: true` in `.claude\settings.json`). Keep it or
+  remove it, as you like.
 
 ## Changed today
 - Live: private repository names stay out of logs, risk ranking and first week, "doubts left in their files and commits",
