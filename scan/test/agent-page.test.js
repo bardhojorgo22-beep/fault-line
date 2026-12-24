@@ -161,3 +161,12 @@ test('every Sentry screenshot is small, lazy, described, and says which run it i
   assert.match(sources, /Not the run above/);
   assert.match(html, /nothing was billed/);
 });
+
+test('a claim sent back and never put right is not reported as fixed', async () => {
+  const { score, sentBack } = await import('../../web/src/story.js');
+  const run = JSON.parse(readFileSync(new URL('../../web/public/agent-runs/psf-requests.json', import.meta.url), 'utf8'));
+  assert.equal(run.tally.thrownOut, 1);
+  assert.equal(sentBack(run), 1);
+  assert.match(score(run).detail, /1 claim was sent back for the agent to correct\./);
+  assert.doesNotMatch(score(run).detail, /filed again/);
+});

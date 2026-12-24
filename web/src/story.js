@@ -55,7 +55,7 @@ export function struck(run) {
   return r ? { text: r.text, why: r.reasons.map(forReader).join(' '), by: 'check', turn: null, quoted: quotedBy(r) } : null;
 }
 
-/** How many claims the checks sent back on the way to this brief, including those filed again and then kept. */
+/** How many claims the checks sent back on the way to this brief, whether or not a correction was accepted. */
 export function sentBack(run) {
   const first = run.checks?.[0];
   return run.checks?.length > 1 && first ? lostAt(first) : 0;
@@ -91,7 +91,7 @@ export function score(run) {
     detail: [
       !support ? null : shown || !partly ? `The second reader found ${plural(shown, 'claim')} shown in full by their quotes${partly ? ` and ${num(partly)} in part` : ''}.`
         : `The second reader found no claim shown in full by its quotes: ${plural(partly, 'claim is', 'claims are')} shown in part.`,
-      back ? `${plural(back, 'claim was', 'claims were')} sent back and filed again.` : null,
+      back ? `${plural(back, 'claim was', 'claims were')} sent back for the agent to correct.` : null,
     ].filter(Boolean).join(' '),
   };
 }
