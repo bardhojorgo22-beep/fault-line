@@ -8,6 +8,7 @@ import { fileIndex, folderOf, KIND_WEIGHT } from './repograph.js';
  */
 export const RISK = Object.freeze({ perImporter: 2, importersMax: 10, changesMax: 10, nobodyElse: 8, barely: 4, barelyMax: 2 });
 export const TOP = 12;
+export const READ = 6; // of those, the files to read in the first week: the page lists them, and the agent is told them
 const FOLDERS = 4;
 
 // Example and benchmark code is not what breaks the product, and a tool's settings file is settings in any language.

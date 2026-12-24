@@ -36,6 +36,22 @@ node eval/replay.mjs --grade 5 --out eval/results/replay/quotes.json    # and gr
 - Traces go to Sentry with environment `eval`. Each result file holds its trace id, and how many spans Sentry's ingest
   accepted.
 
+## The first week
+
+The page lists six files for the successor to read in the first week (`web/src/week.js`). `first-week.mjs` counts how
+many of them a brief cites, with the page's own code.
+
+```
+node eval/first-week.mjs saved v39                  # no model
+set -a; . ~/.config/fault-line/agent.env; set +a
+bash eval/first-week.sh                             # agent v41 and this checkout, 4 development repositories, 2 runs each
+```
+
+Measured on 23 December 2026, before the agent was told the files (v42): the page's saved runs cited 9 of 30, the v39
+development runs 51 of 144. `first-week.sh` costs about 130 Gemini requests, about 80 of them to the writer's model
+(estimated from the v39 runs of the same four repositories: 6.8 requests a run, plus 1.1 for grading, 16 runs). If v41
+has already been run, point `BEFORE` at the checkout that holds those runs and only the new ones are made.
+
 ## Replaying a change to the checker
 
 `replay.mjs` measures a change to how the checker finishes a brief (which lines a quote takes in, which repeats it drops)
