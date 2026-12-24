@@ -39,7 +39,7 @@ function show(run, { note = null, follow = null, spans = run.spans, card = trace
   const head = runHead(run, [
     ['The note', () => goTo(view.title)],
     [removedLabel(run), () => goTo(checks.querySelector('h4'))],
-    [`${plural(card.steps, 'step')}${card.traced ? ', traced in Sentry' : ''}`, card.open],
+    [`How it worked: ${plural(card.steps, 'step')}${card.traced ? ', traced in Sentry' : ''}`, card.open],
   ], note);
   layout(stage, head, view.el, checks, card.el);
   steps = card;
@@ -89,7 +89,11 @@ async function savedRuns() {
   } catch { replace(stage, h('p', { class: 'muted' }, 'No examples are available. You can still try a project of your own below.')); return; }
   replace(chips, index.map(r => {
     const { name, what } = project(r.repo);
-    return h('li', null, h('button', { type: 'button', class: 'ag-pick', dataset: { slug: r.slug }, onClick: () => { history.replaceState(null, '', `#${r.slug}`); openSaved(r.slug, { scroll: true, spans: r.spans }); } },
+    return h('li', null, h('button', { type: 'button', class: 'ag-pick', dataset: { slug: r.slug }, onClick: () => {
+      if (running) return;
+      if (location.hash !== `#${r.slug}`) history.pushState({ example: true }, '', `#${r.slug}`); // so that Back returns to the example before
+      openSaved(r.slug, { scroll: true, spans: r.spans });
+    } },
       h('strong', null, name), what ? [' ', h('span', null, what)] : null));
   }));
   const asked = location.hash.slice(1);
@@ -106,10 +110,12 @@ document.getElementById('see').addEventListener('click', event => {
   else openSaved(first.slug, { scroll: true, spans: first.spans });
 });
 document.getElementById('to-steps').addEventListener('click', event => { if (steps) { event.preventDefault(); steps.open(); } });
-// An address typed or followed in a tab that is already open.
+// Back and Forward between examples, where the browser puts the page where it was, or an address typed in an open tab.
+// Without a name in the address it is the first example, unless a run of the visitor's own stands there: that one stays.
 window.addEventListener('hashchange', () => {
-  const r = index.find(x => x.slug === location.hash.slice(1));
-  if (r && r.slug !== shown) openSaved(r.slug, { scroll: true, spans: r.spans });
+  const slug = location.hash.slice(1);
+  const r = slug ? index.find(x => x.slug === slug) : shown && index.find(x => x.slug === found);
+  if (r && r.slug !== shown) openSaved(r.slug, { scroll: Boolean(slug) && !history.state?.example, spans: r.spans });
 });
 
 /* Live runs */
@@ -233,7 +239,7 @@ findForm.addEventListener('submit', async event => {
   const ref = parseRepo(input.value);
   if (!ref) {
     input.focus();
-    refuse(input.value.trim() ? `“${input.value.trim().slice(0, 60)}” is not the address of a project on GitHub. It looks like this: pallets/markupsafe.` : 'Type the address of a public project on GitHub. It looks like this: pallets/markupsafe.');
+    refuse(input.value.trim() ? `“${input.value.trim().slice(0, 60)}” is not the address of a project on GitHub. It looks like this: pallets/markupsafe. Or press one of the two below.` : 'Type the address of a public project on GitHub. It looks like this: pallets/markupsafe. Or press one of the two below.');
     return;
   }
   input.removeAttribute('aria-invalid');

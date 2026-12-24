@@ -163,7 +163,7 @@ test('the downloaded file lists them with their links and questions, and keeps a
   assert.match(md, /\*\*Not understood\*\*, \[test\/b\.py:1\]\(https:\/\/github\.com\/octo\/open\/blob\/a{40}\/test\/b\.py#L1\): `I don't know why this sleeps\.`/);
   assert.match(md, /\[commit aaaaaaa\]\(https:\/\/github\.com\/octo\/open\/commit\/aaaaaaa\)/);
   assert.match(md, /Ask them: Did you ever find the cause/);
-  assert.match(md, /One other person has changed this file too, so the comment may not be theirs\./);
+  assert.match(md, /One other person has changed this file too, so first ask whether they wrote this\./);
   assert.match(md, /The history shows nobody else changing this file\./);
   assert.ok(!markdown(run).includes('Doubts left in their files and commits'), 'a run saved without the search has no section');
   const none = markdown({ ...run, doubts: findDoubts({ scan, walk: { ...walk, log: [] }, order: [7, 3], objects, contents: new Map(), who: 0 }) });

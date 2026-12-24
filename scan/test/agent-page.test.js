@@ -6,7 +6,7 @@ import { rowsFromSpans, rowsFromSteps, readerReasons, itemTexts, verdicts, secon
 import { struck, quotedBy, score, firstDoubt, keySentence, forReader, refused, sentBack } from '../../web/src/story.js';
 import { markdown } from '../../web/src/agent-view.js';
 import { shortQuestion } from '../../web/src/doubts-view.js';
-import { project } from '../../web/src/projects.js';
+import { project, inPlainWords } from '../../web/src/projects.js';
 import { readRun } from '../../web/src/stream.js';
 
 const saved = name => JSON.parse(readFileSync(new URL(`../../web/public/agent-runs/${name}`, import.meta.url), 'utf8'));
@@ -290,4 +290,12 @@ test('a successor the program named is said to be the program\'s, once, in the d
   // The AI's own suggestion, as in every run so far, is still followed by the program's count.
   assert.match(markdown(run), /Counted by the program: Contributor \d+ has changed \d+ of the 271 files only Contributor 1 wrote\./);
   assert.doesNotMatch(markdown(run), /The program named them/);
+});
+
+test('the plain words stand only over the very comment they were written for, in each example that opens with one', () => {
+  const with1 = runs.map(({ run }) => firstDoubt(run)).filter(Boolean);
+  assert.ok(with1.length >= 3);
+  for (const d of with1) assert.ok(inPlainWords(d.quote), d.quote);
+  assert.equal(inPlainWords('XXX: unsure about something else'), null);
+  assert.equal(inPlainWords(undefined), null);
 });
