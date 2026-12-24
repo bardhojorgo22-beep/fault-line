@@ -52,16 +52,25 @@ async function checkCitation(c, evidence, seen) {
     const lines = (await evidence.text(path)).split('\n');
     // The quote may span a few lines; find where it starts among the lines that were actually shown.
     const span = (from, to) => compact(lines.slice(from - 1, to).map(l => l.slice(0, LINE_CHARS)).join(' '));
-    for (const n of [...shown].sort((a, b) => a - b)) {
-      for (let k = n; k < n + QUOTE_LINES && shown.has(k); k++) {
-        const found = [plain, fromJson].find(q => q && span(n, k).includes(compact(q)));
-        if (!found) continue;
-        // The search window opened on line n; the quote begins on the last line from which it can still be read whole.
-        let line = n;
-        while (line < k && span(line + 1, k).includes(compact(found))) line++;
-        const whole = completeSentence(lines, shown, line, k, path);
-        return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: whole?.quote ?? cut(found, 200), line: whole?.from ?? line },
-          from: whole?.from ?? line, to: k, grow: whole ? null : stop => codeUnder(lines, shown, line, k, path, stop) };
+    // A comment that runs over lines is often quoted without the mark that begins each one. Only for lines that are all
+    // comments: code is never stitched together this way.
+    const commented = (from, to) => {
+      const parts = lines.slice(from - 1, to).map(l => words(l.slice(0, LINE_CHARS), path));
+      return parts.every(w => typeof w?.kind === 'string') ? compact(parts.map(w => w.text).join(' ')) : '';
+    };
+    for (const [read, asQuoted] of [[span, q => q], [commented, q => q.replace(MARKER, '')]]) {
+      for (const n of [...shown].sort((a, b) => a - b)) {
+        for (let k = n; k < n + QUOTE_LINES && shown.has(k); k++) {
+          const found = [plain, fromJson].find(q => q && asQuoted(q) && read(n, k).includes(compact(asQuoted(q))));
+          if (!found) continue;
+          const said = asQuoted(found);
+          // The search window opened on line n; the quote begins on the last line from which it can still be read whole.
+          let line = n;
+          while (line < k && read(line + 1, k).includes(compact(said))) line++;
+          const whole = completeSentence(lines, shown, line, k, path);
+          return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: whole?.quote ?? cut(said, 200), line: whole?.from ?? line },
+            from: whole?.from ?? line, to: k, grow: whole ? null : stop => codeUnder(lines, shown, line, k, path, stop) };
+        }
       }
     }
     return no('quote_not_found', `the quoted text is not in the lines read from ${named}: "${cut(plain, 80)}"`);

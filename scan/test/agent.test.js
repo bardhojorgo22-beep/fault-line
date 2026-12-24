@@ -1327,3 +1327,18 @@ test('one sweeping commit does not put somebody first in line to take over', () 
   const { candidates } = evidence.tools.successor_candidates(evidence.newSeen(), 0);
   assert.deepEqual(candidates.map(c => [c.contributor, c.changed_this_many_of_those_files, c.commits_in_the_repository]), [['Contributor 3', 1, 5], ['Contributor 2', 3, 1]]);
 });
+
+test('the check: a comment quoted across its lines, without the marks, is found; code is not stitched together', async () => {
+  const file = ['const a = 1;', '// Retries stop after three tries, because the server bans', '// a client that keeps on asking.', 'export const limit = 3', 'export const wait = 2'];
+  const evidence = { real: p => p, shown: p => p, scrub: s => String(s ?? ''), under: async () => '', has: () => true, text: async () => file.join('\n'), labelToIndex: new Map() };
+  const seen = { files: new Map([['a.js', new Set([1, 2, 3, 4, 5])]]), commits: new Map(), authorship: new Set() };
+  const claim = quote => ({ claim: 'Retries are capped.', citations: [{ type: 'file', path: 'a.js', quote }] });
+  const run = async (quote, lines = seen) => checkBrief({ summary: '', at_risk: [claim(quote)], how_it_works: [], questions: [], successor: null }, evidence, lines, { leaving: 'Contributor 1' });
+  const joined = await run('because the server bans a client that keeps on asking.');
+  assert.equal(joined.rejected.length, 0, joined.rejected[0]?.reasons.join(' '));
+  assert.equal(joined.brief.at_risk[0].citations[0].line, 2);
+  assert.equal(joined.brief.at_risk[0].citations[0].quote, 'because the server bans a client that keeps on asking.');
+  assert.equal((await run('limit = 3 export const wait = 2')).rejected.length, 0, 'code on neighbouring lines was already accepted when it reads on');
+  assert.equal((await run('server bans a client that keeps on asking. export const limit')).rejected.length, 1, 'marks are not dropped across a comment and the code under it');
+  assert.equal((await run('the server bans a client', { ...seen, files: new Map([['a.js', new Set([2])]]) })).rejected.length, 1, 'the second line was never shown');
+});
