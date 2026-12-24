@@ -76,23 +76,39 @@ export function keySentence(quote) {
   return ['', String(quote), ''];
 }
 
-/** The score, in words: [big, rest] pairs. */
+/**
+ * Who did the second reading. A writer that runs out of quota mid-run can end up reading its own claims, so counting the
+ * models used is not enough. Runs recorded before this was noted can only say that there was a second reading.
+ */
+export function secondReading(run) {
+  const known = run.checks.filter(c => c.support && 'sameModel' in c.support).map(c => c.support.sameModel);
+  if (!known.length) return run.models.length === 1 ? 'same' : 'unknown';
+  return known.every(Boolean) ? 'same' : known.some(Boolean) ? 'partly' : 'other';
+}
+const READ = { other: 'A second AI read', partly: 'A second reading, partly by the same AI, took in', same: 'The same AI read again', unknown: 'A second reading took in' };
+
+/**
+ * The score, in words. A "point" is a claim, a question or the suggested successor: the program looked up the quotes of
+ * every one. The second reading takes in the claims alone, so it is counted apart, from the verdict each claim carries.
+ * -> { kept: [big, rest], read: about the second reading, or null, back: about what was sent back, or null }
+ */
 export function score(run) {
   const last = run.checks.at(-1);
   const kept = run.tally?.kept ?? last.accepted;
   const blank = (run.rejected?.length || 0) - refused(run).length;
   const all = run.tally ? run.tally.kept + run.tally.thrownOut - blank : last.claims;
-  const support = last.support;
-  const shown = run.tally?.shown ?? support?.shown ?? 0;
-  const partly = run.tally?.partly ?? support?.partly ?? 0;
+  const read = [...(run.brief?.at_risk || []), ...(run.brief?.how_it_works || [])].filter(c => c.support);
+  const shown = read.filter(c => c.support === 'shown').length;
+  const partly = read.length - shown;
   const back = sentBack(run);
+  const verdicts = read.length === 1 ? `shown ${shown ? 'in full' : 'in part'} by its quotes`
+    : !partly ? 'all shown in full by their quotes'
+      : !shown ? 'all shown only in part by their quotes'
+        : `${num(shown)} shown in full by their quotes, ${num(partly)} in part`;
   return {
-    kept: [`${kept} of ${all}`, support ? 'claims and questions in the brief passed both checks' : 'claims in the brief backed by git'],
-    detail: [
-      !support ? null : shown || !partly ? `The second reader found ${plural(shown, 'claim')} shown in full by their quotes${partly ? ` and ${num(partly)} in part` : ''}.`
-        : `The second reader found no claim shown in full by its quotes: ${plural(partly, 'claim is', 'claims are')} shown in part.`,
-      back ? `${plural(back, 'claim was', 'claims were')} sent back for the agent to correct.` : null,
-    ].filter(Boolean).join(' '),
+    kept: [`${kept} of ${all}`, `${all === 1 ? 'point is' : 'points are'} backed by the project’s own history`],
+    read: read.length ? `${READ[secondReading(run)]} the ${plural(read.length, 'claim')} among them: ${verdicts}.` : null,
+    back: back ? `${plural(back, 'point was', 'points were')} sent back for the AI to correct.` : null,
   };
 }
 

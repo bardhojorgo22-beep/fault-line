@@ -2,14 +2,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { rowsFromSpans, rowsFromSteps, readerReasons, itemTexts, verdicts, seconds, pacing } from '../../web/src/trace-rows.js';
+import { rowsFromSpans, rowsFromSteps, readerReasons, itemTexts, verdicts, seconds, pacing, reading } from '../../web/src/trace-rows.js';
 import { struck, quotedBy, score, firstDoubt, keySentence, forReader, refused, sentBack } from '../../web/src/story.js';
 import { markdown } from '../../web/src/agent-view.js';
+import { shortQuestion } from '../../web/src/doubts-view.js';
+import { project } from '../../web/src/projects.js';
+import { readRun } from '../../web/src/stream.js';
 
 const saved = name => JSON.parse(readFileSync(new URL(`../../web/public/agent-runs/${name}`, import.meta.url), 'utf8'));
 const index = saved('index.json');
 const runs = index.map(r => ({ ...r, run: saved(`${r.slug}.json`), spans: saved(`${r.slug}.trace.json`) }));
 const bySlug = slug => runs.find(r => r.slug === slug);
+const page = readFileSync(new URL('../../web/agent.html', import.meta.url), 'utf8');
+const words = html => html.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
 test('every saved run draws as a waterfall with both checks and no step of no length', () => {
   for (const { slug, run, spans } of runs) {
@@ -28,9 +33,39 @@ test('a span still running draws before it has any attributes', () => {
   assert.deepEqual(rows.map(r => [r.kind, r.open, r.title]), [['model', true, 'Model is thinking']]);
 });
 
-test('the run the page opens with had a claim thrown out, and shows what that claim had quoted', () => {
+test('the first screen quotes the run the page opens with, word for word', () => {
+  const figure = page.match(/<figure id="found"[^>]*data-slug="([a-z0-9-]+)">([\s\S]*?)<\/figure>/);
+  const { repo, run } = bySlug(figure[1]);
+  const doubt = firstDoubt(run);
+  assert.equal(words(figure[2].match(/<blockquote>([\s\S]*?)<\/blockquote>/)[1]), keySentence(doubt.quote)[1]);
+  assert.equal(words(figure[2].match(/<p class="ag-q">([\s\S]*?)<\/p>/)[1]), shortQuestion(doubt));
+  assert.ok(words(figure[2]).includes(` ${project(repo).name}, `), 'it says which project the words are from');
+});
+
+test('the first screen asks for no word a stranger would not know, and has one main button', () => {
+  const first = page.slice(page.indexOf('<header class="top">'), page.indexOf('<div id="stage"')).replace(/<a class="source wide"[\s\S]*?<\/a>/, '');
+  const examples = runs.map(r => Object.values(project(r.repo)).join(': '));
+  const seen = [words(first), page.match(/<title>([^<]*)/)[1], ...examples].join(' ');
+  assert.doesNotMatch(seen, /\b(claims?|commits?|repositor(y|ies)|repos?|sentry|trac(e|es|ed|ing)|briefs?|git|github|models?|agents?|spans?|tokens?)\b/i);
+  assert.equal(first.match(/class="ag-main"/g).length, 1);
+  assert.match(first, /<a id="see" class="ag-main" href="#stage">See a real example<\/a>/);
+});
+
+test('every project the page offers is described in a few words', () => {
+  const small = readFileSync(new URL('../../web/src/agent.js', import.meta.url), 'utf8').match(/tries\.append\(h\('ul', null, \[([^\]]+)\]/)[1].match(/[\w-]+\/[\w-]+/g);
+  assert.equal(small.length, 2);
+  for (const repo of [...runs.map(r => r.repo), ...small]) assert.ok(project(repo).what?.length > 10 && project(repo).what.length <= 40, repo);
+  assert.deepEqual(project('someone/their-thing'), { name: 'their-thing', what: null }); // nothing is made up for the rest
+});
+
+test('what a run sends to Google and Sentry is said in full, and its short version leaves out no warning', () => {
+  const [, short, full] = page.match(/<details class="ag-privacy">\s*<summary>([^<]*)<\/summary>\s*<p id="live-note"[^>]*>([^<]*)<\/p>/);
+  for (const part of [/^Public projects only/, /Google’s Gemini and to Sentry/, /Most names are removed first, but not all/]) assert.match(short, part);
+  for (const part of [/^Public repositories only\./, /Google’s Gemini free tier, which Google may use to improve its products, and records them in Sentry/, /Email addresses, and the names found in the history, are removed first/, /owner and name are sent as they are/, /can slip through/, /written on its own, in a file or a commit message, is not removed, so it reaches Google and Sentry\.$/]) assert.match(full, part);
+});
+
+test('a claim thrown out of a saved run is shown with what it had quoted', () => {
   const first = runs.find(r => r.backed < r.claims);
-  assert.equal(first.slug, runs[0].slug, 'the first chip is the run that opens');
   const out = struck(first.run);
   assert.ok(out, `${first.slug}: nothing to show`);
   assert.ok(out.quoted, `${first.slug}: the quote is not recorded`);
@@ -77,7 +112,7 @@ test('what was struck out, and why, is the run\'s own', () => {
     }
     const [kept, rest] = score(run).kept;
     assert.match(kept, /^\d+ of \d+$/);
-    assert.match(rest, /in the brief/);
+    assert.equal(rest, 'points are backed by the project’s own history');
   }
   assert.equal(forReader('at_risk: a second reader found that the quotes do not show this: It is only a def line.'), forReader(forReader('at_risk: a second reader found that the quotes do not show this: It is only a def line.')));
 });
@@ -167,6 +202,92 @@ test('a claim sent back and never put right is not reported as fixed', async () 
   const run = JSON.parse(readFileSync(new URL('../../web/public/agent-runs/psf-requests.json', import.meta.url), 'utf8'));
   assert.equal(run.tally.thrownOut, 1);
   assert.equal(sentBack(run), 1);
-  assert.match(score(run).detail, /1 claim was sent back for the agent to correct\./);
-  assert.doesNotMatch(score(run).detail, /filed again/);
+  assert.equal(score(run).back, '1 point was sent back for the AI to correct.');
+});
+
+/* What the page says a check did */
+
+test('the score never says the second AI read the questions: it counts the claims that carry its verdict', () => {
+  const words = {
+    'psf-requests': ['8 of 9', 'A second AI read the 5 claims among them: 3 shown in full by their quotes, 2 in part.'],
+    'pallets-flask': ['8 of 10', 'A second AI read the 5 claims among them: all shown only in part by their quotes.'],
+  };
+  for (const { slug, run } of runs) {
+    const claims = [...run.brief.at_risk, ...run.brief.how_it_works].filter(c => c.support);
+    const { kept, read } = score(run);
+    assert.ok(claims.length < parseInt(kept[0], 10), `${slug}: the questions are among the points`);
+    assert.ok(read.includes(`the ${claims.length} claims among them`), `${slug}: ${read}`);
+    assert.doesNotMatch(`${kept.join(' ')} ${read}`, /both checks/);
+    if (words[slug]) { assert.equal(kept[0], words[slug][0]); assert.equal(read, words[slug][1]); }
+  }
+  // Read by the writer itself, or not at all: neither is called a second AI.
+  const { run } = bySlug('psf-requests');
+  const by = sameModel => ({ ...run, checks: run.checks.map(c => ({ ...c, support: { ...c.support, sameModel } })) });
+  assert.match(score(by(true)).read, /^The same AI read again the 5 claims/);
+  const unread = { ...run, checks: [{ ...run.checks[0], support: null }], brief: { ...run.brief, at_risk: run.brief.at_risk.map(({ support, ...c }) => c), how_it_works: [] } };
+  assert.equal(score(unread).read, null);
+});
+
+test('the steps are said to be sent to Sentry, never to come from it', () => {
+  const web = file => readFileSync(new URL(`../../web/${file}`, import.meta.url), 'utf8');
+  for (const file of ['agent.html', 'src/agent.js', 'src/agent-view.js', 'src/trace-view.js']) assert.ok(!/as Sentry (recorded|has)/.test(web(file)), file);
+  assert.match(web('src/agent-view.js'), /Every step it took, as sent to Sentry/);
+});
+
+test('a wait is put down to what the agent waited for', () => {
+  const wait = (id, ms, reason) => ({ id, op: 'fault_line.wait', name: `wait: ${reason}`, at: 0, ms, ok: true, parent: null, attributes: { 'fault_line.wait.reason': reason } });
+  const overloaded = 'gemini-3.5-flash-lite: overloaded, trying once more';
+  const paced = 'gemini-3.5-flash-lite allows 15 requests a minute on the free tier';
+  assert.deepEqual(reading([wait(1, 1500, overloaded)]), ['It waited 1.5 s because a model was overloaded.']);
+  assert.deepEqual(reading([wait(1, 3000, paced), wait(2, 1500, overloaded), wait(3, 2000, 'gemini-3.1-flash-lite rate limit')]), ['It waited 5.0 s for the free tier’s limits and 1.5 s because a model was overloaded.']);
+  assert.deepEqual(reading([wait(1, 1500, 'gemini-3.5-flash-lite: network, trying once more')]), ['It waited 1.5 s because a model could not be reached.']);
+  const title = detail => rowsFromSteps([{ n: 1, at: 1500, ms: 1500, kind: 'wait', label: 'Waited 1.5 s', detail }])[0].title;
+  assert.deepEqual([overloaded, paced, 'x: timeout, trying once more'].map(title), ['Waits: the model was overloaded', 'Waits: the free tier’s limit', 'Waits: no answer in time']);
+  // On the saved runs: a wait whose step says "overloaded" is nowhere called a limit.
+  for (const { slug, run, spans } of runs) {
+    const why = run.steps.filter(s => s.kind === 'wait').map(s => s.detail);
+    const said = reading(spans).filter(l => l.startsWith('It waited')).join(' ');
+    assert.equal(!!said, why.length > 0, slug);
+    if (why.length && !why.some(w => /rate limit|requests/.test(w))) assert.doesNotMatch(said, /limits/, slug);
+  }
+});
+
+/* A live run */
+
+const streamed = (parts, broken) => {
+  const left = parts.map(p => new TextEncoder().encode(p));
+  return new Response(new ReadableStream({ pull(c) { if (left.length) c.enqueue(left.shift()); else if (broken) c.error(new TypeError('network error')); else c.close(); } }));
+};
+const line = o => `${JSON.stringify(o)}\n`;
+
+test('a finished run is kept when the connection drops after it has arrived', async () => {
+  const seen = [];
+  const steps = [line({ type: 'progress', message: 'Reading' }), line({ type: 'step', step: { n: 1 } })];
+  const result = line({ type: 'result', run: { person: 'Contributor 1' } });
+  assert.deepEqual(await readRun(streamed([...steps, result], true), m => seen.push(m.type)), { person: 'Contributor 1' });
+  assert.deepEqual(seen, ['progress', 'step']);
+  // Cut inside whatever follows, and a line split over two pieces.
+  assert.deepEqual(await readRun(streamed([result, '{"type":"sp'], true)), { person: 'Contributor 1' });
+  assert.deepEqual(await readRun(streamed([result.slice(0, 20), result.slice(20)], false)), { person: 'Contributor 1' });
+  assert.deepEqual(await readRun(streamed([result.trimEnd()], false)), { person: 'Contributor 1' });
+});
+
+test('a run cut off before it finished says so, and the agent\'s own refusal is passed on', async () => {
+  const step = line({ type: 'step', step: { n: 1 } });
+  await assert.rejects(readRun(streamed([step], true)), e => e.code === 'network' && /broke before the note was finished/.test(e.message));
+  await assert.rejects(readRun(streamed([step, '{"type":"resu'], false)), e => e.code === 'server' && /closed before the note arrived/.test(e.message));
+  const refusal = line({ type: 'error', code: 'daily_quota', message: 'No quota left.', traceId: 'abc' });
+  for (const broken of [true, false]) await assert.rejects(readRun(streamed([step, refusal], broken)), e => e.code === 'daily_quota' && e.message === 'No quota left. (Sentry trace abc)');
+});
+
+test('a successor the program named is said to be the program\'s, once, in the download too', () => {
+  const { run } = bySlug('tornadoweb-tornado');
+  const reason = 'Contributor 5 has changed 40 of the 271 files where Contributor 1 is the main author, most recently active on 2026-12-01.';
+  const named = markdown({ ...run, brief: { ...run.brief, successor: { contributor: 'Contributor 5', by: 'program', reason, citations: [{ type: 'authorship', path: 'tornado/web.py', contributor: 'Contributor 5' }], overlap: { files: 40, of: 271 } } } });
+  assert.ok(named.includes(`- Contributor 5: ${reason} The program named them, from its own count of who has changed these files: the AI gave no suggestion whose evidence held up.`));
+  assert.doesNotMatch(named, /Counted by the program/);
+  assert.match(named, /\[tornado\/web\.py\]\(https:/);
+  // The AI's own suggestion, as in every run so far, is still followed by the program's count.
+  assert.match(markdown(run), /Counted by the program: Contributor \d+ has changed \d+ of the 271 files only Contributor 1 wrote\./);
+  assert.doesNotMatch(markdown(run), /The program named them/);
 });
