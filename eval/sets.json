@@ -20,5 +20,12 @@
   { "repo": "serde-rs/json", "commit": "fb0e0849a5f39efdf2847519d762fd130ec9f290", "person": "c1", "language": "Rust" },
   { "repo": "square/retrofit", "commit": "15c73375c1bd118fcb8ddab24b77c95585b13269", "person": "c1", "language": "Java" },
   { "repo": "guzzle/guzzle", "commit": "fbc5dc33a2e3acbac915b72caa9a61340c4103e4", "person": "c1", "language": "PHP" }
- ]
+ ],
+  "fresh": [
+    { "repo": "pallets/jinja", "commit": "b09c8735acaa4c2672efd24a254c417c161c0ded", "person": "c1", "language": "Python" },
+    { "repo": "chalk/chalk", "commit": "96a79b9fd859b1d0b9e2d2a6ea53803262f22a7f", "person": "c1", "language": "JavaScript" },
+    { "repo": "gin-gonic/gin", "commit": "69f6a439527f6109b7a345d66406228e3934c545", "person": "c1", "language": "Go" },
+    { "repo": "BurntSushi/ripgrep", "commit": "496a9db8afade4e21334133af92fabff15f7cf4e", "person": "c1", "language": "Rust" },
+    { "repo": "jqlang/jq", "commit": "8e5fe4a2dcb7c6c5b2f13f86684fa05410ae25d8", "person": "c1", "language": "C" }
+  ]
 }

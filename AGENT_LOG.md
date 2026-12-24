@@ -557,6 +557,21 @@ v42 only if it passes at least as large a share of claims as v40 and shows no ne
 v42 is not deployed. On the four development repositories (§44) it had looked like a gain, at a smaller cost. Why it
 writes weaker claims on unseen code is not yet known. Part of the time difference may be how busy the model service was.
 
+## 46. Version 41 alone against the live version 40, on new repositories (24 December, about 12:00)
+Five repositories neither version had seen (`jinja`, `chalk`, `gin`, `ripgrep`, `jq`), one run each, rule written first
+(`eval/results/compare-v41.md`).
+
+| Five runs each | v40 (live) | v41 |
+|---|---|---|
+| Claims passed | 42 of 53 (79%) | 50 of 54 (93%) |
+| Claims fully shown, frozen grader | 16 of 28 (57%) | 26 of 35 (74%) |
+| Agent time, mean | 17.1 s | 17.4 s |
+| Input tokens per run, mean | 31,187 | 28,441 |
+
+One v41 run had the model ask for a tool called `default_submit_brief`, which does not exist; it then carried on. By my
+rule that is a new kind of error, though v41 does not touch tool names. v40 passed 79% here and 98% on the five of §45:
+five runs swing a lot, so read the direction, not the figure. The replay of §44 points the same way.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a

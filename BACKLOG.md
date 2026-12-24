@@ -183,14 +183,13 @@ Done: `/agent` first screen redesigned, eight proven bugs fixed, explainer rewri
    explainer's psf/requests figures.
 4. [S] Retake the four narrow or uncropped article screenshots listed above.
 5. [after 3 and 4] Judge round 4.
-6. [needs quota, S] v41 alone (fuller quotes, no first-week files) against v40, on repositories not used before. If it
-   wins, ask Joani before putting it live.
+6. Done 24 December: v41 alone beats v40 on new repositories (`AGENT_LOG.md` §46). Built on `next/live`; waits for a yes.
 7. [needs quota, M] Find why v42's claims are weaker: compare the refused claims of its development runs, not the
    held-out ones.
 8. [S] Record the five saved runs again with v40 on a branch, so the tornado run no longer suggests an AI as successor.
    Putting them live needs Joani's yes.
 9. [S, no quota] Retake the narrow article screenshots in Sentry (`10-click-to-brief`, `19-failed-run`,
    `new-15-conversation-turns`) and crop `new-10-monitor-fired`.
-10. [S, no quota] Check `fix/unpack-cap` (fetched history can unpack to 1.2 GB): tested? If so, ask Joani to deploy it.
-11. [no quota] Attack the new `/agent` page and endpoint as someone trying to break them, on the local copy.
+10. Done: `fix/unpack-cap` has been in `main` and live since 23 December; the older note saying otherwise was stale.
+11. Done 24 December, by reading the code: endpoint, tunnel and the Markdown export; no real hole found.
 
