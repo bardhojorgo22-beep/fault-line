@@ -7,7 +7,7 @@ import { tidyFiling } from './filing.js';
 
 export const SECTIONS = ['at_risk', 'how_it_works', 'questions'];
 const MIN_QUOTE = 8;
-const QUOTE_LINES = 12; // a quote may run over this many consecutive lines
+const QUOTE_LINES = 30; // a quote may run over this many consecutive lines: a short function, whole
 const MAX_CITATIONS = 6; // per claim: any further one is neither checked nor shown
 const squash = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 /** The first of these fields that holds a sentence. Models sometimes file a question as a "claim". */
@@ -68,7 +68,9 @@ async function checkCitation(c, evidence, seen) {
     };
     for (const [read, asQuoted] of [[span, q => q], [commented, wordsOnly]]) {
       for (const n of [...shown].sort((a, b) => a - b)) {
-        for (let k = n; k < n + QUOTE_LINES && shown.has(k); k++) {
+        let between = 0; // characters in the lines between the first and the last: once well past the quote's own, no longer window can fit it
+        for (let k = n; k < n + QUOTE_LINES && shown.has(k) && between <= 2 * String(c.quote).length + LINE_CHARS; k++) {
+          if (k > n + 1) between += squash(lines[k - 2]).length;
           const found = [plain, fromJson].find(q => q && asQuoted(q) && read(n, k).includes(compact(asQuoted(q))));
           if (!found) continue;
           const said = asQuoted(found);

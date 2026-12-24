@@ -3720,8 +3720,20 @@
    "refused": 4
   },
   "claims": 12,
-  "refused": 4,
+  "refused": 3,
   "kept": [
+   {
+    "section": "at_risk",
+    "text": "The `Context.reset` method manually clears state to prepare for pool reuse; failure to perfectly reset internal slices or maps here risks data leakage between requests.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "context.go",
+      "quote": "func (c *Context) reset() { c.Writer = &c.writermem c.Params = c.Params[:0] c.handlers = nil c.index = -1 c.fullPath = \"\" c.Keys = nil c.Errors = c.Errors[:0] c.Accepted = nil c.queryCache = nil c.formCache = nil c.sameSite = 0 *c.params = (*c.params)[:0] *c.skippedNodes = (*c.skippedNodes)[:0] }",
+      "line": 104
+     }
+    ]
+   },
    {
     "section": "at_risk",
     "text": "The `setWithProperType` reflection logic contains specific hacks for nested types like `[]MyId`, which makes the parsing logic brittle and difficult to modify without breaking form binding.",
@@ -3835,16 +3847,6 @@
    }
   ],
   "rejected": [
-   {
-    "section": "at_risk",
-    "text": "The `Context.reset` method manually clears state to prepare for pool reuse; failure to perfectly reset internal slices or maps here risks data leakage between requests.",
-    "kinds": [
-     "quote_not_found"
-    ],
-    "reasons": [
-     "the quoted text is not in the lines read from context.go: \"func (c *Context) reset() { c.Writer = &c.writermem c.Params = c.Params[:0] c.ha\""
-    ]
-   },
    {
     "section": "how_it_works",
     "text": "The logger constructs log output by building a byte buffer directly rather than formatting strings, minimizing memory allocations per request.",
