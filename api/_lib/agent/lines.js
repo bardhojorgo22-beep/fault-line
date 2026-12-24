@@ -83,7 +83,7 @@ export function insideOf(lines, path) {
 /* Comments and prose */
 
 // "*" and "#" only with a space after them: "*out = 0;" in C and "#closed = false;" in JavaScript are code.
-const MARKER = /^\s*(#+(?=[\s:!]|$)|\/\/+!?|\/\*+|\*(?=\s|$)|--(?=\s))\s?/;
+const MARKER = /^\s*(#+[:!]?(?=\s|$)|\/\/+!?|\/\*+|\*(?=\s|$)|--(?=\s))\s?/;
 const CODE = /[;{}=]|\)\s*:?\s*$|^(def|class|if|elif|else|for|while|return|import|from|const|let|var|function|public|private|try|except|raise|with)\b/;
 // The space before a closing mark belongs with the mark: two runs of spaces side by side, with the mark optional
 // between them, took minutes on a long line.
@@ -92,7 +92,7 @@ const STOPPED = /[.!?]["'`)\]}]*(?:\s*(?:\*\/|-->|"{3}|'{3}))?\s*$/; // a colon 
 const DOCUMENT = /\.(md|markdown|rst|txt|adoc)$/i;
 const DOCSTRING = /^\s*[rbu]?("{3}|'{3})/i;
 // What a comment says, without the marks that make it one: "#", "//" or "*" standing alone, and {@link X}, which reads as X.
-const LOOSE_MARK = /(^|\s)(?:#+|\/\/+!?|\/\*+|\*+\/?|--)(?=\s|$)/g;
+const LOOSE_MARK = /(^|\s)(?:#+[:!]?|\/\/+!?|\/\*+|\*+\/?|--)(?=\s|$)/g;
 const DOC_LINK = /\{@(?:link|linkplain|code|literal) ([^{}]{1,200})\}/g;
 export const wordsOnly = s => squash(String(s).replace(LOOSE_MARK, '$1').replace(DOC_LINK, '$1'));
 /** A quote without the comment mark it begins with, which a completed sentence has lost in the middle. */

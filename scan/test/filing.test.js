@@ -304,3 +304,15 @@ test('a comment is handed to the agent from where its sentence begins', () => {
   assert.equal(at('x = load()\n# Callers must hold the lock.', 2), 2, 'code above');
   assert.equal(at('# a\n# b\n# c\n# d must hold', 4), 2, 'two lines at most');
 });
+
+test('a quote that begins and ends in comments, with code between them, does not stop the run', async () => {
+  // The version before this one threw here. Found by quoting random lines of real files.
+  const text = '# Tables for the classes of characters\nCLASSES = (\n    1, 2,  # first row\n    # the rest is not used,\n    # so it stays empty\n)\n';
+  assert.equal((await printed('a.py', text, text.split('\n').slice(0, 4).join('\n'))).quote, '# Tables for the classes of characters\nCLASSES = (\n    1, 2,  # first row\n    # the rest is not used,');
+});
+
+test('a comment with a link in it is found, also where the link runs over two lines', async () => {
+  const java = '/**\n * It might behave like {@link #ALLOW}. Access is\n * checked by {@link\n * Filter}, once.\n */\n';
+  for (const quote of ['It might behave like {@link #ALLOW}. Access is checked', 'checked by {@link Filter}, once.']) assert.equal(typeof await printed('A.java', java, quote), 'object', quote);
+  assert.equal((await printed('a.py', '#: Shared ones are marked. A shared one\n#: must not be changed.\n', 'A shared one must not be changed.')).quote, '#: Shared ones are marked. A shared one must not be changed.');
+});

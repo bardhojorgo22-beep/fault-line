@@ -93,8 +93,9 @@ async function checkCitation(c, evidence, seen) {
         if (!said || said.length > QUOTE_LINES * LINE_CHARS) continue;
         // No line break can split a word. So a quote with a word that is in none of the lines is not there, and most lines
         // cannot be where it begins: they lack its first word.
-        if (!said.split(/[\s()[\]{}]+/).every(w => everything.includes(w.replace(/,$/, '')))) continue;
-        const opening = /^[^\s()[\]{}]*/.exec(said)[0];
+        if (!(said.match(/[\p{L}\p{N}_]+/gu) || []).every(w => everything.includes(w))) continue;
+        // (A link in a comment, {@link X}, is read as X, and may begin on the line above it.)
+        const opening = fits === isNote && everything.includes('{@') ? '' : /^[\p{L}\p{N}_]*/u.exec(said)[0];
         const starts = order.filter(n => fits(n) && alike(lines[n - 1].slice(0, LINE_CHARS)).includes(opening));
         for (const line of starts) {
           const far = reach(line, fits);
