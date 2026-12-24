@@ -11,7 +11,7 @@ const alike = (a, b) => { const x = words(a); const y = words(b); const both = [
 
 const CAUSES = {
   names: 'Field names the model got wrong', cut: 'A line our own tool had cut short', successor: 'The successor’s evidence invented',
-  comment: 'A comment quoted without its marks, or with others', short: 'A quote of a few characters', label: 'A line of a file filed as a commit', altered: 'Words that are not in the file', other: 'Something else',
+  comment: 'A comment quoted without its marks, or with others', short: 'A quote of a few characters', label: 'A line of a file filed as a commit', altered: 'Words that are not in the lines it had read', other: 'Something else',
 };
 function causeOf(r) {
   const k = r.kinds;
