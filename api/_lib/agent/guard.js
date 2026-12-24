@@ -47,13 +47,13 @@ export function makeGuard({ perHour = PER_VISITOR_PER_HOUR, perDay = PER_DAY, pe
       for (const [t, until] of used) if (until < now) used.delete(t);
       if (used.has(ticket)) return { status: 403, code: 'ticket', message: 'That request was already used. Try again.' };
       if (!solves(ticket, String(solution), difficulty)) return { status: 403, code: 'proof', message: 'The browser check did not pass. Reload the page and try again.' };
-      if (running) return { status: 429, code: 'busy', message: 'The agent is working on another request. Try again in a minute, or open a saved run.' };
+      if (running) return { status: 429, code: 'busy', message: 'The agent is working on another request. Try again in a minute, or open a real example.' };
       const today_ = new Date(now).toISOString().slice(0, 10);
       if (today_ !== day) { day = today_; today = 0; daily.clear(); }
-      if (today >= perDay) return { status: 429, code: 'daily', message: 'Today’s live runs are used up. The saved runs still work.' };
+      if (today >= perDay) return { status: 429, code: 'daily', message: 'Today’s live runs are used up. The real examples still work.' };
       const recent = (visits.get(who) || []).filter(t => now - t < 3600_000);
-      if (recent.length >= perHour) return { status: 429, code: 'visitor', message: `You can start ${perHour} live runs an hour. The saved runs have no limit.` };
-      if ((daily.get(who) || 0) >= perVisitorDay) return { status: 429, code: 'visitor', message: `You can start ${perVisitorDay} live runs a day. The saved runs have no limit.` };
+      if (recent.length >= perHour) return { status: 429, code: 'visitor', message: `You can start ${perHour} live runs an hour. The real examples have no limit.` };
+      if ((daily.get(who) || 0) >= perVisitorDay) return { status: 429, code: 'visitor', message: `You can start ${perVisitorDay} live runs a day. The real examples have no limit.` };
       used.set(ticket, Number(exp));
       daily.set(who, (daily.get(who) || 0) + 1);
       visits.set(who, [...recent, now]);

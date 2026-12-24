@@ -214,21 +214,29 @@ const claimList = (run, items, key, reasons) => (items.length
   ? h('ul', { class: 'ag-claims' }, items.map(x => claim(run, x[key], x.citations, x.why, x.support, reasons.get(x[key]))))
   : h('p', { class: 'muted' }, 'Nothing that passed the check.'));
 
+/** A doubt the program found: the words, the place, and what to ask about it. run: a run, or what is known of one so far. */
+function doubtLead(run, d) {
+  const [before, key, after] = keySentence(d.quote);
+  return [
+    h('blockquote', null, ...quoted(before), h('mark', null, ...quoted(key)), ...quoted(after)),
+    h('p', { class: 'ag-src' }, 'Found in ', outside(doubtLink(run, d), ...breakable(doubtPlace(d))), '. ', attribution(d)),
+    h('p', { class: 'ag-then' }, h('strong', null, `${askThem(run)}: `), shortQuestion(d)),
+  ];
+}
+
+/** While the agent is still at work: the first doubt, which needed no model. early: { repo, head, person, inactive, doubt } */
+export const earlyView = early => h('section', { class: 'ag-early' },
+  h('h3', null, 'Found already: one thing to ask'),
+  h('div', { class: 'ag-doubt-first' }, doubtLead(early, early.doubt)));
+
 /** What to ask the person: first the program's question about a doubt it found, then the AI's. */
 function askSection(run) {
   const d = firstDoubt(run);
   const asked = run.brief.questions;
-  const lead = d ? () => {
-    const [before, key, after] = keySentence(d.quote);
-    return h('li', { class: 'ag-claim ag-doubt-first' },
-      h('blockquote', null, ...quoted(before), h('mark', null, ...quoted(key)), ...quoted(after)),
-      h('p', { class: 'ag-src' }, 'Found in ', outside(doubtLink(run, d), ...breakable(doubtPlace(d))), '. ', attribution(d)),
-      h('p', { class: 'ag-then' }, h('strong', null, `${askThem(run)}: `), shortQuestion(d)));
-  } : null;
   return h('section', { dataset: { part: 'ask' } },
     h('h4', null, run.inactive ? 'Ask them, if they can still be reached' : 'Ask them before they leave'),
     d ? h('p', { class: 'muted' }, `The first comes from a doubt a program found in ${d.type === 'commit' ? 'the project’s history' : 'the code'}.${asked.length ? ` The AI wrote the other ${asked.length === 1 ? 'one' : num(asked.length)}.` : ''}`) : null,
-    d || asked.length ? h('ul', { class: 'ag-claims' }, lead?.(), asked.map(q => claim(run, q.question, q.citations, q.why))) : h('p', { class: 'muted' }, 'No question passed the check.'));
+    d || asked.length ? h('ul', { class: 'ag-claims' }, d ? h('li', { class: 'ag-claim ag-doubt-first' }, doubtLead(run, d)) : null, asked.map(q => claim(run, q.question, q.citations, q.why))) : h('p', { class: 'muted' }, 'No question passed the check.'));
 }
 
 /** What the program itself counted about the suggested successor, in words. */

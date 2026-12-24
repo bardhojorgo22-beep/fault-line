@@ -235,7 +235,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
 
   const usable = () => models.filter(m => !(spent.get(m) > now()));
   let model = usable()[0];
-  if (!model) throw new AgentError('quota', 'Today’s free model quota is used up. The saved runs still work.');
+  if (!model) throw new AgentError('quota', 'Today’s free model quota is used up. The real examples still work.');
 
   const agentAttributes = { 'gen_ai.agent.name': AGENT, 'gen_ai.provider.name': 'gcp.gemini', 'gen_ai.conversation.id': conversationId };
 
@@ -346,7 +346,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         if (e.code === 'bad_request' && !switched) throw new AgentError('model', 'The model rejected the request.');
         if (e.code === 'daily_quota') spent.set(model, now() + 3600_000);
         const next = usable().find(m => !tries.has(m));
-        if (!next) throw new AgentError(e.code === 'daily_quota' || e.code === 'rate_limit' ? 'quota' : 'model_unavailable', 'The free model is not available right now. The saved runs still work.');
+        if (!next) throw new AgentError(e.code === 'daily_quota' || e.code === 'rate_limit' ? 'quota' : 'model_unavailable', 'The free model is not available right now. The real examples still work.');
         step({ kind: 'switch', label: `Switched to ${next}`, detail: `${model}: ${WHY[e.code] || 'the request failed'}` });
         model = next; switched = true;
         // Thought signatures belong to the model that made them: give the new model the facts, not the old history.

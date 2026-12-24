@@ -55,6 +55,8 @@
 .ag-waiting { padding: 16px 20px; border-left: 4px solid var(--sole); background: var(--sheet); }
 .ag-waiting.failed { border-color: var(--slowed); }
 .ag-waiting p + p { margin-top: 8px; }
+.ag-early { margin-top: 18px; }
+.ag-early h3 { font: 700 1.15rem/1.25 var(--display); margin: 0 0 10px; }
 
 /* The note: a sheet of paper */
 .ag-note { min-width: 0; padding: 22px clamp(16px, 2.4vw, 34px) 28px; border: 1px solid var(--line); background: var(--sheet); overflow-wrap: anywhere; }

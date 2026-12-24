@@ -1222,14 +1222,14 @@ const counted = (name, trace) => items('trace_metric').filter(m => m.name === na
 const total = (name, where, trace) => counted(name, trace).filter(m => Object.entries(where).every(([k, v]) => m[k] === v)).reduce((n, m) => n + m.value, 0);
 
 /** One run through the endpoint's own path, with a scripted model; -> the finished run, or what it threw. */
-async function reported(script, { verdict, models = ['gemini-3.5-flash-lite'], marker }) {
+async function reported(script, { verdict, models = ['gemini-3.5-flash-lite'], marker, message = `the ${marker} file` }) {
   const answering = typeof script === 'function' ? script : model(script, [], { verdict });
   resetPacing();
   await freshSentry();
   const fx = fixtureWithPeople();
   writeFileSync(`${fx.dir}/src/${marker}.js`, 'export const marker = 1;\n'); // a commit of its own, so no cached answer is served
   fx.git(['add', '-A']);
-  fx.git(['commit', '-q', '-m', `the ${marker} file`]);
+  fx.git(['commit', '-q', '-m', message]);
   fx.head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir }).toString().trim();
   fx.pack = fx.git(['pack-objects', '-q', '--stdout', '--revs', '--delta-base-offset', '--filter=blob:none'], 'ada', `${fx.head}\n`);
   const gh = github(fx, []);
@@ -1240,7 +1240,7 @@ async function reported(script, { verdict, models = ['gemini-3.5-flash-lite'], m
       fetchImpl: withModel(gh, answering), write: m => events.push(m) }));
   } catch (e) { failed = e; }
   await flushSentry(2000);
-  return { run: events.find(e => e.type === 'result')?.run, failed };
+  return { run: events.find(e => e.type === 'result')?.run, failed, events };
 }
 
 test('a refused claim is a warning grouped by the kind of refusal, linked to the check in the trace, and counted', { skip: !hasGit() && 'git is not available' }, async () => {
@@ -1272,6 +1272,21 @@ test('a refused claim is a warning grouped by the kind of refusal, linked to the
   assert.equal(total('fault_line.claims', { verdict: 'refused' }, run.traceId), run.tally.thrownOut);
   assert.deepEqual(counted('fault_line.runs').map(m => [m.value, m.outcome, m.kind, m['sentry.environment'], m['sentry.release']]), [[1, 'ok', 'brief', 'development', `fault-line-agent@${VERSION}`]]);
   assert.equal(counted('fault_line.quota_refusals').length, 0);
+});
+
+test('the first doubt reaches the visitor before the agent has taken a step, and also when the agent then fails', { skip: !hasGit() && 'git is not available' }, async () => {
+  const message = 'Add a delay. I do not really understand why it is needed';
+  const done = await reported([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]], { marker: 'early', message });
+  const at = done.events.findIndex(e => e.type === 'early');
+  assert.ok(at > 0 && at < done.events.findIndex(e => e.type === 'step'), 'before the first step');
+  const early = done.events[at];
+  assert.deepEqual(early.doubt, done.run.doubts.items[0], 'the same one the finished note opens with');
+  assert.deepEqual([early.repo, early.head, early.person], [done.run.repo, done.run.head, done.run.person]);
+  for (const [name, email] of Object.values(PEOPLE)) assert.ok(!JSON.stringify(early).includes(name) && !JSON.stringify(early).includes(email));
+
+  const spentDay = async () => Response.json({ error: { details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }, { status: 429 });
+  const lost = await reported(spentDay, { marker: 'early-lost', message });
+  assert.ok(lost.failed && lost.events.some(e => e.type === 'early'));
 });
 
 test('a list filed under a name nobody knows: Sentry is warned, the model is told, and the claims come back', { skip: !hasGit() && 'git is not available' }, async () => {

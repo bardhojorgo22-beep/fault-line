@@ -8,7 +8,7 @@ import './doubts.css';
 import { h, replace, plural, reducedMotion, num, focusOn, say, skipLink } from './dom.js';
 import { scanRepo, ApiError } from './api.js';
 import { readRun } from './stream.js';
-import { runHead, traceCard, checksView, noteView, layout, goTo, isWide, longDate, removedLabel } from './agent-view.js';
+import { runHead, traceCard, checksView, noteView, earlyView, layout, goTo, isWide, longDate, removedLabel } from './agent-view.js';
 import { project } from './projects.js';
 import { traced } from './trace.js';
 import { fileIndex } from '../../scan/repograph.js';
@@ -130,9 +130,9 @@ async function solve(ticket, difficulty) {
 
 /**
  * One live request: a ticket, the proof of work, the POST inside a browser span, and the lines that come back.
- * trace: a trace view that the run is drawn into as it happens.
+ * trace: a trace view that the run is drawn into as it happens. early: takes what is found before the agent has written anything.
  */
-async function request(payload, attributes, trace) {
+async function request(payload, attributes, trace, early = () => {}) {
   const setup = await getJson('/api/agent');
   if (setup.blocked) throw new ApiError('region', 'Live runs are not offered in the EU, UK or Switzerland: Google’s free tier does not allow it there.');
   if (!setup.available) throw new ApiError('off', 'The agent is not set up on this copy of the site.');
@@ -145,6 +145,7 @@ async function request(payload, attributes, trace) {
       if (message.type === 'progress' || message.type === 'doing') trace.doing(message.message);
       else if (message.type === 'step') trace.step(message.step);
       else if (message.type === 'span') trace.span(message.span);
+      else if (message.type === 'early') early(message);
     });
   });
 }
@@ -176,9 +177,15 @@ async function investigate(repo, person) {
   const status = h('section', { class: 'ag-waiting' },
     h('p', null, 'The AI is reading what they wrote, one step after another. Its note appears here once it has been checked: a program looks up every quote in the project’s history, and a second reading asks whether each quote shows its point.'));
   layout(stage, h('header', { class: 'ag-run-head' }, pending, facts), status, card.el);
+  let found = null;
   goTo(pending); // the button that was pressed is now disabled, which would leave the keyboard nowhere
   try {
-    const run = await request({ repo, person: person.id }, { 'fault_line.repo': repo, 'fault_line.person': person.label }, card.main);
+    const run = await request({ repo, person: person.id }, { 'fault_line.repo': repo, 'fault_line.person': person.label }, card.main, early => {
+      if (mine !== turn) return;
+      found = earlyView(early);
+      status.append(found);
+      say('One thing to ask was found already. The note is still being written.');
+    });
     if (mine !== turn) return;
     card.finish(run);
     // Where the keyboard was on a step, it stays there; otherwise it goes to the finished note.
@@ -196,7 +203,7 @@ async function investigate(repo, person) {
     const message = reachable(e).message;
     pending.textContent = began ? 'The AI did not finish' : 'The AI did not start';
     facts.textContent = began ? 'The steps it took are below.' : 'No step was taken.';
-    replace(status, h('p', { role: 'alert' }, message), /saved runs/i.test(message) ? null : h('p', { class: 'muted' }, 'The real examples above work without it.'));
+    replace(status, h('p', { role: 'alert' }, message), /real examples?/i.test(message) ? null : h('p', { class: 'muted' }, 'The real examples above work without it.'), found);
     status.classList.add('failed');
     focusOn(pending);
   } finally {
