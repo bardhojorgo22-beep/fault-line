@@ -176,8 +176,8 @@ from click to brief, slow-tool and silent-model fixes, wait reasons as span attr
 
 Done: `/agent` first screen redesigned, eight proven bugs fixed, explainer rewritten, article plainer.
 
-1. [after 09:00, needs quota] Grade `feat/substance`, then measure `feat/first-week`. Both have `cloud/polish` merged in
-   and pass their tests (247 and 252).
+1. Done 24 December: both measured and merged (`AGENT_LOG.md` §44). Still open: small setup scripts in the first-week
+   list draw claims that cannot be quoted, and a quote that ends on an open bracket is not completed (2 of 56).
 2. [needs Joani's yes] Deploy, then one live run and a check of both pages. Freeze is 26 December 20:00.
 3. [needs quota] Re-record the five saved runs, then redo the article's saved-run table, the "of 30" counts and the
    explainer's psf/requests figures.

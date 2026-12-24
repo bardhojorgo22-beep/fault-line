@@ -517,6 +517,31 @@ The saved run is from before the fix and is to be re-recorded.
 
 A check that compares claims with the repository's data cannot catch data that is wrong in itself.
 
+## 44. Quote handling (v41) and first-week files (v42), measured (24 December, 09:15 to 10:55)
+**v41, a replay.** The same 24 saved runs, with their quotes as v41 would file them. The quotes of 67 of the 141 claims
+changed; those were graded five times each, old and new in the same batches, by the same grader
+(`gemini-3.1-flash-lite`). Mean of the five readings: fully shown by the quotes 37.8 before, 53.2 after (of 67); not shown
+4.8 before, 0.8 after. The second reader is sent about 15% more text. No new claims were written, so this measures the
+quotes, not a new run. Data: `eval/results/replay/quotes.json`.
+
+**v42 against v41.** Four development repositories, two runs each. Data: `eval/results/v41`, `eval/results/v42`.
+
+| Measure | v41 | v42 |
+|---|---|---|
+| First-week files the brief cites | 16 of 48 | 39 of 48 |
+| Claims fully shown, frozen grader | 44 of 51 | 45 of 56 |
+| Input tokens per run, mean | 34,740 | 38,547 |
+| Gemini requests of the runs | 65 | 52 |
+
+Coverage rose a lot. The share of claims fully shown fell, 86% to 80%. Eight runs a side is small, none of the four
+repositories is held out, and agent time (31.8 s and 19.4 s) depends too much on the model service to credit the change.
+
+**One live run of v42**, `pallets/markupsafe`, from a local copy: 7 of 14 claims and questions passed both checks in
+39 s. Refused: quotes from `.devcontainer/on-create-command.sh` and `bench.py` too short to check, a quote that was only
+`return (`, and claims the quoted lines did not show. v42 asks for the first-week files, and small setup scripts are hard
+to make claims about. Trace `0d53d52888b249ef88b2185c094215e2` (local run, not looked up in Sentry). Not fixed: quotes
+that end on an open bracket were 32 of 232 claims in v39 and are 2 of 56 in v42.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a

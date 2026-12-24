@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-24 01:56 Tirana)
+# STATUS (updated 2026-12-24 10:55 Tirana)
 
 **Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>
 Long run in progress until 28 Dec 08:00 at the latest. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
@@ -10,7 +10,11 @@ network drop in the Windows logs. Not covered: lid closed, screen locked, charge
 sleeps after 15 minutes).
 
 ## Waiting for your yes: put `cloud/polish` on the live site
+**Changed since the note of 01:56:** the measured agent changes (v41 and v42) are now part of it.
+
 **What would change**
+- The agent: claims keep fuller quotes, and the brief covers far more of the first-week files. Measured: 16 to 39 of
+  48 first-week files cited; share of claims fully shown 86% to 80%; input tokens up 11% (`AGENT_LOG.md` §44).
 - `/agent`: a new first screen. Three steps say what it does, it opens on the psf/requests run with the claim the check
   threw out beside the trace, the whole trace fits a laptop screen, the trace replays once, and there are three Sentry
   screenshots.
@@ -20,12 +24,14 @@ sleeps after 15 minutes).
 - Live runs: a saved answer or a wrong request no longer uses one of the 60 daily runs. Smaller fixes: a cut-off
   connection, punctuation in names in plan headings, a commit subject quoted with escapes.
 
-**What could break:** `/agent` changed a lot, and a real live run was not tried on the new code (only stand-in replies).
+**What could break:** `/agent` changed a lot. One real live run on the new code worked end to end (39 s, no console
+errors), but only 7 of its 14 claims and questions passed, on a repository with tiny setup scripts.
 Screenshots or a video that show a handover plan may no longer match its percentages. The Jira app is not touched.
 
-**How it was tested:** 240 scanner tests and 121 Jira app tests pass and the site builds. The built site, served here
+**How it was tested:** 252 scanner tests and 121 Jira app tests pass and the site builds. The built site, served here
 with the live security policy, showed no overflow, console errors or accessibility violations in Chromium, Firefox and
-WebKit at 320 and 1280 px. Not tested: Safari, a real phone, a screen reader, a real scan or live run.
+WebKit at 320 and 1280 px (before the agent changes, which do not change the pages' layout). Not tested: Safari, a
+real phone, a screen reader.
 
 **Roll back:** in `C:\Users\HP\fault-line-deploy` run
 `vercel rollback https://fault-line-h6cqpsg92-bardhojorgo22-beeps-projects.vercel.app` (the version live now, from 23 Dec
@@ -74,14 +80,11 @@ WebKit at 320 and 1280 px. Not tested: Safari, a real phone, a screen reader, a 
   plainer. Details of what a deploy would change are above.
 
 ## In progress
-- Better evidence for claims (`feat/substance`), to be graded after 09:00 on 24 Dec.
-- Having the brief cover the first-week files (`feat/first-week`), to be measured after grading.
-- After both: re-record the five saved runs. Until then the saved tornado run still shows the old successor.
+- Nothing is running. Both improvement branches are measured and merged into `cloud/polish`.
+- After a deploy: re-record the five saved runs and update the article's numbers. Until then the saved tornado run still
+  shows the old successor.
 
 ## Broken or weak
-- The writing model's free requests for 23 Dec ran out at about 17:39 (my testing). Until 09:00 on 24 Dec live runs use
-  the second model. Saved runs are unaffected. The quota monitor fired (`FAULT-LINE-7`); I make no more model calls
-  until 09:00.
 - The saved Flask run shows "0 of 5 claims fully shown by their quotes".
 - Safari and a real phone are untested.
 - A contributor's first name or surname written on its own is not removed before text goes to Gemini and Sentry.
