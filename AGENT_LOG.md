@@ -715,6 +715,13 @@ is refused again.
 **One filing could keep the server busy for 88 seconds (breaker, worst case made up).** 48 false quotes against 1,770 lines.
 The search now leaves out at once what cannot match: 0.1 s for the same filing, with the same result on all 94 real ones.
 
+**A true quote could stop a run (found by a random test, not by a trace).** To compare the faster search with the slow one,
+random lines of 853 files on this laptop were quoted, some with a word changed. The slow one threw an error on 36 of the first
+6,000 tries: a quote that begins and ends in comments with code between them. The live version 40 throws on them too (26 of
+4,000). Sentry has no such error in 14 days, so no recorded run is known to have hit it. On the tries where the slow search did
+not throw, the two gave the same answer 5,481 times out of 5,481, and in a second round 4,566 times out of 4,567. The one
+difference is a true quote of a script's first line without its "#", which is now refused.
+
 **A connection that goes silent** left the page waiting for ever. It gives up after 100 seconds.
 
 **The phone visitor** gave the rebuilt page 6 out of 10 (an earlier one gave the old page 3) and was lost one press in, at
