@@ -717,8 +717,8 @@ The search now leaves out at once what cannot match: 0.1 s for the same filing, 
 
 **A true quote could stop a run (found by a random test, not by a trace).** To compare the faster search with the slow one,
 random lines of 853 files on this laptop were quoted, some with a word changed. The slow one threw an error on 36 of the first
-6,000 tries: a quote that begins and ends in comments with code between them. The live version 40 throws on them too (26 of
-4,000). Sentry has no such error in 14 days, so no recorded run is known to have hit it. On the tries where the slow search did
+5,517 quotes: a quote that begins and ends in comments with code between them. The live version 40 throws on them too (26 of
+3,674). Sentry has no such error in 14 days, so no recorded run is known to have hit it. On the tries where the slow search did
 not throw, the two gave the same answer 5,481 times out of 5,481, and in a second round 4,566 times out of 4,567. The one
 difference is a true quote of a script's first line without its "#", which is now refused.
 
