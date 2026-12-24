@@ -192,7 +192,7 @@ Four things the traces showed (details in `AGENT_LOG.md`; open a trace yourself 
 
 - Sentry answered "OK" for the browser's span and stored none. The site's relay had dropped part of the message.
 - A silent model was asked twice, for 30 seconds each time, and the run failed.
-- One tool fetched files one by one and took about a fifth of a run.
+- One tool fetched files one after another and took about a quarter of a run.
 - The page said a second model had checked claims that the writer had checked itself.
 
 ### Privacy
@@ -278,8 +278,9 @@ first steps, the limits and the checks.
 **What did Sentry show that you would have missed?** A browser span that was accepted and never stored. And a failed
 run in which a silent model had been asked twice.
 
-**How did tracing change the agent?** The first traces showed it reading only the tops of files. After a change, quotes
-from below line 60 went from 0 of 29 to 17 of 21 on three test repositories.
+**How did tracing change the agent?** Traces showed a silent model being asked twice, so now the agent moves to another
+one. One showed correct quotes filed under the wrong type, so they are now checked as quotes. One led to reading tiny
+repositories up front: 8 answered model calls became 4.
 
 **Did your changes make it better?** Some did, on small samples. With the second reader, an outside model found 9 of 14
 claims fully shown, against 6 of 17 before. The price was fewer claims and more tokens.
