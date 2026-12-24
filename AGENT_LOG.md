@@ -652,7 +652,9 @@ others differ from the file (`writer` for `stream`, skipped lines, a space lost 
   removed even when the person is right.
 
 **Is the check weaker?** Every file quote it accepted from those filings was altered and tried again (`eval/tamper.mjs`): one word
-changed, left out, added or exchanged, a number changed, another file named. 2,319 altered quotes, 0 accepted.
+changed, left out, added or exchanged, a number changed, another file named. 2,319 altered quotes, 0 accepted. Repeated at 14:25
+on all 94 filings, after the changes of section 51 and with a seventh way (a commit nobody was shown): 692 true quotes pass, 4,005
+altered ones, 0 accepted.
 
 **What it may mean for speed.** Of 50 saved runs of v39 to v42 (development and `fresh`), 37 filed twice. Median agent time was
 14.6 s for the runs that filed once and 19.7 s for the others; the second round takes 34% of such a run, on average, and

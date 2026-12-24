@@ -109,7 +109,7 @@ The third row is what the check is for, and all 15 are still refused. But 43 of 
 
 The cobra filing from the top now counts 11 items, and all 11 pass. Of the 33 items the check had never seen, 30 pass and 3 are refused. Nothing that passed before is refused now.
 
-**Is it just a weaker check?** One rule did get wider: a quote of a few characters now passes if it is a whole line that stands only once in the file. So every file quote it accepted was altered and tried again: a word changed, added or left out, a number changed, another file named. Of 2,319 altered quotes it accepted none.
+**Is it just a weaker check?** One rule did get wider: a quote of a few characters now passes if it is a whole line that stands only once in the file. So every file quote it accepted was altered and tried again: a word changed, added or left out, a number changed, another file or an unknown commit named. All 4,005 altered copies were refused.
 
 This is version 44. The live site still runs version 40, until the two have been compared on repositories new to both.
 
