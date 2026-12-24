@@ -622,7 +622,7 @@ rebuilt from each run's own steps. No model is called, so both versions judge th
 | Cause of the refusal, live version 40 | Refused | In runs | With version 44 |
 |---|---:|---:|---|
 | Field names wrong (`"questions`, `citation`) | 16 | 7 | 15 pass, 1 refused |
-| Words that are not in the file | 16 | 10 | 16 refused |
+| Words that are not in the lines it had read | 16 | 10 | 16 refused |
 | A comment quoted without its `//` or `#`, or with others | 15 | 6 | 15 pass |
 | Evidence for the successor that is not true | 11 | 9 | sentence refused; in 9 the person is kept with what git shows |
 | A quote of a few characters | 9 | 6 | 6 pass, 3 refused |
@@ -634,8 +634,9 @@ rebuilt from each run's own steps. No model is called, so both versions judge th
 The check now sees 473 claims instead of 440. Of the 33 it had never seen, 30 pass and 3 are refused. The replay of version 40
 gives 82 refusals where Sentry recorded 80; the two extra are in one filing (`ec838542`).
 
-**So about half of the refusals were our fault, not the model's.** The 16 with words that are not in the file are what the
-check is for, and they are all still refused.
+**So about half of the refusals were our fault, not the model's.** The 16 in the second row are what the check is for, and
+they are all still refused. Compared letter by letter with the files: two are real code the agent had never been shown, the
+others differ from the file (`writer` for `stream`, skipped lines, a space lost in "globallyso").
 
 **What changed (v44, branch `next/v44`, not live):**
 - Field names are put right before the check, and how many is on the span (`fault_line.verify.fields_put_right`). A name that
@@ -648,6 +649,11 @@ check is for, and they are all still refused.
 
 **Is the check weaker?** Every quote it accepted from those filings was altered and tried again (`eval/tamper.mjs`): one word
 changed, left out, added or exchanged, a number changed, another file named. 2,313 altered quotes, 0 accepted.
+
+**What it may mean for speed.** Of 50 saved runs of v39 to v42 (development and `fresh`), 37 filed twice. Median agent time was
+14.6 s for the runs that filed once and 19.7 s for the others; the second round takes 34% of such a run, on average, and
+they read 35,743 input tokens against 24,830. In 23 of the 37 only the program had refused something (or a list was
+lost). With the new check 9 of those have nothing left to send back (`eval/refilings.mjs`). An estimate, not a measurement.
 
 **Not known yet:** what the model does with the new version. The replay shows what happens to claims already written. The live
 comparison is on 25 December, its rule written down before any run (`eval/results/compare-v44.md`).

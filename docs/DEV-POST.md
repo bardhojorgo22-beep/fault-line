@@ -84,7 +84,7 @@ The `submit_brief` span holds the filing and the `verify citations` span holds t
 | Why it was refused | Refused | Still refused after the fix |
 |---|---|---|
 | Field names wrong (`"questions`, `citation`) | 16 | 1 |
-| Words that are not in the file | 16 | 16 |
+| Words that are not in the lines it had read | 16 | 16 |
 | A code comment quoted without its `//` or `#` | 15 | 0 |
 | Untrue evidence for the successor | 11 | 11 (in 9 the person is kept, with what git shows) |
 | A quote of only a few characters | 9 | 3 |
