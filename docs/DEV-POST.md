@@ -9,7 +9,7 @@ cover_image: https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/mai
 1. Search for CONFIRM. Each one marks a first-person sentence about what you did or decided. Fix it or delete it.
 2. The screenshots and the evaluation table are filled in. Look at every picture once before posting.
 3. Image links point at the main branch.
-4. If the saved runs are recorded again, redo the saved-run table and every "of 30" number.
+4. If the saved runs are recorded again, redo the saved-run table, every "of 30" number and the picture of the page (docs/evidence/agent-page.jpg).
 
 Other titles:
 - My handover agent's evidence check passed a claim proven by one line: @property
@@ -54,6 +54,10 @@ The models are from Google Gemini's free tier. 3.5 Flash-Lite writes and 3.1 Fla
 ## Demo
 
 **https://fault-line-alpha.vercel.app/agent** (no sign-in).
+
+![The agent page on a saved psf/requests run: each step as Sentry recorded it, beside the claim the git check threw out and a doubt left in the code](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/agent-page.jpg)
+
+**The page:** on the left, each step as Sentry recorded it. On the right, a claim the git check threw out, with the words it had quoted, and a doubt somebody left in the code.
 
 Saved runs use no model quota. They show the brief, the lines behind each claim, what was thrown out and the spans sent to Sentry. Live runs share a small quota. Because of Google's free-tier terms, they are closed in the EEA, UK and Switzerland.
 
