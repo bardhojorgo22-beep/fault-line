@@ -3422,3 +3422,20 @@ confuse the new JavaScript reader takes 50 ms; a repository of same-named packag
 in sharkdp/bat, 44 in rust-lang/cargo, 38 code or script files in npm/cli. Source files in a known language there now
 count; the rest is still ignored. None of the five example repositories has such a file at its pinned commit.
 `cd scan && npm test`: 226 pass.
+
+### 24 Dec, night: eight bugs found by writing tests
+On `fix/cloud-bugs`, merged into `cloud/polish`. Each had a failing test before its fix.
+1. A source file called `history.js`, `news.py` or `changes.go` was left out as release notes.
+2. The handover plan's "Made N% of the counted changes in this folder" skipped files where the person is not an author.
+   On the five examples 58 of 271 such figures change (the largest, in click: 15% to 50%).
+3. Contributor names went unescaped into the headings of the downloaded plan.
+4. One commit dated in the future became "today", and everyone else looked inactive. The old test of a far-ahead date
+   now expects no extra years, instead of 100.
+5. A commit subject copied with JSON escapes was refused by the check.
+6. A successor could rest on a seventh citation, which is never checked.
+7. The main page showed the parser's or the browser's own error when a scan was cut off.
+8. Agent requests that asked no model used up the day's 60 shared live runs.
+
+The two refusal-counter tests in the backlog did not fail in 19 runs with one CPU core kept busy (14 tests a run);
+the commit that limits each counter to its own run's trace (`9019fd6`) came after the backlog line.
+`cd scan && npm test`: 234 pass. `cd app && npm test`: 121 pass. The web build succeeds. No model was called.
