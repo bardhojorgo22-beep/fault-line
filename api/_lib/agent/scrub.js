@@ -6,8 +6,8 @@
 
 const EMAIL = /[^\s<>()[\]"'`,;:]{1,254}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 const TRAILER = /^[ \t]*(co-authored-by|signed-off-by|reviewed-by|acked-by|reported-by|tested-by|suggested-by|helped-by|authored-by|cc|thanks)[ \t]*:.*$/gim;
-// "author ==" and "author :=" are code, not a credit.
-const ATTRIBUTION = /^.*(\bcopyright\b|\(c\)[ \t]*\d{4}|©|@author\b|\b(authors?|maintainers?|contributors?)["']?[ \t]*[:=](?!=)).*$/gim;
+// "author == request.user" and "author := load()" are code, not a credit; next to a quoted name they still are one.
+const ATTRIBUTION = /^.*(\bcopyright\b|\(c\)[ \t]*\d{4}|©|@author\b|\b(authors?|maintainers?|contributors?)["']?[ \t]*[:=](?!=(?!=?[ \t]*["'`]))).*$/gim;
 const THANKS = /\b([Tt]hanks|[Tt]hank you|[Tt]hx|[Cc]redits?(?: to)?|(?:[Rr]eported|[Ss]uggested|[Cc]ontributed|[Pp]atch(?:ed)?|[Ff]ix(?:ed)?) by)((?:\s{1,8}|\s{0,8}:\s{0,8})(?:to\s{1,8})?)(?!Contributor \d)(@[\w-]+|\p{Lu}[\p{L}'.-]+(?:[ \t]+\p{Lu}[\p{L}'.-]+){0,3})/gu;
 // "this@MainActivity.finish()" is Kotlin, not an address.
 const LABEL_AT = /^(this|super|return|break|continue)@/;

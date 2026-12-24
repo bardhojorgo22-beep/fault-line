@@ -200,7 +200,7 @@ test('ordinary code survives the removal of names', () => {
   const scrub = makeScrubber(zora, { keep: ['octo', 'open'] });
   for (const s of ['class CreditCard(models.Model):', 'if post.author == request.user:', 'author := load(id)', 'this@MainActivity.finish()', 'return@launch.cancel()', 'see https://github.com/features/actions and github.com/topics']) assert.equal(scrub(s), s);
   assert.equal(scrub('The race was fixed by Contributor 3 in 2019.', { prose: true }), 'The race was fixed by Contributor 3 in 2019.');
-  for (const [s, no] of [['Thanks: Jane Roe', /Roe/], ['credit to Jane Roe', /Roe/], ['fixed by Jane Roe', /Roe/], ['author = "Jane Roe"', /Roe/], ['  author => "Jane Roe"', /Roe/], ['this is jane.roe@Example.org', /roe/], ['github.com/janeroe', /janeroe/]]) assert.doesNotMatch(scrub(s), no, s);
+  for (const [s, no] of [['Thanks: Jane Roe', /Roe/], ['credit to Jane Roe', /Roe/], ['fixed by Jane Roe', /Roe/], ['author = "Jane Roe"', /Roe/], ['  author => "Jane Roe"', /Roe/], ['select(.author == "janeroe")', /janeroe/], ['author := "Jane Roe"', /Roe/], ["if (author === 'janeroe')", /janeroe/], ['this is jane.roe@Example.org', /roe/], ['github.com/janeroe', /janeroe/]]) assert.doesNotMatch(scrub(s), no, s);
 });
 
 test('a file name cannot write lines of its own into a prompt', () => {

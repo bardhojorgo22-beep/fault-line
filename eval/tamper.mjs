@@ -35,11 +35,13 @@ for (const r of rows) {
     scans.set(key, makeEvidence({ ref: { owner, repo }, result, ...inside }));
   }
   const evidence = scans.get(key);
+  console.error(`${r.t} ${r.repo}: ${tried} altered so far, ${slipped.length} accepted`);
   for (const claim of r.kept.filter(k => k.section !== 'successor')) for (const c of claim.citations.filter(x => x.type === 'file')) {
     const text = await evidence.text(c.path);
     const whole = flat(text);
     const seen = evidence.newSeen();
-    seen.files.set(c.path, new Set(text.split('\n').map((_, i) => i + 1))); // the kindest case: the whole file was shown
+    const around = Math.max(1, (c.line || 1) - 200); // the 400 lines around the quote were shown: more than an agent reads there
+    seen.files.set(c.path, new Set(text.split('\n').map((_, i) => i + 1).slice(around - 1, around + 399)));
     for (const [way, alter] of Object.entries(WAYS)) {
       const quote = alter(flat(c.quote));
       if (!quote || quote === flat(c.quote) || whole.includes(quote)) continue; // the altered words are truly in the file
@@ -53,7 +55,7 @@ for (const r of rows) {
       const elsewhere = await evidence.text(other.path);
       if (!flat(elsewhere).includes(flat(c.quote))) {
         tried++; count['another file named'] = (count['another file named'] || 0) + 1;
-        const s = evidence.newSeen(); s.files.set(other.path, new Set(elsewhere.split('\n').map((_, i) => i + 1)));
+        const s = evidence.newSeen(); s.files.set(other.path, new Set(elsewhere.split('\n').map((_, i) => i + 1).slice(0, 400)));
         const out = await checkBrief({ how_it_works: [{ claim: 'x', citations: [{ type: 'file', path: evidence.shown(other.path), quote: c.quote }] }] }, evidence, s, { leaving: 0 });
         if (out.counts.accepted) slipped.push({ way: 'another file named', path: other.path, quote: c.quote });
       }
