@@ -586,7 +586,14 @@ commit subjects matched GitHub. Claims fully shown went from 17 of 30 to 21 of 3
   first screen could rarely show what had been quoted. The second reader's refusals have passed the git check, so theirs
   are kept now; the git check's are still left out.
 
-The fixes are on `next/v43` with 249 tests passing. To do: measure v43 against v40 on new repositories, record the five
+- **True quotes refused.** Looking for time to save: 49 of 65 saved runs (v39 to v41) filed their brief more than once,
+  each refiling costing another model call and another reading. The commonest first refusal was "the quoted text is not in
+  the lines read" (41, in 14 runs). Looked up in the files: 14 were comments quoted across several lines without their `//`
+  or `#` marks, 3 differed only in spacing, 12 were real text outside what had been read, 3 were not in the file at all, 9
+  were multi-line quotes that did not match as written. The joined comments are accepted now when every line is a comment
+  the agent was shown. Not yet measured with the model.
+
+The fixes are on `next/v43` with 250 tests passing. To do: measure v43 against v40 on new repositories, record the five
 runs again, then ask.
 
 ## Also seen
