@@ -1,9 +1,9 @@
-2313 altered quotes checked, 0 accepted
+2319 altered quotes checked, 0 accepted
 {
-  'one word changed': 490,
-  'one word left out': 385,
-  'two words exchanged': 385,
-  'a word added': 431,
-  'a number changed': 135,
-  'another file named': 487
+  'one word changed': 491,
+  'one word left out': 386,
+  'two words exchanged': 386,
+  'a word added': 432,
+  'a number changed': 136,
+  'another file named': 488
 }
