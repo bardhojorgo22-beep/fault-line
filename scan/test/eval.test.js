@@ -7,7 +7,6 @@ import { join } from 'node:path';
 import { graderHash, gradeBrief, GRADER_MODEL } from '../../eval/grader.mjs';
 import { meteredFetch, readLedger, sent, stats, median, metricsOf, quotaDay, GEMINI_HOST, WRITER_MODEL } from '../../eval/lib.mjs';
 import { group } from '../../eval/summary.mjs';
-import { coverage, totals, table } from '../../eval/first-week.mjs';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 
@@ -95,23 +94,4 @@ test('a run becomes numbers; a failed or ungraded run adds nothing to the averag
   assert.equal(g.shareFullyShown.n, 1);
   assert.equal(g.inputTokens.n, 2);
   assert.equal(g.pooledShareFullyShown, 50);
-});
-
-test('first week: the files the page says to read, and how many the brief cites, over the runs both sides have', () => {
-  const cite = path => ({ citations: [{ type: 'file', path }] });
-  const holdings = { files: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((path, i) => ({ path, rank: i + 1 })) };
-  // A claim and a question count; a file below the first six, and a commit, do not.
-  const brief = { at_risk: [cite('a')], how_it_works: [cite('g'), { citations: [{ type: 'commit', sha: 'abc1234', path: 'c' }] }], questions: [cite('b')] };
-  const run = { holdings, brief, usage: { input: 100, output: 1 }, tally: { kept: 2, thrownOut: 0, shown: 1, partly: 1 }, checks: [], ms: 2000, waitMs: 0 };
-  assert.deepEqual(coverage(run), { read: 6, cited: 2 });
-  assert.equal(coverage({ ...run, holdings: undefined }), null);
-  const graded = { items: [{ section: 'at_risk', verdict: 'shown' }, { section: 'how_it_works', verdict: 'partly' }] };
-  const record = (repo, extra) => ({ repo, run, requests: { requests: 5 }, ...extra });
-  const sum = totals([record('o/x', { grade: graded }), record('o/x', {}), record('o/x', { run: null })]);
-  assert.deepEqual([sum.runs, sum.failed, sum.cited, sum.read, sum.shown, sum.claims, sum.inputTokens, sum.agentSeconds, sum.requests], [2, 1, 4, 12, 1, 2, 100, 2, 10]);
-  assert.equal(totals([record('o/x', {})]).shown, null); // not graded is not 0
-  const text = table([{ label: 'old', records: [record('o/x', {}), record('o/only-old', {})] }, { label: 'new', records: [record('o/x', {})] }]);
-  assert.match(text, /^1 repositories: o\/x$/m);
-  assert.match(text, /\| First-week "Read" files the brief cites \| 2 of 6 \(33%\) \| 2 of 6 \(33%\) \|/);
-  assert.doesNotMatch(text, /only-old/);
 });

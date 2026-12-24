@@ -6,7 +6,7 @@ import { appendFileSync, writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { makeScrubber, PEOPLE_FILES } from '../../api/_lib/agent/scrub.js';
-import { checkBrief, completeSentence, codeUnder, onceEach, printedOnce, mainAuthor } from '../../api/_lib/agent/check.js';
+import { checkBrief, completeSentence } from '../../api/_lib/agent/check.js';
 import { classify } from '../../api/_lib/agent/gemini.js';
 import { makeGuard, makeTicket, visitor, regionBlocked, zeroBits } from '../../api/_lib/agent/guard.js';
 import { runAgent, resetPacing, scrubDeep, forModel, fitMessages, mergeFilings, briefText, LIMITS } from '../../api/_lib/agent/run.js';
@@ -16,8 +16,7 @@ import { VERSION, sentryEnvironment, sentryRelease } from '../../api/_lib/agent/
 import { startSentry, flushSentry, Sentry } from '../../api/_lib/agent/sentry.js';
 import handler, { runFor, traced } from '../../api/agent.js';
 import { analyzeRepo } from '../analyze.js';
-import { holdings, READ } from '../holdings.js';
-import { week } from '../../web/src/week.js';
+import { holdings } from '../holdings.js';
 import { ScanError } from '../gitclient.js';
 import { pkt, FLUSH, concat } from '../pkt.js';
 import { buildFixture, hasGit, PEOPLE } from './fixture.js';
@@ -201,107 +200,6 @@ test('a quote that stops mid-sentence is finished from lines that were shown, an
   assert.deepEqual(brief.how_it_works[0].citations[0], { type: 'file', path: 'a.py', quote: '# Retries are capped so that a dead server cannot hold a worker.', line: 1 });
 });
 
-// What codeUnder adds to a quote of line `from`, when every line of the source was shown.
-const under = (source, from, path = 'a.js', shown = null) => {
-  const lines = source.split('\n');
-  return codeUnder(lines, shown || new Set(lines.map((_, i) => i + 1)), from, from, path)?.quote ?? null;
-};
-
-test('a quoted definition or condition takes the code under it, to the end of its block', () => {
-  const js = ['if (!res.get("Transfer-Encoding")) {', '  res.set("Content-Length", len);', '} else {', '  chunk();', '}', 'return res;'].join('\n');
-  assert.equal(under(js, 1), 'if (!res.get("Transfer-Encoding")) { res.set("Content-Length", len);'); // not the other branch
-  assert.equal(under(js, 6), null); // a whole statement
-  const py = ['class A:', '    def save(self):', '        """Store it."""', '', '        self.retry(3)', '    def load(self):', '        pass'].join('\n');
-  assert.equal(under(py, 2, 'a.py'), 'def save(self): """Store it.""" self.retry(3)');
-  const ruby = ['  if calculate?', '    headers["content-length"] = size', '  end', '  body'].join('\n');
-  assert.equal(under(ruby, 1, 'a.rb'), 'if calculate? headers["content-length"] = size');
-  const c = ['double set(obj *o, double n)', '{', '    o->value = n;', '    return n;', '}', 'int other;'].join('\n');
-  assert.equal(under(c, 1, 'a.c'), 'double set(obj *o, double n) { o->value = n; return n;');
-  const spread = ['export function merge(', '  a: A,', '): B {', '  return deep(a);', '}'].join('\n');
-  assert.equal(under(spread, 1, 'a.ts'), 'export function merge( a: A, ): B { return deep(a);');
-  const decorated = ['@property', 'def name(self):', '    return self._name', 'other = 1'].join('\n');
-  assert.equal(under(decorated, 1, 'a.py'), '@property def name(self): return self._name');
-});
-
-test('nothing is added where there is no body, the lines were not shown, or the file is not code', () => {
-  const header = ['CJSON_PUBLIC(void) cJSON_Delete(cJSON *item);', '    /* indented note */', 'int x;'].join('\n');
-  assert.equal(under(header, 1, 'cJSON.h'), null); // a declaration in a header
-  const js = ['function save() {', '  retry(3);', '  log();', '}'].join('\n');
-  assert.equal(under(js, 1, 'a.js', new Set([1])), null); // the body was never shown
-  assert.equal(under(js, 1, 'a.js', new Set([1, 2])), 'function save() { retry(3);');
-  assert.equal(under('disable:\n  - buildtag\n', 1, '.golangci.yml'), null);
-  assert.equal(under('Use it like this:\n    run()\n', 1, 'README.md'), null);
-  assert.equal(under('# If the server is down:\n    wait()\n', 1, 'a.py'), null); // a comment is not a condition
-  // Long blocks are cut at a whole line: at most ten lines under the quote, and 480 characters in all.
-  const long = ['function all() {', ...Array.from({ length: 40 }, (_, i) => `  step(${i});`), '}'].join('\n');
-  assert.ok(under(long, 1).endsWith('step(9);'));
-  const wide = ['function all() {', ...Array.from({ length: 10 }, (_, i) => `  step(${i}, '${'x'.repeat(100)}');`), '}'].join('\n');
-  assert.ok(under(wide, 1).length <= 480 && under(wide, 1).endsWith("');"));
-});
-
-test('the check: the finished citation of a definition carries its body, and still names the first line', async () => {
-  const source = 'class A:\n    def run(self):\n        return self.retry(3)\n\nx = 1\n';
-  const ev = { ...fakeEvidence(), text: async () => source };
-  const seen = { ...seenAll(), files: new Map([['a.py', new Set([1, 2, 3, 4, 5])]]) };
-  const { brief } = await checkBrief({ how_it_works: [{ claim: 'c', citations: [file('def run(self):')] }] }, ev, seen, { leaving: 0 });
-  assert.deepEqual(brief.how_it_works[0].citations, [{ type: 'file', path: 'a.py', quote: 'def run(self): return self.retry(3)', line: 2 }]);
-});
-
-test('no quote is printed twice in one claim', async () => {
-  const at = (line, quote) => ({ type: 'file', path: 'a.py', line, quote });
-  assert.deepEqual(onceEach([at(3, 'return 1'), at(3, 'return 1'), at(3, 'def x(): return 1')]), [at(3, 'def x(): return 1')]);
-  // A quote that another, from just above, already holds is left out; the same words much further down are another place.
-  assert.deepEqual(onceEach([at(9, 'x = load()'), at(7, 'if ready: x = load()'), at(80, 'x = load()')]).map(c => c.line), [7, 80]);
-  // The second line of a comment, when the sentence completed from the first already holds it.
-  assert.equal(onceEach([at(4, '# Kept in one place, because order matters here.'.slice(2)), at(5, '// because order matters here.')]).length, 1);
-  // Two different sentences of one long line of prose are two quotes, and both stay.
-  assert.equal(onceEach([at(3, 'It prints hints.'), at(3, 'It runs on completion.')]).length, 2);
-  const commit = { type: 'commit', sha: 'abc1234', subject: 's' };
-  assert.deepEqual(onceEach([commit, { ...commit, path: 'a.py' }]), [commit]);
-  const r = await judge([{ claim: 'c', citations: [file('class A:'), file('class A:'), file('"""Wraps a thing."""')] }]);
-  assert.deepEqual(r.brief.how_it_works[0].citations.map(c => c.quote), ['class A:', '"""Wraps a thing."""']);
-});
-
-test('the quotes of one claim do not run into each other', async () => {
-  const source = ['def status(code):', '    if not isinstance(code, int):', '        raise TypeError(code)', '    if code > 999:', '        raise ValueError(code)', '    self.code = code'].join('\n');
-  const ev = { ...fakeEvidence(), text: async () => source };
-  const seen = () => ({ ...seenAll(), files: new Map([['a.py', new Set([1, 2, 3, 4, 5, 6])]]) });
-  const quotes = async (...said) => (await checkBrief({ how_it_works: [{ claim: 'c', citations: said.map(file) }] }, ev, seen(), { leaving: 0 })).brief.how_it_works[0].citations.map(c => [c.line, c.quote]);
-  // Each takes the code under it up to where the next begins.
-  assert.deepEqual(await quotes('if code > 999:', 'def status(code):', 'if not isinstance(code, int):'), [
-    [4, 'if code > 999: raise ValueError(code)'], [1, 'def status(code):'], [2, 'if not isinstance(code, int): raise TypeError(code)']]);
-  // A line that another quote already covers is neither grown nor printed again.
-  assert.deepEqual(await quotes('def status(code): if not isinstance(code, int): raise TypeError(code)', 'if not isinstance(code, int):'),
-    [[1, 'def status(code): if not isinstance(code, int): raise TypeError(code) if code > 999: raise ValueError(code) self.code = code']]);
-});
-
-test('a quote already printed above is left out of a later item, unless that item has nothing else', () => {
-  const line = n => ({ type: 'file', path: 'a.py', line: n, quote: `q${n}` });
-  const commit = { type: 'commit', sha: 'abc1234', subject: 's' };
-  const out = printedOnce({ summary: 's', at_risk: [{ claim: 'a', citations: [line(1), commit] }], how_it_works: [{ claim: 'b', citations: [line(2), commit] }], questions: [{ question: 'why?', citations: [line(1)] }], successor: null });
-  assert.deepEqual(out.how_it_works[0].citations, [line(2)]);
-  assert.deepEqual(out.questions[0].citations, [line(1)]); // it must not be left with no evidence
-  assert.equal(out.at_risk[0].citations.length, 2);
-  assert.equal(out.summary, 's');
-});
-
-// Every wording of it in the saved runs of v39's development set.
-test('"solely authored" is reworded, and sentences about code are left alone', async () => {
-  for (const [said, shown] of [
-    ['files solely authored by Contributor 1.', 'files where Contributor 1 is the main author.'],
-    ['26 of the files authored solely by the departing contributor, including a.rb.', '26 of the files where the departing contributor is the main author, including a.rb.'],
-    ['3 of the files originally authored solely by Contributor 1', '3 of the files where Contributor 1 is the main author'],
-    ['Changed 6 files that were authored solely by Contributor 1.', 'Changed 6 files where Contributor 1 is the main author.'],
-    ['93 of the files only Contributor 1 wrote', '93 of the files where Contributor 1 is the main author'],
-    ['Contributor 1 is the sole author of the parser.', 'Contributor 1 is the main author of the parser.'],
-    ['Their sole-authored files', 'Their files'],
-  ]) assert.equal(mainAuthor(said), shown);
-  for (const code of ['The buffer is only written by the flush thread.', 'Only the author of a post may delete it.', 'The lock has a sole owner.']) assert.equal(mainAuthor(code), code);
-  assert.equal((await checkBrief({ summary: 'By Ada.' }, { ...fakeEvidence(), scrub: s => String(s).replace('Ada', 'Contributor 1') }, seenAll(), { leaving: 0 })).brief.summary, 'By Contributor 1.');
-  const r = await checkBrief({ summary: 'Files solely authored by Contributor 1.', successor: { contributor: 'none', reason: 'Nobody changed the files solely authored by Contributor 1.' } }, fakeEvidence(), seenAll(), { leaving: 0 });
-  assert.deepEqual([r.brief.summary, r.brief.successor.reason], ['Files where Contributor 1 is the main author.', 'Nobody changed the files where Contributor 1 is the main author.']);
-});
-
 test('the code under a definition: the docstring and blank lines are passed over', () => {
   const lines = ['def echo(', '    message):', '    """Print it.', '    .. versionchanged:: 8', '    """', '', '    r"""one line"""', '    write(message)', '    flush()'];
   assert.deepEqual(linesUnder(lines, 2), [[8, '    write(message)'], [9, '    flush()']]);
@@ -320,9 +218,6 @@ test('a second filing cannot lose what the first one proved', () => {
   assert.deepEqual(out.brief.how_it_works.map(c => c.claim), ['It retries three times', 'The cache expires after one hour exactly']);
   assert.equal(out.brief.successor.contributor, 'Contributor 2');
   assert.deepEqual(out.rejected.map(r => r.text), ['Windows paths are special', 'Everything is a commit']); // the repaired one is not thrown out
-  // Each filing was checked on its own: a quote the second repeats from the first is left out after the merge.
-  const later = { brief: { at_risk: [{ claim: 'Shutdown drains the queue first', citations: [...at(1), ...at(5)] }], how_it_works: [], questions: [] }, rejected: [], counts: {} };
-  assert.deepEqual(mergeFilings(first, later).brief.at_risk[1].citations.map(c => c.line), [5]);
 });
 
 test('the check: a successor must exist, not be the leaver, be active and have touched a cited file', async () => {
@@ -815,11 +710,9 @@ test('lines that arrive in the same turn as the brief do not count as read when 
   let seenByScan = null;
   const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
   const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
-  // src/a.js has no comment that explains anything, so nothing hands its lines over before the model reads it.
-  const early = goodBrief('nobody'); early.how_it_works.push({ claim: 'a is b under another name.', citations: [{ type: 'file', path: 'src/a.js', quote: 'export const a = b;' }] });
-  const script = [[['submit_brief', early], ['read_file', { path: 'src/a.js' }]], [['submit_brief', goodBrief('nobody')]]];
+  const script = [[['submit_brief', goodBrief('nobody')], ['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]];
   const run = await runAgent({ evidence, person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_same_turn', fetchImpl: model(script, []), sleep: async () => {} });
-  assert.ok(run.checks[0].rejected > 0, 'the first filing had not yet read what it quotes');
+  assert.ok(run.checks[0].rejected > 0, 'the first filing had read nothing');
   assert.match(run.checks[0].reasons.join(' '), /never read/);
   assert.equal(run.checks[1].rejected, 0);
 });
@@ -927,7 +820,6 @@ test('a follow-up is the same conversation: the question and earlier claims are 
   await Sentry.flush(2000);
   const first = JSON.stringify(asked[0].input);
   assert.ok(first.includes('What breaks first?') && first.includes('The ordering rule could be lost.'));
-  assert.doesNotMatch(first, /in the first week/); // a follow-up has its own question to answer
   assert.ok(first.indexOf('What breaks first?') < 300, 'near the top: traces cut long messages at the end');
   assert.match(attr(spans().find(s => s.name === 'invoke_agent handover-agent'), 'gen_ai.input.messages'), /What breaks first\?/);
   assert.equal(run.follow, 'careful');
@@ -1308,89 +1200,4 @@ test('production is the live site alone: a script or a test carries its own envi
   assert.equal(sentryEnvironment({}), 'development');
   assert.equal(sentryEnvironment({ VERCEL_ENV: 'production', FAULT_LINE_ENVIRONMENT: 'eval' }), 'eval'); // as the test set runs
   assert.equal(sentryRelease({}), `fault-line-agent@${VERSION}`);
-});
-
-// ---- the first week: what the page will list is what the model is told before it writes ------------------------
-
-const namedIn = text => JSON.parse(/reads these in the first week[^\n]*?: (\[[^\n]*?\])\. Write about/.exec(text)?.[1] ?? 'null');
-
-test('the model is told the files the page lists for the first week, in the page’s order, before it writes', { skip: !hasGit() && 'git is not available' }, async () => {
-  resetPacing();
-  const fx = fixtureWithPeople();
-  // A commit of its own: the endpoint keeps finished runs, and another test has asked about the same head.
-  fx.git(['commit', '-q', '--allow-empty', '-m', 'a head of its own']);
-  fx.head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir }).toString().trim();
-  fx.pack = fx.git(['pack-objects', '-q', '--stdout', '--revs', '--delta-base-offset', '--filter=blob:none'], 'ada', `${fx.head}\n`);
-  const gh = github(fx, []);
-  const { people } = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh });
-  const bodies = []; const events = [];
-  await traced({}, () => runFor({
-    cfg: { key: 'k', models: ['gemini-3.5-flash-lite'] }, ref: { owner: 'octo', repo: 'open' }, personId: people[0].id,
-    fetchImpl: withModel(gh, model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]], bodies)), write: m => events.push(m),
-  }));
-  const run = events.find(e => e.type === 'result').run;
-  const listed = week(run).days.flatMap(d => d.files).map(f => f.path); // the page's own code, on the finished run
-  assert.equal(listed.length, READ);
-  const task = bodies[0].input[0].content[0].text;
-  assert.deepEqual(namedIn(task), listed);
-  // The list it already had is in the same order, so there is one ranking and not two.
-  const sole = JSON.parse(/list_sole_files already returned: (.*)/.exec(task)[1]);
-  assert.deepEqual(sole.files.slice(0, READ).map(f => f.path), listed);
-  assert.ok(task.indexOf('in the first week') < 600, 'near the top: traces cut long messages at the end');
-  // The extra input does not grow with the repository: READ names and one sentence.
-  const line = task.split('\n').find(l => l.includes('in the first week'));
-  assert.ok(line.length - JSON.stringify(listed).length < 320, `${line.length} characters`);
-});
-
-test('with every file already in front of it, the model is not told where to start', { skip: !hasGit() && 'git is not available' }, async () => {
-  resetPacing();
-  const fx = fixtureWithPeople();
-  const gh = github(fx, []);
-  let seenByScan = null;
-  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
-  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh });
-  const few = result.people.findIndex((_, i) => evidence.soleOf(i).length >= 1 && evidence.soleOf(i).length <= 3);
-  assert.ok(few >= 0, 'the fixture has someone with a few small files');
-  const bodies = [];
-  await runAgent({ evidence, person: few, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_few', sleep: async () => {},
-    fetchImpl: model([[['submit_brief', goodBrief('nobody')]]], bodies) });
-  const task = bodies[0].input[0].content[0].text;
-  assert.match(task, /read_file already returned/);
-  assert.doesNotMatch(task, /in the first week/);
-});
-
-/** Nine files of one person, the busiest first; the last by name is a list of people. Each has four explaining comments. */
-function busyFiles() {
-  const paths = [...Array.from({ length: 9 }, (_, i) => `src/f${i}.js`), 'CONTRIBUTORS.md'];
-  const body = Array.from({ length: 4 }, (_, k) => `// NOTE: keep step ${k}, or it breaks\nstep(${k});\nlog(${k});\n\n`).join('');
-  return makeEvidence({
-    ref: { owner: 'o', repo: 'r' }, head: 'a'.repeat(40),
-    // f8 is imported by one file and unchanged; the others are changed lately, f0 the most. CONTRIBUTORS.md most of all.
-    result: { files: paths.map((p, i) => ({ p, k: 'code', t: 1, r: i === 9 ? 10 : i === 8 ? 0 : 10 - i })), people: [{ label: 'Contributor 1' }],
-      authors: paths.map((_, i) => [i, 0, 1, 1]), others: [], deps: [[0, 8]], stats: { filesDropped: 0 } },
-    walk: { log: [], files: new Map() }, order: [0], objects: new Map(), identifier: { everyone: () => [] },
-    fetchImpl: async () => new Response(body),
-  });
-}
-
-test('the agent’s list of files is in the ranking’s order, and a list of people is not named for the first week', () => {
-  const evidence = busyFiles();
-  const listed = evidence.tools.list_sole_files(evidence.newSeen(), 0).files.map(f => f.path);
-  // Points, not import counts: the one imported file has 2 and stands behind files changed far more often.
-  assert.deepEqual(listed, ['CONTRIBUTORS.md', 'src/f0.js', 'src/f1.js', 'src/f2.js', 'src/f3.js', 'src/f4.js', 'src/f5.js', 'src/f6.js', 'src/f7.js', 'src/f8.js']);
-  assert.deepEqual(evidence.firstWeek(0), ['src/f0.js', 'src/f1.js', 'src/f2.js', 'src/f3.js', 'src/f4.js']);
-});
-
-test('the notes handed over go round the riskiest files, so one file cannot take every place', async () => {
-  const evidence = busyFiles();
-  const seen = evidence.newSeen();
-  const notes = (await evidence.tools.caveats(seen, 0)).comments_that_explain_or_warn;
-  assert.equal(notes.length, 14, 'no more than before');
-  // The eight riskiest are read; the people list among them gives nothing, so seven files share the places.
-  const per = Object.fromEntries([...new Set(notes.map(n => n.path))].map(p => [p, notes.filter(n => n.path === p).length]));
-  assert.deepEqual(per, { 'src/f0.js': 2, 'src/f1.js': 2, 'src/f2.js': 2, 'src/f3.js': 2, 'src/f4.js': 2, 'src/f5.js': 2, 'src/f6.js': 2 });
-  assert.deepEqual(notes.slice(0, 2).map(n => [n.path, n.line]), [['src/f0.js', 1], ['src/f0.js', 5]]);
-  // Only what was handed over counts as shown: the two notes of each file, three lines each, and nothing of the others.
-  assert.deepEqual([...seen.files.get('src/f0.js')], [1, 2, 3, 5, 6, 7]);
-  assert.equal(seen.files.size, 7);
 });

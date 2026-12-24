@@ -3,7 +3,7 @@
 import { Sentry } from './sentry.js';
 import { refusalReporter, countClaims, countQuotaRefusal, resetSignals } from './signals.js';
 import { interact, usageOf, ModelError, RPM, DEFAULT_MODELS } from './gemini.js';
-import { checkBrief, printedOnce, SECTIONS } from './check.js';
+import { checkBrief, SECTIONS } from './check.js';
 import { judgeSupport, itemsOf, decisionInput, decisionOutput, JUDGE_SYSTEM, JUDGES } from './support.js';
 import { VERSION } from './version.js';
 
@@ -54,7 +54,7 @@ const tool = (name, description, properties = {}, required = []) => ({ type: 'fu
 const pathArg = { path: str('A file path exactly as a tool returned it') };
 
 export const TOOLS = [
-  tool('list_sole_files', 'Files that only the departing contributor is an author of, riskiest to lose first, 15 at a time.', { offset: { type: 'integer', description: 'How many to skip' } }),
+  tool('list_sole_files', 'Files that only the departing contributor is an author of, most depended-on first, 15 at a time.', { offset: { type: 'integer', description: 'How many to skip' } }),
   tool('outline', 'The definitions, and the comments that explain or warn, in one file, with line numbers. Use it to choose what to read.', pathArg, ['path']),
   tool('read_file', 'Read a file (80 to 140 lines at a time, numbered).', { ...pathArg, start_line: { type: 'integer' }, end_line: { type: 'integer' } }, ['path']),
   tool('file_history', 'The newest commits that changed a file: id, date, contributor label, subject.', pathArg, ['path']),
@@ -161,7 +161,7 @@ export function mergeFilings(first, second) {
     if (kept.some(t => textsAlike(t, x.text)) || rejected.some(y => y.text === x.text) || (x.section === 'successor' && brief.successor?.contributor)) continue;
     rejected.push(x);
   }
-  return { brief: printedOnce(withoutRepeats(brief)), rejected, counts: second.counts };
+  return { brief: withoutRepeats(brief), rejected, counts: second.counts };
 }
 
 /** The same line offered twice, as a risk and again as a description, is one finding. */
@@ -554,15 +554,11 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         stats.toolCalls += short.length;
       }
     }
-    // What the page will tell the successor to read. The model is told before it writes, or it writes about other files.
-    // Not needed when every file is already in front of it, and a follow-up has its own question.
-    const first = follow || short.length ? [] : evidence.firstWeek(person);
     const input = [userStep([
       `Handover brief for ${who.label} of ${repo}.`,
       ...(follow ? [`The reader now asks: "${follow.question}"`] : []),
       `Repository: ${repo}, ${evidence.fileCount} files analysed.`,
       `The contributor who might leave: ${who.label} (last commit ${who.last}${who.inactive ? ', inactive: no commit for a year' : ''}).`,
-      ...(first.length ? [`Their successor reads these in the first week, the riskiest of their files by the program's ranking: ${JSON.stringify(first)}. Write about these before any other file: read each, then cite it in a claim or a question. Leave one out only if it holds nothing a newcomer needs.`] : []),
       `list_sole_files already returned: ${JSON.stringify(facts.result)}`,
       `successor_candidates already returned: ${JSON.stringify(heirs.result)}`,
       `caveats already returned: ${JSON.stringify(why.result)}`,

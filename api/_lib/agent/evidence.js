@@ -1,7 +1,6 @@
 // What the agent can find out about one public repository, and a record of what it has actually been shown. The
 // verifier accepts a citation only if the cited thing is real AND was shown to the agent.
-import { fileIndex } from '../../../scan/repograph.js';
-import { holdings, READ } from '../../../scan/holdings.js';
+import { fileIndex, importanceOf } from '../../../scan/repograph.js';
 import { makeScrubber, PEOPLE_FILES } from './scrub.js';
 
 const RAW = 'https://raw.githubusercontent.com';
@@ -152,14 +151,8 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
   const newSeen = () => ({ files: new Map(), commits: new Map(), authorship: new Set() });
   const sawAuthorship = (seen, path, i) => seen.authorship.add(`${path}\0${person(i).label}`);
 
-  // The files only `who` wrote, riskiest to lose first: the ranking the page shows (scan/holdings.js), not a copy of it.
-  const ranked = new Map();
-  const soleOf = who => {
-    if (!ranked.has(who)) ranked.set(who, holdings(result, walk, order, who, { top: Infinity }).files.map(f => indexOf.get(f.path)));
-    return ranked.get(who);
-  };
-  /** The files of the successor's first week, as the model is told them. A list of people is left out: it is not read. */
-  const firstWeek = who => soleOf(who).slice(0, READ).map(pathOf).filter(p => !PEOPLE_FILES.test(p)).map(shown);
+  const soleOf = who => result.files.map((_, i) => i).filter(i => authors[i].length === 1 && authors[i][0].p === who)
+    .sort((a, b) => importers[b].length - importers[a].length || importanceOf(result.files[b]) - importanceOf(result.files[a]) || a - b);
 
   const about = i => {
     const f = result.files[i];
@@ -178,25 +171,23 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
       const sole = soleOf(who).slice(0, 8);
       // Fetched together: one at a time, this tool was up to a quarter of a run.
       const bodies = await Promise.allSettled(sole.map(i => text(pathOf(i))));
-      const found = []; // { p, line, block, file, nth }
-      for (let file = 0; file < sole.length; file++) {
-        const p = pathOf(sole[file]);
-        if (bodies[file].status === 'rejected') { if (bodies[file].reason instanceof ToolError) continue; throw bodies[file].reason; }
-        const lines = bodies[file].value.split('\n');
-        for (let n = 1, nth = 0; n <= lines.length && nth < 4; n++) {
+      const notes = [];
+      for (let k = 0; k < sole.length; k++) {
+        if (notes.length >= NOTES) break;
+        const p = pathOf(sole[k]);
+        if (bodies[k].status === 'rejected') { if (bodies[k].reason instanceof ToolError) continue; throw bodies[k].reason; }
+        const lines = bodies[k].value.split('\n');
+        let here = 0;
+        for (let n = 1; n <= lines.length && here < 4 && notes.length < NOTES; n++) {
           if (!isReason(lines[n - 1])) continue;
+          if (!seen.files.has(p)) seen.files.set(p, new Set());
           // With the two lines after it, so that a comment running over lines can be read and quoted whole.
-          found.push({ p, line: n, block: lines.slice(n - 1, n + 2).map(l => l.trim().slice(0, 160)), file, nth: nth++ });
-          n += 2;
+          const block = lines.slice(n - 1, n + 2).map(l => l.trim().slice(0, 160));
+          block.forEach((_, k) => seen.files.get(p).add(n + k));
+          notes.push({ path: shown(p), line: n, text: block.join('\n') });
+          here++; n += 2;
         }
       }
-      // The places go round the files, riskiest first: no file has a second note before each of the others has its first.
-      const picked = found.sort((a, b) => a.nth - b.nth || a.file - b.file).slice(0, NOTES).sort((a, b) => a.file - b.file || a.nth - b.nth);
-      const notes = picked.map(({ p, line, block }) => {
-        if (!seen.files.has(p)) seen.files.set(p, new Set());
-        block.forEach((_, k) => seen.files.get(p).add(line + k));
-        return { path: shown(p), line, text: block.join('\n') };
-      });
       const repairs = new Map();
       for (const i of soleOf(who)) {
         const p = pathOf(i);
@@ -319,7 +310,7 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
   }
 
   return {
-    head, result, scrub, shown, real, text, under, newSeen, tools, soleOf, firstWeek, labelToIndex, person,
+    head, result, scrub, shown, real, text, under, newSeen, tools, soleOf, labelToIndex, person,
     // How many of the files only `who` wrote the person called `label` has ever changed. Counted here, not by the model.
     overlap: (who, label) => {
       const p = labelToIndex.get(label);
