@@ -36,11 +36,11 @@
 
 /* The run on the stage: who is leaving, and three ways in */
 .ag-stage { padding-block: 16px 40px; border-top: 2px solid var(--ink); min-height: 75vh; scroll-margin-top: 0; }
-.ag-stage h2, .ag-stage h3, .ag-stage summary, .ag-turn, #people { scroll-margin-top: 12px; }
+.ag-stage h2, .ag-stage h3, .ag-checks h4, .ag-stage summary, .ag-turn, #people { scroll-margin-top: 12px; }
 .ag-printed { display: none; }
 #live-error { scroll-margin-bottom: 24px; }
 .ag-run-head h2 { font-size: clamp(1.45rem, 2.4vw, 2rem); }
-.ag-run-facts { margin-top: 4px; max-width: 112ch; color: var(--ink-2); overflow-wrap: anywhere; text-wrap: pretty; }
+.ag-run-facts { margin-top: 4px; color: var(--ink-2); overflow-wrap: anywhere; text-wrap: pretty; }
 .ag-jumps { display: flex; flex-wrap: wrap; margin-top: 12px; }
 .ag-jumps button { min-height: 44px; padding: 6px 18px; border: 1px solid var(--ink); margin-left: -1px; background: transparent; font-weight: 600; line-height: 1.25; }
 .ag-jumps button:first-child { margin-left: 0; border-radius: 4px 0 0 4px; }
@@ -120,7 +120,7 @@
 
 /* What the AI could not back up */
 .ag-checks { min-width: 0; overflow-wrap: anywhere; }
-.ag-checks h3 { font-size: 1.3rem; }
+.ag-checks h4 { margin-top: 18px; font: 700 1.15rem/1.25 var(--display); text-wrap: balance; }
 .ag-checks > p { margin-top: 8px; }
 .ag-removed { list-style: none; margin-top: 8px; }
 .ag-removed li { padding: 2px 0 2px 14px; border-left: 4px solid var(--slowed); }
@@ -129,8 +129,8 @@
 .ag-sent-back { margin-top: 4px; padding-left: 18px; }
 .ag-quote { font-family: var(--mono); font-size: 0.84em; background: var(--tint-bad); padding: 1px 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .ag-said { margin-top: 4px; font-size: 0.94rem; }
-.ag-score { line-height: 1.35; }
-.ag-score strong { font: 800 1.7rem/1 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-right: 3px; }
+.ag-score { font-size: 1.1rem; line-height: 1.25; }
+.ag-score strong { font: 800 1.9rem/1 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-right: 3px; }
 .ag-checks > .ag-how-checked { margin-top: 3px; font-size: 0.94rem; color: var(--ink-2); }
 
 /* Every step it took: ruled against a clock */

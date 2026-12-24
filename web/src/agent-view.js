@@ -18,7 +18,7 @@ const fileUrl = (run, path) => `${repoUrl(run)}/blob/${run.head}/${enc(path)}`;
 const whereOf = c => (c.type === 'file' ? `${c.path}:${c.line}` : c.type === 'commit' ? `commit ${c.sha}` : c.path);
 /** One of each place: a claim may quote the same line twice. */
 const places = citations => [...new Map((citations || []).map(c => [whereOf(c), c])).values()];
-export function sourceLink(run, c) {
+function sourceLink(run, c) {
   const base = repoUrl(run);
   if (c.type === 'file') return `${fileUrl(run, c.path)}#L${c.line}`;
   if (c.type === 'commit') return `${base}/commit/${encodeURIComponent(c.sha)}`;
@@ -145,7 +145,7 @@ function rested(run, r) {
 }
 
 /**
- * Beside the note, or under it on a phone: what was removed or sent back, in plain words, then how much held.
+ * Beside the note, or under it on a phone: how much held, then what was removed or sent back, in plain words.
  * openTurn(id): goes to a follow-up question and its answer.
  */
 export function checksView(run, { openTurn = null } = {}) {
@@ -172,11 +172,11 @@ export function checksView(run, { openTurn = null } = {}) {
     title = 'Nothing had to be removed';
     body = null;
   }
-  return h('section', { class: `ag-checks${out.length ? '' : ' calm'}`, id: 'checks' },
-    h('h3', null, title), body,
-    h('p', { class: 'ag-score' }, h('strong', null, big), ' ', `${rest}.`),
+  return h('section', { class: 'ag-checks', id: 'checks' },
+    h('h3', { class: 'ag-score' }, h('strong', null, big), ` ${rest}`),
     h('p', { class: 'ag-how-checked' }, ['A program looked up every quote.', verdicts, out.length ? sent : null, read ? 'A claim its quotes do not show is sent back or left out.' : null].filter(Boolean).join(' ')),
     read && READERS[reading].note ? h('p', { class: 'muted' }, READERS[reading].note) : null,
+    h('h4', null, title), body,
     openTurn ? turns.map(([turn, n]) => h('button', { type: 'button', class: 'ag-see', onClick: () => openTurn(turn.follow) }, `${plural(n, 'point')} removed from the answer to a follow-up question`)) : null);
 }
 const sentence = t => t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.');
@@ -191,7 +191,7 @@ function evidence(run, c) {
 }
 
 /** How much evidence there is, in words: "3 quotes from the code and 1 from its history". */
-export function evidenceWords(citations) {
+function evidenceWords(citations) {
   const n = type => places(citations).filter(c => (type === 'other' ? !['file', 'commit'].includes(c.type) : c.type === type)).length;
   const [code, history, files] = [n('file'), n('commit'), n('other')];
   return [
@@ -253,7 +253,7 @@ function successor(run) {
 }
 
 // Inline code that keeps the file's own backticks: the fence is one longer than the longest run inside.
-export const inlineCode = text => {
+const inlineCode = text => {
   const fence = '`'.repeat(Math.max(0, ...(String(text).match(/`+/g) || []).map(run => run.length)) + 1);
   return fence.length > 1 ? `${fence} ${text} ${fence}` : `\`${text}\``;
 };

@@ -38,7 +38,7 @@ function show(run, { note = null, follow = null, spans = run.spans, card = trace
   const checks = checksView(run, view);
   const head = runHead(run, [
     ['The note', () => goTo(view.title)],
-    [removedLabel(run), () => goTo(checks.querySelector('h3'))],
+    [removedLabel(run), () => goTo(checks.querySelector('h4'))],
     [`${plural(card.steps, 'step')}${card.traced ? ', traced in Sentry' : ''}`, card.open],
   ], note);
   layout(stage, head, view.el, checks, card.el);

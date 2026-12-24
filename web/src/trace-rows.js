@@ -20,7 +20,7 @@ const WAITS = [
 ];
 const UNSAID = { row: 'then tries again', line: 'before another try' };
 /** reason: a wait's reason, as its span and its step carry it. -> { row, line }: the words for a row, and for a sentence. */
-export const waitedFor = reason => (reason ? WAITS.find(w => w.is.test(reason)) || UNSAID : WAITS.at(-1)); // every version since the first gives one
+const waitedFor = reason => (reason ? WAITS.find(w => w.is.test(reason)) || UNSAID : WAITS.at(-1)); // every version since the first gives one
 const waitReason = s => attr(s, 'fault_line.wait.reason') || s.name.replace(/^wait(: )?/, '');
 const end = x => x.at + x.ms;
 
