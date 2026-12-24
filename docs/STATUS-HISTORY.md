@@ -215,3 +215,34 @@ All branches below are merged into `origin/main` (checked with `git merge-base -
 
 ## Last commit
 9d86f33 DEVLOG/PLAN/STATUS: judges' build on staging (eligible), scope result, evidence
+
+# Moved here from STATUS.md on 24 December, 14:00
+
+## Changed 23 and 24 December (morning)
+- Live: private repository names stay out of logs, risk ranking and first week, "doubts left in their files and commits",
+  accessibility and security fixes, refused claims and counters in Sentry (agent v40).
+- Evaluation of v39 on 14 public repositories, 3 runs each, all 42 finished: claims fully shown by their quotes 59%
+  (development) and 64% (held out). Harness and raw runs in `eval/`.
+- In Sentry: a dashboard of nine widgets and a monitor for the daily quota.
+- `docs/DEV-POST.md` rewritten, with screenshots and the evaluation table (about 2,800 words). README has a diagram.
+  `docs/PLAIN-EXPLAINER.md` teaches the project from the start, with judge questions.
+- Fixed: a rewrite that held only questions hid what the second reader had found.
+- Fixed and live after a Checkpoint-style review of the main page: Python imports pointed at same-named files (on
+  flask, a one-line test stub "imported by 43 files"); the handover plan now starts with source code; "After the
+  handover" says what it costs; plus smaller faults. One scan can no longer run the function out of memory.
+- **Main page numbers changed (real errors, fixed and live).** Files were shown as stalled although other active people
+  had changed them, and some imports were read wrongly or missed. Flask now says 108 stall, 38 slow (was 113 and 33);
+  express 56 and 94 (was 72 and 23); tornado 211 and 81 (was 259 and 33). The spoken video lines still hold. Record from
+  the site as it is now.
+- Live: source files under `bin/` folders count (Rust's `src/bin/` was invisible). The article is tighter (about 2,500
+  words, 12 pictures) with a new cover.
+- The laptop was on battery and asleep from 20:49 to 00:47 (charger disconnected, lid closed), so nothing ran then.
+- Fixed and live: commits an AI tool signs as itself counted as a person's (tornado's saved brief suggested one as
+  successor). Also round three's page and article fixes.
+
+- `/agent` redesigned and live: one run and its trace on the first screen; a visitor's own run fills the trace as it goes
+  (checked with one live run: 31 spans, 35 s).
+- The main page no longer makes Safari's engine report a loop; no overflow or axe findings at 320 and 1280 px in Chrome,
+  Firefox and WebKit.
+- Live: round two's page fixes (the program's question on the first screen, waterfall text, new cover) and a wider
+  removal of names from the agent's sentences.

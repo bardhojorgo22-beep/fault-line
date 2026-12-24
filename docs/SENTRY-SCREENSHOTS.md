@@ -17,6 +17,12 @@ billing, so nothing was charged: say so under any screenshot that shows a cost.
 **If you only take seven, take 1, 2, 7, 8, 10, 11 and 13.** Claude took these seven on 23 December and sent them to you
 (copies on the laptop in `C:\Users\HP\Pictures\fault-line-sentry`), then 18 (two images), 19, 20 and 21.
 
+**New on 24 December, and now the first picture of the article:** `new-17-filed-11-checked-4.png` and
+`new-18-all-green.jpg`, both from trace `834a202fb6ea4a85821bc2f26f174117` (spf13/cobra, v41). The first `submit_brief` span,
+its input folded so that the field names show, and the attributes of the `verify citations` span under it (type `claim` in
+the attribute search). *"Eleven items filed, four checked, every span green."* Still to take: the same two spans in a version 44
+run whose check says `fault_line.verify.fields_put_right`, if a real run has one.
+
 ## Before
 
 1. **The first version's trace.** Trace `630e95c66b554b7baac01252d51fb96d` (click, v1), the whole waterfall.
