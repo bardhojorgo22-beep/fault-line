@@ -520,23 +520,24 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         // claim can never again go missing without a sign of it in the trace.
         ...(c.fields.mended.length ? { 'fault_line.verify.fields_put_right': clip(evidence.scrub(c.fields.mended.join(' ')), 300) } : {}),
         ...(c.fields.unknown.length ? { 'fault_line.verify.fields_unknown': clip(evidence.scrub(c.fields.unknown.join(' ')), 300) } : {}),
+        claims_unread: c.counts.unreadItems, // filed, but where the check does not look: never lost in silence
         'fault_line.verify.relabelled': c.counts.relabelled,
         'fault_line.verify.renamed_fields': c.counts.renamedFields, 'fault_line.verify.escaped_quotes': c.counts.escapedQuotes, 'fault_line.verify.citations': c.counts.citations, 'fault_line.verify.citations_failed': c.counts.citationsFailed,
         'fault_line.verify.reasons': clip(c.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`))),
       });
-      if (c.counts.rejected) verify.setStatus({ code: 2, message: 'invalid_argument' });
+      if (c.counts.rejected || c.counts.unreadItems) verify.setStatus({ code: 2, message: 'invalid_argument' });
       return c;
     });
-    const { claims: total, accepted, rejected } = checked.counts;
-    step({ kind: 'check', label: `Checked ${many(total, 'claim')}`, detail: rejected ? `${accepted} hold up, ${rejected} do not` : 'every citation holds up', ms: now() - t0, status: rejected ? 'error' : 'ok' });
+    const { claims: total, accepted, rejected, unreadItems: unread } = checked.counts;
+    step({ kind: 'check', label: `Checked ${many(total, 'claim')}`, detail: `${rejected ? `${accepted} hold up, ${rejected} do not` : 'every citation holds up'}${unread ? `; ${many(unread, 'item')} filed where the check does not look` : ''}`, ms: now() - t0, status: rejected || unread ? 'error' : 'ok' });
     const support = await secondRead(checked);
-    report(checked.rejected, checks.length + 1); // both checks have spoken
+    report(checked.rejected, checks.length + 1, checked.fields.unread); // both checks have spoken
     checks.push({ attempt: checks.length + 1, ...checked.counts, support, reasons: checked.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`)) });
     const thin = wanted.filter(s => checked.brief[s].length < atLeast);
     // Not for a refusal the program has already made good itself: a second filing costs the reader several seconds.
-    const again = canRetry && (checked.rejected.some(r => !r.settled) || thin.length > 0 || !total);
+    const again = canRetry && (checked.rejected.some(r => !r.settled) || misnamed(checked).length > 0 || thin.length > 0 || !total);
     // Sending a brief back is the check working, not a failed tool: the failure is on the check's own span.
-    span.setAttribute('gen_ai.tool.call.result', clip({ accepted, rejected, not_shown_by_quote: support?.notShown ?? null, returned_to_model: again }));
+    span.setAttribute('gen_ai.tool.call.result', clip({ accepted, rejected, not_shown_by_quote: support?.notShown ?? null, ...(unread ? { not_read: unread } : {}), returned_to_model: again }));
     return { checked, again, thin };
   });
 
@@ -621,6 +622,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
               if (code) under.set(`${c.path}:${c.line}`, `Under ${evidence.shown(c.path)} line ${c.line}:\n${code}`);
             }
             out = { result: { accepted: false, rejected_claims: checked.rejected.filter(r => !r.settled).map(r => ({ section: r.section, claim: r.text, reasons: r.reasons })),
+              ...(misnamed(checked).length ? { not_read: `These fields do not exist, so nothing in them was read: ${misnamed(checked).join(', ')}. File what they held under at_risk, how_it_works or questions.` } : {}),
               instruction: `Call submit_brief again with ONLY corrected versions of the rejected claims${thin.length ? ' and new ones' : ''}, each in its own section; leave the other sections as empty lists. What was accepted is already kept.${unread ? ' If you have not read the lines a claim needs, call read_file first.' : ''}${thin.length ? ` Too little is left in ${thin.join(' and ')}: add 2 to 4 more claims there, each quoting a line from inside the code it describes.` : ''}${under.size ? ' The code under your weak quotes follows: quote a line that does what you claim.' : ''}`,
               ...(under.size ? { content: [...under.values()].join('\n\n') } : {}) } };
           } else { final = firstFiling ? mergeFilings(firstFiling, checked) : { ...checked, brief: withoutRepeats(checked.brief) }; out = { result: { accepted: true } }; }
@@ -712,6 +714,9 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     });
   }));
 }
+
+/** The names of lists the model filed under a field that does not exist. (A section that is only too long is not one.) */
+const misnamed = checked => checked.fields.unread.map(u => String(u.name).slice(0, 60)).filter(name => !SECTIONS.includes(name));
 
 /** Every claim of one submission, with the git data behind it or the reason it has none. */
 function claimsDetail({ brief, rejected }, shown) {

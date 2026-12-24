@@ -898,7 +898,7 @@ test('the check: a brief with fields of the wrong shape is rejected, not crashed
   for (const citations of [{ path: 'a.js' }, 'a.js', 7, [null], undefined]) {
     const out = await checkBrief({ at_risk: 'all of it', questions: [7, null, 'why'], successor: { contributor: 'Contributor 2', reason: 'knows it', citations } }, evidence, seen, { leaving: 0 });
     assert.equal(out.brief.successor, null);
-    assert.equal(out.rejected.length, 1);
+    assert.deepEqual(out.rejected.map(r => r.text), ['all of it', 'why', 'knows it'], 'a sentence with no evidence is refused, not lost');
   }
 });
 
@@ -1272,6 +1272,22 @@ test('a refused claim is a warning grouped by the kind of refusal, linked to the
   assert.equal(total('fault_line.claims', { verdict: 'refused' }, run.traceId), run.tally.thrownOut);
   assert.deepEqual(counted('fault_line.runs').map(m => [m.value, m.outcome, m.kind, m['sentry.environment'], m['sentry.release']]), [[1, 'ok', 'brief', 'development', `fault-line-agent@${VERSION}`]]);
   assert.equal(counted('fault_line.quota_refusals').length, 0);
+});
+
+test('a list filed under a name nobody knows: Sentry is warned, the model is told, and the claims come back', { skip: !hasGit() && 'git is not available' }, async () => {
+  const { questions, ...rest } = goodBrief('nobody');
+  const bodies = [];
+  const answer = model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', { ...rest, worries: questions }]], [['submit_brief', { questions }]]], bodies, { verdict: () => 'shown' });
+  const { run } = await reported(answer, { marker: 'unread' });
+  assert.ok(run, 'the run finished');
+  assert.deepEqual(run.checks.map(c => [c.rejected, c.unreadItems]), [[0, questions.length], [0, 0]]);
+  assert.equal(run.brief.questions.length, questions.length, 'the questions are in the finished brief');
+  assert.match(JSON.stringify(bodies), /These fields do not exist, so nothing in them was read: worries/);
+  const warning = items('event').find(e => e.level === 'warning' && e.contexts.trace.trace_id === run.traceId);
+  assert.deepEqual([warning.message, warning.fingerprint, warning.contexts.unread_part.items], ['Part of a filing was not read by the check', ['filing-unread'], questions.length]);
+  assert.equal(total('fault_line.unread', {}, run.traceId), questions.length);
+  const verify = spans().find(x => x.name === 'verify citations' && x.trace_id === run.traceId);
+  assert.deepEqual([verify.attributes.claims_unread.value, verify.status], [questions.length, 'error']);
 });
 
 test('a run the model’s quota turns away is counted as that, and so is each refusal for quota', { skip: !hasGit() && 'git is not available' }, async () => {

@@ -280,12 +280,12 @@ const unknownPeople = (text, evidence) => (String(text).match(/Contributor \d+/g
  * A claim stands only if it has at least one citation and every one of its citations holds.
  */
 export async function checkBrief(filed, evidence, seen, { leaving }) {
-  const { brief: raw, mended, unknown } = tidyFiling(filed);
+  const { brief: raw, mended, unknown, unread } = tidyFiling(filed);
   // A sentence of the model's or the program's, as it may be shown.
   const said = v => mainAuthor(evidence.scrub(v, { prose: true }));
   const brief = { summary: cut(said(raw?.summary ?? ''), 700), at_risk: [], how_it_works: [], questions: [], successor: null };
   const rejected = [];
-  const counts = { claims: 0, citations: 0, citationsFailed: 0, renamedFields: mended.length, unknownFields: unknown.length, escapedQuotes: 0, inferredNames: 0, relabelled: 0 };
+  const counts = { claims: 0, citations: 0, citationsFailed: 0, renamedFields: mended.length, unknownFields: unknown.length, unreadItems: unread.reduce((n, u) => n + u.items, 0), escapedQuotes: 0, inferredNames: 0, relabelled: 0 };
 
   const judge = async (section, text, cites, extra = [], field = 'claim') => {
     counts.claims++;
@@ -315,7 +315,7 @@ export async function checkBrief(filed, evidence, seen, { leaving }) {
   };
 
   for (const section of SECTIONS) {
-    for (const item of (Array.isArray(raw?.[section]) ? raw[section] : []).slice(0, 8)) {
+    for (const item of raw[section] ?? []) {
       const field = section === 'questions' ? 'question' : 'claim';
       const from = sentence(item, field, section === 'questions' ? 'claim' : 'question', 'text');
       if (from && from !== field) counts.renamedFields++;
@@ -360,5 +360,5 @@ export async function checkBrief(filed, evidence, seen, { leaving }) {
 
   counts.accepted = counts.claims - rejected.length;
   counts.rejected = rejected.length;
-  return { brief: printedOnce(brief), rejected, counts, fields: { mended, unknown } };
+  return { brief: printedOnce(brief), rejected, counts, fields: { mended, unknown, unread } };
 }

@@ -52,7 +52,7 @@ test('field names with stray marks are read, so their claims are checked and not
   assert.equal(out.counts.claims, 6);
   assert.equal(out.brief.how_it_works.length, 3);
   assert.equal(out.brief.successor.contributor, 'Contributor 2');
-  assert.deepEqual(out.fields, { mended: ['"how_it_works', '"questions', '"successor"'], unknown: [] });
+  assert.deepEqual(out.fields, { mended: ['"how_it_works', '"questions', '"successor"'], unknown: [], unread: [] });
   for (const name of ['[how_it_works', '"how_it_works"', 'How_It_Works']) assert.equal((await check({ [name]: items(2) })).counts.claims, 2, name);
   for (const name of ['at_rest', 'at_regard', 'at_red_risk']) assert.equal((await check({ [name]: items(2) })).brief.at_risk.length, 2, name);
 });
@@ -76,10 +76,30 @@ test('a well-named field is never overwritten, and a name that means nothing is 
   assert.equal(brief.summary, 'right');
   assert.deepEqual(brief.at_risk, [{ claim: 'a' }, { claim: 'b' }]);
   assert.deepEqual([mended, unknown], [['at_rest'], ['"summary', 'cpu']]);
-  for (const odd of [null, undefined, 7, 'text', [], [1]]) assert.deepEqual(tidyFiling(odd), { brief: {}, mended: [], unknown: [] });
+  for (const odd of [null, undefined, 7, 'text', [], [1]]) assert.deepEqual(tidyFiling(odd), { brief: {}, mended: [], unknown: [], unread: [] });
   const polluted = tidyFiling(JSON.parse('{"__proto__": {"summary": "x"}, "constructor": "y", "at_risk": [null, 7, "a"]}'));
   assert.equal(polluted.brief.summary, undefined);
-  assert.deepEqual(polluted.brief.at_risk, [null, 7, 'a']);
+  assert.deepEqual(polluted.brief.at_risk, [null, 7, { claim: 'a' }]);
+});
+
+test('a section filed as one item, as JSON in a string or as plain sentences is read, and still needs its evidence', async () => {
+  const claim = { claim: 'It is a module.', citations: good };
+  for (const filed of [claim, JSON.stringify([claim]), JSON.stringify(claim)]) assert.deepEqual((await check({ at_risk: filed })).counts.accepted, 1);
+  for (const filed of ['It is a module.', ['It is a module.'], '[not json']) {
+    const out = await check({ at_risk: filed });
+    assert.deepEqual([out.counts.claims, out.counts.rejected, out.rejected[0].kinds], [1, 1, ['no_citation']]);
+  }
+  assert.equal((await check({ questions: ['Why is the version pinned?'] })).rejected[0].text, 'Why is the version pinned?');
+  for (const nothing of ['', '  ', [], {}, [''], null, 7]) assert.equal((await check({ at_risk: nothing })).counts.claims, 0);
+  const heir = await check({ successor: 'Contributor 2 knows this best.' });
+  assert.deepEqual([heir.counts.claims, heir.brief.successor.contributor, heir.brief.successor.by, heir.rejected[0].settled], [1, 'Contributor 2', 'program', true], 'the sentence falls, the program’s own count stands');
+});
+
+test('what the check cannot read is named and counted, never lost in silence', async () => {
+  const items = n => Array.from({ length: n }, (_, i) => ({ claim: `claim ${i}`, citations: good }));
+  const out = await check({ at_risk: items(10), dangers: items(3), notes: { a: 1 }, cpu: 'none', extra: [] });
+  assert.deepEqual(out.fields.unread, [{ name: 'dangers', items: 3 }, { name: 'notes', items: 1 }, { name: 'at_risk', items: 2 }]);
+  assert.deepEqual([out.counts.unreadItems, out.counts.claims], [6, 8]);
 });
 
 test('a comment may be quoted with other marks or without its link markup, never with other words', async () => {
