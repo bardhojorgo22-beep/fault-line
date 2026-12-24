@@ -114,6 +114,23 @@ leave, and download a plan for handing it over.
 - Small ones: "1 of 1 files"; a checklist line starting with a small letter; a truck factor axis reading 0, 2, 3; a "not
   hit" key in one colour although unhit files keep three; "Could not map a/undefined" for a half-written address; "Try
   again" after a repository was refused as too large.
+- A source file named `history`, `news`, `changes` or `changelog` (`history.js`, `news.py`) was left out as if it were
+  release notes. Programs by those names now count. The five saved examples have no such file.
+- "Made N% of the counted changes in this folder", on a handover card and in the downloaded plan, left out the
+  person's changes to files they are not an author of. On the saved examples 58 of 271 shares were too low (one read
+  15% and is 50%). For someone who has left it now says "at least" where the scan cannot know.
+- With names switched on, a contributor's git name went into the downloaded handover plan's headings as Markdown, so
+  a name could become a link or an image there. The headings now escape it, as the checklist already did.
+- One commit dated in the future (a broken clock) counted as the newest day: everybody else then looked inactive,
+  nothing looked changed in the last year, and the year-by-year charts ran to that date. Such dates are now ignored
+  there, as dates before 1980 already were.
+- The agent's check refused a commit citation whose subject holds a quotation mark (`Revert "…"`) when the model
+  copied it with JSON's escapes. File quotes already allowed for that; commit subjects now do too.
+- The check could accept a suggested successor on the strength of a seventh citation, which it never checks or shows.
+- A live scan on the main page that was cut off midway showed the browser's own error ("Unterminated string in
+  JSON…", "network error") instead of a sentence.
+- Agent requests that asked no model (an answer already saved, a contributor who is not in the repository) still
+  used up the day's 60 live runs, which all visitors share.
 
 In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_LOG.md)):
 - A claim could pass with a real quote that showed nothing; the second reader was added for this.

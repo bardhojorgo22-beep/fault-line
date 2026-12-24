@@ -35,8 +35,10 @@ export function classifyPath(path) {
   const parts = path.split('/');
   const name = parts[parts.length - 1];
   for (let i = 0; i < parts.length - 1; i++) if (IGNORED_DIRS.has(parts[i])) return null;
-  if (LOCKFILES.has(name) || CHANGELOG.test(name) || /\.expect\.[a-z]+$/i.test(name)) return null;
   const e = ext(name);
+  // history.js, news.py and changes.go are programs, not release notes. An HTML or text page by those names still is.
+  const notes = CHANGELOG.test(name) && (!CODE_EXT[e] || CODE_EXT[e] === 'HTML');
+  if (LOCKFILES.has(name) || notes || /\.expect\.[a-z]+$/i.test(name)) return null;
   if (BINARY_EXT.has(e)) return null;
   // bin/ holds build output in some projects and hand-written programs in others (Rust's src/bin, a package's command
   // line entry): only a source file in a known language counts there.
