@@ -46,7 +46,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return refuse(res, 405, 'method', 'Use GET or POST.');
   if (!sameOrigin(req)) return refuse(res, 403, 'origin', 'Start the agent from the Fault Line page.');
   if (!cfg.key) return refuse(res, 503, 'off', 'The agent is not set up on this copy of the site.');
-  if (regionBlocked(req)) return refuse(res, 451, 'region', 'Live runs are not offered in the EU, UK or Switzerland: Google’s free tier does not allow it. The saved runs work everywhere.');
+  if (regionBlocked(req)) return refuse(res, 451, 'region', 'Live runs are not offered in the EU, UK or Switzerland: Google’s free tier does not allow it. The real examples work everywhere.');
   const body = await readJson(req, 16_000).catch(() => null); // not JSON, broken or too long: refused below as bad input
   let ref = parseRepo(body?.repo);
   let personId = typeof body?.person === 'string' && /^c\d{1,5}$/.test(body.person) ? body.person : null;
