@@ -7,7 +7,7 @@
 //   node eval/replay.mjs                      list what would change (no model is asked)
 //   set -a; . ~/.config/fault-line/agent.env; set +a
 //   node eval/replay.mjs --grade 5 --out eval/results/replay/quotes.json
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { analyzeRepo } from '../scan/analyze.js';
@@ -136,14 +136,26 @@ const size = Number(args.batch);
 const batches = Array.from({ length: Math.ceil(changed.length / size) }, (_, i) => changed.slice(i * size, (i + 1) * size));
 let stopped = null;
 for (const x of changed) x.verdicts = { before: [], after: [] };
+// Each answer is saved as it arrives, so that a stopped run costs no request twice.
+const state = args.out ? `${args.out}.state.json` : null;
+const id = x => `${x.id} ${x.claim}`;
+const saved = state && existsSync(state) ? JSON.parse(readFileSync(state, 'utf8')) : {};
+for (const x of changed) if (saved[id(x)]) x.verdicts = saved[id(x)];
+const save = () => {
+  if (!state) return;
+  mkdirSync(dirname(state), { recursive: true });
+  writeFileSync(state, JSON.stringify(Object.fromEntries(changed.map(x => [id(x), x.verdicts]))));
+};
 for (let r = 0; r < readings && !stopped; r++) {
   for (const [b, batch] of batches.entries()) {
     for (const side of r % 2 ? ['after', 'before'] : ['before', 'after']) { // neither side is always asked first
       if (stopped) break;
+      if (batch.every(x => x.verdicts[side][r])) continue;
       const fetchImpl = meteredFetch({ run: `replay:${side}:${r + 1}.${b + 1}`, perMinute: 6, onStop: why => { stopped = why; } });
       const grade = await gradeBrief({ at_risk: batch.map(x => ({ claim: x.claim, citations: x[side] })) }, { key, fetchImpl, attempts: 2, waitMs: 30_000 });
       if (grade.failed) { console.log(`reading ${r + 1}, batch ${b + 1}, ${side}: ${grade.failed}`); if (grade.failed === 'daily_quota') stopped = grade.failed; }
       batch.forEach((x, i) => { x.verdicts[side][r] = grade.items[i]?.verdict ?? null; });
+      save();
     }
   }
   console.log(`reading ${r + 1} done`);
