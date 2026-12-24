@@ -3,6 +3,7 @@
 // not that the conclusion follows from it.
 
 import { LINE_CHARS, isDefinition } from './evidence.js';
+import { tidyFiling } from './filing.js';
 
 export const SECTIONS = ['at_risk', 'how_it_works', 'questions'];
 const MIN_QUOTE = 8;
@@ -48,17 +49,24 @@ async function checkCitation(c, evidence, seen) {
     const shown = seen.files.get(path);
     if (!shown) return no('never_read', `${named} was never read`);
     const [plain, fromJson] = quoteForms(c.quote);
-    if (fromJson.length < MIN_QUOTE) return no('quote_too_short', `the quote from ${named} is missing or too short to check`);
     const lines = (await evidence.text(path)).split('\n');
+    if (fromJson.length < MIN_QUOTE) {
+      // A few characters could stand anywhere, so they prove nothing, unless they are a whole line and the only one like it
+      // in the file ("go 1.15"): then there is no doubt which line is meant.
+      const same = lines.flatMap((l, i) => (squash(l) === fromJson ? [i + 1] : []));
+      const n = same[0];
+      if (!/[A-Za-z]{2}/.test(fromJson) || same.length !== 1 || !shown.has(n)) return no('quote_too_short', `the quote from ${named} is missing or too short to check: quote a whole line of 10 or more characters`);
+      return { ok: true, escaped: fromJson !== plain, citation: { type: 'file', path, quote: fromJson, line: n }, from: n, to: n, grow: stop => codeUnder(lines, shown, n, n, path, stop) };
+    }
     // The quote may span a few lines; find where it starts among the lines that were actually shown.
     const span = (from, to) => compact(lines.slice(from - 1, to).map(l => l.slice(0, LINE_CHARS)).join(' '));
-    // A comment that runs over lines is often quoted without the mark that begins each one. Only for lines that are all
-    // comments: code is never stitched together this way.
+    // A comment that runs over lines is often quoted without the mark that begins each one, or with another mark. Only for
+    // lines that are all comments: code is never stitched together this way. Every word must still be there, in order.
     const commented = (from, to) => {
       const parts = lines.slice(from - 1, to).map(l => words(l.slice(0, LINE_CHARS), path));
-      return parts.every(w => typeof w?.kind === 'string') ? compact(parts.map(w => w.text).join(' ')) : '';
+      return parts.every(w => typeof w?.kind === 'string') ? compact(wordsOnly(parts.map(w => w.text).join(' '))) : '';
     };
-    for (const [read, asQuoted] of [[span, q => q], [commented, q => q.replace(MARKER, '')]]) {
+    for (const [read, asQuoted] of [[span, q => q], [commented, wordsOnly]]) {
       for (const n of [...shown].sort((a, b) => a - b)) {
         for (let k = n; k < n + QUOTE_LINES && shown.has(k); k++) {
           const found = [plain, fromJson].find(q => q && asQuoted(q) && read(n, k).includes(compact(asQuoted(q))));
@@ -67,9 +75,12 @@ async function checkCitation(c, evidence, seen) {
           // The search window opened on line n; the quote begins on the last line from which it can still be read whole.
           let line = n;
           while (line < k && read(line + 1, k).includes(compact(said))) line++;
-          const whole = completeSentence(lines, shown, line, k, path);
-          return { ok: true, escaped: found !== plain, citation: { type: 'file', path, quote: whole?.quote ?? cut(said, 200), line: whole?.from ?? line },
-            from: whole?.from ?? line, to: k, grow: whole ? null : stop => codeUnder(lines, shown, line, k, path, stop) };
+          // Words that stand in several of the lines read do not say which place is meant, so nothing is added from around
+          // them: what follows the first place may be the opposite of what follows the one the claim is about.
+          const places = [...shown].filter(at => (at < line || at > k) && lines[at - 1] !== undefined && Array.from({ length: k - line + 1 }, (_, i) => at + i).every(x => shown.has(x)) && read(at, at + k - line).includes(compact(said))).length;
+          const whole = places ? null : completeSentence(lines, shown, line, k, path);
+          return { ok: true, escaped: found !== plain, places: places + 1, citation: { type: 'file', path, quote: whole?.quote ?? wholeLines(lines, line, k, path, compact(said)), line: whole?.from ?? line },
+            from: whole?.from ?? line, to: k, grow: whole || places ? null : stop => codeUnder(lines, shown, line, k, path, stop) };
         }
       }
     }
@@ -92,13 +103,18 @@ async function checkCitation(c, evidence, seen) {
 
 // Writers tend to quote the first line of a comment and stop, so the quote shows less than the file does. A sentence that
 // runs on is finished from the file, using only lines that were also shown to the agent. Code is handled by codeUnder.
-const MARKER = /^\s*(#+|\/\/+!?|\/\*+|\*(?!\/)|--(?=\s))\s?/;
+// "*" and "#" only with a space after them: "*out = 0;" in C and "#closed = false;" in JavaScript are code.
+const MARKER = /^\s*(#+(?=[\s:!]|$)|\/\/+!?|\/\*+|\*(?=\s|$)|--(?=\s))\s?/;
 const CODE = /[;{}=]|\)\s*:?\s*$|^(def|class|if|elif|else|for|while|return|import|from|const|let|var|function|public|private|try|except|raise|with)\b/;
 // The space before a closing mark belongs with the mark: two runs of spaces side by side, with the mark optional
 // between them, took minutes on a long line.
 const ENDED = /[.!?:]["'`)\]}]*(?:\s*(?:\*\/|-->|"{3}|'{3}))?\s*$/;
 const DOCUMENT = /\.(md|markdown|rst|txt|adoc)$/i;
 const LONGEST = 320;
+// What a comment says, without the marks that make it one: "#", "//" or "*" standing alone, and {@link X}, which reads as X.
+const LOOSE_MARK = /(^|\s)(?:#+|\/\/+!?|\/\*+|\*+\/?)(?=\s|$)/g;
+const DOC_LINK = /\{@(?:link|linkplain|code|literal) ([^{}]{1,200})\}/g;
+const wordsOnly = s => squash(String(s).replace(LOOSE_MARK, '$1').replace(DOC_LINK, '$1'));
 
 /** A line as a piece of a comment or of prose: { kind, text }, or null for anything else. */
 function words(line, path) {
@@ -111,6 +127,27 @@ function words(line, path) {
   if (!text) return null;
   const prose = DOCUMENT.test(path) ? !/^([-*+|>#`=~]|\d+\.|\.\. )/.test(text) : !CODE.test(text);
   return prose ? { kind: line.length - line.trimStart().length, text } : null;
+}
+
+/**
+ * Lines `from` to `to`, which hold the quote, as they are printed: whole. A quote that starts or stops inside a line can say
+ * the opposite of it ("safe to delete" out of "NOT safe to delete"). Where whole lines are too long to print, the sentence
+ * around the quote is, and every cut is marked with "…".
+ */
+export function wholeLines(lines, from, to, path, said = '') {
+  const part = n => lines[n - 1].slice(0, LINE_CHARS) + (lines[n - 1].length > LINE_CHARS ? ' …' : '');
+  const pieces = Array.from({ length: to - from + 1 }, (_, i) => words(part(from + i), path));
+  const comment = pieces.every(w => typeof w?.kind === 'string');
+  const whole = squash(pieces.map((w, i) => (comment && i ? w.text : part(from + i))).join(' '));
+  if (whole.length <= LONGEST) return whole;
+  const text = compact(whole);
+  const at = Math.max(0, text.indexOf(said));
+  const until = at + said.length;
+  const before = [...text.slice(0, at).matchAll(/[.!?]["')\]]*\s/g)].at(-1);
+  const start = before && at - (before.index + before[0].length) <= LONGEST ? before.index + before[0].length : 0;
+  const ends = /[.!?]["')\]]*(?=\s|$)/.exec(text.slice(Math.max(until - 1, 0)));
+  const stop = Math.min(ends ? Math.max(until - 1, 0) + ends.index + ends[0].length : text.length, start + 2 * LONGEST);
+  return `${start ? '… ' : ''}${text.slice(start, stop)}${stop < text.length ? ' …' : ''}`;
 }
 
 /** Lines `from` to `to` hold the quote. -> { from, quote } if a cut sentence could be completed, else null. */
@@ -240,12 +277,13 @@ const unknownPeople = (text, evidence) => (String(text).match(/Contributor \d+/g
  * brief (as the model filed it) -> { brief: only what holds up, rejected: [{ section, text, reasons }], counts }.
  * A claim stands only if it has at least one citation and every one of its citations holds.
  */
-export async function checkBrief(raw, evidence, seen, { leaving }) {
+export async function checkBrief(filed, evidence, seen, { leaving }) {
+  const { brief: raw, mended, unknown } = tidyFiling(filed);
   // A sentence of the model's or the program's, as it may be shown.
   const said = v => mainAuthor(evidence.scrub(v, { prose: true }));
   const brief = { summary: cut(said(raw?.summary ?? ''), 700), at_risk: [], how_it_works: [], questions: [], successor: null };
   const rejected = [];
-  const counts = { claims: 0, citations: 0, citationsFailed: 0, renamedFields: 0, escapedQuotes: 0, inferredNames: 0 };
+  const counts = { claims: 0, citations: 0, citationsFailed: 0, renamedFields: mended.length, unknownFields: unknown.length, escapedQuotes: 0, inferredNames: 0, relabelled: 0 };
 
   const judge = async (section, text, cites, extra = [], field = 'claim') => {
     counts.claims++;
@@ -257,7 +295,12 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
       // A quoted line labelled "authorship" is a file citation with the wrong label: check the quote, which is stricter.
       if (section !== 'successor' && c?.type === 'authorship' && c.quote && c.path) c = { ...c, type: 'file' };
       counts.citations++;
-      const r = await checkCitation(c, evidence, seen);
+      let r = await checkCitation(c, evidence, seen);
+      // The same slip with "commit": words that are not the commit's subject, and a file they may stand in.
+      if (!r.ok && c?.quote && c.path && typeOf(c) === 'commit') {
+        const asFile = await checkCitation({ type: 'file', path: c.path, quote: c.quote }, evidence, seen);
+        if (asFile.ok) { r = asFile; counts.relabelled++; }
+      }
       if (r.ok) { good.push(r); if (r.escaped) counts.escapedQuotes++; } else { counts.citationsFailed++; why.push([r.kind, said(r.reason)]); }
     }
     // Who wrote a file says nothing about what is in it. Only the successor can rest on authorship alone.
@@ -265,7 +308,8 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
     const ghosts = unknownPeople(text, evidence);
     if (ghosts.length) why.push(['no_such_contributor', `names a contributor that does not exist: ${ghosts[0]}`]);
     if (why.length) { rejected.push({ section, text: cut(said(text), 400), reasons: why.map(w => w[1]), kinds: why.map(w => w[0]) }); return null; }
-    return finishCitations(good);
+    // Joining lines can put a name back together that stood on two of them, so what is printed is cleaned once more.
+    return finishCitations(good).map(c => (c.quote ? { ...c, quote: evidence.scrub(c.quote, { prose: true }) } : c));
   };
 
   for (const section of SECTIONS) {
@@ -303,10 +347,16 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
       });
       const cites = await judge('successor', s.reason, filed, extra);
       if (cites) brief.successor = { contributor: label, reason: cut(said(s.reason), 500), citations: cites };
+      else {
+        // The sentence is thrown out with its evidence. Who has changed these files is the program's own count, though, so
+        // the person can still be named, with that count for a reason, if the count bears it out.
+        const record = who === undefined || extra.some(([kind]) => ['successor_leaving', 'successor_inactive'].includes(kind)) ? null : evidence.takeoverRecord(leaving, who);
+        if (record) { brief.successor = record; rejected.at(-1).settled = true; }
+      }
     } else brief.successor = { contributor: null, reason: cut(said(s.reason), 500), citations: [] };
   }
 
   counts.accepted = counts.claims - rejected.length;
   counts.rejected = rejected.length;
-  return { brief: printedOnce(brief), rejected, counts };
+  return { brief: printedOnce(brief), rejected, counts, fields: { mended, unknown } };
 }

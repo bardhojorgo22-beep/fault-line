@@ -181,8 +181,10 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
         for (let n = 1; n <= lines.length && here < 4 && notes.length < NOTES; n++) {
           if (!isReason(lines[n - 1])) continue;
           if (!seen.files.has(p)) seen.files.set(p, new Set());
-          // With the two lines after it, so that a comment running over lines can be read and quoted whole.
-          const block = lines.slice(n - 1, n + 2).map(l => l.trim().slice(0, 160));
+          // With the two lines after it, so that a comment running over lines can be read and quoted whole. A line is cut
+          // only where read_file and the check cut it too: a shorter cut here had the agent quote half a sentence joined to
+          // the next line, which is in no file.
+          const block = lines.slice(n - 1, n + 2).map(l => l.trim().slice(0, LINE_CHARS));
           block.forEach((_, k) => seen.files.get(p).add(n + k));
           notes.push({ path: shown(p), line: n, text: block.join('\n') });
           here++; n += 2;
@@ -309,11 +311,26 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
     const p = pathOf(need(path));
     if (!seen.files.has(p)) seen.files.set(p, new Set());
     for (const [n] of found) seen.files.get(p).add(n);
-    return found.map(([n, t]) => `${n}| ${t.slice(0, 160)}`).join('\n');
+    return found.map(([n, t]) => `${n}| ${t.slice(0, LINE_CHARS)}`).join('\n');
+  }
+
+  /** The files only `who` is an author of that `other` has changed, most changes first: [{ i, changes }]. */
+  const changedBy = (who, other) => soleOf(who).map(i => ({ i, changes: touched[i].find(t => t.p === other)?.dl || 0 })).filter(x => x.changes).sort((a, b) => b.changes - a.changes);
+  /** Someone as the successor, in the program's own words and on its own evidence; null if they have changed none of the files. */
+  function takeoverRecord(who, other) {
+    const files = changedBy(who, other);
+    if (!files.length || other === who || person(other).inactive) return null;
+    const { label, last } = person(other);
+    const all = soleOf(who).length;
+    return {
+      contributor: label, by: 'program',
+      reason: `${label} has changed ${files.length} of the ${all} ${all === 1 ? 'file' : 'files'} where ${person(who).label} is the main author, most recently active on ${last}.`,
+      citations: files.slice(0, 3).map(({ i }) => ({ type: 'authorship', path: pathOf(i), contributor: label })),
+    };
   }
 
   return {
-    head, result, scrub, shown, real, text, under, newSeen, tools, soleOf, labelToIndex, person,
+    head, result, scrub, shown, real, text, under, newSeen, tools, soleOf, labelToIndex, person, takeoverRecord,
     // How many of the files only `who` wrote the person called `label` has ever changed. Counted here, not by the model.
     overlap: (who, label) => {
       const p = labelToIndex.get(label);

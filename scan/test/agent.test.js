@@ -68,6 +68,7 @@ function fakeEvidence() {
     has: p => p in files, text: async p => files[p], scrub: s => String(s), labelToIndex: new Map(Object.entries(people)), ...samePaths,
     person: i => ({ label: `Contributor ${i + 1}`, inactive: i === 2 }),
     isAuthorOrToucher: (p, who) => p === 'a.py' && who !== 9, commitTouches: (sha, p) => sha === 'abc1234' && p === 'a.py',
+    takeoverRecord: () => null,
   };
 }
 const seenAll = () => ({
@@ -886,7 +887,7 @@ test('the spans shown on the page: one run only, only what the agent wrote, long
 });
 
 test('the check: a brief with fields of the wrong shape is rejected, not crashed on', async () => {
-  const evidence = { ...samePaths, labelToIndex: new Map([['Contributor 2', 1]]), has: () => true, isAuthorOrToucher: () => true, person: () => ({ inactive: false }), scrub: x => String(x ?? ''), text: async () => '', commitTouches: () => true };
+  const evidence = { ...samePaths, labelToIndex: new Map([['Contributor 2', 1]]), has: () => true, isAuthorOrToucher: () => true, person: () => ({ inactive: false }), scrub: x => String(x ?? ''), text: async () => '', commitTouches: () => true, takeoverRecord: () => null };
   const seen = { files: new Map(), commits: new Map(), authorship: new Set() };
   for (const citations of [{ path: 'a.js' }, 'a.js', 7, [null], undefined]) {
     const out = await checkBrief({ at_risk: 'all of it', questions: [7, null, 'why'], successor: { contributor: 'Contributor 2', reason: 'knows it', citations } }, evidence, seen, { leaving: 0 });
@@ -1337,7 +1338,7 @@ test('the check: a comment quoted across its lines, without the marks, is found;
   const joined = await run('because the server bans a client that keeps on asking.');
   assert.equal(joined.rejected.length, 0, joined.rejected[0]?.reasons.join(' '));
   assert.equal(joined.brief.at_risk[0].citations[0].line, 2);
-  assert.equal(joined.brief.at_risk[0].citations[0].quote, 'because the server bans a client that keeps on asking.');
+  assert.equal(joined.brief.at_risk[0].citations[0].quote, '// Retries stop after three tries, because the server bans a client that keeps on asking.');
   assert.equal((await run('limit = 3 export const wait = 2')).rejected.length, 0, 'code on neighbouring lines was already accepted when it reads on');
   assert.equal((await run('server bans a client that keeps on asking. export const limit')).rejected.length, 1, 'marks are not dropped across a comment and the code under it');
   assert.equal((await run('the server bans a client', { ...seen, files: new Map([['a.js', new Set([2])]]) })).rejected.length, 1, 'the second line was never shown');

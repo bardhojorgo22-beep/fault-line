@@ -147,7 +147,9 @@ const textOfClaim = c => c.claim ?? c.question;
  * A claim that was refused and then filed again with better evidence is no longer listed as thrown out.
  */
 export function mergeFilings(first, second) {
-  const brief = { summary: first.brief.summary || second.brief.summary, successor: first.brief.successor ?? second.brief.successor };
+  // The agent's own suggestion, when one of its filings had one that held, before the program's.
+  const heirs = [first.brief.successor, second.brief.successor].filter(Boolean);
+  const brief = { summary: first.brief.summary || second.brief.summary, successor: heirs.find(s => s.by !== 'program') ?? heirs[0] ?? null };
   for (const s of SECTIONS) {
     brief[s] = [...first.brief[s]];
     for (const c of second.brief[s]) {
@@ -158,7 +160,9 @@ export function mergeFilings(first, second) {
   const kept = [...SECTIONS.flatMap(s => brief[s].map(textOfClaim)), ...(brief.successor?.contributor ? [brief.successor.reason] : [])];
   const rejected = [];
   for (const x of [...first.rejected, ...second.rejected]) {
-    if (kept.some(t => textsAlike(t, x.text)) || rejected.some(y => y.text === x.text) || (x.section === 'successor' && brief.successor?.contributor)) continue;
+    const settled = x.settled && brief.successor?.by === 'program'; // thrown out all the same, although the person is still named
+    if (rejected.some(y => y.text === x.text)) continue;
+    if (!settled && (kept.some(t => textsAlike(t, x.text)) || (x.section === 'successor' && brief.successor?.contributor))) continue;
     rejected.push(x);
   }
   return { brief: printedOnce(withoutRepeats(brief)), rejected, counts: second.counts };
@@ -512,6 +516,11 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         claims_total: c.counts.claims, claims_with_evidence: c.counts.accepted, claims_unsupported: c.counts.rejected,
         // One attribute per claim: Sentry's scrubbing blanks a whole value that mentions, say, 'auth' or a token.
         ...Object.fromEntries(claimsDetail(c, evidence.shown).slice(0, 40).map((d, i) => [`claim_${String(i + 1).padStart(2, '0')}`, clip(d, 600)])),
+        // Field names the model got wrong: put right before the check, or, if they mean nothing, left out. Named here so that a
+        // claim can never again go missing without a sign of it in the trace.
+        ...(c.fields.mended.length ? { 'fault_line.verify.fields_put_right': clip(evidence.scrub(c.fields.mended.join(' ')), 300) } : {}),
+        ...(c.fields.unknown.length ? { 'fault_line.verify.fields_unknown': clip(evidence.scrub(c.fields.unknown.join(' ')), 300) } : {}),
+        'fault_line.verify.relabelled': c.counts.relabelled,
         'fault_line.verify.renamed_fields': c.counts.renamedFields, 'fault_line.verify.escaped_quotes': c.counts.escapedQuotes, 'fault_line.verify.citations': c.counts.citations, 'fault_line.verify.citations_failed': c.counts.citationsFailed,
         'fault_line.verify.reasons': clip(c.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`))),
       });
@@ -524,7 +533,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     report(checked.rejected, checks.length + 1); // both checks have spoken
     checks.push({ attempt: checks.length + 1, ...checked.counts, support, reasons: checked.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`)) });
     const thin = wanted.filter(s => checked.brief[s].length < atLeast);
-    const again = canRetry && (checked.rejected.length > 0 || thin.length > 0 || !total);
+    // Not for a refusal the program has already made good itself: a second filing costs the reader several seconds.
+    const again = canRetry && (checked.rejected.some(r => !r.settled) || thin.length > 0 || !total);
     // Sending a brief back is the check working, not a failed tool: the failure is on the check's own span.
     span.setAttribute('gen_ai.tool.call.result', clip({ accepted, rejected, not_shown_by_quote: support?.notShown ?? null, returned_to_model: again }));
     return { checked, again, thin };
@@ -610,7 +620,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
               const code = await evidence.under(seen, c.path, c.line);
               if (code) under.set(`${c.path}:${c.line}`, `Under ${evidence.shown(c.path)} line ${c.line}:\n${code}`);
             }
-            out = { result: { accepted: false, rejected_claims: checked.rejected.map(r => ({ section: r.section, claim: r.text, reasons: r.reasons })),
+            out = { result: { accepted: false, rejected_claims: checked.rejected.filter(r => !r.settled).map(r => ({ section: r.section, claim: r.text, reasons: r.reasons })),
               instruction: `Call submit_brief again with ONLY corrected versions of the rejected claims${thin.length ? ' and new ones' : ''}, each in its own section; leave the other sections as empty lists. What was accepted is already kept.${unread ? ' If you have not read the lines a claim needs, call read_file first.' : ''}${thin.length ? ` Too little is left in ${thin.join(' and ')}: add 2 to 4 more claims there, each quoting a line from inside the code it describes.` : ''}${under.size ? ' The code under your weak quotes follows: quote a line that does what you claim.' : ''}`,
               ...(under.size ? { content: [...under.values()].join('\n\n') } : {}) } };
           } else { final = firstFiling ? mergeFilings(firstFiling, checked) : { ...checked, brief: withoutRepeats(checked.brief) }; out = { result: { accepted: true } }; }
@@ -627,6 +637,11 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     }
     if (!final && firstFiling) final = { ...firstFiling, brief: withoutRepeats(firstFiling.brief) };
     if (!final) throw new AgentError('no_brief', 'The agent ran out of turns before filing a brief.');
+    // Neither filing named someone who can take over. The program's own count may still have an answer; the page says whose it is.
+    if (!follow && !final.brief.successor) {
+      const top = heirs.result.candidates.find(c => c.commits_in_the_repository >= 3);
+      final.brief.successor = top ? evidence.takeoverRecord(person, evidence.labelToIndex.get(top.contributor)) : null;
+    }
     // With nobody named there is no citation to hold the model's sentence to, so the sentence is written from the data.
     if (final.brief.successor && !final.brief.successor.contributor) {
       const n = heirs.result.candidates.length;
@@ -667,7 +682,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       startedAt: new Date(started).toISOString(), ms: now() - started, models: [...used], ...stats, usage, checks,
       brief: final.brief, // What the second reader refused had passed the git check, so its quotes are real lines and the page may show them.
       // What the git check refused may quote lines that are not there: only its reasons travel.
-      rejected: final.rejected.map(({ citations, kinds, ...rest }) => (rest.by === 'second reader' ? { ...rest, citations } : rest)), tally, read, steps, traceId, conversationId,
+      rejected: final.rejected.map(({ citations, kinds, settled, ...rest }) => (rest.by === 'second reader' ? { ...rest, citations } : rest)), tally, read, steps, traceId, conversationId,
       ...(follow ? { follow: follow.id, question: follow.question } : {}),
     };
   };

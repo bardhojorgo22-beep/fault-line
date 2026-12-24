@@ -6,8 +6,16 @@
 
 const EMAIL = /[^\s<>()[\]"'`,;:]{1,254}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 const TRAILER = /^[ \t]*(co-authored-by|signed-off-by|reviewed-by|acked-by|reported-by|tested-by|suggested-by|helped-by|authored-by|cc|thanks)[ \t]*:.*$/gim;
-const ATTRIBUTION = /^.*(\bcopyright\b|\(c\)[ \t]*\d{4}|©|@author\b|\b(authors?|maintainers?|contributors?)["']?[ \t]*[:=]).*$/gim;
-const THANKS = /\b([Tt]hanks|[Tt]hank you|[Tt]hx|[Cc]redits?(?: to)?|(?:[Rr]eported|[Ss]uggested|[Cc]ontributed|[Pp]atch(?:ed)?|[Ff]ix(?:ed)?) by)(\s{0,8}:?\s{0,8}(?:to\s{1,8})?)(@[\w-]+|\p{Lu}[\p{L}'.-]+(?:[ \t]+\p{Lu}[\p{L}'.-]+){0,3})/gu;
+// "author ==" and "author :=" are code, not a credit.
+const ATTRIBUTION = /^.*(\bcopyright\b|\(c\)[ \t]*\d{4}|©|@author\b|\b(authors?|maintainers?|contributors?)["']?[ \t]*[:=](?!=)).*$/gim;
+const THANKS = /\b([Tt]hanks|[Tt]hank you|[Tt]hx|[Cc]redits?(?: to)?|(?:[Rr]eported|[Ss]uggested|[Cc]ontributed|[Pp]atch(?:ed)?|[Ff]ix(?:ed)?) by)((?:\s{1,8}|\s{0,8}:\s{0,8})(?:to\s{1,8})?)(?!Contributor \d)(@[\w-]+|\p{Lu}[\p{L}'.-]+(?:[ \t]+\p{Lu}[\p{L}'.-]+){0,3})/gu;
+// "this@MainActivity.finish()" is Kotlin, not an address.
+const LABEL_AT = /^(this|super|return|break|continue)@/;
+// Pages of GitHub itself, not people.
+const GITHUB_PAGES = new Set(['about', 'actions', 'advisories', 'apps', 'blog', 'codespaces', 'collections', 'contact', 'copilot', 'customer-stories', 'enterprise', 'events', 'explore', 'features', 'issues', 'join', 'login', 'marketplace', 'mobile', 'new', 'notifications', 'orgs', 'organizations', 'pricing', 'pulls', 'readme', 'search', 'security', 'settings', 'signup', 'site', 'stars', 'team', 'topics', 'trending', 'users']);
+// Between two parts of a name: a space or the like, or a line break and the mark that begins the next line of a comment.
+const GAP = '(?:[\\s._-]{1,3}|[ \\t]{0,8}\\r?\\n[ \\t]{0,40}(?:\\/\\/+|#+|\\*+|--)?[ \\t]{0,8})';
+const BREAK = /[ \t]*\r?\n[ \t]*(?:\/\/+|#+|\*+|--)?/;
 const AT_HANDLE = /(^|[\s(])@[A-Za-z0-9][\w-]{1,38}\b/g;
 // A link to somebody's profile names them, also when the handle is nowhere in the history. One part after the host is a
 // profile; "owner/repo" and longer are left alone, as is the repository's own owner.
@@ -17,12 +25,14 @@ export const PEOPLE_FILES = /(^|\/)(authors|contributors|maintainers|credits|tha
 
 // Words that are someone's git name but mean something else in code.
 const COMMON = new Set(['test', 'tests', 'user', 'admin', 'root', 'code', 'main', 'master', 'none', 'null', 'unknown', 'build', 'data', 'name', 'info', 'docs', 'core', 'team', 'github', 'python', 'node', 'developer', 'server', 'client', 'will', 'mark',
+  // Words of the languages themselves: someone who commits as "error" turned every Go "error" into "Contributor 168".
+  'error', 'errors', 'string', 'number', 'boolean', 'bool', 'byte', 'bytes', 'char', 'float', 'double', 'long', 'short', 'void', 'true', 'false', 'undefined', 'self', 'this', 'super', 'object', 'array', 'list', 'dict', 'class', 'struct', 'interface', 'enum', 'type', 'func', 'function', 'return', 'package', 'import', 'export', 'default', 'public', 'private', 'protected', 'static', 'const', 'final', 'async', 'await', 'break', 'case', 'catch', 'continue', 'else', 'finally', 'switch', 'throw', 'while', 'with', 'yield', 'value', 'values', 'index', 'length', 'context', 'request', 'response', 'module', 'require', 'print', 'println',
   // Someone's git name can be a code host, and links to it must stay readable.
   'github.com', 'gitlab.com', 'bitbucket.org', 'sourceforge.net']);
 // Mailbox names that are words, not people: "public@...", "hello@...". One of these erased the word "public" from a brief.
 const MAILBOX_WORDS = new Set(['public', 'private', 'personal', 'hello', 'contact', 'mail', 'email', 'info', 'post', 'inbox', 'github', 'commit', 'commits', 'code', 'coding', 'work', 'office', 'support', 'opensource', 'developer', 'developers', 'anonymous', 'nobody', 'noreply', 'no-reply', 'python', 'software']);
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const bounded = (list, flags) => (list.length ? new RegExp(`(?<![\\p{L}\\p{N}_])(?:${list.sort((a, b) => b.length - a.length).map(escape).join('|')})(?![\\p{L}\\p{N}_])`, flags) : null);
+const bounded = (list, flags) => (list.length ? new RegExp(`(?<![\\p{L}\\p{N}_])(?:${list.sort((a, b) => b.length - a.length).map(n => n.split(/\s+/).map(escape).join(GAP)).join('|')})(?![\\p{L}\\p{N}_])`, flags) : null);
 
 /**
  * people: [{ label, names: [], handles: [], mailboxes: [] }]; keep: words never to replace (the repository's own owner and name).
@@ -32,15 +42,21 @@ const bounded = (list, flags) => (list.length ? new RegExp(`(?<![\\p{L}\\p{N}_])
  * scrub.path(path) is for file paths.
  */
 export function makeScrubber(people = [], { keep = [] } = {}) {
-  const spared = new Set([...COMMON, ...keep.map(k => k.toLowerCase())]);
+  const kept = keep.map(k => k.toLowerCase());
+  // The project's own name with a version or a language on the end is the project, not a person ("jinja2" in pallets/jinja,
+  // where it is also the name of the package's folder).
+  const ownName = new RegExp(`^(?:${kept.filter(k => k.length >= 3).map(escape).join('|') || '(?!)'})[-_.]?(?:\\d{1,2}|js|py|rb|go|rs|ts|php|java)$`);
+  const spared = { has: name => COMMON.has(name) || kept.includes(name) || ownName.test(name) };
+  const joined = s => s.toLowerCase().replace(/[\s._\-/#*]+/g, '');
   const loose = new Map(); // lower-cased full name or long handle -> label (matched in any capitalisation)
+  const looseKeys = new Map(); // the same without what stands between its parts
   const exact = new Map(); // short single word -> label (matched only as written)
   for (const p of people) {
     const mailboxes = (p.mailboxes || []).filter(m => String(m).length >= 5 && !MAILBOX_WORDS.has(String(m).toLowerCase()));
     for (const raw of [...(p.names || []), ...(p.handles || []), ...mailboxes]) {
       const n = String(raw || '').trim();
       if (n.length < 4 || n.includes('@') || spared.has(n.toLowerCase())) continue;
-      if (n.includes(' ') || n.length >= 7) loose.set(n.toLowerCase(), p.label);
+      if (n.includes(' ') || n.length >= 7) { loose.set(n.toLowerCase(), p.label); looseKeys.set(joined(n), p.label); }
       else exact.set(n, p.label);
     }
   }
@@ -69,16 +85,18 @@ export function makeScrubber(people = [], { keep = [] } = {}) {
   function scrub(text, { subject = false, prose = false } = {}) {
     let s = String(text ?? '');
     if (!prose) s = s.replace(TRAILER, '').replace(ATTRIBUTION, '[attribution line removed]');
-    s = s.replace(EMAIL, '[email]');
+    s = s.replace(EMAIL, m => (LABEL_AT.test(m) ? m : '[email]'));
     s = s.replace(THANKS, '$1$2[person]');
     if (subject) s = s.replace(AT_HANDLE, '$1@[person]');
-    if (looseRe) s = s.replace(looseRe, m => loose.get(m.toLowerCase()) ?? '[person]');
+    // A name that ran over two lines leaves its line break behind, so that no line changes its number.
+    if (looseRe) s = s.replace(looseRe, m => (loose.get(m.toLowerCase()) ?? looseKeys.get(joined(m)) ?? '[person]') + (BREAK.exec(m)?.[0] ?? ''));
     if (exactRe) s = s.replace(exactRe, m => exact.get(m) ?? '[person]');
-    s = s.replace(PROFILE, (m, host, who) => (spared.has(who.toLowerCase()) ? m : `${host}[person]`));
+    s = s.replace(PROFILE, (m, host, who) => (spared.has(who.toLowerCase()) || (host.includes('github.com/') && !host.includes('sponsors/') && GITHUB_PAGES.has(who.toLowerCase())) ? m : `${host}[person]`));
     return s;
   }
   scrub.path = path => {
-    const s = String(path ?? '').replace(EMAIL, '[email]');
+    // A file name may hold line breaks, which would let it write lines of its own into a prompt.
+    const s = String(path ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g, '\ufffd').replace(EMAIL, '[email]');
     return pathRe ? s.replace(pathRe, m => inPath.get(squeezed(m)) ?? '[person]') : s;
   };
   return scrub;
