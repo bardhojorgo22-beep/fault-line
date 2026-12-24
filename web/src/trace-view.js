@@ -114,7 +114,7 @@ const colourKey = () => h('span', { class: 'ag-legend' }, KEYS.map(([kind, word]
 // A click or a key press anywhere ends a replay: the reader wants the whole picture. A swipe that scrolls is neither.
 const ENDS_REPLAY = ['pointerup', 'keydown'];
 
-/** label: what this trace is. legend: say what the colours mean. -> { el, replay, autoplay(), span(), step(), doing(), finish() } */
+/** label: what this trace is. legend: say what the colours mean. -> { el, replay, span(), step(), doing(), finish() } */
 export function traceView({ label, live = false, legend = false }) {
   const spans = new Map();
   let steps = [];
@@ -274,8 +274,6 @@ export function traceView({ label, live = false, legend = false }) {
   return {
     el,
     replay,
-    /** Plays once, unprompted, where the button is offered: not for a reader who asked for less motion. */
-    autoplay() { if (!replay.hidden && !replaying) play(); },
     span(s) {
       const had = spans.get(s.id);
       spans.set(s.id, s.open ? { ...s, seen: performance.now() } : s);

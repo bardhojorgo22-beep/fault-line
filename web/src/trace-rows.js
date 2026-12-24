@@ -120,7 +120,7 @@ export function counted(names) {
 
 const asks = names => {
   if (!names.length) return 'Model answers in text';
-  if (names.includes('submit_brief')) return 'Model writes the brief';
+  if (names.includes('submit_brief')) return 'Model writes the note';
   return `Model asks: ${counted(names)}`;
 };
 const gitCheck = (held, refused) => (refused ? `Git check: ${held} hold, ${refused} refused` : `Git check: all ${held} hold`);
@@ -212,7 +212,7 @@ export function rowsFromSpans(spans, steps = []) {
       const refused = Number(attr(s, 'claims_unsupported')) || 0;
       rows.push(row({ ...base, kind: 'check', gate: true, bar: refused ? 'bad' : 'check', title: s.open ? 'Git check is running' : gitCheck(total - refused, refused), note: 'a program, no model', bad: refused ? 'refused' : null }));
     } else if (s.op === 'gen_ai.execute_tool' && s.name.endsWith('submit_brief')) {
-      rows.push(row({ ...base, kind: 'file', bar: failed ? 'bad' : 'other', title: 'The brief is filed', note: 'submit_brief, then both checks', bad: failed ? 'failed' : null }));
+      rows.push(row({ ...base, kind: 'file', bar: failed ? 'bad' : 'other', title: 'The note is filed', note: 'submit_brief, then both checks', bad: failed ? 'failed' : null }));
       for (const c of inner) walk(c, depth + 1);
     } else if (s.op === 'gen_ai.execute_tool') {
       const name = attr(s, 'gen_ai.tool.name') || s.name.replace(/^execute_tool /, '');

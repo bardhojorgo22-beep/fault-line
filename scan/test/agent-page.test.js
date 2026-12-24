@@ -168,8 +168,7 @@ test('a claim sent back and never put right is not reported as fixed', async () 
   const run = JSON.parse(readFileSync(new URL('../../web/public/agent-runs/psf-requests.json', import.meta.url), 'utf8'));
   assert.equal(run.tally.thrownOut, 1);
   assert.equal(sentBack(run), 1);
-  assert.match(score(run).detail, /1 point was sent back for the AI to correct\./);
-  assert.doesNotMatch(score(run).detail, /filed again/);
+  assert.equal(score(run).back, '1 point was sent back for the AI to correct.');
 });
 
 /* What the page says a check did */
@@ -181,18 +180,18 @@ test('the score never says the second AI read the questions: it counts the claim
   };
   for (const { slug, run } of runs) {
     const claims = [...run.brief.at_risk, ...run.brief.how_it_works].filter(c => c.support);
-    const { kept, detail } = score(run);
+    const { kept, read } = score(run);
     assert.ok(claims.length < parseInt(kept[0], 10), `${slug}: the questions are among the points`);
-    assert.ok(detail.includes(`the ${claims.length} claims among them`), `${slug}: ${detail}`);
-    assert.doesNotMatch(`${kept.join(' ')} ${detail}`, /both checks/);
-    if (words[slug]) { assert.equal(kept[0], words[slug][0]); assert.ok(detail.startsWith(words[slug][1]), detail); }
+    assert.ok(read.includes(`the ${claims.length} claims among them`), `${slug}: ${read}`);
+    assert.doesNotMatch(`${kept.join(' ')} ${read}`, /both checks/);
+    if (words[slug]) { assert.equal(kept[0], words[slug][0]); assert.equal(read, words[slug][1]); }
   }
   // Read by the writer itself, or not at all: neither is called a second AI.
   const { run } = bySlug('psf-requests');
   const by = sameModel => ({ ...run, checks: run.checks.map(c => ({ ...c, support: { ...c.support, sameModel } })) });
-  assert.match(score(by(true)).detail, /^The same AI read again the 5 claims/);
+  assert.match(score(by(true)).read, /^The same AI read again the 5 claims/);
   const unread = { ...run, checks: [{ ...run.checks[0], support: null }], brief: { ...run.brief, at_risk: run.brief.at_risk.map(({ support, ...c }) => c), how_it_works: [] } };
-  assert.equal(score(unread).detail, '');
+  assert.equal(score(unread).read, null);
 });
 
 test('the steps are said to be sent to Sentry, never to come from it', () => {

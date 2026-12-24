@@ -90,6 +90,7 @@ const READ = { other: 'A second AI read', partly: 'A second reading, partly by t
 /**
  * The score, in words. A "point" is a claim, a question or the suggested successor: the program looked up the quotes of
  * every one. The second reading takes in the claims alone, so it is counted apart, from the verdict each claim carries.
+ * -> { kept: [big, rest], read: about the second reading, or null, back: about what was sent back, or null }
  */
 export function score(run) {
   const last = run.checks.at(-1);
@@ -106,10 +107,8 @@ export function score(run) {
         : `${num(shown)} shown in full by their quotes, ${num(partly)} in part`;
   return {
     kept: [`${kept} of ${all}`, `${all === 1 ? 'point is' : 'points are'} backed by the project’s own history`],
-    detail: [
-      read.length ? `${READ[secondReading(run)]} the ${plural(read.length, 'claim')} among them: ${verdicts}.` : null,
-      back ? `${plural(back, 'point was', 'points were')} sent back for the AI to correct.` : null,
-    ].filter(Boolean).join(' '),
+    read: read.length ? `${READ[secondReading(run)]} the ${plural(read.length, 'claim')} among them: ${verdicts}.` : null,
+    back: back ? `${plural(back, 'point was', 'points were')} sent back for the AI to correct.` : null,
   };
 }
 

@@ -39,9 +39,10 @@ export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
     already filled is often not read. */
 export const say = text => { document.getElementById('say').textContent = text; };
 
-/** Puts the keyboard on something that is not a control, such as the heading of a new panel, and leaves the page where it is. */
+/** Puts the keyboard on something, such as the heading of a new panel, and leaves the page where it is. What the keyboard
+    cannot reach by itself is made able to hold it; a control keeps its own place in the order. */
 export function focusOn(el) {
-  if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
+  if (!el.hasAttribute('tabindex') && !el.matches('a[href], button, input, summary')) el.tabIndex = -1;
   el.focus({ preventScroll: true });
 }
 

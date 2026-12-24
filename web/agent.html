@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>What leaves with them? A handover agent that has to prove it | Fault Line</title>
-  <meta name="description" content="An agent reads a public repository and writes the handover brief for one contributor. A program checks every citation against git, and every step is traced." />
+  <title>Someone is leaving. What do only they know? | Fault Line</title>
+  <meta name="description" content="When a programmer leaves a team, an AI reads their work and writes the handover note for those who stay, with links so you can check it." />
   <meta name="theme-color" content="#eef1f0" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="What leaves with them? A handover agent that has to prove every line" />
-  <meta property="og:description" content="An agent writes the handover brief for one contributor. A program and a second model check every claim, and every step is traced with Sentry." />
+  <meta property="og:title" content="Someone is leaving. What do only they know?" />
+  <meta property="og:description" content="An AI reads their work and writes the handover note. A program looks up every quote in the project’s history, and every step is traced with Sentry." />
   <meta property="og:url" content="https://fault-line-alpha.vercel.app/agent" />
   <meta property="og:image" content="https://fault-line-alpha.vercel.app/agent-og.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
 <body>
-  <a class="skip" href="#stage">Skip to the run</a>
+  <a class="skip" href="#stage">Skip to the example</a>
   <header class="top">
     <a class="brand" href="/" aria-label="Fault Line, home">
       <span>Fault</span>
@@ -23,64 +23,78 @@
       <span class="slip">Line</span>
     </a>
     <nav class="top-links" aria-label="Pages">
-      <a href="/">Map a repository</a>
-      <a class="source" href="https://github.com/bardhojorgo22-beep/fault-line" target="_blank" rel="noreferrer">Source<span class="wide"> on GitHub</span></a>
+      <a href="/">Map a project</a>
+      <a href="#lessons">For developers</a>
+      <a class="source wide" href="https://github.com/bardhojorgo22-beep/fault-line" target="_blank" rel="noreferrer">Source code</a>
     </nav>
   </header>
 
   <main>
-  <section class="ag-ask">
-    <div class="ag-ask-top">
-      <h1>What leaves with them?</h1>
-      <ol class="ag-three">
-        <li><span><strong>An AI agent writes down</strong> what someone leaving a project knew.</span></li>
-        <li><span><strong>Every claim is checked</strong> against a real line or commit. What fails is thrown out.</span></li>
-        <li><span><strong>Sentry records</strong> every step the agent takes.</span></li>
-      </ol>
+  <section class="ag-first">
+    <div class="ag-pitch">
+      <h1><span>Someone is leaving.</span> <span>What do only they know?</span></h1>
+      <p class="ag-lead">When a programmer leaves a team, an AI reads their work and writes the handover note for those who stay, with links so you can check it.</p>
+      <p class="ag-go"><a id="see" class="ag-main" href="#stage">See a real example</a> <a class="ag-second" href="#own">Try your own project</a></p>
     </div>
-    <div class="ag-pick-run">
-      <nav id="runs" class="chips" aria-label="Saved runs"></nav>
-      <p class="ag-jump"><a href="#live-h">Try your own repository</a><a href="#lessons">What the traces showed</a></p>
-    </div>
+    <!-- From the saved run named here, word for word (scan/test/agent-page.test.js holds them together). It is the run that opens. -->
+    <figure id="found" class="ag-split" data-slug="tornadoweb-tornado">
+      <div class="ag-left">
+        <p>Someone wrote this in the code of Tornado, which runs websites:</p>
+        <blockquote>I don't really understand why.</blockquote>
+      </div>
+      <figcaption class="ag-ask-them">
+        <p>So ask before they go:</p>
+        <p class="ag-q">What happens there, what have you ruled out, and what should nobody change until it is understood?</p>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="ag-examples" aria-labelledby="examples-h">
+    <h2 id="examples-h">Real examples</h2>
+    <ul id="runs"></ul>
   </section>
 
   <div id="stage" class="ag-stage" tabindex="-1">
-    <p class="muted">Opening a saved run…</p>
+    <p class="muted">Opening an example…</p>
   </div>
 
-  <section class="ag-live" aria-labelledby="live-h">
-    <h2 id="live-h">Run it on a repository yourself</h2>
+  <section class="ag-own" id="own" aria-labelledby="own-h">
+    <h2 id="own-h">Try your own project</h2>
     <p id="live-closed" class="banner" role="status" hidden></p>
+    <p>Name a public project on GitHub and choose a person. The AI writes their handover note, usually in under a minute.</p>
     <form id="find" class="scan" novalidate>
-      <label for="repo" class="sr">Public GitHub repository</label>
-      <input id="repo" name="repo" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/repository" />
+      <label for="repo">Project on GitHub</label>
+      <input id="repo" name="repo" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/name" aria-describedby="live-error" />
       <button type="submit" class="primary">Find its people</button>
     </form>
-    <p id="try" class="chips" hidden><span class="chips-label">Or try:</span></p>
-    <p id="live-note" class="muted ag-note">Public repositories only. A live run sends the files and commit subjects the agent reads to Google’s Gemini free tier, which Google may use to improve its products, and records them in Sentry. Email addresses, and the names found in the history, are removed first (from file paths, only full names and GitHub handles). The repository’s owner and name are sent as they are, and a very short name, or one that appears only inside a file, can slip through. A contributor’s first name or surname written on its own, in a file or a commit message, is not removed, so it reaches Google and Sentry.</p>
     <p id="live-error" class="form-error" role="alert"></p>
+    <div id="try" class="ag-try" hidden><p>No project at hand? Try one of these small ones:</p></div>
+    <details class="ag-privacy">
+      <summary>Public projects only. What the AI reads goes to Google’s Gemini and to Sentry. Most names are removed first, but not all.</summary>
+      <p id="live-note" class="muted">Public repositories only. A live run sends the files and commit subjects the agent reads to Google’s Gemini free tier, which Google may use to improve its products, and records them in Sentry. Email addresses, and the names found in the history, are removed first (from file paths, only full names and GitHub handles). The repository’s owner and name are sent as they are, and a very short name, or one that appears only inside a file, can slip through. A contributor’s first name or surname written on its own, in a file or a commit message, is not removed, so it reaches Google and Sentry.</p>
+    </details>
     <div id="people" class="ag-people"></div>
   </section>
 
   <section class="ag-how" id="lessons" aria-labelledby="lessons-h">
-    <h2 id="lessons-h">What the traces showed, and what changed</h2>
+    <h2 id="lessons-h">For developers: what the traces showed, and what changed</h2>
+    <p>Every run is one trace in Sentry, from the click to the finished note. <a href="#steps" id="to-steps">Open the trace of the run above</a>, or read what earlier ones taught us.</p>
     <ol class="ag-lessons">
-      <li class="ag-shown">
-        <div><h3>Every citation was real, and many showed nothing</h3>
-          <p>A claim about a request size limit cited the line <code>@property</code>. The check passed it. A second model now reads each claim beside its quotes, and claims they do not show are sent back or left out.</p></div>
+      <li><details data-wide-open><summary><h3>The page overstated its own check</h3></summary>
+        <p>The model named on each call showed that the writer had run out of quota mid-run. Its replacement wrote the second attempt and then checked it, while this page said a second model had. Each run now records who read what, and the page says so.</p>
+        <p class="mono muted">trace 6ccc9e7e15d642a597a7b3359cc13aeb</p></details></li>
+      <li><details data-wide-open><summary><h3>Sentry said yes and stored nothing</h3></summary>
+        <p>Every span this page sent was accepted, and not one click span existed in Sentry. My relay had left the trace context out of the envelope. With it put back, one trace runs from the click to the note.</p>
+        <p class="mono muted">trace bd9648e038f14c24835bedb01eb813d4</p></details></li>
+      <li><details data-wide-open><summary><h3>Much of a run was spent waiting</h3></summary>
+        <p>In the first version, 19 of one run’s 33 seconds were the free tier’s rate limit. The facts every run needs are now fetched before the model is asked anything, so it no longer spends a turn asking for them.</p>
+        <p class="mono muted">trace d12146de700f45559a608c5e70ea4ef8</p></details></li>
+      <li><details data-wide-open><summary><h3>Every quote was real, and many showed nothing</h3></summary>
+        <p>A claim about a request size limit cited the line <code>@property</code>, and the check passed it. A second model now reads each claim beside its quotes, and claims they do not show are sent back or left out.</p>
         <figure class="ag-shot">
           <a href="/sentry/property.webp" target="_blank" rel="noreferrer"><img loading="lazy" src="/sentry/property.webp" width="615" height="540" alt="A Sentry screenshot. The filed claim about request size limits, whose one quote is @property, and below it the check’s attributes: claims_total 8, claims_unsupported 0, claims_with_evidence 8." /></a>
           <figcaption class="muted">That claim in Sentry: version 9 of the agent on pallets/flask, 23 December 2026, not the saved flask run above. One quote, <code>@property</code>, and 0 claims unsupported. <code>[Filtered]</code> is Sentry’s own scrubbing.</figcaption>
-        </figure></li>
-      <li><h3>Sentry said yes and stored nothing</h3>
-        <p>Every span sent from the page was accepted, and not one click span existed in Sentry. My relay had left the trace context out of the envelope. With it put back, one trace runs from the click to the brief.</p>
-        <p class="mono muted">trace bd9648e038f14c24835bedb01eb813d4</p></li>
-      <li><h3>The page overstated its own check</h3>
-        <p>The model named on each call showed that the writer ran out of quota mid-run, and its replacement wrote the second attempt and then read it, while the page said a second model had. Each run now records who read what, and the page says so.</p>
-        <p class="mono muted">trace 6ccc9e7e15d642a597a7b3359cc13aeb</p></li>
-      <li><h3>Much of a run was spent waiting</h3>
-        <p>In the first version, 19 of one run’s 33 seconds were the free tier’s rate limit. The facts every run needs are now fetched before the model is asked anything, so it no longer spends a turn asking for them.</p>
-        <p class="mono muted">trace d12146de700f45559a608c5e70ea4ef8</p></li>
+        </figure></details></li>
     </ol>
     <details class="ag-more">
       <summary>Ten more things learned on the way</summary>
@@ -97,7 +111,7 @@
         <p>Asked to repair one claim, the model once re-filed all of them badly, and that replaced eight that had passed. A second filing can now only add.</p>
         <p class="mono muted">trace 10b35e2fa9014c15a176457fd676e507</p></li>
       <li><h3>Lines it had not seen counted as seen</h3>
-        <p>A live run asked to read a file and filed its brief in the same turn. The read finished before the check ran. A brief is now checked against what had been read when it was written.</p>
+        <p>A live run asked to read a file and filed its note in the same turn. The read finished before the check ran. A note is now checked against what had been read when it was written.</p>
         <p class="mono muted">trace 814a626ac8a64236aa3a8e09200cf366</p></li>
       <li><h3>One tool was a fifth of a run</h3>
         <p>The span for the tool that collects comments and fix commits took 2.1 of 9.9 seconds: it fetched its files one after another. They are now fetched together, with the same output.</p>
@@ -116,16 +130,23 @@
         <p class="mono muted">trace 93d0e6108cb146febea8a05c4efc5c6f</p></li>
     </ol>
     </details>
-    <p><a href="https://github.com/bardhojorgo22-beep/fault-line/blob/main/AGENT_LOG.md" target="_blank" rel="noreferrer">The full log, with every version’s numbers</a></p>
-  </section>
+    <p><a class="ag-tap" href="https://github.com/bardhojorgo22-beep/fault-line/blob/main/AGENT_LOG.md" target="_blank" rel="noreferrer">The full log, with every version’s numbers</a></p>
 
-  <section class="ag-how" aria-labelledby="records-h">
-    <h2 id="records-h">What Sentry records about every run</h2>
-    <p>Each live run is one trace: this page’s request, the repository scan, every model call with its tokens and latency, every tool call with its arguments and result, every wait for the free tier’s rate limit, the check, with <code>claims_total</code>, <code>claims_with_evidence</code> and <code>claims_unsupported</code>, and the second reader, as an agent of its own, with <code>claims_shown</code> and <code>claims_not_shown</code>. A follow-up question is another turn under the same conversation ID. Those traces are how the agent was improved.</p>
-    <figure class="ag-shot wide">
-      <a href="/sentry/agents-view.webp" target="_blank" rel="noreferrer"><img loading="lazy" src="/sentry/agents-view.webp" width="1234" height="590" alt="Sentry’s Agents view: charts of estimated cost, agent runs and tool calls over 24 hours, and a list of conversations with their length, messages, errors, cost and tools." /></a>
-      <figcaption class="muted">Sentry’s Agents view of this project over the 24 hours to the morning of 23 December 2026, test runs included; not the run above. The dollar figures are Sentry’s estimates at list prices: the key is on the free tier, so nothing was billed. Its “agent runs” count the second reader as an agent of its own.</figcaption>
-    </figure>
+    <h2 id="records-h">What a trace holds</h2>
+    <ul class="ag-holds">
+      <li>This page’s request, the scan of the repository, every model call with its tokens and latency, every tool call with its arguments and result, and every wait with its reason.</li>
+      <li>The program’s check, with <code>claims_total</code>, <code>claims_with_evidence</code> and <code>claims_unsupported</code>, and the second reader as an agent of its own, with <code>claims_shown</code> and <code>claims_not_shown</code>.</li>
+      <li>A follow-up question is another trace, under the same conversation ID.</li>
+      <li>Two things in it are the program’s, not the model’s: the first tool calls of a run (“Facts first”), which no model asked for, and the finished note, added as text to the last filing so that the conversation ends with an answer.</li>
+    </ul>
+    <p class="muted">The check proves that the evidence is real and was read. The second reader is a model judging a model, and can be wrong; it does not read the questions. Summaries are the model’s own words. Citations link to GitHub, where authors are named; Fault Line itself only numbers them.</p>
+    <details class="ag-more" data-wide-open>
+      <summary>Sentry’s Agents view of this project</summary>
+      <figure class="ag-shot wide">
+        <a href="/sentry/agents-view.webp" target="_blank" rel="noreferrer"><img loading="lazy" src="/sentry/agents-view.webp" width="1234" height="590" alt="Sentry’s Agents view: charts of estimated cost, agent runs and tool calls over 24 hours, and a list of conversations with their length, messages, errors, cost and tools." /></a>
+        <figcaption class="muted">The 24 hours to the morning of 23 December 2026, test runs included; not the run above. The dollar figures are Sentry’s estimates at list prices: the key is on the free tier, so nothing was billed. Its “agent runs” count the second reader as an agent of its own.</figcaption>
+      </figure>
+    </details>
     <details class="ag-more">
       <summary>A whole run as one picture</summary>
       <figure class="ag-figure">
@@ -133,13 +154,12 @@
         <figcaption class="muted">The spans of one run, drawn from what the SDK sent. It is not a Sentry screenshot. Open it to read the small print.</figcaption>
       </figure>
     </details>
-    <p class="muted">The check proves that the evidence is real and was read. The second reader removes claims their quotes do not show and marks those shown only in part; it is a model judging a model, and can be wrong. Summaries are the model’s own words. Citations link to the public repository on GitHub, where authors are named; Fault Line itself only numbers them.</p>
   </section>
   <p id="say" class="sr" role="status"></p>
   </main>
 
   <footer class="foot">
-    <p>Fault Line is an estimate from history, not a judgement of anyone. Authorship model: Avelino, Passos, Hora and Valente. Model: Google Gemini. Tracing: Sentry. Fonts: Bricolage Grotesque, Public Sans and JetBrains Mono (SIL Open Font License).</p>
+    <p>Fault Line is an estimate from history, not a judgement of anyone. <a href="https://github.com/bardhojorgo22-beep/fault-line" target="_blank" rel="noreferrer">Source code</a>. Authorship model: Avelino, Passos, Hora and Valente. Model: Google Gemini. Tracing: Sentry. Fonts: Bricolage Grotesque, Public Sans and JetBrains Mono (SIL Open Font License).</p>
   </footer>
 
   <script type="module" src="/src/agent.js"></script>
