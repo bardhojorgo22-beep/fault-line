@@ -4,6 +4,11 @@
 Long run in progress until 28 Dec 08:00 at the latest. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
 Work is on the branch `cloud/polish`; nothing more goes to `main` or the live site without Joani's yes.
 
+## Standby test: passed (24 Dec, 01:23 to 01:48)
+Idle and unlocked on mains for 25 minutes: 49 heartbeats 30 to 32 s apart, screen on throughout, no standby and no
+network drop in the Windows logs. Not covered: lid closed, screen locked, charger unplugged (on battery it still
+sleeps after 15 minutes).
+
 ## Put the laptop back when you are home
 - **`monitor-timeout-ac` must go back to 10.** It was set to 0 (screen never off on mains) on 24 Dec so the laptop stays
   reachable. Undo: `powercfg /change monitor-timeout-ac 10`.
