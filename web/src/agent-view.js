@@ -74,9 +74,9 @@ export function removedLabel(run) {
 export function runHead(run, jumps, note = null) {
   const { name } = project(run.repo);
   return h('header', { class: 'ag-run-head' },
-    h('h2', null, `What if ${run.person} left ${name}?`),
+    h('h2', null, `What if ${run.person.replace(/ (?=\d+$)/, '\u00a0')} left ${name}?`), // the number stays beside its word
     h('p', { class: 'ag-run-facts' },
-      `${run.person} ${run.inactive ? 'has worked' : 'works'} on ${name}: people here get a number, not a name. By the project’s history, only they wrote enough of ${num(run.soleFiles)} of its ${num(run.files)} ${run.filesDropped ? 'busiest ' : ''}files to count as knowing ${run.soleFiles === 1 ? 'it' : 'them'}.`,
+      `People here get a number, not a name. Going by ${name}’s history, nobody but ${run.person} knows ${num(run.soleFiles)} of its ${num(run.files)} ${run.filesDropped ? 'busiest ' : ''}files well${run.inactive ? ', and they are no longer active' : ''}.`,
       run.filesDropped ? ` The other ${num(run.filesDropped)} files were left out.` : null, note ? ` ${note}` : null),
     h('nav', { class: 'ag-jumps', 'aria-label': 'In this example' }, jumps.map(([label, go]) => h('button', { type: 'button', onClick: go }, label))));
 }
@@ -467,6 +467,7 @@ function followUps(run, { ids, saved = new Map(), ask = null }) {
         trace.finish({});
         replace(slot, button, error);
         error.textContent = e.message;
+        for (const b of slots) b.disabled = false; // before the focus moves: a disabled button cannot take it
         if ([summary, document.body].includes(document.activeElement)) button.focus({ preventScroll: true });
       } finally { for (const b of slots) b.disabled = false; }
     } }, FOLLOW_UPS[id]);
@@ -491,6 +492,7 @@ export function noteView(run, { follow = null, spans = run.spans } = {}) {
   const el = h('article', { class: 'ag-note', id: 'note' },
     title,
     h('p', { class: 'ag-for' }, `For whoever takes over from ${run.person}. Written by an AI from `, outside(`${repoUrl(run)}/tree/${run.head}`, 'the project’s code and history'), '.'),
+    h('p', { class: 'ag-printed' }, `${run.repo}, ${longDate(run.startedAt)}`), // on paper there is no page around the note to say so
     askSection(run),
     h('section', { dataset: { part: 'risk' } }, h('h4', null, 'What is at risk'), claimList(run, risks, 'claim', reasons)),
     h('div', { class: 'ag-folds' },

@@ -337,7 +337,7 @@ export function pacing(rows, total) {
 
 /** A round step for the time axis: at most four or five marks. */
 export function tick(total) {
-  const rough = total / 4.5;
+  const rough = total / 3; // few enough that their labels never touch in the narrow column beside a note
   const base = 10 ** Math.floor(Math.log10(Math.max(1, rough)));
   return [1, 2, 5, 10].map(k => k * base).find(k => k >= rough) || base * 10;
 }

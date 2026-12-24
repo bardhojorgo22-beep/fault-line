@@ -5,12 +5,16 @@ import { readFileSync, statSync } from 'node:fs';
 import { rowsFromSpans, rowsFromSteps, readerReasons, itemTexts, verdicts, seconds, pacing, reading } from '../../web/src/trace-rows.js';
 import { struck, quotedBy, score, firstDoubt, keySentence, forReader, refused, sentBack } from '../../web/src/story.js';
 import { markdown } from '../../web/src/agent-view.js';
+import { shortQuestion } from '../../web/src/doubts-view.js';
+import { project } from '../../web/src/projects.js';
 import { readRun } from '../../web/src/stream.js';
 
 const saved = name => JSON.parse(readFileSync(new URL(`../../web/public/agent-runs/${name}`, import.meta.url), 'utf8'));
 const index = saved('index.json');
 const runs = index.map(r => ({ ...r, run: saved(`${r.slug}.json`), spans: saved(`${r.slug}.trace.json`) }));
 const bySlug = slug => runs.find(r => r.slug === slug);
+const page = readFileSync(new URL('../../web/agent.html', import.meta.url), 'utf8');
+const words = html => html.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
 test('every saved run draws as a waterfall with both checks and no step of no length', () => {
   for (const { slug, run, spans } of runs) {
@@ -29,9 +33,39 @@ test('a span still running draws before it has any attributes', () => {
   assert.deepEqual(rows.map(r => [r.kind, r.open, r.title]), [['model', true, 'Model is thinking']]);
 });
 
-test('the run the page opens with had a claim thrown out, and shows what that claim had quoted', () => {
+test('the first screen quotes the run the page opens with, word for word', () => {
+  const figure = page.match(/<figure id="found"[^>]*data-slug="([a-z0-9-]+)">([\s\S]*?)<\/figure>/);
+  const { repo, run } = bySlug(figure[1]);
+  const doubt = firstDoubt(run);
+  assert.equal(words(figure[2].match(/<blockquote>([\s\S]*?)<\/blockquote>/)[1]), keySentence(doubt.quote)[1]);
+  assert.equal(words(figure[2].match(/<p class="ag-q">([\s\S]*?)<\/p>/)[1]), shortQuestion(doubt));
+  assert.ok(words(figure[2]).includes(` ${project(repo).name}, `), 'it says which project the words are from');
+});
+
+test('the first screen asks for no word a stranger would not know, and has one main button', () => {
+  const first = page.slice(page.indexOf('<header class="top">'), page.indexOf('<div id="stage"')).replace(/<a class="source wide"[\s\S]*?<\/a>/, '');
+  const examples = runs.map(r => Object.values(project(r.repo)).join(': '));
+  const seen = [words(first), page.match(/<title>([^<]*)/)[1], ...examples].join(' ');
+  assert.doesNotMatch(seen, /\b(claims?|commits?|repositor(y|ies)|repos?|sentry|trac(e|es|ed|ing)|briefs?|git|github|models?|agents?|spans?|tokens?)\b/i);
+  assert.equal(first.match(/class="ag-main"/g).length, 1);
+  assert.match(first, /<a id="see" class="ag-main" href="#stage">See a real example<\/a>/);
+});
+
+test('every project the page offers is described in a few words', () => {
+  const small = readFileSync(new URL('../../web/src/agent.js', import.meta.url), 'utf8').match(/tries\.append\(h\('ul', null, \[([^\]]+)\]/)[1].match(/[\w-]+\/[\w-]+/g);
+  assert.equal(small.length, 2);
+  for (const repo of [...runs.map(r => r.repo), ...small]) assert.ok(project(repo).what?.length > 10 && project(repo).what.length <= 40, repo);
+  assert.deepEqual(project('someone/their-thing'), { name: 'their-thing', what: null }); // nothing is made up for the rest
+});
+
+test('what a run sends to Google and Sentry is said in full, and its short version leaves out no warning', () => {
+  const [, short, full] = page.match(/<details class="ag-privacy">\s*<summary>([^<]*)<\/summary>\s*<p id="live-note"[^>]*>([^<]*)<\/p>/);
+  for (const part of [/^Public projects only/, /Google’s Gemini and to Sentry/, /Most names are removed first, but not all/]) assert.match(short, part);
+  for (const part of [/^Public repositories only\./, /Google’s Gemini free tier, which Google may use to improve its products, and records them in Sentry/, /Email addresses, and the names found in the history, are removed first/, /owner and name are sent as they are/, /can slip through/, /written on its own, in a file or a commit message, is not removed, so it reaches Google and Sentry\.$/]) assert.match(full, part);
+});
+
+test('a claim thrown out of a saved run is shown with what it had quoted', () => {
   const first = runs.find(r => r.backed < r.claims);
-  assert.equal(first.slug, runs[0].slug, 'the first chip is the run that opens');
   const out = struck(first.run);
   assert.ok(out, `${first.slug}: nothing to show`);
   assert.ok(out.quoted, `${first.slug}: the quote is not recorded`);

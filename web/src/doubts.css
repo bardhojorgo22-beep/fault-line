@@ -10,3 +10,4 @@
 .ag-doubt blockquote { margin: 5px 0 0; padding: 6px 10px; background: var(--paper); border-left: 3px solid var(--sole); font-family: var(--mono); font-size: 0.78rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ag-doubt-who { margin-top: 4px; font-size: 0.78rem; color: var(--ink-2); }
 .ag-doubt-ask { margin-top: 4px; font-size: 0.92rem; max-width: 74ch; }
+@media print { .ag-doubt.k-unknown .ag-doubt-kind { background: none; color: var(--ink); } } /* printers leave backgrounds out */

@@ -73,7 +73,7 @@ async function openSaved(slug, { scroll = false, spans = 0 } = {}) {
   const recorded = new Map((run.follows || []).map(f => [f.follow, f]));
   const title = show(run, {
     spans: trace,
-    note: `The AI wrote this note on ${longDate(run.startedAt)}: a real one, not made up for this page.`,
+    note: `Written on ${longDate(run.startedAt)}.`,
     follow: { ids: [...recorded.keys()], saved: recorded },
   });
   // Chosen by hand: take the keyboard to the run, which also says which one this is, unless it has moved on since.
@@ -174,7 +174,7 @@ async function investigate(repo, person) {
   const pending = h('h2', null, `Writing the note for ${person.label} of ${project(repo).name}`);
   const facts = h('p', { class: 'ag-run-facts' }, 'This usually takes under a minute.');
   const status = h('section', { class: 'ag-waiting' },
-    h('p', null, 'The AI is reading what they wrote, below, one step after another. Its note appears here once it has been checked: a program looks up every quote in the project’s history, and a second reading asks whether each quote shows its point.'));
+    h('p', null, 'The AI is reading what they wrote, one step after another. Its note appears here once it has been checked: a program looks up every quote in the project’s history, and a second reading asks whether each quote shows its point.'));
   layout(stage, h('header', { class: 'ag-run-head' }, pending, facts), status, card.el);
   goTo(pending); // the button that was pressed is now disabled, which would leave the keyboard nowhere
   try {
@@ -216,6 +216,7 @@ let scanning = false;
 /** Says what is wrong right under the box, where the small projects to try stand too. named: it is the name that is wrong. */
 function refuse(message, named = true) {
   errorLine.textContent = message;
+  errorLine.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   if (named) input.setAttribute('aria-invalid', 'true');
 }
 findForm.addEventListener('submit', async event => {
@@ -224,8 +225,8 @@ findForm.addEventListener('submit', async event => {
   errorLine.textContent = '';
   const ref = parseRepo(input.value);
   if (!ref) {
-    refuse(input.value.trim() ? `“${input.value.trim().slice(0, 60)}” is not the address of a project on GitHub. It looks like this: pallets/markupsafe.` : 'Type the address of a public project on GitHub. It looks like this: pallets/markupsafe.');
     input.focus();
+    refuse(input.value.trim() ? `“${input.value.trim().slice(0, 60)}” is not the address of a project on GitHub. It looks like this: pallets/markupsafe.` : 'Type the address of a public project on GitHub. It looks like this: pallets/markupsafe.');
     return;
   }
   input.removeAttribute('aria-invalid');
