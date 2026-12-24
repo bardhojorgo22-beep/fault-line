@@ -196,6 +196,151 @@
   ]
  },
  {
+  "t": "1f142d1d",
+  "v": "v39",
+  "repo": "pallets/click",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 10,
+   "refused": 0
+  },
+  "claims": 10,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "The stream detection logic in _compat.py relies on specific assumptions about detached streams that users might create following documentation recommendations.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "# This can happen because the official docs recommend detaching the streams to get binary streams. Some code might do this, so we need to deal with this case explicitly.",
+      "line": 178
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "The ParamType class uses complex runtime shims for __class_getitem__ and TypeVars which are necessary for supporting older Python versions before PEP 696.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/types.py",
+      "quote": "# Checkers cannot see Generic.__class_getitem__ through super(). return super().__class_getitem__(params) # type: ignore[misc]",
+      "line": 119
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "The _termui_impl.py logic relies on specific re-entry behavior of generators which could be broken if the iterator handling is simplified.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/_termui_impl.py",
+      "quote": "# because `self.iter` is an iterable consumed by that generator, so it is re-entry safe. Calling `next(self.generator())` twice works and does \"what you want\".",
+      "line": 137
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "The utils.echo function automatically detects if binary output is being written and attempts to find a suitable binary stream writer to handle it.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/utils.py",
+      "quote": "if isinstance(out, (bytes, bytearray)): binary_file = _find_binary_writer(file) if binary_file is not None: file.flush() binary_file.write(out) binary_file.flush() return",
+      "line": 315
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "The compatibility shims in _compat.py use trial-and-error operations (attempting empty writes/reads) to determine if a stream supports binary mode.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "def _is_binary_writer(stream: t.IO[t.Any], default: bool = False) -> bool: try: stream.write(b\"\") except Exception: try: stream.write(\"\") return False except Exception: pass return default return True",
+      "line": 163
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "ParamType uses a __class_getitem__ shim to handle type parameter defaults dynamically when running on Python versions older than 3.13.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/types.py",
+      "quote": "if sys.version_info < (3, 13): # ``_InputT_contra`` carries its ``Any`` default only for type # checkers: ``TypeVar(default=...)`` (PEP 696) is unavailable at # runtime before Python 3.13. Fill in the omitted input type # parameter by hand so ``ParamType[int]`` keeps working. def __class_getitem__(cls, params: t.Any) -> t.Any: if cls is ParamType: if not isinstance(params, tuple): params = (params,) if len(params) == 1: params = (*params, t.Any)",
+      "line": 108
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Are there specific environments or stream types where the re-entry safe behavior of these generators is known to fail?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/_termui_impl.py",
+      "quote": "# because `self.iter` is an iterable consumed by that generator, so it is re-entry safe. Calling `next(self.generator())` twice works and does \"what you want\".",
+      "line": 137
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "How should we handle new cases where stream detachment behaves differently than standard sys.stdout?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "# This can happen because the official docs recommend detaching the streams to get binary streams. Some code might do this, so we need to deal with this case explicitly.",
+      "line": 178
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Is there a plan to remove the __class_getitem__ shim once support for older Python versions is dropped?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/types.py",
+      "quote": "if sys.version_info < (3, 13): # ``_InputT_contra`` carries its ``Any`` default only for type # checkers: ``TypeVar(default=...)`` (PEP 696) is unavailable at # runtime before Python 3.13. Fill in the omitted input type # parameter by hand so ``ParamType[int]`` keeps working. def __class_getitem__(cls, params: t.Any) -> t.Any: if cls is ParamType: if not isinstance(params, tuple): params = (params,) if len(params) == 1: params = (*params, t.Any)",
+      "line": 108
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "This contributor has actively modified 31 of the core files associated with the outgoing contributor, demonstrating deep familiarity with the codebase.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "src/click/_termui_impl.py",
+      "contributor": "Contributor 3"
+     },
+     {
+      "type": "authorship",
+      "path": "src/click/types.py",
+      "contributor": "Contributor 3"
+     },
+     {
+      "type": "authorship",
+      "path": "src/click/utils.py",
+      "contributor": "Contributor 3"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
   "t": "9436eaf7",
   "v": "v39",
   "repo": "sharkdp/fd",
@@ -330,6 +475,81 @@
     ]
    }
   ]
+ },
+ {
+  "t": "9436eaf7",
+  "v": "v39",
+  "repo": "sharkdp/fd",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 5,
+   "refused": 0
+  },
+  "claims": 5,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "how_it_works",
+    "text": "Format templates are parsed into tokens using an Aho-Corasick automaton for placeholders.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/fmt/mod.rs",
+      "quote": "let placeholders = PLACEHOLDERS.get_or_init(|| { AhoCorasick::new([\"{{\", \"}}\", \"{}\", \"{/}\", \"{//}\", \"{.}\", \"{/.}\"]).unwrap() });",
+      "line": 64
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Pattern case-checking handles regex patterns specially compared to fixed or glob patterns.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/patterns.rs",
+      "quote": "match pattern_type { PatternType::Regex => regex_helper::pattern_has_uppercase_char(pattern), // For everything else it's sufficient to just check if there are any uppercase letters _ => pattern.chars().any(char::is_uppercase), }",
+      "line": 119
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Globs are compiled either individually or into a GlobSet depending on the number of patterns.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/patterns.rs",
+      "quote": "Ok(if patterns.len() == 1 { Box::new(build_glob(&patterns[0], ignore_case)?.compile_matcher()) } else { let mut builder = GlobSetBuilder::new(); for pat in patterns { builder.add(build_glob(&pat, ignore_case)?); } Box::new(builder.build()?) })",
+      "line": 127
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Case-insensitive fixed and exact strings fall back to using regex matching with escaped patterns.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/patterns.rs",
+      "quote": "if typ == PatternType::Fixed {for pattern in patterns.iter_mut() {*pattern = regex::escape(pattern);}} else if typ == PatternType::Exact {// Would using eq_ignore_ascii case be good enough? for pattern in patterns.iter_mut() {// Anchor the escaped pattern so the full filename (or path) must match exactly. // Literal. No substring matching. *pattern = format!(\"^{}$\", regex::escape(pattern));}}",
+      "line": 87
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 3 has changed one of the files where Contributor 2 is the main author (src/cli.rs).",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "src/cli.rs",
+      "contributor": "Contributor 3"
+     }
+    ]
+   }
+  ],
+  "rejected": []
  },
  {
   "t": "98bd5eb6",
@@ -468,6 +688,46 @@
     ]
    }
   ]
+ },
+ {
+  "t": "98bd5eb6",
+  "v": "v39",
+  "repo": "DaveGamble/cJSON",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 1,
+   "refused": 0
+  },
+  "claims": 1,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "how_it_works",
+    "text": "The library represents JSON data as a linked list of cJSON structures, using 'next' and 'prev' pointers for siblings and a 'child' pointer for nested objects or arrays.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "cJSON.h",
+      "quote": "struct cJSON *next;",
+      "line": 106
+     },
+     {
+      "type": "file",
+      "path": "cJSON.h",
+      "quote": "struct cJSON *prev;",
+      "line": 107
+     },
+     {
+      "type": "file",
+      "path": "cJSON.h",
+      "quote": "struct cJSON *child;",
+      "line": 109
+     }
+    ]
+   }
+  ],
+  "rejected": []
  },
  {
   "t": "6db534b0",
@@ -656,6 +916,171 @@
   ]
  },
  {
+  "t": "6db534b0",
+  "v": "v39",
+  "repo": "expressjs/express",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 8,
+   "refused": 0
+  },
+  "claims": 8,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "Because Content-Length and Transfer-Encoding can't be present in the response headers together, Content-Length should be added only if there is no Transfer-Encoding header",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/response.js",
+      "quote": "// Because Content-Length and Transfer-Encoding can't be present in the response headers together, Content-Length should be added only if there is no Transfer-Encoding header",
+      "line": 180
+     },
+     {
+      "type": "file",
+      "path": "lib/response.js",
+      "quote": "if (!this.get('Transfer-Encoding')) { this.set('Content-Length', len);",
+      "line": 182
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "Variable for trust proxy inheritance back-compat set on settings object with a configurable descriptor.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/application.js",
+      "quote": "* Variable for trust proxy inheritance back-compat @private",
+      "line": 43
+     },
+     {
+      "type": "file",
+      "path": "lib/application.js",
+      "quote": "Object.defineProperty(this.settings, trustProxyDefaultSymbol, {",
+      "line": 102
+     },
+     {
+      "type": "file",
+      "path": "lib/application.js",
+      "quote": "configurable: true,",
+      "line": 103
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Provides helper utilities including etag creation, wetag creation, and normalization of media types.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/utils.js",
+      "quote": "exports.etag = createETagGenerator({ weak: false })",
+      "line": 40
+     },
+     {
+      "type": "file",
+      "path": "lib/utils.js",
+      "quote": "exports.wetag = createETagGenerator({ weak: true })",
+      "line": 51
+     },
+     {
+      "type": "file",
+      "path": "lib/utils.js",
+      "quote": "exports.normalizeType = function(type){ return ~type.indexOf('/') ? acceptParams(type) : { value: (mime.lookup(type) || 'application/octet-stream'), params: {} }",
+      "line": 61
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Sets the HTTP status code on the response after validating that it is an integer within the allowable range.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/response.js",
+      "quote": "res.status = function status(code) { // Check if the status code is not an integer",
+      "line": 65
+     },
+     {
+      "type": "file",
+      "path": "lib/response.js",
+      "quote": "if (!Number.isInteger(code)) { throw new TypeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be an integer.`);",
+      "line": 67
+     },
+     {
+      "type": "file",
+      "path": "lib/response.js",
+      "quote": "if (code < 100 || code > 999) { throw new RangeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be greater than 99 and less than 1000.`);",
+      "line": 71
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Sets Link header fields supporting multiple links and arrays of link values for relations.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/response.js",
+      "quote": "res.links = function(links) { var link = this.get('Link') || ''; if (link) link += ', ';",
+      "line": 98
+     },
+     {
+      "type": "file",
+      "path": "lib/response.js",
+      "quote": "if (Array.isArray(links[rel])) { return links[rel].map(function (singleLink) { return `<${singleLink}>; rel=\"${rel}\"`; }).join(', ');",
+      "line": 103
+     },
+     {
+      "type": "file",
+      "path": "lib/response.js",
+      "quote": "return this.set('Link', link + Object.keys(links).map(function(rel) { // Allow multiple links if links[rel] is an array",
+      "line": 101
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Why is the trust proxy default symbol configured as a property on settings for backward compatibility?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/application.js",
+      "quote": "// trust proxy inherit back-compat",
+      "line": 101
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "What specific parsing edge cases led to the custom loop implementation in acceptParams?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/utils.js",
+      "quote": "function acceptParams (str) { var length = str.length; var colonIndex = str.indexOf(';'); var index = colonIndex === -1 ? length : colonIndex; var ret = { value: str.slice(0, index).trim(), quality: 1, params: {} }; while (index < length) { var splitIndex = str.indexOf('=', index); if (splitIndex === -1) break; var colonIndex = str.indexOf(';', index);",
+      "line": 89
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 25 has changed lib/response.js and other files.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "lib/response.js",
+      "contributor": "Contributor 25"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
   "t": "ea8ca7e4",
   "v": "v39",
   "repo": "google/gson",
@@ -812,6 +1237,45 @@
     ]
    }
   ]
+ },
+ {
+  "t": "ea8ca7e4",
+  "v": "v39",
+  "repo": "google/gson",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 2,
+   "refused": 0
+  },
+  "claims": 2,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "how_it_works",
+    "text": "DefaultDateTypeAdapter maintains a list of date formats for deserialization, using the first for serialization.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+      "quote": "* List of 1 or more different date formats used for de-serialization attempts. The first of them is used for serialization as well.",
+      "line": 114
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 5 has changed several files where Contributor 1 is the main author.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "gson/src/main/java/com/google/gson/internal/reflect/ReflectionHelper.java",
+      "contributor": "Contributor 5"
+     }
+    ]
+   }
+  ],
+  "rejected": []
  },
  {
   "t": "ec838542",
@@ -1573,6 +2037,57 @@
   ]
  },
  {
+  "t": "7828bda9",
+  "v": "v39",
+  "repo": "expressjs/express",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 3,
+   "refused": 0
+  },
+  "claims": 3,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "how_it_works",
+    "text": "The request header accessors (req.get/req.header) provide case-insensitive lookup and normalize specialized headers like 'Referrer'/'Referer' automatically.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/request.js",
+      "quote": "switch (lc) { case 'referer': case 'referrer': return this.headers.referrer || this.headers.referer; default: return this.headers[lc];",
+      "line": 75
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "What are the expected failure modes if an invalid status code is passed, given the strict integer and range checking?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/response.js",
+      "quote": "if (!Number.isInteger(code)) { throw new TypeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be an integer.`); }",
+      "line": 67
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 25 has made updates to the response module and several test files, showing familiarity with the core response handling logic.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "lib/response.js",
+      "contributor": "Contributor 25"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
   "t": "60e656dc",
   "v": "v39",
   "repo": "google/gson",
@@ -1931,6 +2446,45 @@
   "rejected": []
  },
  {
+  "t": "9745d488",
+  "v": "v39",
+  "repo": "spf13/cobra",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 2,
+   "refused": 0
+  },
+  "claims": 2,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "how_it_works",
+    "text": "The repository configures golangci-lint with a 5-minute timeout and formatters like gofmt and goimports.",
+    "citations": [
+     {
+      "type": "file",
+      "path": ".golangci.yml",
+      "quote": "timeout: 5m",
+      "line": 18
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 2 has changed 3 of the files uniquely authored by Contributor 1.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "go.mod",
+      "contributor": "Contributor 2"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
   "t": "158102e2",
   "v": "v39",
   "repo": "sindresorhus/ky",
@@ -2127,6 +2681,58 @@
     ]
    }
   ]
+ },
+ {
+  "t": "158102e2",
+  "v": "v39",
+  "repo": "sindresorhus/ky",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 3,
+   "refused": 0
+  },
+  "claims": 3,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "questions",
+    "text": "How reliable is the Bun/Deno check for request streams compared to environments that might evolve their duplex handling?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "source/core/constants.ts",
+      "quote": "// Bun and Deno support streaming request bodies but never read the `duplex` option, which the check relies on to tell streaming support apart from WebKit, where the `Request` constructor accepts a stream body that `fetch()` then rejects.",
+      "line": 21
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Are there any collision risks with global symbol registries when embedding Ky in complex host applications?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "source/utils/merge.ts",
+      "quote": "// Registered globally so that a wrapper created by a second copy of Ky, which happens with a duplicated dependency, is still recognised.",
+      "line": 6
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Why are response type helpers mocked on the rejected promise explicitly during setup errors?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "source/index.ts",
+      "quote": "// Matches `Ky.create()`, which only exposes `.bytes()` when the environment implements it.",
+      "line": 23
+     }
+    ]
+   }
+  ],
+  "rejected": []
  },
  {
   "t": "e071c2dc",
@@ -2486,6 +3092,67 @@
       "sha": "2c7f8db",
       "subject": "Revert \"`PATH_INFO` can never be empty.\" (#2124)",
       "path": "lib/sinatra/base.rb"
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 3 changed 26 of the files where the departing contributor is the main author, including lib/sinatra/base.rb.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "lib/sinatra/base.rb",
+      "contributor": "Contributor 3"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "f8199c94",
+  "v": "v39",
+  "repo": "sinatra/sinatra",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 3,
+   "refused": 0
+  },
+  "claims": 3,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "questions",
+    "text": "Why is calculate_content_length? restricted specifically to Array bodies when headers are present?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/sinatra/base.rb",
+      "quote": "def calculate_content_length? headers['content-type'] && !headers['content-length'] && (Array === body) end",
+      "line": 204
+     },
+     {
+      "type": "commit",
+      "sha": "025e8c5",
+      "subject": "Fix malformed Content-Type headers (#2081)"
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "What specific edge cases prompted the reversion of the empty PATH_INFO change?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "rack-protection/lib/rack/protection.rb",
+      "quote": "if options.fetch(:without_session, false) except += %i[remote_token] end",
+      "line": 31
+     },
+     {
+      "type": "commit",
+      "sha": "2c7f8db",
+      "subject": "Revert \"`PATH_INFO` can never be empty.\" (#2124)"
      }
     ]
    },
@@ -2965,6 +3632,58 @@
   ]
  },
  {
+  "t": "891fde5a",
+  "v": "v39",
+  "repo": "spf13/cobra",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 2,
+   "refused": 0
+  },
+  "claims": 2,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "how_it_works",
+    "text": "Active Help allows programs to define hints and warning messages that are printed during shell completion.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "site/content/active_help.md",
+      "quote": "Active Help is a framework provided by Cobra which allows a program to define messages (hints, warnings, etc) that will be printed during program usage. …",
+      "line": 3
+     },
+     {
+      "type": "file",
+      "path": "site/content/active_help.md",
+      "quote": "… If configured by the program, Active Help is printed when the user triggers shell completion.",
+      "line": 3
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Active Help messages are added to completions using the cobra.AppendActiveHelp function within a command's ValidArgsFunction.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "site/content/active_help.md",
+      "quote": "Adding Active Help is done through the use of the `cobra.AppendActiveHelp(...)` function, where the program repeatedly adds Active Help messages to the list of completions. Keep reading for details.",
+      "line": 30
+     },
+     {
+      "type": "file",
+      "path": "site/content/active_help.md",
+      "quote": "Adding Active Help when completing a noun is done within the `ValidArgsFunction(...)` of a command. Please notice the use of `cobra.AppendActiveHelp(...)` in the following example:",
+      "line": 34
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
   "t": "a9dee109",
   "v": "v39",
   "repo": "sharkdp/fd",
@@ -3140,6 +3859,58 @@
       "type": "authorship",
       "path": "src/cli.rs",
       "contributor": "Contributor 3"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "a9dee109",
+  "v": "v39",
+  "repo": "sharkdp/fd",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 3,
+   "refused": 0
+  },
+  "claims": 3,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "Fixed strings matcher checks that all patterns are contained in the path's encoded bytes",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/patterns.rs",
+      "quote": "self.0.iter().all(|f| bytes_contains(path, f.as_bytes()))",
+      "line": 54
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "Case-insensitive fixed and exact strings fall back to building a regex matcher",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/patterns.rs",
+      "quote": "Ok(Box::new(build_regex_matcher(patterns, ignore_case)?))",
+      "line": 99
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Template generation builds an OsString by iterating through tokens and pushing formatted path segments",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/fmt/mod.rs",
+      "quote": "let mut s = OsString::new();",
+      "line": 118
      }
     ]
    }
@@ -3521,6 +4292,87 @@
   ]
  },
  {
+  "t": "3849d0b4",
+  "v": "v39",
+  "repo": "sindresorhus/ky",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 5,
+   "refused": 0
+  },
+  "claims": 5,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "Errors during request setup or init hooks reject the returned promise instead of throwing synchronously so callers only have one error channel to handle.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "source/index.ts",
+      "quote": "// Errors while setting up the request, such as invalid options or a throwing `init` hook, reject the returned promise instead of throwing, the same way `fetch()` reports them, so callers only have one error channel to handle.",
+      "line": 16
+     },
+     {
+      "type": "file",
+      "path": "source/index.ts",
+      "quote": "// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- A hook can throw any value, and it must be preserved exactly. const result = Promise.reject(error) as ResponsePromise;",
+      "line": 21
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "When extend receives a callback function for new defaults, it passes a deep clone of the parent defaults to prevent mutations from leaking.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "source/index.ts",
+      "quote": "// Pass a copy so mutations inside the callback cannot leak into this instance's defaults. Deep, because options like `context` are merged shallowly, so a nested value would still point at the parent's object. Non-plain values such as a `FormData` body are shared, the same way the `hooks.init` copies share them. newDefaults = newDefaults(validateAndMerge(cloneDeep(defaults)));",
+      "line": 45
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Why was it decided to reject the promise instead of throwing synchronously during request setup errors, and are all async callers prepared for this?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "source/index.ts",
+      "quote": "// Errors while setting up the request, such as invalid options or a throwing `init` hook, reject the returned promise instead of throwing, the same way `fetch()` reports them, so callers only have one error channel to handle.",
+      "line": 16
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Why does extend with a callback require a deep clone of defaults while normal extend merges shallowly or deeply in specific parts?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "source/index.ts",
+      "quote": "// Pass a copy so mutations inside the callback cannot leak into this instance's defaults. Deep, because options like `context` are merged shallowly, so a nested value would still point at the parent's object. Non-plain values such as a `FormData` body are shared, the same way the `hooks.init` copies share them. newDefaults = newDefaults(validateAndMerge(cloneDeep(defaults)));",
+      "line": 45
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 3 has made changes to files where Contributor 1 is the main author.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "source/core/Ky.ts",
+      "contributor": "Contributor 3"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
   "t": "aa0c7e2f",
   "v": "v40",
   "repo": "chalk/chalk",
@@ -3636,6 +4488,34 @@
       "type": "authorship",
       "path": "readme.md",
       "contributor": "Contributor 23"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "aa0c7e2f",
+  "v": "v40",
+  "repo": "chalk/chalk",
+  "set": "fresh",
+  "nth": 2,
+  "recorded": {
+   "claims": 1,
+   "refused": 0
+  },
+  "claims": 1,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "how_it_works",
+    "text": "Color models are resolved to one converter per level to avoid re-deciding the model and level every time.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "source/index.js",
+      "quote": "// Resolve a color model to one converter per `level`, so that a call only has to look up the converter for the current level instead of re-deciding the model and level every time.",
+      "line": 86
      }
     ]
    }
@@ -3978,6 +4858,34 @@
   "rejected": []
  },
  {
+  "t": "0b486cfd",
+  "v": "v40",
+  "repo": "jqlang/jq",
+  "set": "fresh",
+  "nth": 2,
+  "recorded": {
+   "claims": 1,
+   "refused": 0
+  },
+  "claims": 1,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "how_it_works",
+    "text": "Binary operations handle null propagation, number arithmetic, and collection concatenation.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/builtin.c",
+      "quote": "} else if (jv_get_kind(a) == JV_KIND_NUMBER && jv_get_kind(b) == JV_KIND_NUMBER) { jv r = jv_number(jv_number_value(a) + jv_number_value(b)); jv_free(a); jv_free(b); return r;",
+      "line": 99
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
   "t": "c90f9e0f",
   "v": "v41",
   "repo": "pallets/click",
@@ -4130,6 +5038,46 @@
     ]
    }
   ]
+ },
+ {
+  "t": "c90f9e0f",
+  "v": "v41",
+  "repo": "pallets/click",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 2,
+   "refused": 0
+  },
+  "claims": 2,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "Echo handling for None streams and manual binary writing via _find_binary_writer can be fragile if stream objects change behavior.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/utils.py",
+      "quote": "# If there is a message and the value looks like bytes, we manually # need to find the binary stream and write the message in there. # This is done separately so that most stream types will work as you # would expect. Eg: you can write to StringIO for other cases. if isinstance(out, (bytes, bytearray)): binary_file = _find_binary_writer(file) if binary_file is not None: file.flush() binary_file.write(out) binary_file.flush() return",
+      "line": 311
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Why was manual binary writer lookup chosen instead of relying on standard stream encodings for bytes in echo?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/utils.py",
+      "quote": "# If there is a message and the value looks like bytes, we manually # need to find the binary stream and write the message in there. # This is done separately so that most stream types will work as you # would expect. Eg: you can write to StringIO for other cases. if isinstance(out, (bytes, bytearray)): binary_file = _find_binary_writer(file) if binary_file is not None: file.flush() binary_file.write(out) binary_file.flush() return",
+      "line": 311
+     }
+    ]
+   }
+  ],
+  "rejected": []
  },
  {
   "t": "a2b4fcbe",
@@ -4782,6 +5730,61 @@
   ]
  },
  {
+  "t": "0c91b25c",
+  "v": "v41",
+  "repo": "spf13/cobra",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 2,
+   "refused": 0
+  },
+  "claims": 2,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "how_it_works",
+    "text": "The golangci-lint configuration enables linters such as errcheck and unused.",
+    "citations": [
+     {
+      "type": "file",
+      "path": ".golangci.yml",
+      "quote": "- errcheck",
+      "line": 32
+     },
+     {
+      "type": "file",
+      "path": ".golangci.yml",
+      "quote": "- unused",
+      "line": 53
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 2 has changed 3 of the files where Contributor 1 is the main author (go.mod, .golangci.yml, and site/content/completions/_index.md).",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "go.mod",
+      "contributor": "Contributor 2"
+     },
+     {
+      "type": "authorship",
+      "path": ".golangci.yml",
+      "contributor": "Contributor 2"
+     },
+     {
+      "type": "authorship",
+      "path": "site/content/completions/_index.md",
+      "contributor": "Contributor 2"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
   "t": "834a202f",
   "v": "v41",
   "repo": "spf13/cobra",
@@ -4917,6 +5920,81 @@
       "path": "site/content/active_help.md",
       "quote": "**Note 1**: If the `<PROGRAM>_ACTIVE_HELP` environment variable is set to the string \"0\", Cobra will automatically disable all Active Help output (even if some output was specified by the program using the `cobra.AppendActiveHelp(...)` function). …",
       "line": 136
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 2 has modified shared files originally authored or touched by Contributor 1 such as go.mod.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "go.mod",
+      "contributor": "Contributor 2"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "834a202f",
+  "v": "v41",
+  "repo": "spf13/cobra",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 5,
+   "refused": 0
+  },
+  "claims": 5,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "how_it_works",
+    "text": "The completion documentation provides examples for generating Zsh shell completion scripts.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "site/content/completions/_index.md",
+      "quote": "cmd.Root().GenZshCompletion(os.Stdout)",
+      "line": 81
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "The completion options configuration allows disabling the default completion command on the root command.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "site/content/completions/_index.md",
+      "quote": "rootCmd.CompletionOptions.DisableDefaultCmd = true",
+      "line": 100
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "The user guide demonstrates binding persistent flags to Viper configuration values.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "site/content/user_guide.md",
+      "quote": "rootCmd.PersistentFlags().StringVarP(&userLicense, \"license\", \"l\", \"\", \"name of license for the project\") rootCmd.PersistentFlags().Bool(\"viper\", true, \"use Viper for configuration\") viper.BindPFlag(\"author\", rootCmd.PersistentFlags().Lookup(\"author\"))",
+      "line": 105
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "The configuration initialization code adds the user home directory as a search path for configuration files.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "site/content/user_guide.md",
+      "quote": "viper.AddConfigPath(home) viper.SetConfigType(\"yaml\") viper.SetConfigName(\".cobra\")",
+      "line": 126
      }
     ]
    },
@@ -5087,6 +6165,34 @@
       "type": "authorship",
       "path": "gson/src/main/java/com/google/gson/internal/reflect/ReflectionHelper.java",
       "contributor": "Contributor 5"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "7eb03a35",
+  "v": "v41",
+  "repo": "google/gson",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 1,
+   "refused": 0
+  },
+  "claims": 1,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "Creating static factories in DefaultDateTypeAdapter is dangerous as they capture the Locale and TimeZone at class loading time, which causes brittle behavior.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+      "quote": "* <p><b>Important:</b> Instances of this class (or rather the {@link SimpleDateFormat} they use) capture the current default {@link Locale} and {@link TimeZone} when they are created. Therefore avoid storing factories obtained from {@link DateType} in {@code static} fields, since they only",
+      "line": 45
      }
     ]
    }
@@ -5699,6 +6805,46 @@
   "rejected": []
  },
  {
+  "t": "a5758780",
+  "v": "v41",
+  "repo": "pallets/jinja",
+  "set": "fresh",
+  "nth": 2,
+  "recorded": {
+   "claims": 2,
+   "refused": 0
+  },
+  "claims": 2,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "Accessing __version__ retrieves it via importlib.metadata.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/jinja2/__init__.py",
+      "quote": "return importlib.metadata.version(\"jinja2\")",
+      "line": 55
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "Shared environments have their shared flag set to False by default.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/jinja2/environment.py",
+      "quote": "shared = False",
+      "line": 281
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
   "t": "b875c6eb",
   "v": "v41",
   "repo": "chalk/chalk",
@@ -5826,6 +6972,70 @@
       "type": "authorship",
       "path": "source/index.js",
       "contributor": "Contributor 23"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "b875c6eb",
+  "v": "v41",
+  "repo": "chalk/chalk",
+  "set": "fresh",
+  "nth": 2,
+  "recorded": {
+   "claims": 4,
+   "refused": 0
+  },
+  "claims": 4,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "how_it_works",
+    "text": "Level validation ensures that options.level is a safe integer between 0 and 3.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "source/index.js",
+      "quote": "if (!Number.isSafeInteger(level) || level < 0 || level > 3) { throw new Error('The `level` should be an integer from 0 to 3');",
+      "line": 18
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Chalk factory constructs a function joining input strings with spaces.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "source/index.js",
+      "quote": "const chalk = (...strings) => strings.join(' ');",
+      "line": 53
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Style functions evaluate color converters using the current instance level.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "source/index.js",
+      "quote": "const open = converters[this.level](first, second, third);",
+      "line": 125
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "String replacement iterates through index matches when replacing substrings.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "source/utilities.js",
+      "quote": "let index = string.indexOf(substring);",
+      "line": 3
      }
     ]
    }
@@ -6272,6 +7482,75 @@
   "rejected": []
  },
  {
+  "t": "a3cbe5a8",
+  "v": "v42",
+  "repo": "pallets/click",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 4,
+   "refused": 0
+  },
+  "claims": 4,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "The stream fixups deal with detached binary streams from official docs recommendations.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "# This can happen because the official docs recommend detaching",
+      "line": 178
+     },
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "# the streams to get binary streams. Some code might do this, so",
+      "line": 179
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "ParamType implements custom type parameterization handling across Python versions.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/types.py",
+      "quote": "# ParamType.__class_getitem__ fills in the omitted parameter instead.",
+      "line": 37
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "Streams without an explicit encoding are assumed to be ASCII-encoded in certain environments.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "# If the stream does not have an encoding set, we assume it's set to ASCII. This appears to happen in certain unittest environments. It's not quite clear what the correct behavior is but this at least will force Click to recover somehow.",
+      "line": 214
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 3 has modified 31 of the files authored by the departing contributor.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "src/click/_termui_impl.py",
+      "contributor": "Contributor 3"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
   "t": "65d4925e",
   "v": "v42",
   "repo": "pallets/click",
@@ -6426,6 +7705,57 @@
     ]
    }
   ]
+ },
+ {
+  "t": "65d4925e",
+  "v": "v42",
+  "repo": "pallets/click",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 3,
+   "refused": 0
+  },
+  "claims": 3,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "ParamType implements manual class item filling for python versions before PEP 696 typevar defaults.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/types.py",
+      "quote": "def __class_getitem__(cls, params: t.Any) -> t.Any: if cls is ParamType: if not isinstance(params, tuple): params = (params,) if len(params) == 1: params = (*params, t.Any) # Checkers cannot see Generic.__class_getitem__ through super(). return super().__class_getitem__(params) # type: ignore[misc]",
+      "line": 113
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Which official documentation recommended detaching streams and caused the stream detachment edge cases?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "# This can happen because the official docs recommend detaching",
+      "line": 178
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 3 has changed 31 of the files.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "src/click/utils.py",
+      "contributor": "Contributor 3"
+     }
+    ]
+   }
+  ],
+  "rejected": []
  },
  {
   "t": "acb6f8fd",
@@ -6644,6 +7974,38 @@
   ]
  },
  {
+  "t": "acb6f8fd",
+  "v": "v42",
+  "repo": "expressjs/express",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 1,
+   "refused": 0
+  },
+  "claims": 1,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "successor",
+    "text": "Contributor 25 changed 8 files authored by the departing contributor, including lib/response.js and Readme.md.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "lib/response.js",
+      "contributor": "Contributor 25"
+     },
+     {
+      "type": "authorship",
+      "path": "Readme.md",
+      "contributor": "Contributor 25"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
   "t": "1988f8b6",
   "v": "v42",
   "repo": "expressjs/express",
@@ -6812,6 +8174,67 @@
   ]
  },
  {
+  "t": "1988f8b6",
+  "v": "v42",
+  "repo": "expressjs/express",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 3,
+   "refused": 0
+  },
+  "claims": 3,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "When sending responses, the Content-Length header is added only if the Transfer-Encoding header is not present.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/response.js",
+      "quote": "if (!this.get('Transfer-Encoding')) { this.set('Content-Length', len);",
+      "line": 182
+     },
+     {
+      "type": "commit",
+      "sha": "18e5985",
+      "subject": "fix(res.send): add Content-Length header only if Transfer-Encoding is not present (#4893)"
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "The View constructor automatically appends the default engine extension to view names if no file extension was provided.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/view.js",
+      "quote": "if (!this.ext) { // get extension from default engine name this.ext = this.defaultEngine[0] !== '.' ? '.' + this.defaultEngine : this.defaultEngine; fileName += this.ext;",
+      "line": 66
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 25 has modified 8 of the files originally authored by the departing contributor.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "lib/response.js",
+      "contributor": "Contributor 25"
+     },
+     {
+      "type": "authorship",
+      "path": "lib/utils.js",
+      "contributor": "Contributor 14"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
   "t": "d39eedc1",
   "v": "v42",
   "repo": "spf13/cobra",
@@ -6938,6 +8361,34 @@
       "type": "authorship",
       "path": "site/content/completions/_index.md",
       "contributor": "Contributor 2"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "d39eedc1",
+  "v": "v42",
+  "repo": "spf13/cobra",
+  "set": "development",
+  "nth": 2,
+  "recorded": {
+   "claims": 1,
+   "refused": 0
+  },
+  "claims": 1,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "how_it_works",
+    "text": "Dependabot is configured to check Go modules weekly.",
+    "citations": [
+     {
+      "type": "file",
+      "path": ".github/dependabot.yml",
+      "quote": "interval: weekly",
+      "line": 6
      }
     ]
    }
@@ -7147,6 +8598,55 @@
     ]
    }
   ]
+ },
+ {
+  "t": "c52fc69a",
+  "v": "v41",
+  "repo": "fastify/fastify",
+  "set": "saved",
+  "nth": 2,
+  "recorded": {
+   "claims": 2,
+   "refused": 0
+  },
+  "claims": 2,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "how_it_works",
+    "text": "The router is prepared with HTTP method helpers and customized options during instance building.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "fastify.js",
+      "quote": "return router.prepareRoute.call(this, { method: 'POST', url, options, handler })",
+      "line": 223
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 3 has modified 11 of the files authored by Contributor 1, including core files like fastify.js and package.json.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "package.json",
+      "contributor": "Contributor 3"
+     },
+     {
+      "type": "authorship",
+      "path": "fastify.js",
+      "contributor": "Contributor 3"
+     },
+     {
+      "type": "authorship",
+      "path": "lib/error-handler.js",
+      "contributor": "Contributor 3"
+     }
+    ]
+   }
+  ],
+  "rejected": []
  },
  {
   "t": "06e4e494",
@@ -7537,6 +9037,1818 @@
       "type": "authorship",
       "path": "tornado/web.py",
       "contributor": "Contributor 15"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "8e21b1f1",
+  "v": "v39",
+  "repo": "expressjs/express",
+  "set": "development",
+  "nth": 1,
+  "recorded": {
+   "claims": 7,
+   "refused": 0
+  },
+  "claims": 7,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "Content-Length is only added if there is no Transfer-Encoding header present.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/response.js",
+      "quote": "if (!this.get('Transfer-Encoding')) {",
+      "line": 182
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "Both referer and referrer header variants are checked and normalized.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/request.js",
+      "quote": "case 'referer': case 'referrer': return this.headers.referrer || this.headers.referer;",
+      "line": 76
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "res.status validates that the status code is an integer and within the valid range.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/response.js",
+      "quote": "res.status = function status(code) { // Check if the status code is not an integer if (!Number.isInteger(code)) { throw new TypeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be an integer.`); } // Check if the status code is outside of Node's valid range if (code < 100 || code > 999) { throw new RangeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be greater than 99 and less than 1000.`); } this.statusCode = code; return this;",
+      "line": 65
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "res.links formats and appends Link headers from an object of relation mappings.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/response.js",
+      "quote": "res.links = function(links) { var link = this.get('Link') || ''; if (link) link += ', '; return this.set('Link', link + Object.keys(links).map(function(rel) { // Allow multiple links if links[rel] is an array if (Array.isArray(links[rel])) { return links[rel].map(function (singleLink) { return `<${singleLink}>; rel=\"${rel}\"`; }).join(', '); } else { return `<${links[rel]}>; rel=\"${rel}\"`; } }).join(', '));",
+      "line": 98
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "req.get retrieves request headers case-insensitively and throws on invalid names.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/request.js",
+      "quote": "req.get = req.header = function header(name) { if (!name) { throw new TypeError('name argument is required to req.get'); } if (typeof name !== 'string') { throw new TypeError('name must be a string to req.get'); } var lc = name.toLowerCase(); switch (lc) { case 'referer': case 'referrer':",
+      "line": 63
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Why are both referer and referrer headers checked in this specific order?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/request.js",
+      "quote": "case 'referer': case 'referrer': return this.headers.referrer || this.headers.referer;",
+      "line": 76
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 25 has modified 8 files originally written by Contributor 1.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "lib/response.js",
+      "contributor": "Contributor 25"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "65b315f9",
+  "v": "v39",
+  "repo": "google/gson",
+  "set": "development",
+  "nth": 1,
+  "recorded": {
+   "claims": 8,
+   "refused": 0
+  },
+  "claims": 8,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "NumberLimits casts decimal scales to long before taking absolute value to prevent Integer.MIN_VALUE overflow issues.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+      "quote": "// Cast to long to avoid issues with abs when value is Integer.MIN_VALUE",
+      "line": 25
+     },
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+      "quote": "if (Math.abs((long) decimal.scale()) >= 10_000) { throw new NumberFormatException(\"Number has unsupported scale: \" + s);",
+      "line": 26
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "DefaultDateTypeAdapter factories dynamically instantiate adapters to avoid capturing stale default TimeZones from static contexts.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+      "quote": "// Because SimpleDateFormat captures the default TimeZone when it was created, let the factory always create new DefaultDateTypeAdapter instances (which are then cached by the Gson instances) instead of having a single static DefaultDateTypeAdapter instance",
+      "line": 59
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "NumberLimits checks that parsed number string lengths do not exceed 10,000 characters.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+      "quote": "private static void checkNumberStringLength(String s) {",
+      "line": 15
+     },
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+      "quote": "if (s.length() > MAX_NUMBER_STRING_LENGTH) { throw new NumberFormatException(\"Number string too large: \" + s.substring(0, 30) + \"...\");",
+      "line": 16
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "NumberLimits restricts BigDecimal scales from being greater than or equal to 10,000 in absolute value.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+      "quote": "public static BigDecimal parseBigDecimal(String s) throws NumberFormatException { checkNumberStringLength(s); BigDecimal decimal = new BigDecimal(s); // Cast to long to avoid issues with abs when value is Integer.MIN_VALUE",
+      "line": 21
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "DefaultDateTypeAdapter provides a DateType abstract base class for defining subclasses of dates with custom deserialization logic.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+      "quote": "public abstract static class DateType<T extends Date> { public static final DateType<Date> DATE = new DateType<Date>(Date.class) { @Override protected Date deserialize(Date date) { return date; } }; private final Class<T> dateClass;",
+      "line": 81
+     },
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+      "quote": "protected abstract T deserialize(Date date);",
+      "line": 96
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Why was 10,000 chosen as the maximum number string length and scale limit in NumberLimits?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+      "quote": "private static final int MAX_NUMBER_STRING_LENGTH = 10_000;",
+      "line": 13
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Are there other legacy date type adapters that might still be caching static instances incorrectly?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+      "quote": "public static final TypeAdapterFactory DEFAULT_STYLE_FACTORY =",
+      "line": 58
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 5 has changed 35 of the files where Contributor 1 is the main author.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "gson/src/main/java/com/google/gson/internal/reflect/ReflectionHelper.java",
+      "contributor": "Contributor 5"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "86756349",
+  "v": "v39",
+  "repo": "pallets/click",
+  "set": "development",
+  "nth": 1,
+  "recorded": {
+   "claims": 7,
+   "refused": 0
+  },
+  "claims": 7,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "Stream compatibility handling explicitly checks for detached binary streams because official documentation recommends detaching streams.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "# This can happen because the official docs recommend detaching",
+      "line": 178
+     },
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "# the streams to get binary streams. Some code might do this, so",
+      "line": 179
+     },
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "# we need to deal with this case explicitly.",
+      "line": 180
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "Click assumes an ASCII encoding when streams lack an encoding attribute, specifically to recover in certain unit test environments.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "# If the stream does not have an encoding set, we assume it's set to ASCII. This appears to happen in certain unittest environments. It's not quite clear what the correct behavior is but this at least will force Click to recover somehow.",
+      "line": 214
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Echoing bytes or bytearray values finds the underlying binary writer and writes raw bytes to it.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/utils.py",
+      "quote": "if isinstance(out, (bytes, bytearray)):",
+      "line": 315
+     },
+     {
+      "type": "file",
+      "path": "src/click/utils.py",
+      "quote": "binary_file = _find_binary_writer(file)",
+      "line": 316
+     },
+     {
+      "type": "file",
+      "path": "src/click/utils.py",
+      "quote": "if binary_file is not None: file.flush() binary_file.write(out) binary_file.flush() return",
+      "line": 317
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Binary readers are found by checking the stream directly or via its buffer attribute.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "def _find_binary_reader(stream: t.IO[t.Any]) -> t.BinaryIO | None: # We need to figure out if the given stream is already binary. # This can happen because the official docs recommend detaching # the streams to get binary streams. Some code might do this, so # we need to deal with this case explicitly.",
+      "line": 176
+     },
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "if _is_binary_reader(stream, False): return t.cast(t.BinaryIO, stream)",
+      "line": 181
+     },
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "buf = getattr(stream, \"buffer\", None)",
+      "line": 184
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "A stream is considered misconfigured if its encoding resolves to ASCII.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "def _stream_is_misconfigured(stream: t.TextIO) -> bool: \"\"\"A stream is misconfigured if its encoding is ASCII.\"\"\" # If the stream does not have an encoding set, we assume it's set # to ASCII. This appears to happen in certain unittest # environments. It's not quite clear what the correct behavior is # but this at least will force Click to recover somehow.",
+      "line": 212
+     },
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "return is_ascii_encoding(getattr(stream, \"encoding\", None) or \"ascii\")",
+      "line": 218
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Why does Click consider ASCII encoding to be misconfigured for text streams in certain test environments?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "def _stream_is_misconfigured(stream: t.TextIO) -> bool: \"\"\"A stream is misconfigured if its encoding is ASCII.\"\"\" # If the stream does not have an encoding set, we assume it's set # to ASCII. This appears to happen in certain unittest # environments. It's not quite clear what the correct behavior is # but this at least will force Click to recover somehow. return is_ascii_encoding(getattr(stream, \"encoding\", None) or \"ascii\")",
+      "line": 212
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 3 has modified 31 of the files authored by Contributor 1.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "src/click/_termui_impl.py",
+      "contributor": "Contributor 3"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "863e9f6d",
+  "v": "v39",
+  "repo": "DaveGamble/cJSON",
+  "set": "development",
+  "nth": 1,
+  "recorded": {
+   "claims": 7,
+   "refused": 0
+  },
+  "claims": 7,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "Nesting limit defaults to 1000 to prevent stack overflows during parsing.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "cJSON.h",
+      "quote": "#ifndef CJSON_NESTING_LIMIT #define CJSON_NESTING_LIMIT 1000",
+      "line": 136
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "Circular reference limits default to 10000 to prevent stack overflows.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "cJSON.h",
+      "quote": "#ifndef CJSON_CIRCULAR_LIMIT #define CJSON_CIRCULAR_LIMIT 10000",
+      "line": 142
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "cJSON_Parse supplies a block of JSON and returns a cJSON object you can interrogate.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "cJSON.h",
+      "quote": "CJSON_PUBLIC(cJSON *) cJSON_Parse(const char *value);",
+      "line": 154
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "cJSON_Delete deletes a cJSON entity and all subentities.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "cJSON.h",
+      "quote": "CJSON_PUBLIC(void) cJSON_Delete(cJSON *item);",
+      "line": 171
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "cJSON_Print renders a cJSON entity to text for transfer or storage.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "cJSON.h",
+      "quote": "CJSON_PUBLIC(char *) cJSON_Print(const cJSON *item);",
+      "line": 162
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Why was the nesting limit specifically chosen to be 1000?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "cJSON.h",
+      "quote": "#define CJSON_NESTING_LIMIT 1000",
+      "line": 137
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 12 has changed 6 of the files originally authored by Contributor 1.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "cJSON.c",
+      "contributor": "Contributor 12"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "3028c044",
+  "v": "v39",
+  "repo": "sinatra/sinatra",
+  "set": "development",
+  "nth": 1,
+  "recorded": {
+   "claims": 9,
+   "refused": 0
+  },
+  "claims": 9,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "Content length is calculated automatically when headers have a content-type and body is an array unless already set.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/sinatra/base.rb",
+      "quote": "headers['content-length'] = body.map(&:bytesize).reduce(0, :+).to_s",
+      "line": 196
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "Rack::Protection middleware runs PathTraversal first so other protections see normalized paths.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "rack-protection/lib/rack/protection.rb",
+      "quote": "use ::Rack::Protection::PathTraversal, options unless except.include? :path_traversal",
+      "line": 39
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "CommonLogger middleware avoids duplicate logging if another CommonLogger is present in the stack.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/sinatra/base.rb",
+      "quote": "env['sinatra.commonlogger'] ? @app.call(env) : super",
+      "line": 259
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "It checks if content-length needs calculation based on existing headers and body type.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/sinatra/base.rb",
+      "quote": "def calculate_content_length? headers['content-type'] && !headers['content-length'] && (Array === body)",
+      "line": 204
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "It provides an ExtendedRack middleware to ensure extended body object protocols reach handlers directly.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/sinatra/base.rb",
+      "quote": "class ExtendedRack < Struct.new(:app) def call(env) result = app.call(env) callback = env['async.callback'] return result unless callback && async?(*result) after_response { callback.call result } setup_close(env, *result) throw :async end",
+      "line": 222
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "It builds a Rack application stack combining default and optional protections.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "rack-protection/lib/rack/protection.rb",
+      "quote": "Rack::Builder.new do # On by default, unless skipped. Runs first so every other protection, # including allow_if hooks, sees the same normalized PATH_INFO that # the app will route on. use ::Rack::Protection::PathTraversal, options unless except.include? :path_traversal # Off by default, unless added. Wrap the rejecting protections so their # responses get these headers too. use ::Rack::Protection::ReferrerPolicy, options if use_these.include? :referrer_policy",
+      "line": 35
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Why does content length summation skip when other code has already set it?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "lib/sinatra/base.rb",
+      "quote": "headers['content-length'] = body.map(&:bytesize).reduce(0, :+).to_s",
+      "line": 196
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Are there any potential edge cases with path normalization breaking specific routing middleware expectations?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "rack-protection/lib/rack/protection.rb",
+      "quote": "use ::Rack::Protection::PathTraversal, options unless except.include? :path_traversal",
+      "line": 39
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 3 has modified 26 of the files where Contributor 1 is the main author, including Gemfile and lib/sinatra/base.rb.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "Gemfile",
+      "contributor": "Contributor 3"
+     },
+     {
+      "type": "authorship",
+      "path": "lib/sinatra/base.rb",
+      "contributor": "Contributor 3"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "58f71add",
+  "v": "v40",
+  "repo": "BurntSushi/ripgrep",
+  "set": "fresh",
+  "nth": 1,
+  "recorded": {
+   "claims": 12,
+   "refused": 0
+  },
+  "claims": 12,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "The global atomic counter used to generate test directories in `tests/util.rs` may cause contention or issues in highly parallelized test environments.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "tests/util.rs",
+      "quote": "/// Directories are created from a global atomic counter to avoid duplicates.",
+      "line": 56
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "The custom threading logic for piping input to child processes in `tests/util.rs` is fragile and could lead to deadlocks if the integration test environment changes.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "tests/util.rs",
+      "quote": "// Pipe input to child process using a separate thread to avoid risk of deadlock between parent and child process.",
+      "line": 313
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "The lazy allocation and line-terminator handling logic in `crates/printer/src/util.rs` is highly sensitive to the interaction between the matcher and the regex engine.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "crates/printer/src/util.rs",
+      "quote": "// When searching a single line, we should remove the line terminator. Otherwise, it's possible for the regex (via look-around) to observe the line terminator and not match because of it.",
+      "line": 70
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "The ordering of the static `FLAGS` array in `crates/core/flags/defs.rs` is manually maintained and critical for correct help/usage output.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "crates/core/flags/defs.rs",
+      "quote": "/// category. (This is why the deprecated flags are last.) pub(super) static FLAGS: &[&dyn Flag] = &[",
+      "line": 43
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "`tests/util.rs` manages test isolation by creating unique directories for each test using a global atomic counter.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "tests/util.rs",
+      "quote": "pub fn new(name: &str) -> Dir { let id = NEXT_ID.fetch_add(1, Ordering::Relaxed); let root = env::current_exe() .unwrap() .parent() .expect(\"executable's directory\") .to_path_buf(); let dir = env::temp_dir().join(TEST_DIR).join(name).join(&format!(\"{id}\")); if dir.exists() { nice_err(&dir, fs::remove_dir_all(&dir)); }",
+      "line": 73
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "`crates/printer/src/util.rs` implements a `Replacer` that avoids initial allocations, performing them lazily only when replacements are required.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "crates/printer/src/util.rs",
+      "quote": "/// This constructor does not allocate. Instead, space for dealing with replacements is allocated lazily only when needed.",
+      "line": 40
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "`crates/core/flags/mod.rs` centralizes the logic for converting raw command-line arguments into high-level internal representations.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "crates/core/flags/mod.rs",
+      "quote": "/// ripgrep's required positional arguments are handled by the parser and by the conversion from low-level arguments to high level arguments. Namely, all of ripgrep's positional arguments are treated as file paths, except",
+      "line": 57
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "`crates/core/flags/defs.rs` defines all CLI flags in a static array, manually categorizing them including specific placement for deprecated flags.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "crates/core/flags/defs.rs",
+      "quote": "// DEPRECATED (make them show up last in their respective categories) &AutoHybridRegex, &NoPcre2Unicode,",
+      "line": 152
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "What edge cases in `replace_all` should be considered if the matcher fails mid-operation after partial buffer allocation?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "crates/printer/src/util.rs",
+      "quote": "pub(crate) fn replace_all<'a>( &'a mut self, searcher: &Searcher, matcher: &M, mut haystack: &[u8], range: std::ops::Range<usize>, replacement: &[u8], ) -> io::Result<()> { // See the giant comment in 'find_iter_at_in_context' below for why we // do this dance. let is_multi_line = searcher.multi_line_with_matcher(&matcher); // Get the line_terminator that was removed (if any) so we can add it // back. let line_terminator = if is_multi_line {",
+      "line": 51
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Are there hidden dependencies in the `FLAGS` static array order beyond just the help output?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "crates/core/flags/defs.rs",
+      "quote": "pub(super) static FLAGS: &[&dyn Flag] = &[",
+      "line": 44
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Is there a more modern or robust pattern for handling child process I/O that could replace the current manual threading in tests?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "tests/util.rs",
+      "quote": "// Pipe input to child process using a separate thread to avoid risk of deadlock between parent and child process.",
+      "line": 313
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "This contributor has actively modified 20 of the files authored by the departing contributor, including critical components like flag definitions and test utilities.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "crates/core/flags/defs.rs",
+      "contributor": "Contributor 5"
+     },
+     {
+      "type": "authorship",
+      "path": "tests/util.rs",
+      "contributor": "Contributor 5"
+     },
+     {
+      "type": "authorship",
+      "path": "crates/printer/src/util.rs",
+      "contributor": "Contributor 5"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "e501a03f",
+  "v": "v41",
+  "repo": "gin-gonic/gin",
+  "set": "fresh",
+  "nth": 1,
+  "recorded": {
+   "claims": 12,
+   "refused": 0
+  },
+  "claims": 12,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "Misuse of Context.Abort() can leave handlers running, potentially leading to unauthorized execution if used in middleware.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "context.go",
+      "quote": "// Abort prevents pending handlers from being called. Note that this will not stop the current handler.",
+      "line": 209
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "The type-parsing logic in form binding contains brittle if-checks for specific nested types that may fail with complex custom structs.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "binding/form_mapping.go",
+      "quote": "// this if-check is required for parsing nested types like []MyId, where MyId is [12]byte",
+      "line": 357
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "Low-level buffer manipulation in the logger avoids allocations but is prone to off-by-one errors if modifying the output format.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "logger.go",
+      "quote": "// Built by hand instead of fmt.Sprintf to cut per-request allocations; the output matches \"[GIN] %v |%s %3d %s|%s %8v %s| %15s |%s %-7s %s %#v\\n%s\".",
+      "line": 186
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "The Run methods block indefinitely and rely on external configuration for timeouts, which can be misconfigured to expose servers to slowloris attacks.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gin.go",
+      "quote": "// Note: this method will block the calling goroutine indefinitely unless an error happens.",
+      "line": 624
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "The Context struct acts as the primary data exchange object throughout the request lifecycle, managing everything from routing params to form caching.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "context.go",
+      "quote": "// Context is the most important part of gin. It allows us to pass variables between middleware, manage the flow, validate the JSON of a request and render a JSON response for example.",
+      "line": 60
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Data binding uses reflection to map request values onto struct fields, with specialized recursive parsing for nested structures.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "binding/form_mapping.go",
+      "quote": "func setWithProperType( val string, value reflect.Value, field reflect.StructField, opt setOptions, ) error { // this if-check is required for parsing nested types like []MyId, where MyId is [12]byte if ok, err := trySetUsingParser(val, value, opt.parser); ok { return err } else if ok, err = trySetCustom(val, value); ok { return err",
+      "line": 351
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "The Context.Copy() method creates a lightweight shallow copy, crucial for passing state into concurrent goroutines safely.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "context.go",
+      "quote": "// Copy returns a copy of the current context that can be safely used outside the request's scope.",
+      "line": 121
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Engine.Run methods instantiate a standard http.Server with enforced security defaults like ReadHeaderTimeout to mitigate common HTTP attacks.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gin.go",
+      "quote": "// The created http.Server is configured with a default ReadHeaderTimeout of 10 seconds (configurable via Engine.ReadHeaderTimeout) to mitigate slowloris attacks.",
+      "line": 625
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Are there plans to allow custom log formats without breaking the manual buffer-allocation optimizations?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "logger.go",
+      "quote": "buf := make([]byte, 0, 256)",
+      "line": 188
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "What edge cases were identified for the Context.reset() function that necessitated clearing specific pointers like queryCache and formCache explicitly?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "context.go",
+      "quote": "func (c *Context) reset() { c.Writer = &c.writermem c.Params = c.Params[:0] c.handlers = nil c.index = -1 c.fullPath = \"\" c.Keys = nil c.Errors = c.Errors[:0] c.Accepted = nil c.queryCache = nil",
+      "line": 104
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Should the validation interface be refactored to support non-struct types more explicitly, rather than skipping them silently?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "binding/binding.go",
+      "quote": "// If the received type is not a struct or slice|array, any validation should be skipped and nil must be returned.",
+      "line": 58
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 3 has made significant updates to the core context and test files, demonstrating a deep understanding of the areas primarily authored by the departing contributor.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "context_test.go",
+      "contributor": "Contributor 3"
+     },
+     {
+      "type": "authorship",
+      "path": "context.go",
+      "contributor": "Contributor 3"
+     },
+     {
+      "type": "authorship",
+      "path": "gin.go",
+      "contributor": "Contributor 3"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "cb0c155b",
+  "v": "v41",
+  "repo": "BurntSushi/ripgrep",
+  "set": "fresh",
+  "nth": 1,
+  "recorded": {
+   "claims": 12,
+   "refused": 0
+  },
+  "claims": 12,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "The test infrastructure in `tests/util.rs` relies on a global atomic counter to create unique directories, which is critical for parallel test execution and could be broken if modified incorrectly.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "tests/util.rs",
+      "quote": "/// Directories are created from a global atomic counter to avoid duplicates.",
+      "line": 56
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "Integration tests in `tests/util.rs` pipe stdin in a separate thread to avoid deadlocks, a pattern that is easily overlooked when adding new test cases.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "tests/util.rs",
+      "quote": "// Pipe input to child process using a separate thread to avoid risk of deadlock between parent and child process.",
+      "line": 313
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "The `Replacer` in `crates/printer/src/util.rs` uses lazy allocation for performance, and improper handling of this buffer could introduce subtle bugs or memory issues.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "crates/printer/src/util.rs",
+      "quote": "/// This constructor does not allocate. Instead, space for dealing with replacements is allocated lazily only when needed.",
+      "line": 40
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "The argument parsing system in `crates/core/flags/mod.rs` enforces strict traits on flags, such as mandatory long names of at least two bytes, which must be strictly maintained when adding new CLI arguments.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "crates/core/flags/mod.rs",
+      "quote": "/// The long name must be at least 2 bytes, and all of its bytes must be",
+      "line": 88
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "`tests/util.rs` creates isolated working directories for tests by using an atomic counter (`NEXT_ID`) to ensure unique paths in the system temp directory.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "tests/util.rs",
+      "quote": "let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);",
+      "line": 74
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "`crates/printer/src/util.rs` handles regex replacement by conditionally trimming line terminators for single-line searches, preventing false negatives from look-around assertions.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "crates/printer/src/util.rs",
+      "quote": "// When searching a single line, we should remove the line terminator. Otherwise, it's possible for the regex (via look-around) to observe the line terminator and not match because of it.",
+      "line": 70
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "`crates/printer/src/util.rs` implements a `Replacer` that defers memory allocation until a replacement operation actually requires it.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "crates/printer/src/util.rs",
+      "quote": "/// This constructor does not allocate. Instead, space for dealing with replacements is allocated lazily only when needed.",
+      "line": 40
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "The flag system defines a trait requiring every flag to have a long name, with optional short and negation variants.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "crates/core/flags/mod.rs",
+      "quote": "/// Note that each implementation of this trait requires a long flag name, but can also optionally have a short version and even a negation flag.",
+      "line": 63
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Are there specific performance benchmarks that justify the lazy allocation in the `Replacer` struct?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "crates/printer/src/util.rs",
+      "quote": "/// This constructor does not allocate. Instead, space for dealing with replacements is allocated lazily only when needed.",
+      "line": 40
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "What were the specific deadlock scenarios that mandated the use of a separate thread for stdin in `tests/util.rs`?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "tests/util.rs",
+      "quote": "// Pipe input to child process using a separate thread to avoid risk of deadlock between parent and child process.",
+      "line": 313
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "What is the long-term plan for the deprecated flags listed at the end of their categories in `crates/core/flags/defs.rs`?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "crates/core/flags/defs.rs",
+      "quote": "// DEPRECATED (make them show up last in their respective categories)",
+      "line": 152
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "They have modified 20 of the files that were previously where the departing contributor is the main author.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "crates/core/flags/defs.rs",
+      "contributor": "Contributor 1"
+     },
+     {
+      "type": "authorship",
+      "path": "tests/util.rs",
+      "contributor": "Contributor 1"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "229dd4b8",
+  "v": "v42",
+  "repo": "spf13/cobra",
+  "set": "development",
+  "nth": 1,
+  "recorded": {
+   "claims": 8,
+   "refused": 0
+  },
+  "claims": 8,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "Zsh positional argument file marking functions are deprecated and silently ignored in favor of ValidArgsFunction.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "site/content/completions/zsh.md",
+      "quote": "* `cmd.MarkZshCompPositionalArgumentFile(pos, []string{})` is no longer needed. It is therefore **deprecated** and silently ignored.",
+      "line": 13
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "Using Cobra's legacy bash completion solution prevents using the default completion command.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "site/content/completions/bash.md",
+      "quote": "**Note**: Cobra's default `completion` command uses bash completion V2. If you are currently using Cobra's legacy dynamic completion solution, you should not use the default `completion` command but continue using your own.",
+      "line": 9
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Zsh completion enables file completion by default if no other completions are found.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "site/content/completions/zsh.md",
+      "quote": "* File completion by default if no other completions found Handling of required flags File extension filtering no longer mutually exclusive with bash usage Completion of directory names *within* another directory",
+      "line": 44
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Legacy bash completion can be used alongside newer completion functions provided they do not target the same command.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "site/content/completions/bash.md",
+      "quote": "… This legacy solution can be used along-side `ValidArgsFunction` and `RegisterFlagCompletionFunc()`, as long as both solutions are not used for the same command. …",
+      "line": 7
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Documentation generation allows entirely removing the auto-generated timestamp string by setting a flag.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "site/content/docgen/_index.md",
+      "quote": "You may set `cmd.DisableAutoGenTag = true` to _entirely_ remove the auto generated string \"Auto generated by spf13/cobra...\"",
+      "line": 11
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Why are legacy Zsh completion functions silently ignored instead of returning an error?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "site/content/completions/zsh.md",
+      "quote": "* `cmd.MarkZshCompPositionalArgumentWords()` is **deprecated** and silently ignored.",
+      "line": 16
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Are there plans to fully remove the legacy Bash dynamic completion solution in a future release?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "site/content/completions/bash.md",
+      "quote": "For backward compatibility, Cobra still supports its legacy dynamic completion solution (described below). …",
+      "line": 7
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 2 has changed 3 of the files uniquely authored by Contributor 1.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": ".golangci.yml",
+      "contributor": "Contributor 2"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "070f0eef",
+  "v": "v42",
+  "repo": "google/gson",
+  "set": "development",
+  "nth": 1,
+  "recorded": {
+   "claims": 13,
+   "refused": 0
+  },
+  "claims": 13,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "DefaultDateTypeAdapter instances capture the default Locale and TimeZone upon creation and should not be stored in static fields.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+      "quote": "* <p><b>Important:</b> Instances of this class (or rather the {@link SimpleDateFormat} they use) capture the current default {@link Locale} and {@link TimeZone} when they are created. Therefore avoid storing factories obtained from {@link DateType} in {@code static} fields, since they only",
+      "line": 45
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "ReflectionAccessFilter FilterResult.BLOCK_INACCESSIBLE only functions fully on Java 9 and higher.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/ReflectionAccessFilter.java",
+      "quote": "* <p>Note that this <b>only works for Java 9 and higher</b>, for older Java versions its functionality will be limited and it might behave like {@link #ALLOW}. Access checks are only performed as defined by the Java Language Specification (<a",
+      "line": 72
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "NumberLimits throws a NumberFormatException if a BigDecimal scale exceeds 10,000 to prevent performance degradation.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+      "quote": "if (Math.abs((long) decimal.scale()) >= 10_000) { throw new NumberFormatException(\"Number has unsupported scale: \" + s);",
+      "line": 26
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "TroubleshootingGuide generates documentation URLs pointing to specific GitHub troubleshooting sections.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/TroubleshootingGuide.java",
+      "quote": "public static String createUrl(String id) { return \"https://github.com/google/gson/blob/main/Troubleshooting.md#\" + id;",
+      "line": 7
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "ReflectionAccessFilter defines rules and results for allowing or blocking reflection-based serialization and deserialization per class.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/ReflectionAccessFilter.java",
+      "quote": "public interface ReflectionAccessFilter { /** * Result of a filter check. * * @since 2.9.1 */ enum FilterResult { /** * Reflection access for the class is allowed. * * <p>Note that this does not affect the Java access checks in any way, it only permits Gson to",
+      "line": 45
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "DefaultDateTypeAdapter provides specialized type adapters for subclasses of Date.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+      "quote": "public final class DefaultDateTypeAdapter<T extends Date> extends TypeAdapter<T> { private static final String SIMPLE_NAME = \"DefaultDateTypeAdapter\"; /** Factory for {@link Date} adapters which use {@link DateFormat#DEFAULT} as style. */ public static final TypeAdapterFactory DEFAULT_STYLE_FACTORY = // Because SimpleDateFormat captures the default TimeZone when it was created, let the factory",
+      "line": 54
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "NumberLimits enforces maximum string length limits when parsing large numbers from JSON.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+      "quote": "private static void checkNumberStringLength(String s) { if (s.length() > MAX_NUMBER_STRING_LENGTH) { throw new NumberFormatException(\"Number string too large: \" + s.substring(0, 30) + \"...\"); }",
+      "line": 15
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "ReflectionAccessFilterHelper evaluates multiple registered reflection filters sequentially until a decisive result is found.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/ReflectionAccessFilterHelper.java",
+      "quote": "public static FilterResult getFilterResult( List<ReflectionAccessFilter> reflectionFilters, Class<?> c) { for (ReflectionAccessFilter filter : reflectionFilters) { FilterResult result = filter.check(c); if (result != FilterResult.INDECISIVE) { return result; } } return FilterResult.ALLOW;",
+      "line": 64
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "NonNullElementWrapperList wraps a list to prevent insertion of null elements while delegating operations to an underlying ArrayList.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NonNullElementWrapperList.java",
+      "quote": "public class NonNullElementWrapperList<E> extends AbstractList<E> implements RandomAccess { // Explicitly specify ArrayList as type to guarantee that delegate implements RandomAccess private final ArrayList<E> delegate; @SuppressWarnings(\"NonApiType\") public NonNullElementWrapperList(ArrayList<E> delegate) { this.delegate = Objects.requireNonNull(delegate); } @Override public E get(int index) {",
+      "line": 34
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Why does BLOCK_INACCESSIBLE have limited functionality on pre-Java 9 versions, and how are security manager restrictions intentionally excluded?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/ReflectionAccessFilter.java",
+      "quote": "* <p>Note that this <b>only works for Java 9 and higher</b>, for older Java versions its functionality will be limited and it might behave like {@link #ALLOW}. Access checks are only performed as defined by the Java Language Specification (<a",
+      "line": 72
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "What specific issues arise when storing DefaultDateTypeAdapter factories in static fields across different application time zones?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+      "quote": "// Because SimpleDateFormat captures the default TimeZone when it was created, let the factory always create new DefaultDateTypeAdapter instances (which are then cached by the Gson instances) instead of having a single static DefaultDateTypeAdapter instance",
+      "line": 59
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "How was the scale limit of 10,000 chosen for BigDecimal parsing in NumberLimits?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+      "quote": "if (Math.abs((long) decimal.scale()) >= 10_000) { throw new NumberFormatException(\"Number has unsupported scale: \" + s);",
+      "line": 26
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 5 has made changes to 35 of the files authored by Contributor 1, including ReflectionHelper.java.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "gson/src/main/java/com/google/gson/internal/reflect/ReflectionHelper.java",
+      "contributor": "Contributor 5"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "1abd49b0",
+  "v": "v42",
+  "repo": "google/gson",
+  "set": "development",
+  "nth": 1,
+  "recorded": {
+   "claims": 12,
+   "refused": 0
+  },
+  "claims": 12,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "NumberLimits throws a NumberFormatException if a BigDecimal scale exceeds or equals 10,000.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+      "quote": "if (Math.abs((long) decimal.scale()) >= 10_000) { throw new NumberFormatException(\"Number has unsupported scale: \" + s);",
+      "line": 26
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "NumberLimits enforces a maximum string length of 10,000 characters on parsed numbers.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+      "quote": "if (s.length() > MAX_NUMBER_STRING_LENGTH) { throw new NumberFormatException(\"Number string too large: \" + s.substring(0, 30) + \"...\");",
+      "line": 16
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "DefaultDateTypeAdapter factories should avoid static fields to prevent capturing a stale default TimeZone or Locale.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+      "quote": "// Because SimpleDateFormat captures the default TimeZone when it was created, let the factory always create new DefaultDateTypeAdapter instances (which are then cached by the Gson instances) instead of having a single static DefaultDateTypeAdapter instance",
+      "line": 59
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "NonNullElementWrapperList specifically relies on an ArrayList delegate to guarantee RandomAccess support.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NonNullElementWrapperList.java",
+      "quote": "private final ArrayList<E> delegate;",
+      "line": 36
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "TroubleshootingGuide generates URLs pointing to specific sections of the GitHub troubleshooting document.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/TroubleshootingGuide.java",
+      "quote": "public static String createUrl(String id) { return \"https://github.com/google/gson/blob/main/Troubleshooting.md#\" + id;",
+      "line": 7
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "NumberLimits provides safe parsing routines for BigDecimal and BigInteger strings with length and scale checks.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+      "quote": "public static BigDecimal parseBigDecimal(String s) throws NumberFormatException { checkNumberStringLength(s); BigDecimal decimal = new BigDecimal(s); // Cast to long to avoid issues with abs when value is Integer.MIN_VALUE if (Math.abs((long) decimal.scale()) >= 10_000) { throw new NumberFormatException(\"Number has unsupported scale: \" + s); } return decimal;",
+      "line": 21
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "ReflectionAccessFilterHelper identifies Java, Android, Kotlin, and Scala platform types based on package name prefixes.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/ReflectionAccessFilterHelper.java",
+      "quote": "public static boolean isAnyPlatformType(Class<?> c) { String className = c.getName(); return isAndroidType(className) // Covers Android and Java || className.startsWith(\"kotlin.\") || className.startsWith(\"kotlinx.\") || className.startsWith(\"scala.\");",
+      "line": 51
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "NonNullElementWrapperList wraps a list to disallow null element insertions while delegating standard list operations.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NonNullElementWrapperList.java",
+      "quote": "public class NonNullElementWrapperList<E> extends AbstractList<E> implements RandomAccess { // Explicitly specify ArrayList as type to guarantee that delegate implements RandomAccess private final ArrayList<E> delegate; @SuppressWarnings(\"NonApiType\") public NonNullElementWrapperList(ArrayList<E> delegate) { this.delegate = Objects.requireNonNull(delegate); } @Override public E get(int index) {",
+      "line": 34
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Why was 10,000 chosen as the maximum number string length and scale limit?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+      "quote": "private static final int MAX_NUMBER_STRING_LENGTH = 10_000;",
+      "line": 13
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Are there other date type adapters or factories that need protection against default TimeZone capture?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+      "quote": "public static final TypeAdapterFactory DEFAULT_STYLE_FACTORY =",
+      "line": 58
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Are there additional platform packages beyond Java, Android, Kotlin, and Scala that should be recognized as platform types?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "gson/src/main/java/com/google/gson/internal/ReflectionAccessFilterHelper.java",
+      "quote": "public static boolean isAndroidType(Class<?> c) { return isAndroidType(c.getName());",
+      "line": 41
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 5 has changed 35 of the files where Contributor 1 is the main author, including ReflectionHelper.java.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "gson/src/main/java/com/google/gson/internal/reflect/ReflectionHelper.java",
+      "contributor": "Contributor 5"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "0eb478c7",
+  "v": "v41",
+  "repo": "psf/requests",
+  "set": "saved",
+  "nth": 1,
+  "recorded": {
+   "claims": 12,
+   "refused": 0
+  },
+  "claims": 12,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "Encodings idna is imported early in models.py to avoid implicit imports within threads which can cause LookupError in Embedded Python.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/requests/models.py",
+      "quote": "# Import encoding now, to avoid implicit import later.",
+      "line": 12
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "prepare_auth must be run last during request preparation so authentication schemes like OAuth can work on a fully prepared request.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/requests/models.py",
+      "quote": "# Note that prepare_auth must be last to enable authentication schemes such as OAuth to work on a fully prepared request.",
+      "line": 447
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "prepare_hooks must be called after prepare_auth because authenticators can add hooks.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/requests/models.py",
+      "quote": "# This MUST go after prepare_auth. Authenticators could add a hook",
+      "line": 450
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "Headers input types need careful handling for mutability.",
+    "citations": [
+     {
+      "type": "commit",
+      "sha": "e511bc7",
+      "subject": "Fix mutability issues with headers input types (#7431)"
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "PreparedRequest can be copied, duplicating its method, url, headers, cookies, body, hooks, and body position.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/requests/models.py",
+      "quote": "def copy(self) -> PreparedRequest: p = PreparedRequest() p.method = self.method p.url = self.url p.headers = self.headers.copy() if self.headers is not None else None # type: ignore[assignment] p._cookies = _copy_cookie_jar(self._cookies) p.body = self.body p.hooks = self.hooks p._body_position = self._body_position return p",
+      "line": 456
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "prepare_method upper cases and normalizes the HTTP method string.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/requests/models.py",
+      "quote": "def prepare_method(self, method: str | None) -> None: \"\"\"Prepares the given HTTP method.\"\"\" self.method = method if self.method is not None: self.method = to_native_string(self.method.upper())",
+      "line": 467
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Hostnames are IDNA encoded using uts46=True.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/requests/models.py",
+      "quote": "def _get_idna_encoded_host(host: str) -> str: import idna try: host = idna.encode(host, uts46=True).decode(\"utf-8\") except idna.IDNAError: raise UnicodeError return host",
+      "line": 474
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "URL preparation decodes bytes to utf-8 strings and strips leading whitespaces.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/requests/models.py",
+      "quote": "if isinstance(url, bytes): url = url.decode(\"utf8\")",
+      "line": 494
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Why does Embedded Python specifically fail with idna imports without this early import?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/requests/models.py",
+      "quote": "# Import encoding now, to avoid implicit import later.",
+      "line": 12
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "Which specific auth schemes rely on prepare_auth running after body and header preparation?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/requests/models.py",
+      "quote": "# Note that prepare_auth must be last to enable authentication schemes such as OAuth to work on a fully prepared request.",
+      "line": 447
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "What kinds of hooks do authenticators typically add during preparation?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/requests/models.py",
+      "quote": "# This MUST go after prepare_auth. Authenticators could add a hook",
+      "line": 450
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 121 changed 10 of the files authored by Contributor 1, including src/requests/models.py.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "src/requests/models.py",
+      "contributor": "Contributor 121"
+     }
+    ]
+   }
+  ],
+  "rejected": []
+ },
+ {
+  "t": "426ad057",
+  "v": "v41",
+  "repo": "pallets/click",
+  "set": "saved",
+  "nth": 1,
+  "recorded": {
+   "claims": 7,
+   "refused": 0
+  },
+  "claims": 7,
+  "refused": 0,
+  "kept": [
+   {
+    "section": "at_risk",
+    "text": "Stream fixing handles detached streams per official recommendations.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "# This can happen because the official docs recommend detaching",
+      "line": 178
+     },
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "# the streams to get binary streams. Some code might do this, so",
+      "line": 179
+     }
+    ]
+   },
+   {
+    "section": "at_risk",
+    "text": "Colorama is no longer used for colors on Windows platforms.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/utils.py",
+      "quote": ".. versionchanged:: 8.5.0 Colorama is no longer used for color on Windows.",
+      "line": 265
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Exposes submodules and utilities via module attributes and dynamic lookup.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/__init__.py",
+      "quote": "def __getattr__(name: str) -> object: import warnings if name == \"__version__\":",
+      "line": 77
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Converts inputs to strings safely utilizing filesystem and utf-8 encodings.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/utils.py",
+      "quote": "def make_str(value: t.Any) -> str: \"\"\"Converts a value into a valid string.\"\"\" if isinstance(value, bytes): try: return value.decode(sys.getfilesystemencoding()) except UnicodeError: return value.decode(\"utf-8\", \"replace\") return str(value)",
+      "line": 47
+     }
+    ]
+   },
+   {
+    "section": "how_it_works",
+    "text": "Provides base exception classes handling user-facing errors and exit codes.",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/exceptions.py",
+      "quote": "class ClickException(Exception): \"\"\"An exception that Click can handle and show to the user.\"\"\" #: The exit code for this exception. exit_code: t.ClassVar[int] = 1 show_color: t.Final[bool | None] message: t.Final[str] def __init__(self, message: str) -> None: super().__init__(message)",
+      "line": 35
+     }
+    ]
+   },
+   {
+    "section": "questions",
+    "text": "What edge cases prompted the specific platform checks for Cygwin and Windows streams?",
+    "citations": [
+     {
+      "type": "file",
+      "path": "src/click/_compat.py",
+      "quote": "CYGWIN = sys.platform.startswith(\"cygwin\")",
+      "line": 13
+     }
+    ]
+   },
+   {
+    "section": "successor",
+    "text": "Contributor 3 has changed 31 of the files where Contributor 1 is the main author.",
+    "citations": [
+     {
+      "type": "authorship",
+      "path": "src/click/_termui_impl.py",
+      "contributor": "Contributor 3"
+     },
+     {
+      "type": "authorship",
+      "path": "src/click/termui.py",
+      "contributor": "Contributor 3"
+     },
+     {
+      "type": "authorship",
+      "path": "src/click/testing.py",
+      "contributor": "Contributor 3"
      }
     ]
    }

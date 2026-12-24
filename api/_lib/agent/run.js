@@ -272,7 +272,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     attributes: {
       ...agentAttributes, 'gen_ai.operation.name': 'chat', 'gen_ai.request.model': name,
       'gen_ai.system_instructions': SYSTEM, 'gen_ai.input.messages': fitMessages(messages(input, evidence.scrub, asked), 30000),
-      'gen_ai.tool.definitions': JSON.stringify(TOOLS.map(({ type, name: n, description }) => ({ type, name: n, description }))),
+      'gen_ai.tool.definitions': JSON.stringify(TOOLS.map(({ type, name: n, description, parameters }) => ({ type, name: n, description, parameters }))),
       ...(second ? { 'fault_line.request.second': true } : {}),
     },
   }, async span => {
@@ -312,7 +312,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       span.setStatus({ code: 2, message: code });
       span.setAttribute('error.type', code);
       countQuotaRefusal(e, name, 'writer');
-      if (e instanceof ModelError) span.setAttribute('http.response.status_code', e.status);
+      if (e.status > 0) span.setAttribute('http.response.status_code', e.status); // a timeout or a dropped connection has none
       // The provider's own words go to the span; the reader gets a sentence.
       span.setAttribute('error.message', String(e.message).slice(0, 300));
       step({ kind: 'model', label: name, detail: `${name}: ${WHY[code] || 'the request failed'}`, ms: now() - t0, status: 'error' });
@@ -452,6 +452,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
           if (cancel.aborted && !signal?.aborted) { span.setAttribute('fault_line.request.cancelled', true); return null; } // a thrown error would mark the span failed
           span.setStatus({ code: 2, message: 'internal_error' });
           span.setAttribute('error.type', e.code || 'internal_error');
+          if (e.status > 0) span.setAttribute('http.response.status_code', e.status);
           countQuotaRefusal(e, reader, 'second_reader');
           throw e;
         }
@@ -513,6 +514,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     const checked = await Sentry.startSpan({ op: 'fault_line.verify', name: 'verify citations', attributes: agentAttributes }, async verify => {
       const c = await checkBrief(args, evidence, seen, { leaving: person });
       verify.setAttributes({
+        // What the model sent, beside what the check read: only the difference shows a list that was lost on the way.
+        claims_filed: c.counts.claims + c.counts.unreadItems, claims_unread: c.counts.unreadItems,
         claims_total: c.counts.claims, claims_with_evidence: c.counts.accepted, claims_unsupported: c.counts.rejected,
         // One attribute per claim: Sentry's scrubbing blanks a whole value that mentions, say, 'auth' or a token.
         ...Object.fromEntries(claimsDetail(c, evidence.shown).slice(0, 40).map((d, i) => [`claim_${String(i + 1).padStart(2, '0')}`, clip(d, 600)])),
@@ -520,7 +523,6 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         // claim can never again go missing without a sign of it in the trace.
         ...(c.fields.mended.length ? { 'fault_line.verify.fields_put_right': clip(evidence.scrub(c.fields.mended.join(' ')), 300) } : {}),
         ...(c.fields.unknown.length ? { 'fault_line.verify.fields_unknown': clip(evidence.scrub(c.fields.unknown.join(' ')), 300) } : {}),
-        claims_unread: c.counts.unreadItems, // filed, but where the check does not look: never lost in silence
         'fault_line.verify.relabelled': c.counts.relabelled,
         'fault_line.verify.renamed_fields': c.counts.renamedFields, 'fault_line.verify.escaped_quotes': c.counts.escapedQuotes, 'fault_line.verify.citations': c.counts.citations, 'fault_line.verify.citations_failed': c.counts.citationsFailed,
         'fault_line.verify.reasons': clip(c.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`))),

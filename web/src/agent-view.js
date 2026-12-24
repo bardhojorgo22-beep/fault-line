@@ -2,7 +2,7 @@
 // took. Saved runs and live ones use the same code.
 import { h, append, replace, num, plural, reducedMotion, focusOn } from './dom.js';
 import { FOLLOW_UPS } from '../../api/_lib/agent/questions.js';
-import { week, whyRanked, ownerPath, METHOD, READ } from './week.js';
+import { week, whyRanked, standardQuestion, ownerPath, METHOD, READ } from './week.js';
 import { doubtsFold, doubtsMarkdown, attribution, doubtPlace, shortQuestion, askThem } from './doubts-view.js';
 import { traceView, spanTree, readingList } from './trace-view.js';
 import { readerReasons, seconds } from './trace-rows.js';
@@ -224,10 +224,16 @@ function doubtLead(run, d) {
   ];
 }
 
-/** While the agent is still at work: the first doubt, which needed no model. early: { repo, head, person, inactive, doubt } */
-export const earlyView = early => h('section', { class: 'ag-early' },
-  h('h3', null, 'Found already: one thing to ask'),
-  h('div', { class: 'ag-doubt-first' }, doubtLead(early, early.doubt)));
+/** While the agent is still at work: what needed no model. The first doubt or, with none, the file that ranks highest.
+    early: { repo, head, person, inactive, doubt, file } */
+export function earlyView(early) {
+  const { doubt, file } = early;
+  return h('section', { class: 'ag-early' },
+    h('h3', null, 'Found already: one thing to ask'),
+    doubt ? h('div', { class: 'ag-doubt-first' }, doubtLead(early, doubt)) : [
+      h('p', null, 'Of the files only they wrote, ', outside(fileUrl(early, file.path), h('code', null, ...breakable(file.path))), ` ranks as the riskiest to lose: ${whyRanked(file).join('; ')}.`),
+      h('p', { class: 'ag-then' }, h('strong', null, `${askThem(early)}: `), ...prose(standardQuestion(file.path)))]);
+}
 
 /** What to ask the person: first the program's question about a doubt it found, then the AI's. */
 function askSection(run) {

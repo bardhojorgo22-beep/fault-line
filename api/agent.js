@@ -151,13 +151,15 @@ async function produce({ cfg, ref, personId, write, signal, fetchImpl, at = null
   const evidence = makeEvidence({ ref, result, ...seenByScan, fetchImpl, signal });
 
   // What their own comments and commit messages admit is still open, from what the scan already read. No model is needed for
-  // it, so the visitor gets the first of them now, to read while the agent works.
+  // it, so the visitor gets the first of them now, to read while the agent works; or, with none, the file that ranks highest.
   let doubts = null;
   if (!follow) {
     // An extra: a run is not lost because this search failed.
     try { doubts = findDoubts({ scan: result, ...seenByScan, who: person, scrub: evidence.scrub, keep: [ref.owner, ref.repo] }); }
     catch (e) { console.error('doubts failed:', e?.name); Sentry.captureException(e, { tags: { agent_error: 'doubts' } }); }
-    if (doubts?.items.length) write({ type: 'early', repo: `${ref.owner}/${ref.repo}`, head, person: result.people[person].label, inactive: !!result.people[person].inactive, doubt: doubts.items[0] });
+    const doubt = doubts?.items[0] ?? null;
+    const file = doubt ? null : holdings(result, seenByScan.walk, seenByScan.order, person, { top: 1 }).files[0] ?? null;
+    if (doubt || file) write({ type: 'early', repo: `${ref.owner}/${ref.repo}`, head, person: result.people[person].label, inactive: !!result.people[person].inactive, doubt, file });
   }
 
   const run = await runAgent({

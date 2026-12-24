@@ -50,7 +50,7 @@ const CHOICES = { shown: 'the quoted text states or directly does what it says',
 export function decisionInput(items, scrub) {
   const state = scrub(judgePrompt(items));
   return { type: 'evaluation', state: state.length > 16000 ? `${state.slice(0, 16000)}…` : state,
-    questions: Object.fromEntries(items.map((x, i) => [`item_${i + 1}`, { type: 'choice', instructions: `Do the quotes of item ${i + 1} show it?`, criteria: CHOICES }])) };
+    questions: Object.fromEntries(items.map((x, i) => [`item_${i + 1}`, { type: 'choice', instructions: `Do its quotes show this ${x.section === 'questions' ? 'question’s subject' : 'claim'}? ${scrub(x.text)}`, criteria: CHOICES }])) };
 }
 export const decisionOutput = (verdicts, scrub) => ({ type: 'evaluation',
   answers: Object.fromEntries(verdicts.flatMap((v, i) => (v ? [[`item_${i + 1}`, { type: 'choice', choice: v.verdict, reason: scrub(v.why) }]] : []))) });

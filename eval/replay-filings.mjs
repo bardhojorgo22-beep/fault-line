@@ -1,9 +1,8 @@
 // Runs a version of the citation check over briefs that real runs filed, as their traces in Sentry hold them. No model.
 //
-// The filings are the `gen_ai.tool.call.arguments` of `execute_tool submit_brief` spans: every one, from 54 runs, in which
-// a check refused something or the model used a field name the program does not know (55 of 94 filings). Development,
-// `fresh` and saved runs only: nothing from the held-out sets. For each, the repository is scanned at the run's commit and
-// what the agent had been shown by then is rebuilt from the run's own steps.
+// The filings are the `gen_ai.tool.call.arguments` of `execute_tool submit_brief` spans: all 94 of them, from 54 runs, with
+// or without a refusal. Development, `fresh` and saved runs only: nothing from the held-out sets. For each, the repository
+// is scanned at the run's commit and what the agent had been shown by then is rebuilt from the run's own steps.
 //
 //   node eval/replay-filings.mjs                       this checkout's check
 //   node eval/replay-filings.mjs --check ../live40     the check of another checkout, on the same evidence

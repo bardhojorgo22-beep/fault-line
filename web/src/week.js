@@ -13,6 +13,9 @@ const STANDARD = [
   path => `What usually goes wrong when \`${path}\` changes?`,
 ];
 
+/** The program's own question about a file, for when nobody has written a better one. */
+export const standardQuestion = path => STANDARD[0](path);
+
 const times = n => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 const files = n => `${n} ${n === 1 ? 'file' : 'files'}`;
 

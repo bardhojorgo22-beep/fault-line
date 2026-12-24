@@ -1287,6 +1287,11 @@ test('the first doubt reaches the visitor before the agent has taken a step, and
   const spentDay = async () => Response.json({ error: { details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }, { status: 429 });
   const lost = await reported(spentDay, { marker: 'early-lost', message });
   assert.ok(lost.failed && lost.events.some(e => e.type === 'early'));
+
+  // No doubt anywhere: the file that ranks highest, as the finished note ranks it.
+  const plain = await reported([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]], { marker: 'early-plain' });
+  const { doubt, file } = plain.events.find(e => e.type === 'early');
+  assert.deepEqual([doubt, plain.run.doubts.found, file], [null, 0, plain.run.holdings.files[0]]);
 });
 
 test('a list filed under a name nobody knows: Sentry is warned, the model is told, and the claims come back', { skip: !hasGit() && 'git is not available' }, async () => {
@@ -1302,7 +1307,10 @@ test('a list filed under a name nobody knows: Sentry is warned, the model is tol
   assert.deepEqual([warning.message, warning.fingerprint, warning.contexts.unread_part.items], ['Part of a filing was not read by the check', ['filing-unread'], questions.length]);
   assert.equal(total('fault_line.unread', {}, run.traceId), questions.length);
   const verify = spans().find(x => x.name === 'verify citations' && x.trace_id === run.traceId);
-  assert.deepEqual([verify.attributes.claims_unread.value, verify.status], [questions.length, 'error']);
+  const n = k => verify.attributes[k].value;
+  assert.deepEqual([n('claims_filed') - n('claims_total'), n('claims_unread'), verify.status], [questions.length, questions.length, 'error']);
+  const chat = spans().find(x => x.name.startsWith('chat ') && x.trace_id === run.traceId);
+  assert.match(attr(chat, 'gen_ai.tool.definitions'), /"at_risk"/, 'the trace of a wrong field name holds the right ones');
 });
 
 test('a run the model’s quota turns away is counted as that, and so is each refusal for quota', { skip: !hasGit() && 'git is not available' }, async () => {
