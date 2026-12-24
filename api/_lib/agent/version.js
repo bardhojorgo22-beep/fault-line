@@ -1,5 +1,5 @@
 // A label for the agent's behaviour, sent to Sentry as the release, so runs before and after a change can be told apart.
-export const VERSION = 'v41';
+export const VERSION = 'v43';
 
 // The server and the tunnel send these two, so a filter on either holds for the whole trace. 'production' is meant to be
 // the live site and nothing else: Vercel sets VERCEL_ENV there, and the scripts here name their own environment.

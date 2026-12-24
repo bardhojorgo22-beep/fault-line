@@ -9,6 +9,9 @@ const TRAILER = /^[ \t]*(co-authored-by|signed-off-by|reviewed-by|acked-by|repor
 const ATTRIBUTION = /^.*(\bcopyright\b|\(c\)[ \t]*\d{4}|©|@author\b|\b(authors?|maintainers?|contributors?)["']?[ \t]*[:=]).*$/gim;
 const THANKS = /\b([Tt]hanks|[Tt]hank you|[Tt]hx|[Cc]redits?(?: to)?|(?:[Rr]eported|[Ss]uggested|[Cc]ontributed|[Pp]atch(?:ed)?|[Ff]ix(?:ed)?) by)(\s{0,8}:?\s{0,8}(?:to\s{1,8})?)(@[\w-]+|\p{Lu}[\p{L}'.-]+(?:[ \t]+\p{Lu}[\p{L}'.-]+){0,3})/gu;
 const AT_HANDLE = /(^|[\s(])@[A-Za-z0-9][\w-]{1,38}\b/g;
+// A link to somebody's profile names them, also when the handle is nowhere in the history. One part after the host is a
+// profile; "owner/repo" and longer are left alone, as is the repository's own owner.
+const PROFILE = /(?<![\w.-])((?:www\.)?(?:github\.com\/(?:sponsors\/)?|twitter\.com\/|x\.com\/|linkedin\.com\/in\/))(?!sponsors\/|Contributor )([A-Za-z0-9_-]+)(?![A-Za-z0-9_-]|\/[A-Za-z0-9_.-]|\.[A-Za-z0-9])/g;
 /** Files that are lists of people. The agent is not allowed to read them at all. */
 export const PEOPLE_FILES = /(^|\/)(authors|contributors|maintainers|credits|thanks|humans|codeowners|funding)(\.[a-z]+)?$|(^|\/)\.mailmap$/i;
 
@@ -71,6 +74,7 @@ export function makeScrubber(people = [], { keep = [] } = {}) {
     if (subject) s = s.replace(AT_HANDLE, '$1@[person]');
     if (looseRe) s = s.replace(looseRe, m => loose.get(m.toLowerCase()) ?? '[person]');
     if (exactRe) s = s.replace(exactRe, m => exact.get(m) ?? '[person]');
+    s = s.replace(PROFILE, (m, host, who) => (spared.has(who.toLowerCase()) ? m : `${host}[person]`));
     return s;
   }
   scrub.path = path => {

@@ -216,13 +216,16 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
         }
       }
       const total = list => list.reduce((n, x) => n + x.changes, 0);
-      const ranked = [...theirs].sort(([a, x], [b, y]) => y.length - x.length || total(y) - total(x) || a - b).slice(0, 4);
+      // One sweeping commit touches many files and teaches none of them: people with fewer than three commits in the whole
+      // repository come after everyone else.
+      const passing = p => (person(p).commits < 3 ? 1 : 0);
+      const ranked = [...theirs].sort(([a, x], [b, y]) => passing(a) - passing(b) || y.length - x.length || total(y) - total(x) || a - b).slice(0, 4);
       const candidates = ranked.map(([p, list]) => {
         const files = list.sort((a, b) => b.changes - a.changes).slice(0, 5).map(({ i, changes }) => {
           sawAuthorship(seen, pathOf(i), p);
           return { path: shownOf(i), changes };
         });
-        return { contributor: person(p).label, changed_this_many_of_those_files: list.length, last_commit: person(p).last, files };
+        return { contributor: person(p).label, changed_this_many_of_those_files: list.length, commits_in_the_repository: person(p).commits, last_commit: person(p).last, files };
       });
       return { files_only_they_wrote: sole.length, candidates, note: candidates.length ? undefined : 'No active contributor has changed any of those files.' };
     },

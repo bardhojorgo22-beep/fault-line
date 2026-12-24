@@ -665,7 +665,9 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     return {
       v: 1, agentVersion: VERSION, repo, head: evidence.head, person: who.label, inactive: who.inactive, lastCommit: who.last, soleFiles: soleCount, files: evidence.fileCount, filesDropped: evidence.filesDropped || 0,
       startedAt: new Date(started).toISOString(), ms: now() - started, models: [...used], ...stats, usage, checks,
-      brief: final.brief, rejected: final.rejected.map(({ citations, kinds, ...rest }) => rest), tally, read, steps, traceId, conversationId,
+      brief: final.brief, // What the second reader refused had passed the git check, so its quotes are real lines and the page may show them.
+      // What the git check refused may quote lines that are not there: only its reasons travel.
+      rejected: final.rejected.map(({ citations, kinds, ...rest }) => (rest.by === 'second reader' ? { ...rest, citations } : rest)), tally, read, steps, traceId, conversationId,
       ...(follow ? { follow: follow.id, question: follow.question } : {}),
     };
   };

@@ -794,6 +794,7 @@ test('the second reader: a claim its quote does not show is sent back with the c
   assert.equal(again.at(-1).generation_config.tool_choice, undefined, 'it may read before filing again');
   assert.match(again.at(-1).input.at(-1).result[0].text, /call read_file first/);
   assert.equal(run.brief.how_it_works.length, 0);
+  assert.ok(run.rejected.some(r => r.by === 'second reader' && r.citations?.length), 'what the reader refused keeps what it had quoted');
   assert.equal(run.brief.at_risk[0].support, 'partly');
   assert.equal(run.brief.questions[0].support, undefined, 'questions are not claims and are not judged');
   assert.doesNotMatch(judged[0].input[0].content[0].text, /Question:/);
@@ -832,6 +833,7 @@ test('if the second filing cannot be made, what passed the first time is handed 
   const run = await runAgent({ evidence, person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_kept', fetchImpl: model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', bad]], 503], []), sleep: async () => {} });
   assert.equal(run.brief.at_risk.length, 2);
   assert.deepEqual(run.rejected.map(r => r.text), ['It also launches rockets.']);
+  assert.equal(run.rejected[0].citations, undefined, 'a quote the git check could not find is not passed on');
   assert.ok(run.steps.some(s => s.label === 'Kept the first filing'));
 });
 
@@ -1304,4 +1306,24 @@ test('production is the live site alone: a script or a test carries its own envi
   assert.equal(sentryEnvironment({}), 'development');
   assert.equal(sentryEnvironment({ VERCEL_ENV: 'production', FAULT_LINE_ENVIRONMENT: 'eval' }), 'eval'); // as the test set runs
   assert.equal(sentryRelease({}), `fault-line-agent@${VERSION}`);
+});
+
+test('a link to a profile names somebody: the handle goes, links to repositories and to the owner stay', () => {
+  const scrub = makeScrubber([], { keep: ['octo', 'open'] });
+  assert.equal(scrub('"url": "https://github.com/Ada-Synthetic"'), '"url": "https://github.com/[person]"');
+  assert.equal(scrub('see github.com/sponsors/ada-synthetic.'), 'see github.com/sponsors/[person].');
+  assert.equal(scrub('(https://twitter.com/ada_s) and https://www.linkedin.com/in/ada-s/'), '(https://twitter.com/[person]) and https://www.linkedin.com/in/[person]/');
+  for (const stays of ['https://github.com/ada/engine', 'https://github.com/ada/engine/issues/4', 'https://github.com/octo', 'https://dropbox.com/scripts', 'docs.github.com/en', 'https://x.com/i/status/1']) {
+    assert.equal(scrub(stays), stays);
+  }
+});
+
+test('one sweeping commit does not put somebody first in line to take over', () => {
+  const people = [['Contributor 1', 20], ['Contributor 2', 1], ['Contributor 3', 5]].map(([label, commits]) => ({ label, commits, last: '2026-01-01', inactive: false }));
+  const files = ['a.py', 'b.py', 'c.py'].map(path => ({ p: path, k: 'code', t: 1, r: 1 }));
+  // Contributor 1 alone wrote all three; 2 touched every one of them in a single commit; 3 has worked on one of them.
+  const result = { people, files, authors: files.map((_, f) => [f, 0, 5, 3]), others: [[0, 1, 1], [1, 1, 1], [2, 1, 1], [0, 2, 2]], deps: [], stats: { filesDropped: 0 } };
+  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, walk: { files: new Map(), log: [] }, order: [0, 1, 2], objects: new Map(), identifier: { everyone: () => people.map(() => ({ names: [] })) } });
+  const { candidates } = evidence.tools.successor_candidates(evidence.newSeen(), 0);
+  assert.deepEqual(candidates.map(c => [c.contributor, c.changed_this_many_of_those_files, c.commits_in_the_repository]), [['Contributor 3', 1, 5], ['Contributor 2', 3, 1]]);
 });
