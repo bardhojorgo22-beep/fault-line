@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-24 01:06 Tirana)
+# STATUS (updated 2026-12-24 02:05 Tirana)
 
 **Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>
 Long run in progress until 28 Dec 08:00 at the latest. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
@@ -8,6 +8,28 @@ Work is on the branch `cloud/polish`; nothing more goes to `main` or the live si
 Idle and unlocked on mains for 25 minutes: 49 heartbeats 30 to 32 s apart, screen on throughout, no standby and no
 network drop in the Windows logs. Not covered: lid closed, screen locked, charger unplugged (on battery it still
 sleeps after 15 minutes).
+
+## Waiting for your yes: put `cloud/polish` on the live site
+**What would change**
+- `/agent`: a new first screen. Three steps say what it does, it opens on the psf/requests run with the claim the check
+  threw out beside the trace, the whole trace fits a laptop screen, the trace replays once, and there are three Sentry
+  screenshots.
+- Handover plans on the main page: the "% of changes" figures are corrected (58 of 271 differ on the saved examples).
+- Live scans: files such as `history.js` or `news.py` are no longer skipped as release notes, and a commit dated in the
+  future no longer makes other people look inactive, so some numbers can change.
+- Live runs: a saved answer or a wrong request no longer uses one of the 60 daily runs. Smaller fixes: a cut-off
+  connection, punctuation in names in plan headings, a commit subject quoted with escapes.
+
+**What could break:** `/agent` changed a lot, and a real live run was not tried on the new code (only stand-in replies).
+Screenshots or a video that show a handover plan may no longer match its percentages. The Jira app is not touched.
+
+**How it was tested:** 240 scanner tests and 121 Jira app tests pass and the site builds. The built site, served here
+with the live security policy, showed no overflow, console errors or accessibility violations in Chromium, Firefox and
+WebKit at 320 and 1280 px. Not tested: Safari, a real phone, a screen reader, a real scan or live run.
+
+**Roll back:** in `C:\Users\HP\fault-line-deploy` run
+`vercel rollback https://fault-line-h6cqpsg92-bardhojorgo22-beeps-projects.vercel.app` (the version live now, from 23 Dec
+20:48). After a deploy I would do one live run and check both pages before calling it done.
 
 ## Put the laptop back when you are home
 - **`monitor-timeout-ac` must go back to 10.** It was set to 0 (screen never off on mains) on 24 Dec so the laptop stays
@@ -46,6 +68,10 @@ sleeps after 15 minutes).
   Firefox and WebKit.
 - Live: round two's page fixes (the program's question on the first screen, waterfall text, new cover) and a wider
   removal of names from the agent's sentences.
+
+## On `cloud/polish`, not live
+- `/agent` redesigned again around the saved runs; eight bugs fixed with tests; explainer rewritten and article made
+  plainer. Details of what a deploy would change are above.
 
 ## In progress
 - Better evidence for claims (`feat/substance`), to be graded after 09:00 on 24 Dec.
