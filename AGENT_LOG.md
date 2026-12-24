@@ -641,7 +641,7 @@ check is for, and they are all still refused.
 - Field names are put right before the check, and how many is on the span (`fault_line.verify.fields_put_right`). A name that
   still means nothing is counted too (`fields_unknown`), so a lost list can no longer look like a clean run.
 - A comment is compared by its words, only when every line is a comment. A quote filed as a commit is checked as a quote of
-  the file. The tools show 400 characters of a line instead of 160 (3% more text in 13 repositories).
+  the file. The tools show 400 characters of a line instead of 160 (3% more text from the tool that lists comments, over 13 repositories).
 - One rule is wider: a quote under 8 characters passes if it is a whole line that stands exactly once in the file.
 - Some rules are stricter. A quote found in several places gets no code added around it. A successor's untrue sentence is
   removed even when the person is right.
@@ -653,8 +653,8 @@ changed, left out, added or exchanged, a number changed, another file named. 2,3
 comparison is on 25 December, its rule written down before any run (`eval/results/compare-v44.md`).
 
 **Also fixed, found by a reviewer trying to break it:** a name split over two lines got past the name removal, and ordinary
-words of code were taken for names (`error` in gin, `jinja2` in jinja: 161 lines in 13 repositories shown wrongly to the
-model). A search of 509 tool results from 6 repositories for 2,669 contributors' names, handles and addresses found none; the
+words of code were taken for names: `error` in gin and `jinja2` in jinja, on 161 lines of the 152 files compared in 13
+repositories, so the agent would have read "Contributor 168" where the code says `error`. A search of 509 tool results from 6 repositories for 2,669 contributors' names, handles and addresses found none; the
 same search finds 92 in the files as GitHub serves them.
 
 ## Also seen

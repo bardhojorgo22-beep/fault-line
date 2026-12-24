@@ -76,14 +76,13 @@ li u{position:absolute;top:0;bottom:0;border-radius:2px}
 <div class="k"><small>A doubt left in the code · ${esc(doubt.path)}:${doubt.line}</small><q>${esc(before)}<mark>${esc(key)}</mark>${esc(after)}</q><p class="a"><strong>Ask them:</strong> ${esc(shortQuestion(doubt))}</p></div>
 <div class="x"><small>${esc(fastify.repo)}: struck out by the second reader</small><s>${esc(refused.text)}</s><span>${esc(why)}</span></div></div></div>`;
 
-// The article's own cover shows the failure its title names. It is a past run (trace a780867ee0f94089b37f1f6a2f2962f1),
-// no longer among the saved ones, so the claim, its one quote and the counts are written out here as that trace has
-// them (docs/evidence/sentry/new-1-property.jpg shows them).
+// The article's own cover shows the failure its title names: trace 834a202fb6ea4a85821bc2f26f174117 (spf13/cobra, v41). Its
+// filing's names and the check's counts are written out here as that trace has them
+// (docs/evidence/sentry/new-17-filed-11-checked-4.png shows both).
 const past = {
-  repo: 'pallets/flask',
-  claim: 'Request wrappers define configurable properties like max_content_length and max_form_memory_size falling back to application config.',
-  path: 'src/flask/wrappers.py', quote: '@property',
-  counts: [['claims_total', 8], ['claims_with_evidence', 8], ['claims_unsupported', 0]],
+  repo: 'spf13/cobra',
+  filed: [['"how_it_works', '4 items', true], ['"questions', '3 items', true], ['at_risk', '3 items', false], ['successor', '1 person', false]],
+  counts: [['claims_total', 4], ['claims_with_evidence', 4], ['claims_unsupported', 0]],
 };
 const post = `<!doctype html><meta charset="utf-8"><style>${fonts}
 html,body{margin:0;padding:0}
@@ -95,15 +94,16 @@ h1{font:800 50px/1.04 Brico;letter-spacing:-.025em;margin:0}
 .r{background:#fff;border:1px solid #cfd8d6;padding:18px 22px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
 small{display:block;font:12px/1.5 Mono;color:#4c5a66}
 p{margin:4px 0 0;font-size:20px;line-height:1.35}
-pre{margin:6px 0 0;background:#15212b;color:#eef1f0;font:700 44px/1.3 Mono;padding:8px 18px;border-left:6px solid #e8a317}
+pre{margin:8px 0 0;background:#15212b;color:#eef1f0;font:700 25px/1.62 Mono;padding:12px 20px;position:relative}
+pre mark{background:#e8a317;color:#15212b;border-radius:3px}
+pre i{position:absolute;right:20px;font-style:normal;font-weight:400;color:#a9b7bd}
 dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:3px 18px;font:15px/1.4 Mono}
 dt{color:#4c5a66}
 dd{margin:0;font-weight:700;color:#1d7f4f}
 </style><div id="c"><div class="l"><div class="b"><span>Fault</span><svg viewBox="0 0 14 30" width="12" height="26"><path d="M9 0 4 11l6 4-7 15" fill="none" stroke="#15212b" stroke-width="2.4" stroke-linejoin="bevel"/></svg><span style="position:relative;top:3px">Line</span></div>
-<h1>The quote<br>was real.<br>It was just<br>@property.</h1><div class="f">Traced with Sentry Agent Tracing</div></div>
-<div class="r"><div><small>A claim the agent filed about ${esc(past.repo)}</small><p>${esc(past.claim)}</p></div>
-<div><small>Its only evidence · ${esc(past.path)}</small><pre>${esc(past.quote)}</pre></div>
-<div><small>The check passed it (verify citations span)</small><dl>${past.counts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div></div></div>`;
+<h1>11 claims<br>filed.<br>4 checked.<br>All green.</h1><div class="f">Traced with Sentry Agent Tracing</div></div>
+<div class="r"><div><small>What the agent filed about ${esc(past.repo)} (submit_brief span)</small><pre>${past.filed.map(([k, n, odd]) => (odd ? `<mark>${esc(k[0])}</mark>${esc(k.slice(1))}` : ` ${esc(k)}`) + `<i>${esc(n)}</i>`).join('\n')}</pre></div>
+<div><small>What the check counted (verify citations span)</small><dl>${past.counts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div></div></div>`;
 
 // The preview is the same layout as the cover, taller, drawn at 1.2 to make 1200x630.
 for (const [name, html, height, scale] of [['post', post, 420, 1], ['og', page(525, 4), 525, 1.2]]) {
