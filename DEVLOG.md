@@ -3451,3 +3451,39 @@ now 14 of 14 (requests), 19 of 19 (tornado), 17/17, 9/9, 13/13. No sideways scro
 violations at 1280x800, 390x844 and 320x640, also mid-replay. Found by the check and fixed: after a click on Replay,
 other keys did not stop it; axis labels collided at 561 and 901 px.
 `cd scan && npm test`: 231 pass, 0 fail (239 with `cloud/polish` merged in). No model was called.
+
+## 24 December, day: the deploy gate, the deploy, and what re-recording found
+
+**Gate (11:29 to 11:46).** Rule committed before the runs (`eval/results/compare-24dec.md`). Five repositories kept out of
+tuning, one run each, version 42 against the live version 40:
+`node eval/run.mjs --sets heldOut --only <owner/repo> --runs 1 --max-writer 16`
+
+| | v40 (live) | v42 |
+|---|---|---|
+| Claims passed | 54 of 55 | 56 of 61 |
+| Claims fully shown | 27 of 35 | 20 of 36 |
+| Agent time | 18.2 s | 30.2 s |
+
+v42 failed, so it was not deployed.
+
+**Deploy (11:51), agent still v40.** Before: `npm test` in `scan/` 240 of 240, in `app/` 121 of 121, web build OK.
+`vercel deploy --prod --yes`, then checked on the live site: both pages in Chromium, Firefox and WebKit at 320 and 1280 px
+(no overflow, console errors or axe violations), `/api/me`, the login redirect (302), a signed-out private scan (403), a
+public scan, the security header, and one real run: "7 of 7 claims and questions in the brief passed both checks".
+Roll back: `vercel rollback https://fault-line-h6cqpsg92-bardhojorgo22-beeps-projects.vercel.app`
+
+**Version 41 against version 40**, five more repositories (`eval/results/compare-v41.md`): claims passed 50 of 54 against
+42 of 53, fully shown 26 of 35 against 16 of 28. One v41 run had the model misname a tool. Not live.
+
+**Re-recording the saved runs** (`node scripts/agent-save-run.mjs <owner/repo>`, on a branch) found four faults, fixed on
+`next/v43`, not live:
+
+- A successor whose history is one commit. Counted without a model: `17 repositories scanned, 16 with a candidate: the
+  old first place had under three commits in 5; the first place changed in 2.`
+- A username in a profile link got past name removal. `node scripts/agent-privacy-check.mjs` on five repositories after
+  the fix: `3500 people, 428 tool results, 709475 characters: 0 got through`; fastify's two name parts are gone.
+- Refused claims lost their quotes before the page got them.
+- True quotes refused when a comment ran over lines (14 of 41 "not in the lines read" refusals in 65 saved runs).
+
+`npm test` in `scan/` on `next/v43`: 250 of 250. These are not yet measured with the model.
+
