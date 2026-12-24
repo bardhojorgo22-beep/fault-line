@@ -10,5 +10,8 @@ Written before any run of version 44, 24 December at 13:18 Tirana. It does not c
 - **One thing that makes it harder for version 44:** it reads claims that version 40 loses without counting them (a list
   filed as `"how_it_works` with a stray mark, `AGENT_LOG.md` §48), so claims that would have vanished can now be refused. The
   number of such claims in version 40's and 43's filings is read from their traces and reported beside the shares.
+- **A correction, added before any run:** `sindresorhus/got` is not quite new. Version 39 ran on it once on 23 December, in a
+  batch of ten (`docs/agent-evals/live-10-v39.txt`) of which only times, failures and claim counts were kept. Nothing in the agent
+  was changed because of it, and versions 40, 43 and 44 have never run on it. It stays in the set, since the set was fixed first.
 - **Also reported:** share fully shown, how many runs filed a second time, agent time, input tokens.
 - Putting it on the live site needs Joani's yes.

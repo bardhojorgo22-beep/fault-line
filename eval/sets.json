@@ -38,10 +38,10 @@
   ],
   "heldOut2": [
     { "repo": "pytest-dev/pluggy", "commit": "0484f3b0ac17c056a1ddcb0edf1cde924146b63f", "person": "c1", "language": "Python" },
-    { "repo": "gorilla/mux", "commit": "db9d1d0073d27a0a2d9a8c1bc52aa0af4374d265", "person": "c2", "language": "Go" },
+    { "repo": "gorilla/websocket", "commit": "e064f32e3674d9d79a8fd417b5bc06fa5c6cad8f", "person": "c2", "language": "Go" },
     { "repo": "rust-lang/log", "commit": "38d4dd42bac93ebca745e1d5e935205275ae8861", "person": "c1", "language": "Rust" },
     { "repo": "square/moshi", "commit": "fda59acd68a0fc884c16f659fcaa899d67d3e7ec", "person": "c1", "language": "Kotlin" },
     { "repo": "slimphp/Slim", "commit": "ac00f5b242be32668e39e11c72cf301b97bec331", "person": "c2", "language": "PHP" },
-    { "repo": "tj/commander.js", "commit": "6d7d1143f1a681dae2116f216cf255212a6208f8", "person": "c1", "language": "JavaScript" }
+    { "repo": "koajs/koa", "commit": "87a110705c2e108d30cc87bb8e4468eb34904e45", "person": "c1", "language": "JavaScript" }
   ]
 }

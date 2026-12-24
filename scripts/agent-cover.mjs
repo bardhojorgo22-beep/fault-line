@@ -101,7 +101,7 @@ dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:3px 18px;font:
 dt{color:#4c5a66}
 dd{margin:0;font-weight:700;color:#1d7f4f}
 </style><div id="c"><div class="l"><div class="b"><span>Fault</span><svg viewBox="0 0 14 30" width="12" height="26"><path d="M9 0 4 11l6 4-7 15" fill="none" stroke="#15212b" stroke-width="2.4" stroke-linejoin="bevel"/></svg><span style="position:relative;top:3px">Line</span></div>
-<h1>11 claims<br>filed.<br>4 checked.<br>All green.</h1><div class="f">Traced with Sentry Agent Tracing</div></div>
+<h1>11 items<br>filed.<br>4 checked.<br>No error.</h1><div class="f">Traced with Sentry Agent Tracing</div></div>
 <div class="r"><div><small>What the agent filed about ${esc(past.repo)} (submit_brief span)</small><pre>${past.filed.map(([k, n, odd]) => (odd ? `<mark>${esc(k[0])}</mark>${esc(k.slice(1))}` : ` ${esc(k)}`) + `<i>${esc(n)}</i>`).join('\n')}</pre></div>
 <div><small>What the check counted (verify citations span)</small><dl>${past.counts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div></div></div>`;
 

@@ -609,7 +609,7 @@ claims checked, 80 refused. 40 of the 54 runs filed twice. The 55 filings with a
 not know are in `eval/results/traces/filings-24dec.jsonl`.
 
 **What nobody had noticed: claims that were never checked.** Trace `834a202fb6ea4a85821bc2f26f174117` (spf13/cobra, v41):
-every span green, no issue, and the check says `claims_total 4`, `claims_unsupported 0`. The filing's arguments show 11
+no span with an error, no issue, and the check says `claims_total 4`, `claims_unsupported 0`. The filing's arguments show 11
 items. Two lists arrived under names that start with a stray quotation mark, `"how_it_works` and `"questions`. The program
 looked for `how_it_works` and `questions`, found nothing, and counted nothing. In 18 of the 94 filings a field name was
 wrong; in 9 runs that hid 33 claims. The agent then filed again without knowing what was missing. **Three finished briefs had
@@ -622,20 +622,21 @@ rebuilt from each run's own steps. No model is called, so both versions judge th
 | Cause of the refusal, live version 40 | Refused | In runs | With version 44 |
 |---|---:|---:|---|
 | Field names wrong (`"questions`, `citation`) | 16 | 7 | 15 pass, 1 refused |
-| Words that are not in the lines it had read | 16 | 10 | 16 refused |
+| Words that are not in the lines it had read | 15 | 10 | 15 refused |
 | A comment quoted without its `//` or `#`, or with others | 15 | 6 | 15 pass |
-| Evidence for the successor that is not true | 11 | 9 | sentence refused; in 9 the person is kept with what git shows |
+| Evidence for the successor that does not hold | 11 | 9 | sentence refused; in 9 the person is kept with what git shows |
 | A quote of a few characters | 9 | 6 | 6 pass, 3 refused |
 | A line our own tool had cut short | 7 | 2 | refused in the replay; the tool shows whole lines now |
 | A line of a file filed as a commit | 6 | 3 | 6 pass |
+| A quote longer than the 12 lines the check could compare | 1 | 1 | passes (30 lines now) |
 | Something else | 2 | 2 | 2 refused |
-| **All** | **82** | | **43 refused** |
+| **All** | **82** | | **42 refused** |
 
 The check now sees 473 claims instead of 440. Of the 33 it had never seen, 30 pass and 3 are refused. The replay of version 40
 gives 82 refusals where Sentry recorded 80; the two extra are in one filing (`ec838542`).
 
-**So about half of the refusals were our fault, not the model's.** The 16 in the second row are what the check is for, and
-they are all still refused. Compared letter by letter with the files: two are real code the agent had never been shown, the
+**So about half of the refusals were our fault, not the model's.** The 15 in the second row are what the check is for, and
+they are all still refused. Compared letter by letter with the files: one is real code the agent had never been shown, the
 others differ from the file (`writer` for `stream`, skipped lines, a space lost in "globallyso").
 
 **What changed (v44, branch `next/v44`, not live):**
@@ -643,12 +644,13 @@ others differ from the file (`writer` for `stream`, skipped lines, a space lost 
   still means nothing is counted too (`fields_unknown`), so a lost list can no longer look like a clean run.
 - A comment is compared by its words, only when every line is a comment. A quote filed as a commit is checked as a quote of
   the file. The tools show 400 characters of a line instead of 160 (3% more text from the tool that lists comments, over 13 repositories).
+- A quote may run over 30 lines, a short function whole, instead of 12.
 - One rule is wider: a quote under 8 characters passes if it is a whole line that stands exactly once in the file.
 - Some rules are stricter. A quote found in several places gets no code added around it. A successor's untrue sentence is
   removed even when the person is right.
 
-**Is the check weaker?** Every quote it accepted from those filings was altered and tried again (`eval/tamper.mjs`): one word
-changed, left out, added or exchanged, a number changed, another file named. 2,313 altered quotes, 0 accepted.
+**Is the check weaker?** Every file quote it accepted from those filings was altered and tried again (`eval/tamper.mjs`): one word
+changed, left out, added or exchanged, a number changed, another file named. 2,319 altered quotes, 0 accepted.
 
 **What it may mean for speed.** Of 50 saved runs of v39 to v42 (development and `fresh`), 37 filed twice. Median agent time was
 14.6 s for the runs that filed once and 19.7 s for the others; the second round takes 34% of such a run, on average, and
@@ -662,6 +664,24 @@ comparison is on 25 December, its rule written down before any run (`eval/result
 words of code were taken for names: `error` in gin and `jinja2` in jinja, on 161 lines of the 152 files compared in 13
 repositories, so the agent would have read "Contributor 168" where the code says `error`. A search of 509 tool results from 6 repositories for 2,669 contributors' names, handles and addresses found none; the
 same search finds 92 in the files as GitHub serves them.
+
+## 49. A fact-check of the article, and what it corrected (24 December, 13:25 to 13:40)
+
+A separate reviewer compared every sentence of the new article with the logs, the raw runs and the pictures. Worth keeping:
+
+- **"Every span was green" was wrong.** The green mark beside a span in Sentry is the Node.js icon; it also stands on failed
+  spans. What the trace shows is that no span had an error and no issue was raised. Title, cover and text were changed.
+- **One refusal was a limit of ours:** a whole 16-line function, quoted correctly, was refused because the check compared 12
+  lines at most. It is 30 now; the replay went from 43 refusals to 42.
+- **Two of the six new held-out repositories were not new:** version 39 had run on them once. They were replaced before any
+  other run. One of the five for tomorrow's comparison was in the same batch; that is noted in `compare-v44.md`.
+
+## 50. v45, prepared and not measured: a question can have the code the wrong way round
+
+The model asked "Why does SelectorThread.close cause a deadlock…" about a comment that fears a deadlock if the thread is *not*
+joined (tornado, `ac5cfe629c844269a5d38c4bba107bfa`). The second reader never saw questions. In v45 (`next/v45`) it reads them
+too and may refuse one for a single reason: its quotes say the opposite of what it takes for granted. The test set (135 real
+questions, 24 turned round by hand) and the pass mark were written before any request (`eval/results/questions-v45.md`).
 
 ## Also seen
 
