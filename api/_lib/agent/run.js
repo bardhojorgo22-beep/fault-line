@@ -393,13 +393,19 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
 
   /** Applies the verdicts to the claims: what its quotes do not show is taken out. */
   const applyVerdicts = (checked, items, reader) => {
-    const tally = { shown: 0, partly: 0, notShown: 0 };
+    const tally = { shown: 0, partly: 0, notShown: 0, questions: 0, contradicted: 0 };
     const dropped = new Set();
     for (const x of items) {
       const v = judged.get(keyOf(x));
       if (!v) continue;
       const claim = checked.brief[x.section][x.index];
-      if (v.verdict === 'not_shown') {
+      if (x.section === 'questions') { // it is kept or taken out; it is never "shown"
+        tally.questions++;
+        if (v.verdict !== 'contradicted') continue;
+        tally.contradicted++;
+        dropped.add(claim);
+        checked.rejected.push({ section: x.section, text: x.text, by: 'second reader', citations: claim.citations, reasons: [`a second reader says this question takes for granted the opposite of what its quotes say (${evidence.scrub(v.why)}). Read the quoted lines again and ask it the right way round: "${x.text.slice(0, 80)}"`], kinds: ['question_contradicted'] });
+      } else if (v.verdict === 'not_shown') {
         tally.notShown++;
         dropped.add(claim);
         checked.rejected.push({ section: x.section, text: x.text, by: 'second reader', citations: claim.citations, reasons: [`a second reader says the quoted text does not show this (${evidence.scrub(v.why)}). Quote the line that does it, or claim less: "${x.text.slice(0, 80)}"`], kinds: ['quote_does_not_show'] });
@@ -410,19 +416,24 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     return tally;
   };
 
+  const readerSaid = t => `${t.shown} shown by their quotes, ${t.partly} partly, ${t.notShown} not${t.contradicted ? `; ${many(t.contradicted, 'question')} the wrong way round` : ''}`;
+  const readerRead = items => {
+    const questions = items.filter(x => x.section === 'questions').length, claims = items.length - questions;
+    return [claims || !questions ? many(claims, 'claim') : '', questions ? many(questions, 'question') : ''].filter(Boolean).join(', ');
+  };
+
   /** The second reader: does each claim's quote show it? It only takes claims away; if it cannot be asked, nothing changes. */
   const secondRead = checked => {
-    // Claims only. A question asserts nothing, and the git check has already tied it to a real line or commit.
-    const items = itemsOf(checked.brief).filter(x => x.section !== 'questions');
-    // No claims in this filing. If an earlier one was read, its verdicts stand: null would tell the page that no second
+    const items = itemsOf(checked.brief);
+    // Nothing to read in this filing. If an earlier one was read, its verdicts stand: null would tell the page that no second
     // reader was there at all, and hide what it found.
-    if (!items.length) return judged.size ? { shown: 0, partly: 0, notShown: 0, sameModel: lastReader === model } : null;
+    if (!items.length) return judged.size ? { shown: 0, partly: 0, notShown: 0, questions: 0, contradicted: 0, sameModel: lastReader === model } : null;
     const fresh = items.filter(x => !judged.has(keyOf(x)));
     // What the second reader is sent: the same items, with each file under the name the model knows it by.
     const asRead = fresh.map(x => ({ ...x, citations: x.citations.map(c => (c.path ? { ...c, path: evidence.shown(c.path) } : c)) }));
     if (!fresh.length) {
       const tally = applyVerdicts(checked, items, lastReader);
-      step({ kind: 'check', label: 'Second reader: nothing new to read', detail: `${tally.shown} shown by their quotes, ${tally.partly} partly, ${tally.notShown} not`, ms: 0, status: tally.notShown ? 'error' : 'ok' });
+      step({ kind: 'check', label: 'Second reader: nothing new to read', detail: readerSaid(tally), ms: 0, status: tally.notShown || tally.contradicted ? 'error' : 'ok' });
       return tally;
     }
     const judge = JUDGES.find(m => m !== model && !(spent.get(m) > now())) || model;
@@ -499,8 +510,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       lastReader = reader;
       fresh.forEach((x, i) => { if (verdicts[i]) judged.set(keyOf(x), verdicts[i]); });
       const tally = applyVerdicts(checked, items, reader);
-      outer.setAttributes({ claims_judged: fresh.length, claims_shown: tally.shown, claims_partly_shown: tally.partly, claims_not_shown: tally.notShown, 'fault_line.judge.same_model': tally.sameModel });
-      step({ kind: 'check', label: `Second reader: ${many(fresh.length, 'claim')}`, detail: `${tally.shown} shown by their quotes, ${tally.partly} partly, ${tally.notShown} not`, ms: now() - t0, status: tally.notShown ? 'error' : 'ok' });
+      outer.setAttributes({ claims_judged: fresh.filter(x => x.section !== 'questions').length, claims_shown: tally.shown, claims_partly_shown: tally.partly, claims_not_shown: tally.notShown, questions_judged: tally.questions, questions_contradicted: tally.contradicted, 'fault_line.judge.same_model': tally.sameModel });
+      step({ kind: 'check', label: `Second reader: ${readerRead(fresh)}`, detail: readerSaid(tally), ms: now() - t0, status: tally.notShown || tally.contradicted ? 'error' : 'ok' });
       return tally;
     });
   };
@@ -536,7 +547,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     // Not for a refusal the program has already made good itself: a second filing costs the reader several seconds.
     const again = canRetry && (checked.rejected.some(r => !r.settled) || thin.length > 0 || !total);
     // Sending a brief back is the check working, not a failed tool: the failure is on the check's own span.
-    span.setAttribute('gen_ai.tool.call.result', clip({ accepted, rejected, not_shown_by_quote: support?.notShown ?? null, returned_to_model: again }));
+    span.setAttribute('gen_ai.tool.call.result', clip({ accepted, rejected, not_shown_by_quote: support?.notShown ?? null, ...(support?.contradicted ? { questions_contradicted: support.contradicted } : {}), returned_to_model: again }));
     return { checked, again, thin };
   });
 

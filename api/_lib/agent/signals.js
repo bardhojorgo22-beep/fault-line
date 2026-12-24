@@ -23,6 +23,7 @@ export const REFUSALS = {
   successor_inactive: 'the suggested successor is inactive',
   successor_unshown: 'nothing cited shows the successor worked on the files',
   quote_does_not_show: 'a second reader says its quote does not show it',
+  question_contradicted: 'a second reader says the question has it the wrong way round',
 };
 
 // The free plan has a monthly allowance of errors, so a bad run, or many of them, cannot spend it.

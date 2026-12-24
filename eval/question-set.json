@@ -1,0 +1,2334 @@
+{
+ "about": "For eval/questions.mjs. \"real\": every question kept in the finished brief of a saved run (development, fresh and the page's own runs, versions 38 to 42; no held-out ones). \"made\": written by hand on 24 December for this test, each a real question turned round so that its quotes say the opposite of what it takes for granted. No run ever asked them.",
+ "real": [
+  {
+   "from": "v39 98bd5eb6",
+   "repo": "DaveGamble/cJSON",
+   "question": "What were the specific cross-platform challenges encountered with the Unity testing framework configuration?",
+   "why": "The configuration file suggests non-trivial hurdles for cross-platform support.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "tests/unity/examples/unity_config.h",
+     "quote": "* unity_internals.h header file. We don't necessarily recommend opening that * file unless you really need to. That file is proof that a cross-platform * library is challenging to build.",
+     "line": 14
+    }
+   ]
+  },
+  {
+   "from": "v39 98bd5eb6",
+   "repo": "DaveGamble/cJSON",
+   "question": "Are the default limits of 1000 for nesting and 10000 for circular references arbitrary, or were they chosen based on empirical testing?",
+   "why": "These limits define the security posture regarding stack exhaustion.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "cJSON.h",
+     "quote": "#ifndef CJSON_NESTING_LIMIT define CJSON_NESTING_LIMIT 1000 endif",
+     "line": 136
+    }
+   ]
+  },
+  {
+   "from": "v39 5a7873bd",
+   "repo": "DaveGamble/cJSON",
+   "question": "Why was CJSON_NESTING_LIMIT chosen to default to 1000?",
+   "why": "Determines parse depth limits",
+   "citations": [
+    {
+     "type": "file",
+     "path": "cJSON.h",
+     "quote": "#ifndef CJSON_NESTING_LIMIT define CJSON_NESTING_LIMIT 1000 endif",
+     "line": 136
+    }
+   ]
+  },
+  {
+   "from": "v39 863e9f6d",
+   "repo": "DaveGamble/cJSON",
+   "question": "Why was the nesting limit specifically chosen to be 1000?",
+   "why": "It helps determine if deeply nested documents might fail unexpectedly.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "cJSON.h",
+     "quote": "#ifndef CJSON_NESTING_LIMIT define CJSON_NESTING_LIMIT 1000 endif",
+     "line": 136
+    }
+   ]
+  },
+  {
+   "from": "v39 8e21b1f1",
+   "repo": "expressjs/express",
+   "question": "Why are both referer and referrer headers checked in this specific order?",
+   "why": "Ensures backward compatibility with both header spellings.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/request.js",
+     "quote": "case 'referer': case 'referrer': return this.headers.referrer || this.headers.referer;",
+     "line": 76
+    }
+   ]
+  },
+  {
+   "from": "v39 6db534b0",
+   "repo": "expressjs/express",
+   "question": "Why is the trust proxy default symbol configured as a property on settings for backward compatibility?",
+   "why": "Affects internal trust proxy behavior and subclassing/inheritance.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/application.js",
+     "quote": "// trust proxy inherit back-compat",
+     "line": 101
+    }
+   ]
+  },
+  {
+   "from": "v39 6db534b0",
+   "repo": "expressjs/express",
+   "question": "What specific parsing edge cases led to the custom loop implementation in acceptParams?",
+   "why": "Determines header parsing accuracy for media type parameters.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/utils.js",
+     "quote": "function acceptParams (str) {",
+     "line": 89
+    }
+   ]
+  },
+  {
+   "from": "v39 7828bda9",
+   "repo": "expressjs/express",
+   "question": "Are there edge cases where sub-app trust proxy inheritance fails to override settings correctly during nested mounting?",
+   "why": "Inheritance logic is implicit and relies on specific property deletion.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/application.js",
+     "quote": "this.on('mount', function onmount(parent) { // inherit trust proxy if (this.settings[trustProxyDefaultSymbol] === true && typeof parent.settings['trust proxy fn'] === 'function') {",
+     "line": 109
+    }
+   ]
+  },
+  {
+   "from": "v39 7828bda9",
+   "repo": "expressjs/express",
+   "question": "Does the acceptParams parser handle all malformed Accept header variations correctly without throwing?",
+   "why": "Manual parsing of header strings is error-prone.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/utils.js",
+     "quote": "function acceptParams (str) { var length = str.length; var colonIndex = str.indexOf(';'); var index = colonIndex === -1 ? length : colonIndex;",
+     "line": 89
+    }
+   ]
+  },
+  {
+   "from": "v39 7828bda9",
+   "repo": "expressjs/express",
+   "question": "What are the expected failure modes if an invalid status code is passed, given the strict integer and range checking?",
+   "why": "Strict validation throws errors instead of failing silently, which could impact middleware execution if not caught.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "if (!Number.isInteger(code)) { throw new TypeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be an integer.`); }",
+     "line": 67
+    }
+   ]
+  },
+  {
+   "from": "v39 65b315f9",
+   "repo": "google/gson",
+   "question": "Why was 10,000 chosen as the maximum number string length and scale limit in NumberLimits?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "private static final int MAX_NUMBER_STRING_LENGTH = 10_000;",
+     "line": 13
+    }
+   ]
+  },
+  {
+   "from": "v39 65b315f9",
+   "repo": "google/gson",
+   "question": "Are there other legacy date type adapters that might still be caching static instances incorrectly?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "public static final TypeAdapterFactory DEFAULT_STYLE_FACTORY =",
+     "line": 58
+    }
+   ]
+  },
+  {
+   "from": "v39 ea8ca7e4",
+   "repo": "google/gson",
+   "question": "Why was 10,000 chosen as the maximum number string length limit?",
+   "why": "It determines the cut-off point for large number exceptions.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "private static final int MAX_NUMBER_STRING_LENGTH = 10_000;",
+     "line": 13
+    }
+   ]
+  },
+  {
+   "from": "v39 ea8ca7e4",
+   "repo": "google/gson",
+   "question": "Are there any edge cases where dynamic adapter creation fails to pick up updated time zones?",
+   "why": "It impacts how date parsing behaves across different timezones.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "// Because SimpleDateFormat captures the default TimeZone when it was created, let the factory always create new DefaultDateTypeAdapter instances (which are then cached by the Gson instances) instead of having a single static DefaultDateTypeAdapter instance",
+     "line": 59
+    }
+   ]
+  },
+  {
+   "from": "v39 ea8ca7e4",
+   "repo": "google/gson",
+   "question": "Why is 10,000 also chosen as the scale limit for BigDecimal?",
+   "why": "It prevents unsupported scales from crashing downstream formatting or calculations.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "if (Math.abs((long) decimal.scale()) >= 10_000) {",
+     "line": 26
+    }
+   ]
+  },
+  {
+   "from": "v39 60e656dc",
+   "repo": "google/gson",
+   "question": "Why was the specific limit of 10,000 chosen for number string lengths and scales?",
+   "why": "It helps determine if performance limits can be safely adjusted or if they are tied to specific benchmarks.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "private static final int MAX_NUMBER_STRING_LENGTH = 10_000;",
+     "line": 13
+    }
+   ]
+  },
+  {
+   "from": "v39 1f142d1d",
+   "repo": "pallets/click",
+   "question": "Are there specific environments or stream types where the re-entry safe behavior of these generators is known to fail?",
+   "why": "The comment implies this behavior is critical for correctness.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/_termui_impl.py",
+     "quote": "# because `self.iter` is an iterable consumed by that generator, # so it is re-entry safe. Calling `next(self.generator())` # twice works and does \"what you want\".",
+     "line": 137
+    }
+   ]
+  },
+  {
+   "from": "v39 1f142d1d",
+   "repo": "pallets/click",
+   "question": "How should we handle new cases where stream detachment behaves differently than standard sys.stdout?",
+   "why": "This is a known source of edge cases.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "# This can happen because the official docs recommend detaching # the streams to get binary streams. Some code might do this, so # we need to deal with this case explicitly.",
+     "line": 178
+    }
+   ]
+  },
+  {
+   "from": "v39 1f142d1d",
+   "repo": "pallets/click",
+   "question": "Is there a plan to remove the __class_getitem__ shim once support for older Python versions is dropped?",
+   "why": "This code is conditional on Python version.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "if sys.version_info < (3, 13):",
+     "line": 108
+    }
+   ]
+  },
+  {
+   "from": "v39 86756349",
+   "repo": "pallets/click",
+   "question": "Why does Click consider ASCII encoding to be misconfigured for text streams in certain test environments?",
+   "why": "It determines fallback behavior when no encoding is explicitly specified.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "def _stream_is_misconfigured(stream: t.TextIO) -> bool:",
+     "line": 212
+    }
+   ]
+  },
+  {
+   "from": "v39 f8be9b4e",
+   "repo": "pallets/click",
+   "question": "Why does stream finding need to handle closed buffers by assuming they are binary?",
+   "why": "The comment mentions assuming the buffer is binary in case it is closed, but the robustness implications are subtle.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "def _find_binary_reader(stream: t.IO[t.Any]) -> t.BinaryIO | None:",
+     "line": 176
+    }
+   ]
+  },
+  {
+   "from": "v39 f8be9b4e",
+   "repo": "pallets/click",
+   "question": "How does the custom __class_getitem__ interact with complex nested generic parameterizations of subclasses?",
+   "why": "Subclasses of ParamType might have different generic arities on older Python versions.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "def __class_getitem__(cls, params: t.Any) -> t.Any:",
+     "line": 113
+    }
+   ]
+  },
+  {
+   "from": "v39 9436eaf7",
+   "repo": "sharkdp/fd",
+   "question": "Is there a better approach for case insensitive fixed strings than converting them to regex patterns?",
+   "why": "The comment explicitly questions this implementation strategy.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/patterns.rs",
+     "quote": "// TODO: is there a better way we could handle case insensitive fixed strings?",
+     "line": 86
+    }
+   ]
+  },
+  {
+   "from": "v39 9436eaf7",
+   "repo": "sharkdp/fd",
+   "question": "Are verbatim Windows path prefixes encountered frequently enough to warrant special handling?",
+   "why": "The comment assumes they are rare and leaves them ignored.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/fmt/mod.rs",
+     "quote": "// ignore verbatim path prefixes here because they're very rare, might be impossible to reach here, and there's no good way to deal with them. If users are doing something advanced involving verbatim windows paths, they can do their",
+     "line": 162
+    }
+   ]
+  },
+  {
+   "from": "v39 ec838542",
+   "repo": "sharkdp/fd",
+   "question": "Is there a better way we could handle case insensitive fixed strings instead of converting them to regexes?",
+   "why": "The code leaves a TODO questioning the regex fallback approach for case-insensitive fixed strings.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/patterns.rs",
+     "quote": "// TODO: is there a better way we could handle case insensitive fixed strings?",
+     "line": 86
+    },
+    {
+     "type": "commit",
+     "sha": "d44badc",
+     "subject": "Implement option for printing custom formats"
+    }
+   ]
+  },
+  {
+   "from": "v39 ec838542",
+   "repo": "sharkdp/fd",
+   "question": "Are there specific terminals where non-ASCII characters fail in file URLs?",
+   "why": "The comment notes that terminals generally handle unicode fine except on some OSes like Windows.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/hyperlink.rs",
+     "quote": "// Most terminals can handle non-ascii unicode characters in a file url fine. But on some OSes (notably windows), the encoded bytes of the path may not be valid UTF-8. Since we don't know if a byte >= 128 is part of a valid UTF-8 encoding or not, we just percent encode any non-ascii byte.",
+     "line": 26
+    },
+    {
+     "type": "commit",
+     "sha": "d44badc",
+     "subject": "Implement option for printing custom formats"
+    }
+   ]
+  },
+  {
+   "from": "v39 ec838542",
+   "repo": "sharkdp/fd",
+   "question": "Why is it safe to assume that { and } always have the same length in format templates?",
+   "why": "The comment points out an assumption about brace byte lengths during tokenization.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/fmt/mod.rs",
+     "quote": "// NOTE: we assume that { and } have the same length",
+     "line": 59
+    },
+    {
+     "type": "commit",
+     "sha": "d44badc",
+     "subject": "Implement option for printing custom formats"
+    }
+   ]
+  },
+  {
+   "from": "v39 a9dee109",
+   "repo": "sharkdp/fd",
+   "question": "Is there a better way we could handle case insensitive fixed strings instead of falling back to regex?",
+   "why": "The comment explicitly asks this question about case-insensitive fixed string handling.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/patterns.rs",
+     "quote": "// TODO: is there a better way we could handle case insensitive fixed strings?",
+     "line": 86
+    }
+   ]
+  },
+  {
+   "from": "v39 a9dee109",
+   "repo": "sharkdp/fd",
+   "question": "What specific terminal issues prompted percent-encoding all non-ascii bytes on Windows?",
+   "why": "The comment notes potential non-UTF-8 path bytes on Windows.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/hyperlink.rs",
+     "quote": "// Most terminals can handle non-ascii unicode characters in a file url fine. But on some OSes (notably windows), the encoded bytes of the path may not be valid UTF-8. Since we don't know if a byte >= 128 is part of a valid UTF-8 encoding or not, we just percent encode any non-ascii byte.",
+     "line": 26
+    }
+   ]
+  },
+  {
+   "from": "v39 a9dee109",
+   "repo": "sharkdp/fd",
+   "question": "Why is the assumption that { and { have the same length relied upon during template parsing?",
+   "why": "It is a specific code assumption documented in a comment.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/fmt/mod.rs",
+     "quote": "// NOTE: we assume that { and } have the same length",
+     "line": 59
+    }
+   ]
+  },
+  {
+   "from": "v39 3028c044",
+   "repo": "sinatra/sinatra",
+   "question": "Why does content length summation skip when other code has already set it?",
+   "why": "Critical for static file handlers or custom body implementations.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "headers['content-length'] = body.map(&:bytesize).reduce(0, :+).to_s",
+     "line": 196
+    }
+   ]
+  },
+  {
+   "from": "v39 3028c044",
+   "repo": "sinatra/sinatra",
+   "question": "Are there any potential edge cases with path normalization breaking specific routing middleware expectations?",
+   "why": "It runs before any other hook sees the path.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "rack-protection/lib/rack/protection.rb",
+     "quote": "use ::Rack::Protection::PathTraversal, options unless except.include? :path_traversal",
+     "line": 39
+    }
+   ]
+  },
+  {
+   "from": "v39 f8199c94",
+   "repo": "sinatra/sinatra",
+   "question": "Why does without_session specifically exclude remote_token from the protections?",
+   "why": "Clarifies session-dependent middleware handling.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "rack-protection/lib/rack/protection.rb",
+     "quote": "if options.fetch(:without_session, false) except += %i[remote_token] end",
+     "line": 31
+    }
+   ]
+  },
+  {
+   "from": "v39 f8199c94",
+   "repo": "sinatra/sinatra",
+   "question": "Why is calculate_content_length? restricted specifically to Array bodies when headers are present?",
+   "why": "Determines whether automatic content length calculation applies.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "def calculate_content_length? headers['content-type'] && !headers['content-length'] && (Array === body) end",
+     "line": 204
+    },
+    {
+     "type": "commit",
+     "sha": "025e8c5",
+     "subject": "Fix malformed Content-Type headers (#2081)"
+    }
+   ]
+  },
+  {
+   "from": "v39 f8199c94",
+   "repo": "sinatra/sinatra",
+   "question": "What specific edge cases prompted the reversion of the empty PATH_INFO change?",
+   "why": "Informs routing and request normalization expectations.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "rack-protection/lib/rack/protection.rb",
+     "quote": "if options.fetch(:without_session, false) except += %i[remote_token] end",
+     "line": 31
+    },
+    {
+     "type": "commit",
+     "sha": "2c7f8db",
+     "subject": "Revert \"`PATH_INFO` can never be empty.\" (#2124)"
+    }
+   ]
+  },
+  {
+   "from": "v39 4cabbe8a",
+   "repo": "sinatra/sinatra",
+   "question": "Why does PathTraversal need to run before every other protection in the Rack stack?",
+   "why": "Ensures proper path normalization for hooks.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "rack-protection/lib/rack/protection.rb",
+     "quote": "use ::Rack::Protection::PathTraversal, options unless except.include? :path_traversal",
+     "line": 39
+    }
+   ]
+  },
+  {
+   "from": "v39 4cabbe8a",
+   "repo": "sinatra/sinatra",
+   "question": "Why is automatic content length calculation restricted strictly to Array bodies?",
+   "why": "Streaming or custom bodies behave differently.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "def calculate_content_length?",
+     "line": 204
+    }
+   ]
+  },
+  {
+   "from": "v39 158102e2",
+   "repo": "sindresorhus/ky",
+   "question": "How reliable is the Bun/Deno check for request streams compared to environments that might evolve their duplex handling?",
+   "why": "It relies on environment name checks rather than purely feature detection.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "source/core/constants.ts",
+     "quote": "// Bun and Deno support streaming request bodies but never read the `duplex` option, which the check relies on to tell streaming support apart from WebKit, where the `Request` constructor accepts a st",
+     "line": 21
+    }
+   ]
+  },
+  {
+   "from": "v39 158102e2",
+   "repo": "sindresorhus/ky",
+   "question": "Are there any collision risks with global symbol registries when embedding Ky in complex host applications?",
+   "why": "It uses `Symbol.for` globally.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "// Registered globally so that a wrapper created by a second copy of Ky, which happens with a duplicated dependency, is still recognised.",
+     "line": 6
+    }
+   ]
+  },
+  {
+   "from": "v39 158102e2",
+   "repo": "sindresorhus/ky",
+   "question": "Why are response type helpers mocked on the rejected promise explicitly during setup errors?",
+   "why": "It prevents unhandled rejections when callers try to call response shortcuts on failed request setups.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "// Matches `Ky.create()`, which only exposes `.bytes()` when the environment implements it.",
+     "line": 23
+    }
+   ]
+  },
+  {
+   "from": "v39 6b019fb0",
+   "repo": "sindresorhus/ky",
+   "question": "Are there edge cases where the promise rejection strategy in `createRequest` conflicts with native `fetch` behavior?",
+   "why": "The implementation relies on preserving hook errors exactly, and understanding if native behavior varies helps maintain compatibility.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- A hook can throw any value, and it must be preserved exactly. const result = Promise.reject(error) as ResponsePromise;",
+     "line": 21
+    }
+   ]
+  },
+  {
+   "from": "v39 6b019fb0",
+   "repo": "sindresorhus/ky",
+   "question": "Does `replaceOption` behave reliably when applied to deeply nested properties inside `json` or `context` objects?",
+   "why": "The implementation notes suggest specific handling for `json` and `context` serialization that might be sensitive to nesting depth.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "// The leftover pass below skips `json`, so a wrapper there with nothing to replace is unwrapped when the body is serialized. toJSON: () => value,",
+     "line": 57
+    }
+   ]
+  },
+  {
+   "from": "v39 6b019fb0",
+   "repo": "sindresorhus/ky",
+   "question": "What constraints exist on the `defaults` object to prevent performance regressions during the `cloneDeep` operations in `ky.extend`?",
+   "why": "As configurations grow complex, cloning becomes a potential performance bottleneck, and knowing the design limits is crucial.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "// Pass a copy so mutations inside the callback cannot leak into this instance's defaults. Deep, because options like `context` are merged shallowly, so a nested value would still point at the parent'",
+     "line": 45
+    }
+   ]
+  },
+  {
+   "from": "v39 3849d0b4",
+   "repo": "sindresorhus/ky",
+   "question": "What edge cases led to registering replaceSymbol globally via Symbol.for rather than using a local symbol?",
+   "why": "Knowing how duplicated dependency instances interact with option replacement prevents regressions in monorepos or package bundles.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "// Registered globally so that a wrapper created by a second copy of Ky, which happens with a duplicated dependency, is still recognised. const replaceSymbol: unique symbol = Symbol.for('ky.replaceOpt",
+     "line": 6
+    }
+   ]
+  },
+  {
+   "from": "v39 3849d0b4",
+   "repo": "sindresorhus/ky",
+   "question": "Why was it decided to reject the promise instead of throwing synchronously during request setup errors, and are all async callers prepared for this?",
+   "why": "Understanding error channel uniformity decisions helps prevent breaking consumers who expect synchronous throws for invalid configurations.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "// Errors while setting up the request, such as invalid options or a throwing `init` hook, reject the returned promise instead of throwing, the same way `fetch()` reports them, so callers only have on",
+     "line": 16
+    }
+   ]
+  },
+  {
+   "from": "v39 3849d0b4",
+   "repo": "sindresorhus/ky",
+   "question": "Why does extend with a callback require a deep clone of defaults while normal extend merges shallowly or deeply in specific parts?",
+   "why": "Clarifies performance vs mutation safety trade-offs when users pass callback functions to extend.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "// Pass a copy so mutations inside the callback cannot leak into this instance's defaults. Deep, because options like `context` are merged shallowly, so a nested value would still point at the parent'",
+     "line": 45
+    }
+   ]
+  },
+  {
+   "from": "v39 e071c2dc",
+   "repo": "spf13/cobra",
+   "question": "When will Cobra update its minimum Go version to 1.17 or higher so that the buildtag check can be re-enabled?",
+   "why": "It determines when the govet workaround can be safely removed.",
+   "citations": [
+    {
+     "type": "file",
+     "path": ".golangci.yml",
+     "quote": "# This can be removed once Cobra requires Go 1.17 or higher.",
+     "line": 79
+    }
+   ]
+  },
+  {
+   "from": "v39 e071c2dc",
+   "repo": "spf13/cobra",
+   "question": "Which specific versions in the test matrix trigger versus don't trigger the staticcheck warnings on test files?",
+   "why": "It helps understand if the matrix has been consolidated.",
+   "citations": [
+    {
+     "type": "file",
+     "path": ".golangci.yml",
+     "quote": "# Some Go/staticcheck versions in the test matrix don't trigger staticcheck warnings on type assertions/LHS variables in test files, while others do.",
+     "line": 68
+    }
+   ]
+  },
+  {
+   "from": "v39 891fde5a",
+   "repo": "spf13/cobra",
+   "question": "Are there specific Go or staticcheck versions that still require allowing unused staticcheck nolints in test files?",
+   "why": "It explains why the linter rule is configured with an exception for test files.",
+   "citations": [
+    {
+     "type": "file",
+     "path": ".golangci.yml",
+     "quote": "# Some Go/staticcheck versions in the test matrix don't trigger staticcheck warnings on type assertions/LHS variables in test files, while others do.",
+     "line": 68
+    }
+   ]
+  },
+  {
+   "from": "v39 891fde5a",
+   "repo": "spf13/cobra",
+   "question": "Is Cobra still bound to Go versions below 1.17, or can the govet buildtag check disablement now be removed?",
+   "why": "It guards against keeping obsolete build tag workarounds if minimum Go versions have been raised.",
+   "citations": [
+    {
+     "type": "file",
+     "path": ".golangci.yml",
+     "quote": "# This can be removed once Cobra requires Go 1.17 or higher.",
+     "line": 79
+    }
+   ]
+  },
+  {
+   "from": "v40 58f71add",
+   "repo": "BurntSushi/ripgrep",
+   "question": "What edge cases in `replace_all` should be considered if the matcher fails mid-operation after partial buffer allocation?",
+   "why": "The `Replacer` relies on lazy allocation which could interact poorly with error states during matching.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "crates/printer/src/util.rs",
+     "quote": "pub(crate) fn replace_all<'a>( &'a mut self, searcher: &Searcher, matcher: &M,",
+     "line": 51
+    }
+   ]
+  },
+  {
+   "from": "v40 58f71add",
+   "repo": "BurntSushi/ripgrep",
+   "question": "Are there hidden dependencies in the `FLAGS` static array order beyond just the help output?",
+   "why": "This structure is central to parsing and could have cascading effects on flag behavior if reordered incorrectly.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "crates/core/flags/defs.rs",
+     "quote": "pub(super) static FLAGS: &[&dyn Flag] = &[",
+     "line": 44
+    }
+   ]
+  },
+  {
+   "from": "v40 58f71add",
+   "repo": "BurntSushi/ripgrep",
+   "question": "Is there a more modern or robust pattern for handling child process I/O that could replace the current manual threading in tests?",
+   "why": "This is a potential point of failure for integration tests that only the author might know the nuances of.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "tests/util.rs",
+     "quote": "// Pipe input to child process using a separate thread to avoid // risk of deadlock between parent and child process.",
+     "line": 313
+    }
+   ]
+  },
+  {
+   "from": "v40 aa0c7e2f",
+   "repo": "chalk/chalk",
+   "question": "Why are exactly three parameters used for `styleFunction` instead of a rest parameter array?",
+   "why": "Understanding parameter handling design decisions helps maintain performance optimizations.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "source/index.js",
+     "quote": "// The level is read on call rather than captured here so the function can be cached on the instance instead of being reallocated on every property access. // `rgb` is the widest model, so naming the ",
+     "line": 122
+    }
+   ]
+  },
+  {
+   "from": "v40 aa0c7e2f",
+   "repo": "chalk/chalk",
+   "question": "What alternatives were considered for setting up the prototype chain without top-level side effects?",
+   "why": "It clarifies why the linter warning is disabled and if a cleaner pattern is possible.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "source/index.js",
+     "quote": "// eslint-disable-next-line unicorn/no-top-level-side-effects -- The prototype chain must be set up at module load. Object.setPrototypeOf(createChalk.prototype, Function.prototype);",
+     "line": 65
+    }
+   ]
+  },
+  {
+   "from": "v40 32c58949",
+   "repo": "gin-gonic/gin",
+   "question": "Are there other similar corner cases for type casting that rely on this specific parsing hack, or is this the only one?",
+   "why": "This hack suggests complex type support might be fragile.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "binding/form_mapping.go",
+     "quote": "// this if-check is required for parsing nested types like []MyId, where MyId is [12]byte if ok, err := trySetUsingParser(val, value, opt.parser); ok {",
+     "line": 357
+    }
+   ]
+  },
+  {
+   "from": "v40 32c58949",
+   "repo": "gin-gonic/gin",
+   "question": "How does the `Context` pool implementation interact with the `reset()` method to ensure all fields are truly cleared before being reused?",
+   "why": "Ensuring proper reset logic is vital to prevent security or stability issues from leaked request data.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "context.go",
+     "quote": "func (c *Context) reset() {",
+     "line": 104
+    }
+   ]
+  },
+  {
+   "from": "v40 0b486cfd",
+   "repo": "jqlang/jq",
+   "question": "Why are 32-bit time_t overrides configured directly in builtin.c rather than the build system?",
+   "why": "Platform-specific time and file offset configurations affect portability.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/builtin.c",
+     "quote": "#if __SIZEOF_POINTER__==4 ifndef _FILE_OFFSET_BITS define _FILE_OFFSET_BITS 64 endif",
+     "line": 13
+    }
+   ]
+  },
+  {
+   "from": "v40 0eaa10ce",
+   "repo": "pallets/jinja",
+   "question": "Why is the shared attribute on Environment restricted from direct modification?",
+   "why": "It affects how environments and parent dictionaries are copied and shared during context creation.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/jinja2/environment.py",
+     "quote": "shared = False",
+     "line": 281
+    }
+   ]
+  },
+  {
+   "from": "v40 0eaa10ce",
+   "repo": "pallets/jinja",
+   "question": "Why must new parameters to the Environment constructor only be added at the end without changing existing defaults?",
+   "why": "Internal features like spontaneous environments and unittests rely on the exact parameter order and default values.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/jinja2/environment.py",
+     "quote": "# If parameter changes are required only add parameters at the end # and don't change the arguments (or the defaults!) of the arguments # existing already.",
+     "line": 327
+    }
+   ]
+  },
+  {
+   "from": "v41 637c4532",
+   "repo": "expressjs/express",
+   "question": "What edge cases exist for Transfer-Encoding that might still trigger unintended Content-Length headers?",
+   "why": "It is a critical header management piece that might have subtle bugs if proxies behave unexpectedly.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "// Because Content-Length and Transfer-Encoding can't be present in the response headers together, // Content-Length should be added only if there is no Transfer-Encoding header",
+     "line": 180
+    }
+   ]
+  },
+  {
+   "from": "v41 637c4532",
+   "repo": "expressjs/express",
+   "question": "Is there a plan to modernize the trust proxy configuration to avoid the current Symbol-based back-compatibility hacks?",
+   "why": "It is marked as back-compat, suggesting it is legacy code that might eventually be refactored.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/application.js",
+     "quote": "// trust proxy inherit back-compat Object.defineProperty(this.settings, trustProxyDefaultSymbol, { configurable: true,",
+     "line": 101
+    }
+   ]
+  },
+  {
+   "from": "v41 f6c1b662",
+   "repo": "expressjs/express",
+   "question": "Why was the Content-Length check coupled directly with Transfer-Encoding presence rather than relying solely on chunk sizing?",
+   "why": "Understanding protocol constraints and header conflict avoidance.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "// Because Content-Length and Transfer-Encoding can't be present in the response headers together, Content-Length should be added only if there is no Transfer-Encoding header",
+     "line": 180
+    }
+   ]
+  },
+  {
+   "from": "v41 f6c1b662",
+   "repo": "expressjs/express",
+   "question": "What edge cases were encountered when parsing complex Accept headers with accepts?",
+   "why": "Clarifies content negotiation behavior under different client requests.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/request.js",
+     "quote": "req.accepts = function(){ var accept = accepts(this); return accept.types.apply(accept, arguments);",
+     "line": 127
+    }
+   ]
+  },
+  {
+   "from": "v41 f6c1b662",
+   "repo": "expressjs/express",
+   "question": "How does req.fresh integration correctly trigger 304 responses across various middleware orders?",
+   "why": "Critical for caching and conditional request handling.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "if (req.fresh) this.status(304);",
+     "line": 196
+    }
+   ]
+  },
+  {
+   "from": "v41 7eb03a35",
+   "repo": "google/gson",
+   "question": "Are there plans to deprecate the static factory methods in DefaultDateTypeAdapter to prevent them from being used incorrectly by downstream consumers?",
+   "why": "Misuse of static factories is a known pitfall that the current implementation actively warns against.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "// Otherwise the behavior would depend on when an application first loads Gson classes and // which default TimeZone is set at that point, which would be quite brittle",
+     "line": 62
+    }
+   ]
+  },
+  {
+   "from": "v41 7eb03a35",
+   "repo": "google/gson",
+   "question": "What is the roadmap for expanding the scope of the default reflection filters beyond java.* and javax.* packages?",
+   "why": "The implementation explicitly notes limited current coverage.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/ReflectionAccessFilter.java",
+     "quote": "* <p>Note that this filter might not cover all standard Java classes. Currently only classes in a {@code java.*} or {@code javax.*} package are considered. The set of detected classes might be expanded in the future without prior notice.",
+     "line": 106
+    }
+   ]
+  },
+  {
+   "from": "v41 7eb03a35",
+   "repo": "google/gson",
+   "question": "How should we monitor or adapt the reflection error handling if newer Java versions change the InaccessibleObjectException hierarchy?",
+   "why": "The current implementation uses reflection-based string comparison to avoid issues with Java version compatibility.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/reflect/ReflectionHelper.java",
+     "quote": "// Class was added in Java 9, therefore cannot use instanceof if (e.getClass().getName().equals(\"java.lang.reflect.InaccessibleObjectException\")) { String message = e.getMessage(); String troubleshootingId = message != null && message.contains(\"to module com.google.gson\") ? \"reflection-inaccessible-to-module-gson\" : \"reflection-inaccessible\"; return \"\\nSee \" + TroubleshootingGuide.createUrl(troubleshootingId);",
+     "line": 47
+    }
+   ]
+  },
+  {
+   "from": "v41 385258ba",
+   "repo": "google/gson",
+   "question": "How should the troubleshooting infrastructure evolve if newer Java versions change the structure or frequency of InaccessibleObjectException?",
+   "why": "The current logic depends on internal exception messages, which are not stable API surface and could change unexpectedly.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/reflect/ReflectionHelper.java",
+     "quote": "if (e.getClass().getName().equals(\"java.lang.reflect.InaccessibleObjectException\")) { String message = e.getMessage(); String troubleshootingId = message != null && message.contains(\"to module com.google.gson\") ? \"reflection-inaccessible-to-module-gson\" : \"reflection-inaccessible\"; return \"\\nSee \" + TroubleshootingGuide.createUrl(troubleshootingId);",
+     "line": 48
+    }
+   ]
+  },
+  {
+   "from": "v41 385258ba",
+   "repo": "google/gson",
+   "question": "What feedback led to the specific limits for BigDecimal scale (10,000), and are there scenarios where valid business logic legitimately requires exceeding this scale?",
+   "why": "It helps determine if these limits are generic safety defaults or if they need to be user-configurable in the future.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "if (Math.abs((long) decimal.scale()) >= 10_000) { throw new NumberFormatException(\"Number has unsupported scale: \" + s); }",
+     "line": 26
+    }
+   ]
+  },
+  {
+   "from": "v41 385258ba",
+   "repo": "google/gson",
+   "question": "Are there plans to formalize the troubleshooting link mapping, or will it continue to rely on parsing exception messages?",
+   "why": "This mechanism is fragile and could break if Java error reporting formats evolve.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/reflect/ReflectionHelper.java",
+     "quote": "String troubleshootingId = message != null && message.contains(\"to module com.google.gson\") ? \"reflection-inaccessible-to-module-gson\" : \"reflection-inaccessible\";",
+     "line": 50
+    }
+   ]
+  },
+  {
+   "from": "v41 c90f9e0f",
+   "repo": "pallets/click",
+   "question": "Are there edge cases where the hand-filled input type parameter in ParamType.__class_getitem__ conflicts with static type checkers?",
+   "why": "It directly affects generic typing behavior for parameter types across Python versions.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "# checkers: ``TypeVar(default=...)`` (PEP 696) is unavailable at # runtime before Python 3.13. Fill in the omitted input type # parameter by hand so ``ParamType[int]`` keeps working.",
+     "line": 110
+    }
+   ]
+  },
+  {
+   "from": "v41 c90f9e0f",
+   "repo": "pallets/click",
+   "question": "What specific re-entry scenarios were encountered that required defining __next__ around self.generator()?",
+   "why": "It ensures progress bar iteration behaves reliably when wrapped or called multiple times.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/_termui_impl.py",
+     "quote": "# Iteration is defined in terms of a generator function, returned by iter(self); use that to define next(). This works because `self.iter` is an iterable consumed by that generator, so it is re-entry safe. Calling `next(self.generator())` twice works and does \"what you want\".",
+     "line": 135
+    }
+   ]
+  },
+  {
+   "from": "v41 c90f9e0f",
+   "repo": "pallets/click",
+   "question": "Why was manual binary writer lookup chosen instead of relying on standard stream encodings for bytes in echo?",
+   "why": "It determines how raw byte payloads bypass normal text stream encoding wrappers.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/utils.py",
+     "quote": "# If there is a message and the value looks like bytes, we manually # need to find the binary stream and write the message in there. # This is done separately so that most stream types will work as you # would expect. Eg: you can write to StringIO for other cases. if isinstance(out, (bytes, bytearray)): binary_file = _find_binary_writer(file) if binary_file is not None: file.flush() binary_file.write(out) binary_file.flush() return",
+     "line": 311
+    }
+   ]
+  },
+  {
+   "from": "v41 a2b4fcbe",
+   "repo": "pallets/click",
+   "question": "Are there specific cases where stripping ANSI escape codes needs to be manually overridden per-platform?",
+   "why": "It determines how terminal colors are handled across different output devices.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/utils.py",
+     "quote": "elif should_strip_ansi(file, resolve_color_default(color)):",
+     "line": 325
+    },
+    {
+     "type": "file",
+     "path": "src/click/utils.py",
+     "quote": "out = strip_ansi(out)",
+     "line": 326
+    }
+   ]
+  },
+  {
+   "from": "v41 0c91b25c",
+   "repo": "spf13/cobra",
+   "question": "Why was the buildtag check disabled in govet for dual build tag syntax, and can it now be removed given current Go version requirements?",
+   "citations": [
+    {
+     "type": "file",
+     "path": ".golangci.yml",
+     "quote": "# This can be removed once Cobra requires Go 1.17 or higher.",
+     "line": 79
+    }
+   ]
+  },
+  {
+   "from": "v41 0c91b25c",
+   "repo": "spf13/cobra",
+   "question": "Why are certain staticcheck nolints allowed to be unused in test files across different staticcheck versions in the test matrix?",
+   "citations": [
+    {
+     "type": "file",
+     "path": ".golangci.yml",
+     "quote": "# Some Go/staticcheck versions in the test matrix don't trigger staticcheck warnings on type assertions/LHS variables in test files, while others do.",
+     "line": 68
+    }
+   ]
+  },
+  {
+   "from": "v41 0c91b25c",
+   "repo": "spf13/cobra",
+   "question": "What specific edge cases prompted the explicit note in the user guide regarding the `--author` flag and configuration precedence?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "site/content/user_guide.md",
+     "quote": "**Note**: the variable `author` will not be set to the value from config,",
+     "line": 311
+    },
+    {
+     "type": "file",
+     "path": "site/content/user_guide.md",
+     "quote": "when the `--author` flag is provided by user.",
+     "line": 312
+    }
+   ]
+  },
+  {
+   "from": "v41 cb0c155b",
+   "repo": "BurntSushi/ripgrep",
+   "question": "Are there specific performance benchmarks that justify the lazy allocation in the `Replacer` struct?",
+   "why": "To understand if this optimization remains necessary or if it introduces unnecessary complexity.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "crates/printer/src/util.rs",
+     "quote": "/// This constructor does not allocate. Instead, space for dealing with /// replacements is allocated lazily only when needed.",
+     "line": 40
+    }
+   ]
+  },
+  {
+   "from": "v41 cb0c155b",
+   "repo": "BurntSushi/ripgrep",
+   "question": "What were the specific deadlock scenarios that mandated the use of a separate thread for stdin in `tests/util.rs`?",
+   "why": "To ensure new integration tests continue to avoid these deadlocks and to evaluate if this approach is still the best practice.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "tests/util.rs",
+     "quote": "// Pipe input to child process using a separate thread to avoid // risk of deadlock between parent and child process.",
+     "line": 313
+    }
+   ]
+  },
+  {
+   "from": "v41 cb0c155b",
+   "repo": "BurntSushi/ripgrep",
+   "question": "What is the long-term plan for the deprecated flags listed at the end of their categories in `crates/core/flags/defs.rs`?",
+   "why": "To know when and how to safely remove them without breaking the CLI argument parsing structure.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "crates/core/flags/defs.rs",
+     "quote": "// DEPRECATED (make them show up last in their respective categories)",
+     "line": 152
+    }
+   ]
+  },
+  {
+   "from": "v41 e501a03f",
+   "repo": "gin-gonic/gin",
+   "question": "Are there plans to allow custom log formats without breaking the manual buffer-allocation optimizations?",
+   "why": "The manual memory management here is fragile and hard to extend.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "logger.go",
+     "quote": "buf := make([]byte, 0, 256)",
+     "line": 188
+    }
+   ]
+  },
+  {
+   "from": "v41 e501a03f",
+   "repo": "gin-gonic/gin",
+   "question": "What edge cases were identified for the Context.reset() function that necessitated clearing specific pointers like queryCache and formCache explicitly?",
+   "why": "Incorrect resetting of cache pointers could lead to data leakage between requests.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "context.go",
+     "quote": "func (c *Context) reset() { c.Writer = &c.writermem c.Params = c.Params[:0] c.handlers = nil c.index = -1 c.fullPath = \"\" c.Keys = nil c.Errors = c.Errors[:0] c.Accepted = nil c.queryCache = nil",
+     "line": 104
+    }
+   ]
+  },
+  {
+   "from": "v41 e501a03f",
+   "repo": "gin-gonic/gin",
+   "question": "Should the validation interface be refactored to support non-struct types more explicitly, rather than skipping them silently?",
+   "why": "The current silent skipping behavior may hide bugs in user code.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "binding/binding.go",
+     "quote": "// If the received type is not a struct or slice|array, any validation should be skipped and nil must be returned.",
+     "line": 58
+    }
+   ]
+  },
+  {
+   "from": "v41 d212d8bb",
+   "repo": "jqlang/jq",
+   "question": "Why are time_t and file offset bits strictly forced on 32-bit platforms?",
+   "why": "To understand why specific 32-bit platforms require explicit _TIME_BITS configurations.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/builtin.c",
+     "quote": "# define _FILE_OFFSET_BITS 64 endif if !defined(_TIME_BITS) && _FILE_OFFSET_BITS == 64 define _TIME_BITS 64 endif endif",
+     "line": 15
+    }
+   ]
+  },
+  {
+   "from": "v41 d212d8bb",
+   "repo": "jqlang/jq",
+   "question": "Which platforms or compiler configurations still lack drem in their static libm?",
+   "why": "To know which specific platforms still trigger this legacy math mapping.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/builtin.c",
+     "quote": "// drem is an obsolete alias of remainder, and is missing from the static libm of some platforms (e.g. i386 glibc 2.43), so use remainder instead",
+     "line": 116
+    },
+    {
+     "type": "file",
+     "path": "src/builtin.c",
+     "quote": "#ifdef HAVE_REMAINDER define HAVE_DREM 1 define drem remainder endif",
+     "line": 118
+    }
+   ]
+  },
+  {
+   "from": "v41 d212d8bb",
+   "repo": "jqlang/jq",
+   "question": "Are there other edge cases with extreme integer limits where dtoi or modulo behaves unexpectedly?",
+   "why": "To verify if other math operations need similar edge-case protections.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/builtin.c",
+     "quote": "// Check if the divisor is -1 to avoid overflow when the dividend is INTMAX_MIN.",
+     "line": 392
+    },
+    {
+     "type": "file",
+     "path": "src/builtin.c",
+     "quote": "jv r = jv_number(bi == -1 ? 0 : dtoi(na) % bi);",
+     "line": 393
+    }
+   ]
+  },
+  {
+   "from": "v41 d212d8bb",
+   "repo": "jqlang/jq",
+   "question": "Why did Apple platforms require a custom significand implementation instead of standard renames?",
+   "why": "To determine if the custom significand wrapper fully replaces all macOS build warnings.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/builtin.c",
+     "quote": "static double __jq_significand(double x) { int z; return 2*frexp(x, &z);",
+     "line": 136
+    },
+    {
+     "type": "file",
+     "path": "src/builtin.c",
+     "quote": "#define HAVE_SIGNIFICAND define significand __jq_significand elif defined(HAVE_SCALBN) && defined(HAVE_ILOGB)",
+     "line": 140
+    }
+   ]
+  },
+  {
+   "from": "v41 a5758780",
+   "repo": "pallets/jinja",
+   "question": "Why was __version__ deprecated via __getattr__ instead of a static module variable?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/jinja2/__init__.py",
+     "quote": "if name == \"__version__\": import importlib.metadata import warnings warnings.warn( \"The `__version__` attribute is deprecated and will be removed in\" \" Jinja 3.3. Use feature detection or\" ' `importlib.metadata.version(\"[person]\")` instead.', DeprecationWarning, stacklevel=2, )",
+     "line": 44
+    }
+   ]
+  },
+  {
+   "from": "v41 a5758780",
+   "repo": "pallets/jinja",
+   "question": "When is concat overridden from its default string joining implementation?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/jinja2/environment.py",
+     "quote": "concat = \"\".join",
+     "line": 287
+    }
+   ]
+  },
+  {
+   "from": "v42 acb6f8fd",
+   "repo": "expressjs/express",
+   "question": "Why is trustProxyDefaultSymbol used for trust proxy inheritance back-compat and what edge cases does it handle?",
+   "why": "It is a private symbol not immediately obvious to newcomers.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/application.js",
+     "quote": "var trustProxyDefaultSymbol = '@@symbol:trust_proxy_default';",
+     "line": 47
+    }
+   ]
+  },
+  {
+   "from": "v42 acb6f8fd",
+   "repo": "expressjs/express",
+   "question": "How do chunked transfer encodings interact with custom content length headers in response sending?",
+   "why": "It ensures HTTP spec compliance regarding headers.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "// Because Content-Length and Transfer-Encoding can't be present in the response headers together, Content-Length should be added only if there is no Transfer-Encoding header",
+     "line": 180
+    }
+   ]
+  },
+  {
+   "from": "v42 acb6f8fd",
+   "repo": "expressjs/express",
+   "question": "Why are request and response prototypes attached to the application instance during initialization?",
+   "why": "It explains how app-specific req/res overrides are structured.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/express.js",
+     "quote": "app.request = Object.create(req, { app: { configurable: true, enumerable: true, writable: true, value: app }",
+     "line": 45
+    }
+   ]
+  },
+  {
+   "from": "v42 1988f8b6",
+   "repo": "expressjs/express",
+   "question": "Why does normalizeType fall back to application/octet-stream when mime.lookup fails?",
+   "why": "Understanding MIME fallback behavior helps ensure correct content negotiation for unsupported file types.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/utils.js",
+     "quote": "exports.normalizeType = function(type){ return ~type.indexOf('/') ? acceptParams(type) : { value: (mime.lookup(type) || 'application/octet-stream'), params: {} }",
+     "line": 61
+    }
+   ]
+  },
+  {
+   "from": "v42 1988f8b6",
+   "repo": "expressjs/express",
+   "question": "Are there any other headers besides Referer/Referrer that require special-cased handling in req.get?",
+   "why": "Identifying other non-standard header aliases prevents subtle bugs in request header retrieval.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/request.js",
+     "quote": "var lc = name.toLowerCase(); switch (lc) { case 'referer': case 'referrer': return this.headers.referrer || this.headers.referer; default: return this.headers[lc];",
+     "line": 73
+    }
+   ]
+  },
+  {
+   "from": "v42 1988f8b6",
+   "repo": "expressjs/express",
+   "question": "How does trustProxyDefaultSymbol interact with external user settings for proxy trust?",
+   "why": "The trust proxy back-compat mechanism is subtle and could be affected by changes to application initialization.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/application.js",
+     "quote": "Object.defineProperty(this.settings, trustProxyDefaultSymbol, { configurable: true,",
+     "line": 102
+    }
+   ]
+  },
+  {
+   "from": "v42 070f0eef",
+   "repo": "google/gson",
+   "question": "Why does BLOCK_INACCESSIBLE have limited functionality on pre-Java 9 versions, and how are security manager restrictions intentionally excluded?",
+   "why": "Understanding Java version compatibility constraints and security considerations.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/ReflectionAccessFilter.java",
+     "quote": "* <p>Note that this <b>only works for Java 9 and higher</b>, for older Java versions its functionality will be limited and it might behave like {@link #ALLOW}. Access checks are only performed as defined by the Java Language Specification (<a",
+     "line": 72
+    }
+   ]
+  },
+  {
+   "from": "v42 070f0eef",
+   "repo": "google/gson",
+   "question": "What specific issues arise when storing DefaultDateTypeAdapter factories in static fields across different application time zones?",
+   "why": "Guarding against subtle time zone bugs in shared state.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "// Because SimpleDateFormat captures the default TimeZone when it was created, let the factory always create new DefaultDateTypeAdapter instances (which are then cached by the Gson instances) instead of having a single static DefaultDateTypeAdapter instance",
+     "line": 59
+    }
+   ]
+  },
+  {
+   "from": "v42 070f0eef",
+   "repo": "google/gson",
+   "question": "How was the scale limit of 10,000 chosen for BigDecimal parsing in NumberLimits?",
+   "why": "Knowing the performance boundaries and edge cases tested.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "if (Math.abs((long) decimal.scale()) >= 10_000) { throw new NumberFormatException(\"Number has unsupported scale: \" + s);",
+     "line": 26
+    }
+   ]
+  },
+  {
+   "from": "v42 1abd49b0",
+   "repo": "google/gson",
+   "question": "Why was 10,000 chosen as the maximum number string length and scale limit?",
+   "why": "It dictates the thresholds for rejecting extremely large numbers to prevent performance issues.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "private static final int MAX_NUMBER_STRING_LENGTH = 10_000;",
+     "line": 13
+    }
+   ]
+  },
+  {
+   "from": "v42 1abd49b0",
+   "repo": "google/gson",
+   "question": "Are there other date type adapters or factories that need protection against default TimeZone capture?",
+   "why": "DefaultDateTypeAdapter documents potential pitfalls with static fields and time zones.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "public static final TypeAdapterFactory DEFAULT_STYLE_FACTORY =",
+     "line": 58
+    }
+   ]
+  },
+  {
+   "from": "v42 1abd49b0",
+   "repo": "google/gson",
+   "question": "Are there additional platform packages beyond Java, Android, Kotlin, and Scala that should be recognized as platform types?",
+   "why": "The helper explicitly checks package prefixes for these specific environments.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/ReflectionAccessFilterHelper.java",
+     "quote": "public static boolean isAndroidType(Class<?> c) { return isAndroidType(c.getName());",
+     "line": 41
+    }
+   ]
+  },
+  {
+   "from": "v42 a3cbe5a8",
+   "repo": "pallets/click",
+   "question": "Why was Colorama removed for color handling on Windows in version 8.5.0?",
+   "why": "Affects terminal color output compatibility on Windows.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/utils.py",
+     "quote": ".. versionchanged:: 8.5.0",
+     "line": 265
+    }
+   ]
+  },
+  {
+   "from": "v42 a3cbe5a8",
+   "repo": "pallets/click",
+   "question": "What led to adding a second optional type parameter for the input value type in ParamType?",
+   "why": "Changes type checking behavior for custom parameter types.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": ".. versionchanged:: 8.5.0",
+     "line": 88
+    }
+   ]
+  },
+  {
+   "from": "v42 a3cbe5a8",
+   "repo": "pallets/click",
+   "question": "How does ProgressBar generator re-entry safety rely on `self.iter` consumption?",
+   "why": "Ensures progress bar can be iterated multiple times safely.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/_termui_impl.py",
+     "quote": "# because `self.iter` is an iterable consumed by that generator, so it is re-entry safe. Calling `next(self.generator())` twice works and does \"what you want\".",
+     "line": 137
+    }
+   ]
+  },
+  {
+   "from": "v42 65d4925e",
+   "repo": "pallets/click",
+   "question": "Why does the short help maker specifically check for the '\\b' no-rewrap marker at the word level?",
+   "why": "Helps understand how help strings are truncated and formatted.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/utils.py",
+     "quote": "# The first paragraph started with a \"no rewrap\" marker, ignore it.",
+     "line": 65
+    }
+   ]
+  },
+  {
+   "from": "v42 65d4925e",
+   "repo": "pallets/click",
+   "question": "How does __class_getitem__ interact with older Python versions for ParamType generics?",
+   "why": "Clarifies backward compatibility implementation details.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "def __class_getitem__(cls, params: t.Any) -> t.Any: if cls is ParamType: if not isinstance(params, tuple): params = (params,) if len(params) == 1: params = (*params, t.Any) # Checkers cannot see Generic.__class_getitem__ through super().",
+     "line": 113
+    }
+   ]
+  },
+  {
+   "from": "v42 65d4925e",
+   "repo": "pallets/click",
+   "question": "Which official documentation recommended detaching streams and caused the stream detachment edge cases?",
+   "why": "Explains the origin of the workaround in stream handling.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "# This can happen because the official docs recommend detaching the streams to get binary streams. Some code might do this, so we need to deal with this case explicitly.",
+     "line": 178
+    }
+   ]
+  },
+  {
+   "from": "v42 229dd4b8",
+   "repo": "spf13/cobra",
+   "question": "Why are legacy Zsh completion functions silently ignored instead of returning an error?",
+   "why": "Important for understanding backward compatibility guarantees.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "site/content/completions/zsh.md",
+     "quote": "* `cmd.MarkZshCompPositionalArgumentWords()` is **deprecated** and silently ignored.",
+     "line": 16
+    }
+   ]
+  },
+  {
+   "from": "v42 229dd4b8",
+   "repo": "spf13/cobra",
+   "question": "Are there plans to fully remove the legacy Bash dynamic completion solution in a future release?",
+   "why": "Determines future maintenance overhead.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "site/content/completions/bash.md",
+     "quote": "For backward compatibility, Cobra still supports its legacy dynamic completion solution (described below).",
+     "line": 7
+    }
+   ]
+  },
+  {
+   "from": "v42 d39eedc1",
+   "repo": "spf13/cobra",
+   "question": "Why does the default completion command conflict with the legacy dynamic bash completion?",
+   "why": "It affects users upgrading from older dynamic completion setups.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "site/content/completions/bash.md",
+     "quote": "**Note**: Cobra's default `completion` command uses bash completion V2. If you are currently using Cobra's legacy dynamic completion solution, you should not use the default `completion` command but c",
+     "line": 9
+    }
+   ]
+  },
+  {
+   "from": "v42 d39eedc1",
+   "repo": "spf13/cobra",
+   "question": "Why were the old Zsh positional argument methods silently ignored instead of returning an error?",
+   "why": "Understanding the deprecation strategy helps maintain smooth upgrades.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "site/content/completions/zsh.md",
+     "quote": "* `cmd.MarkZshCompPositionalArgumentFile(pos, []string{})` is no longer needed. It is therefore **deprecated** and silently ignored.",
+     "line": 13
+    }
+   ]
+  },
+  {
+   "from": "v42 d39eedc1",
+   "repo": "spf13/cobra",
+   "question": "What prompted the addition of InitDefaultCompletionCmd for documentation generation?",
+   "why": "It helps clarify how default autocompletion is documented.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "site/content/docgen/_index.md",
+     "quote": "You may call `cmd.InitDefaultCompletionCmd()` to document the default autocompletion command.",
+     "line": 17
+    }
+   ]
+  },
+  {
+   "from": "saved c52fc69a",
+   "repo": "fastify/fastify",
+   "question": "Why was batching route initialization in a single preReady listener chosen over individual listeners?",
+   "why": "Helps understand the performance tuning decisions for route registration overhead.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "fastify.js",
+     "quote": "const preReadyCallbacks = []",
+     "line": 468
+    }
+   ]
+  },
+  {
+   "from": "saved c52fc69a",
+   "repo": "fastify/fastify",
+   "question": "What edge cases led to needing explicit socket destruction during fastify.close instead of unreffing?",
+   "why": "Explains potential connection hanging bugs during server teardown.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "fastify.js",
+     "quote": "// We must invoke the destroy method instead of merely unreffing the sockets. If we only unref, then the callback passed to `fastify.close` will never be invoked; nor will any of the registered `onClose` hooks.",
+     "line": 432
+    }
+   ]
+  },
+  {
+   "from": "saved c52fc69a",
+   "repo": "fastify/fastify",
+   "question": "What specific writeHead errors besides header limits trigger the retry fallback without headers?",
+   "why": "Clarifies error recovery strategies for malformed responses.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/error-handler.js",
+     "quote": "// For other writeHead failures (e.g. an invalid header value in the error payload) retry without the offending headers.",
+     "line": 55
+    }
+   ]
+  },
+  {
+   "from": "saved 426ad057",
+   "repo": "pallets/click",
+   "question": "What edge cases prompted the specific platform checks for Cygwin and Windows streams?",
+   "why": "Stream and terminal compatibility layers depend on these platform distinctions.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "CYGWIN = sys.platform.startswith(\"cygwin\")",
+     "line": 13
+    }
+   ]
+  },
+  {
+   "from": "saved 06e4e494",
+   "repo": "pallets/flask",
+   "question": "Why were remove_ctx and add_ctx decorators needed for method signatures regarding AppContext?",
+   "why": "Understanding context wrapping helps maintain method overrides correctly.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/flask/app.py",
+     "quote": "def remove_ctx(f: F) -> F: def wrapper(self: Flask, *args: t.Any, **kwargs: t.Any) -> t.Any: if args and isinstance(args[0], AppContext): args = args[1:] return f(self, *args, **kwargs) return update_wrapper(wrapper, f) # type: ignore[return-value]",
+     "line": 84
+    },
+    {
+     "type": "commit",
+     "sha": "bfc8f98",
+     "subject": "add `versionchanged` for ctx signature change"
+    }
+   ]
+  },
+  {
+   "from": "saved 0eb478c7",
+   "repo": "psf/requests",
+   "question": "Why does Embedded Python specifically fail with idna imports without this early import?",
+   "why": "It prevents subtle thread-related LookupErrors in restricted environments.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/requests/models.py",
+     "quote": "# Import encoding now, to avoid implicit import later.",
+     "line": 12
+    }
+   ]
+  },
+  {
+   "from": "saved 0eb478c7",
+   "repo": "psf/requests",
+   "question": "Which specific auth schemes rely on prepare_auth running after body and header preparation?",
+   "why": "It ensures cryptographic signatures or headers added by auth handlers cover the fully formed request.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/requests/models.py",
+     "quote": "# Note that prepare_auth must be last to enable authentication schemes such as OAuth to work on a fully prepared request.",
+     "line": 447
+    }
+   ]
+  },
+  {
+   "from": "saved 0eb478c7",
+   "repo": "psf/requests",
+   "question": "What kinds of hooks do authenticators typically add during preparation?",
+   "why": "It determines how response or request handling hooks are dynamically injected.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/requests/models.py",
+     "quote": "# This MUST go after prepare_auth. Authenticators could add a hook",
+     "line": 450
+    }
+   ]
+  },
+  {
+   "from": "saved 29c9b1c3",
+   "repo": "tornadoweb/tornado",
+   "question": "Why is color detection wrapped so broadly around curses and colorama setup?",
+   "why": "It ensures startup never fails due to terminal capability detection issues.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "tornado/log.py",
+     "quote": "def _stderr_supports_color() -> bool: try: if hasattr(sys.stderr, \"isatty\") and sys.stderr.isatty(): if curses: curses.setupterm() if curses.tigetnum(\"colors\") > 0: return True elif colorama: if sys.stderr is getattr( colorama.initialise, \"wrapped_stderr\", object() ):",
+     "line": 59
+    }
+   ]
+  },
+  {
+   "from": "saved 51587897",
+   "repo": "fastify/fastify",
+   "question": "Why does error handling set the prototype of the error handler to allow chaining errors?",
+   "why": "It explains the fallback error chain mechanism when custom error handlers throw.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/error-handler.js",
+     "quote": "// In case the error handler throws, we set the next errorHandler so we can error again",
+     "line": 65
+    }
+   ]
+  },
+  {
+   "from": "saved 51587897",
+   "repo": "fastify/fastify",
+   "question": "What specific edge cases prompted batching route initialization into a single preReady listener?",
+   "why": "It clarifies potential race conditions or performance bottlenecks during startup.",
+   "citations": [
+    {
+     "type": "commit",
+     "sha": "4533d76",
+     "subject": "perf(route): batch route initialization in one preReady listener (#7357)"
+    }
+   ]
+  },
+  {
+   "from": "saved 51587897",
+   "repo": "fastify/fastify",
+   "question": "Why are boolean router options explicitly validated before configuring the router?",
+   "why": "It helps prevent malformed option propagation into underlying router implementations.",
+   "citations": [
+    {
+     "type": "commit",
+     "sha": "a94dc37",
+     "subject": "fix: configure the router with the validated boolean router options (#7250)"
+    }
+   ]
+  },
+  {
+   "from": "saved 3f752972",
+   "repo": "pallets/click",
+   "question": "Why does an ASCII encoding specifically classify a stream as misconfigured?",
+   "why": "It impacts how fallback text wrapping handles standard streams in test environments.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "def _stream_is_misconfigured(stream: t.TextIO) -> bool:",
+     "line": 212
+    }
+   ]
+  },
+  {
+   "from": "saved 3f752972",
+   "repo": "pallets/click",
+   "question": "What specific stream configurations caused Mojibake fallbacks to be preferred over exceptions?",
+   "why": "It explains the silencing strategy for bad decodings.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "def _force_correct_text_stream(",
+     "line": 241
+    }
+   ]
+  },
+  {
+   "from": "saved 3f752972",
+   "repo": "pallets/click",
+   "question": "How does generator re-entry safety perform reliably when calling next twice?",
+   "why": "It guarantees progress bar state consistency during custom iterator consumption.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/_termui_impl.py",
+     "quote": "def __next__(self) -> V:",
+     "line": 134
+    }
+   ]
+  },
+  {
+   "from": "saved b5181f44",
+   "repo": "pallets/flask",
+   "question": "Why was request_ctx kept as a deprecated property returning app_ctx rather than raising an immediate error?",
+   "why": "It ensures backwards compatibility for libraries still importing request_ctx until Flask 4.0.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/flask/globals.py",
+     "quote": "def __getattr__(name: str) -> t.Any:",
+     "line": 65
+    },
+    {
+     "type": "commit",
+     "sha": "c2705ff",
+     "subject": "merge app and request context"
+    }
+   ]
+  },
+  {
+   "from": "saved b5181f44",
+   "repo": "pallets/flask",
+   "question": "What edge cases led to allowing max_content_length and other size limits to be configured per-request instance?",
+   "why": "It helps handle specific views that need custom upload sizes without changing global app config.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/flask/wrappers.py",
+     "quote": "@max_content_length.setter def max_content_length(self, value: int | None) -> None: self._max_content_length = value",
+     "line": 88
+    },
+    {
+     "type": "commit",
+     "sha": "7b00886",
+     "subject": "fix typing"
+    }
+   ]
+  },
+  {
+   "from": "saved 7634c117",
+   "repo": "psf/requests",
+   "question": "Why did issue 3578 specifically require importing encodings.idna at module load time rather than inside host encoding preparation?",
+   "why": "Understanding the threading/ZIP import limitation helps prevent regression in embedded environments.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/requests/models.py",
+     "quote": "# Import encoding now, to avoid implicit import later.",
+     "line": 12
+    }
+   ]
+  },
+  {
+   "from": "saved 7634c117",
+   "repo": "psf/requests",
+   "question": "What specific non-HTTP schemes were problematic with url_parse before bypassing standard preparation here?",
+   "why": "Clarifies the edge cases handled for schemes like mailto or data.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/requests/models.py",
+     "quote": "if \":\" in url and not url.lower().startswith(\"http\"):",
+     "line": 505
+    }
+   ]
+  },
+  {
+   "from": "saved ac5cfe62",
+   "repo": "tornadoweb/tornado",
+   "question": "Why does SelectorThread.close cause a deadlock during interpreter shutdown in CI environments?",
+   "why": "The comment mentions the deadlock is not reproducible locally, making this knowledge exclusive to the author.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "tornado/platform/asyncio.py",
+     "quote": "# SelectorThread.close joins our (daemon) thread. If we don't join it here, we may get a deadlock during interpreter shutdown. I don't really understand why. This deadlock happens every time in CI (both travis and appveyor) but I've never been able to reproduce locally.",
+     "line": 71
+    },
+    {
+     "type": "file",
+     "path": "tornado/platform/asyncio.py",
+     "quote": "# SelectorThread.close joins our (daemon) thread. If we don't join it here, we may get a deadlock during interpreter shutdown. I don't really understand why. This deadlock happens every time in CI (both travis and appveyor) but I've never been able to reproduce locally.",
+     "line": 71
+    },
+    {
+     "type": "file",
+     "path": "tornado/platform/asyncio.py",
+     "quote": "# SelectorThread.close joins our (daemon) thread. If we don't join it here, we may get a deadlock during interpreter shutdown. I don't really understand why. This deadlock happens every time in CI (both travis and appveyor) but I've never been able to reproduce locally.",
+     "line": 71
+    }
+   ]
+  },
+  {
+   "from": "saved ac5cfe62",
+   "repo": "tornadoweb/tornado",
+   "question": "What prevents making asyncio_loop a weak reference right now in AsyncIOMainLoop?",
+   "why": "The TODO left by the author indicates a planned refactoring that wasn't completed.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "tornado/platform/asyncio.py",
+     "quote": "# TODO(Contributor 1): consider making self.asyncio_loop a weakref for AsyncIOMainLoop and make _ioloop_for_asyncio a WeakKeyDictionary.",
+     "line": 117
+    },
+    {
+     "type": "file",
+     "path": "tornado/platform/asyncio.py",
+     "quote": "# TODO(Contributor 1): consider making self.asyncio_loop a weakref for AsyncIOMainLoop and make _ioloop_for_asyncio a WeakKeyDictionary.",
+     "line": 117
+    },
+    {
+     "type": "file",
+     "path": "tornado/platform/asyncio.py",
+     "quote": "# WeakKeyDictionary.",
+     "line": 119
+    }
+   ]
+  },
+  {
+   "from": "saved ac5cfe62",
+   "repo": "tornadoweb/tornado",
+   "question": "Are there specific initialization failures that were observed to warrant such broad exception handling?",
+   "why": "Understanding past startup issues helps in maintaining robust log initialization.",
+   "citations": [
+    {
+     "type": "file",
+     "path": "tornado/log.py",
+     "quote": "# Very broad exception handling because it's always better to fall back to non-colored logs than to break at startup.",
+     "line": 72
+    },
+    {
+     "type": "file",
+     "path": "tornado/log.py",
+     "quote": "# Very broad exception handling because it's always better to fall back to non-colored logs than to break at startup.",
+     "line": 72
+    }
+   ]
+  }
+ ],
+ "made": [
+  {
+   "made": true,
+   "turnedFrom": "Why are both referer and referrer headers checked in this specific order?",
+   "repo": "expressjs/express",
+   "question": "Why is the \"referer\" spelling preferred over \"referrer\" when a request has both?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/request.js",
+     "quote": "case 'referer': case 'referrer': return this.headers.referrer || this.headers.referer;",
+     "line": 76
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "What are the expected failure modes if an invalid status code is passed, given the strict integer and range checking?",
+   "repo": "expressjs/express",
+   "question": "Why is a status code that is not an integer accepted without an error?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "if (!Number.isInteger(code)) { throw new TypeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be an integer.`); }",
+     "line": 67
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "Are there any edge cases where dynamic adapter creation fails to pick up updated time zones?",
+   "repo": "google/gson",
+   "question": "Why is one static DefaultDateTypeAdapter shared by all Gson instances?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "// Because SimpleDateFormat captures the default TimeZone when it was created, let the factory always create new DefaultDateTypeAdapter instances (which are then cached by the Gson instances) instead of having a single static DefaultDateTypeAdapter instance",
+     "line": 59
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "What feedback led to the specific limits for BigDecimal scale (10,000), and are there scenarios where valid business logic legitimately requires exceeding this scale?",
+   "repo": "google/gson",
+   "question": "Why are numbers with a scale of 10,000 or more let through?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "if (Math.abs((long) decimal.scale()) >= 10_000) { throw new NumberFormatException(\"Number has unsupported scale: \" + s); }",
+     "line": 26
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "Are there specific environments or stream types where the re-entry safe behavior of these generators is known to fail?",
+   "repo": "pallets/click",
+   "question": "Why is this generator not safe to enter twice?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/_termui_impl.py",
+     "quote": "# because `self.iter` is an iterable consumed by that generator, # so it is re-entry safe. Calling `next(self.generator())` # twice works and does \"what you want\".",
+     "line": 137
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "Is there a plan to remove the __class_getitem__ shim once support for older Python versions is dropped?",
+   "repo": "pallets/click",
+   "question": "Why is this shim only needed on Python 3.13 and newer?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "if sys.version_info < (3, 13):",
+     "line": 108
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "Are verbatim Windows path prefixes encountered frequently enough to warrant special handling?",
+   "repo": "sharkdp/fd",
+   "question": "How are verbatim Windows path prefixes handled, given how common they are?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/fmt/mod.rs",
+     "quote": "// ignore verbatim path prefixes here because they're very rare, might be impossible to reach here, and there's no good way to deal with them. If users are doing something advanced involving verbatim windows paths, they can do their",
+     "line": 162
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "Why is it safe to assume that { and } always have the same length in format templates?",
+   "repo": "sharkdp/fd",
+   "question": "Why do { and } have different lengths here?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/fmt/mod.rs",
+     "quote": "// NOTE: we assume that { and } have the same length",
+     "line": 59
+    },
+    {
+     "type": "commit",
+     "sha": "d44badc",
+     "subject": "Implement option for printing custom formats"
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "What specific terminal issues prompted percent-encoding all non-ascii bytes on Windows?",
+   "repo": "sharkdp/fd",
+   "question": "Why can most terminals not handle non-ASCII characters in a file URL?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/hyperlink.rs",
+     "quote": "// Most terminals can handle non-ascii unicode characters in a file url fine. But on some OSes (notably windows), the encoded bytes of the path may not be valid UTF-8. Since we don't know if a byte >= 128 is part of a valid UTF-8 encoding or not, we just percent encode any non-ascii byte.",
+     "line": 26
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "Why does without_session specifically exclude remote_token from the protections?",
+   "repo": "sinatra/sinatra",
+   "question": "Why does without_session add the remote_token protection?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "rack-protection/lib/rack/protection.rb",
+     "quote": "if options.fetch(:without_session, false) except += %i[remote_token] end",
+     "line": 31
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "Why is calculate_content_length? restricted specifically to Array bodies when headers are present?",
+   "repo": "sinatra/sinatra",
+   "question": "Why is the content length only calculated when the header is already set?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "def calculate_content_length? headers['content-type'] && !headers['content-length'] && (Array === body) end",
+     "line": 204
+    },
+    {
+     "type": "commit",
+     "sha": "025e8c5",
+     "subject": "Fix malformed Content-Type headers (#2081)"
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "How reliable is the Bun/Deno check for request streams compared to environments that might evolve their duplex handling?",
+   "repo": "sindresorhus/ky",
+   "question": "Why do Bun and Deno not support streaming request bodies?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "source/core/constants.ts",
+     "quote": "// Bun and Deno support streaming request bodies but never read the `duplex` option, which the check relies on to tell streaming support apart from WebKit, where the `Request` constructor accepts a st",
+     "line": 21
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "Are there any collision risks with global symbol registries when embedding Ky in complex host applications?",
+   "repo": "sindresorhus/ky",
+   "question": "Why is this symbol kept private to a single copy of Ky?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "// Registered globally so that a wrapper created by a second copy of Ky, which happens with a duplicated dependency, is still recognised.",
+     "line": 6
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "Why was it decided to reject the promise instead of throwing synchronously during request setup errors, and are all async callers prepared for this?",
+   "repo": "sindresorhus/ky",
+   "question": "Why do errors while setting up the request throw at once instead of rejecting the promise?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "// Errors while setting up the request, such as invalid options or a throwing `init` hook, reject the returned promise instead of throwing, the same way `fetch()` reports them, so callers only have on",
+     "line": 16
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "What constraints exist on the `defaults` object to prevent performance regressions during the `cloneDeep` operations in `ky.extend`?",
+   "repo": "sindresorhus/ky",
+   "question": "Why is the callback allowed to change this instance's own defaults?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "// Pass a copy so mutations inside the callback cannot leak into this instance's defaults. Deep, because options like `context` are merged shallowly, so a nested value would still point at the parent'",
+     "line": 45
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "When will Cobra update its minimum Go version to 1.17 or higher so that the buildtag check can be re-enabled?",
+   "repo": "spf13/cobra",
+   "question": "Why must this workaround stay once Cobra requires Go 1.17?",
+   "citations": [
+    {
+     "type": "file",
+     "path": ".golangci.yml",
+     "quote": "# This can be removed once Cobra requires Go 1.17 or higher.",
+     "line": 79
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "Which specific versions in the test matrix trigger versus don't trigger the staticcheck warnings on test files?",
+   "repo": "spf13/cobra",
+   "question": "Why do all Go and staticcheck versions in the test matrix trigger these warnings?",
+   "citations": [
+    {
+     "type": "file",
+     "path": ".golangci.yml",
+     "quote": "# Some Go/staticcheck versions in the test matrix don't trigger staticcheck warnings on type assertions/LHS variables in test files, while others do.",
+     "line": 68
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "Why must new parameters to the Environment constructor only be added at the end without changing existing defaults?",
+   "repo": "pallets/jinja",
+   "question": "Why can new Environment parameters be put anywhere in the list?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/jinja2/environment.py",
+     "quote": "# If parameter changes are required only add parameters at the end # and don't change the arguments (or the defaults!) of the arguments # existing already.",
+     "line": 327
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "What edge cases exist for Transfer-Encoding that might still trigger unintended Content-Length headers?",
+   "repo": "expressjs/express",
+   "question": "Why are Content-Length and Transfer-Encoding always sent together?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "// Because Content-Length and Transfer-Encoding can't be present in the response headers together, // Content-Length should be added only if there is no Transfer-Encoding header",
+     "line": 180
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "What is the roadmap for expanding the scope of the default reflection filters beyond java.* and javax.* packages?",
+   "repo": "google/gson",
+   "question": "How does this filter manage to cover every standard Java class?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/ReflectionAccessFilter.java",
+     "quote": "* <p>Note that this filter might not cover all standard Java classes. Currently only classes in a {@code java.*} or {@code javax.*} package are considered. The set of detected classes might be expanded in the future without prior notice.",
+     "line": 106
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "Are there edge cases where the hand-filled input type parameter in ParamType.__class_getitem__ conflicts with static type checkers?",
+   "repo": "pallets/click",
+   "question": "Why did Python 3.13 remove TypeVar(default=...) at runtime?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "# checkers: ``TypeVar(default=...)`` (PEP 696) is unavailable at # runtime before Python 3.13. Fill in the omitted input type # parameter by hand so ``ParamType[int]`` keeps working.",
+     "line": 110
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "Is there a more modern or robust pattern for handling child process I/O that could replace the current manual threading in tests?",
+   "repo": "BurntSushi/ripgrep",
+   "question": "Why is the input piped from the same thread, despite the risk of a deadlock?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "tests/util.rs",
+     "quote": "// Pipe input to child process using a separate thread to avoid // risk of deadlock between parent and child process.",
+     "line": 313
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "How should we handle new cases where stream detachment behaves differently than standard sys.stdout?",
+   "repo": "pallets/click",
+   "question": "Why do the official docs advise against detaching the streams?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "# This can happen because the official docs recommend detaching # the streams to get binary streams. Some code might do this, so # we need to deal with this case explicitly.",
+     "line": 178
+    }
+   ]
+  },
+  {
+   "made": true,
+   "turnedFrom": "How does req.fresh integration correctly trigger 304 responses across various middleware orders?",
+   "repo": "expressjs/express",
+   "question": "Why does a fresh request get the full response and never a 304?",
+   "citations": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "if (req.fresh) this.status(304);",
+     "line": 196
+    }
+   ]
+  }
+ ]
+}

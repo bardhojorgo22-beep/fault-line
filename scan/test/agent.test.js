@@ -797,8 +797,9 @@ test('the second reader: a claim its quote does not show is sent back with the c
   assert.equal(run.brief.how_it_works.length, 0);
   assert.ok(run.rejected.some(r => r.by === 'second reader' && r.citations?.length), 'what the reader refused keeps what it had quoted');
   assert.equal(run.brief.at_risk[0].support, 'partly');
-  assert.equal(run.brief.questions[0].support, undefined, 'questions are not claims and are not judged');
-  assert.doesNotMatch(judged[0].input[0].content[0].text, /Question:/);
+  assert.equal(run.brief.questions[0].support, undefined, 'a question is never marked as shown');
+  assert.match(judged[0].input[0].content[0].text, /Question: Why does the order matter/);
+  assert.match(judged[0].system_instruction, /takes for granted/);
   assert.deepEqual(run.checks.map(c => [c.rejected, c.support.notShown]), [[0, 1], [0, 1]]);
   await Sentry.flush(1000);
   assert.ok(spans().some(s => s.name === 'invoke_agent support-judge' && attr(s, 'claims_not_shown') === 1));
@@ -807,6 +808,42 @@ test('the second reader: a claim its quote does not show is sent back with the c
   assert.equal(down.brief.how_it_works.length, 1, 'if the second reader cannot be asked, the git check stands alone');
   assert.equal(down.checks.at(-1).support, null);
   assert.ok(down.steps.some(s => s.label === 'Second reader unavailable'));
+});
+
+test('the second reader: a question that has its quotes the wrong way round is sent back, then left out', { skip: !hasGit() && 'git is not available' }, async () => {
+  resetPacing(); SENT.length = 0;
+  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  const fx = fixtureWithPeople();
+  const gh = github(fx, []);
+  let seenByScan = null;
+  const result = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh, inspect: x => { seenByScan = x; } });
+  const base = { evidence: makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, ...seenByScan, fetchImpl: gh }), person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_turned', sleep: async () => {} };
+  const note = { type: 'file', path: 'src/core.js', quote: 'NOTE: the order matters here' };
+  const first = { ...goodBrief('nobody'), questions: [{ question: 'Why does the order not matter here?', why: 'It can be changed freely.', citations: [note] }, { question: 'What breaks if the order changes?', citations: [note] }] };
+  const fixed = { ...goodBrief('nobody'), at_risk: [], how_it_works: [], questions: [{ question: 'Which callers wait for start()?', citations: [{ type: 'file', path: 'src/core.js', quote: "return 'ready';" }] }] };
+  const verdict = text => (/Question/.test(text) ? (/not matter/.test(text) ? 'contradicted' : 'fits') : 'shown');
+  const judged = []; const bodies = [];
+  const read = [['read_file', { path: 'src/core.js' }]];
+  const run = await runAgent({ ...base, fetchImpl: model([read, [['submit_brief', first]], [['submit_brief', fixed]]], bodies, { verdict, judged }) });
+  assert.match(judged[0].input[0].content[0].text, /reason given: It can be changed freely\./, 'the reason is read too: it can be the part that is wrong');
+  assert.match(JSON.stringify(bodies.at(-1).input), /the wrong way round|right way round/);
+  assert.deepEqual(run.brief.questions.map(q => q.question), ['What breaks if the order changes?', 'Which callers wait for start()?']);
+  assert.ok(run.brief.questions.every(q => q.support === undefined));
+  assert.deepEqual(run.checks.map(c => [c.support.questions, c.support.contradicted, c.support.notShown]), [[2, 1, 0], [1, 0, 0]]);
+  await Sentry.flush(1000);
+  const [first1] = spans().filter(s => s.name === 'invoke_agent support-judge');
+  assert.deepEqual(['claims_judged', 'questions_judged', 'questions_contradicted'].map(k => attr(first1, k)), [4, 2, 1]);
+  const asked = JSON.parse(attr(spans().find(s => s.name.startsWith('decide ')), 'gen_ai.input.messages'))[0].questions;
+  assert.deepEqual(Object.keys(asked.item_5.criteria), ['fits', 'contradicted'], 'the decision span asks of a question what the reader was asked');
+
+  // Never put right: it is left out and listed. An answer of the wrong kind removes nothing.
+  const kept = await runAgent({ ...base, fetchImpl: model([read, [['submit_brief', first]]], [], { verdict }) });
+  assert.ok(kept.brief.questions.every(q => !/not matter/.test(q.question)) && kept.rejected.some(r => r.section === 'questions' && r.by === 'second reader'));
+  const odd = await runAgent({ ...base, fetchImpl: model([read, [['submit_brief', first]]], [], { verdict: text => (/Question/.test(text) ? 'not_shown' : 'fits') }) });
+  assert.equal(odd.brief.questions.length, 2);
+  assert.equal(odd.brief.how_it_works.length, kept.brief.how_it_works.length);
+  assert.equal(odd.brief.how_it_works[0].support, undefined, 'a claim nobody judged is not marked');
+  await Sentry.flush(1000); // so that these runs' spans do not arrive in the next test
 });
 
 test('lines that arrive in the same turn as the brief do not count as read when it was written', { skip: !hasGit() && 'git is not available' }, async () => {
