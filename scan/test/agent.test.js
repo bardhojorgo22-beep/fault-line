@@ -567,9 +567,10 @@ test('a run served from memory comes with a follow-up token that still works', {
   const scanned = await analyzeRepo({ owner: 'octo', repo: 'open' }, { fetchImpl: gh });
   const secret = 'a-test-secret-of-enough-length-000000';
   const { openFollow } = await import('../../api/_lib/agent/follow.js');
+  let outcome;
   const ask = async () => {
     const events = [];
-    await runFor({
+    outcome = await runFor({
       cfg: { key: 'test-key-not-real', secret, models: ['gemini-3.5-flash-lite'] }, ref: { owner: 'octo', repo: 'open' }, personId: scanned.people[0].id,
       fetchImpl: withModel(gh, model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody else has changed these files')]]], [])), write: m => events.push(m),
     });
@@ -582,6 +583,7 @@ test('a run served from memory comes with a follow-up token that still works', {
   try {
     const again = await ask();
     assert.equal(again.cached, true);
+    assert.equal(outcome, 'cached'); // which the endpoint does not count against the day
     assert.ok(openFollow(secret, again.followToken), 'the token is new, not the one that has expired');
   } finally { Date.now = real; }
 });

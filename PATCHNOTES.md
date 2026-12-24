@@ -125,6 +125,8 @@ leave, and download a plan for handing it over.
 - The check could accept a suggested successor on the strength of a seventh citation, which it never checks or shows.
 - A live scan on the main page that was cut off midway showed the browser's own error ("Unterminated string in
   JSON…", "network error") instead of a sentence.
+- Agent requests that asked no model (an answer already saved, a contributor who is not in the repository) still
+  used up the day's 60 live runs, which all visitors share.
 
 In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_LOG.md)):
 - A claim could pass with a real quote that showed nothing; the second reader was added for this.
