@@ -1,14 +1,15 @@
 // What the agent page works out from a run before it draws it, checked on the saved runs it opens with.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { rowsFromSpans, rowsFromSteps, readerReasons, itemTexts, verdicts, seconds } from '../../web/src/trace-rows.js';
-import { struck, score, firstDoubt, keySentence, forReader, refused, sentBack } from '../../web/src/story.js';
+import { readFileSync, statSync } from 'node:fs';
+import { rowsFromSpans, rowsFromSteps, readerReasons, itemTexts, verdicts, seconds, pacing } from '../../web/src/trace-rows.js';
+import { struck, quotedBy, score, firstDoubt, keySentence, forReader, refused, sentBack } from '../../web/src/story.js';
 import { markdown } from '../../web/src/agent-view.js';
 
 const saved = name => JSON.parse(readFileSync(new URL(`../../web/public/agent-runs/${name}`, import.meta.url), 'utf8'));
 const index = saved('index.json');
 const runs = index.map(r => ({ ...r, run: saved(`${r.slug}.json`), spans: saved(`${r.slug}.trace.json`) }));
+const bySlug = slug => runs.find(r => r.slug === slug);
 
 test('every saved run draws as a waterfall with both checks and no step of no length', () => {
   for (const { slug, run, spans } of runs) {
@@ -27,8 +28,28 @@ test('a span still running draws before it has any attributes', () => {
   assert.deepEqual(rows.map(r => [r.kind, r.open, r.title]), [['model', true, 'Model is thinking']]);
 });
 
-test('the first run on the page shows a doubt from the code, and no struck claim that the brief also keeps', () => {
-  const { run } = runs[0];
+test('the run the page opens with had a claim thrown out, and shows what that claim had quoted', () => {
+  const first = runs.find(r => r.backed < r.claims);
+  assert.equal(first.slug, runs[0].slug, 'the first chip is the run that opens');
+  const out = struck(first.run);
+  assert.ok(out, `${first.slug}: nothing to show`);
+  assert.ok(out.quoted, `${first.slug}: the quote is not recorded`);
+  // Nothing on screen is made up: the words are in the run's own record of the refusal.
+  const record = first.run.rejected.find(r => r.text === out.text);
+  assert.ok(JSON.stringify(record).includes(JSON.stringify(out.quoted.quote).slice(1, -1)), out.quoted.quote);
+});
+
+test('the quote beside a thrown-out claim comes from its citations or from the check\'s reason, else nothing', () => {
+  const missing = { reasons: ['the quoted text is not in the lines read from a/b.py: "def prepare("'] };
+  assert.deepEqual(quotedBy(missing), { quote: 'def prepare(', path: 'a/b.py', line: null, missing: true });
+  const cited = { citations: [{ type: 'commit', sha: 'abc1234' }, { type: 'file', path: 'c.js', line: 7, quote: 'function f() {' }], reasons: ['a second reader says so'] };
+  assert.deepEqual(quotedBy(cited), { quote: 'function f() {', path: 'c.js', line: 7, missing: false });
+  assert.equal(quotedBy({ reasons: ['it cites nothing'] }), null);
+  assert.equal(quotedBy(null), null);
+});
+
+test('a doubt is quoted from the code, and no struck claim that the brief also keeps is featured', () => {
+  const { run } = bySlug('tornadoweb-tornado');
   const doubt = firstDoubt(run);
   assert.equal(keySentence(doubt.quote)[1], 'I don\'t really understand why.');
   assert.equal(keySentence(doubt.quote).join(''), doubt.quote);
@@ -76,7 +97,7 @@ test('a reason is put under a "partly" claim only when it is that claim\'s', () 
 });
 
 test('an entry the model filed with no sentence is not counted as a claim thrown out', () => {
-  const careful = runs[0].run.follows.find(f => f.follow === 'careful');
+  const careful = bySlug('tornadoweb-tornado').run.follows.find(f => f.follow === 'careful');
   assert.equal(careful.rejected.length, 3);
   assert.equal(refused(careful).length, 2);
   const blank = 'claim: there is no text: put one sentence in the "claim" field';
@@ -93,7 +114,7 @@ test('every verdict the second reader row shows has the claim it is about', () =
     }
   }
   // On tornado the third item is the first claim about what the code does, not the third claim of the brief.
-  const [tornado] = runs;
+  const tornado = bySlug('tornadoweb-tornado');
   const first = tornado.spans.find(s => s.op === 'gen_ai.decide' && s.ok);
   assert.equal(itemTexts(first, tornado.spans, tornado.run.brief).get(3), tornado.run.brief.how_it_works[0].claim);
 });
@@ -107,4 +128,36 @@ test('the download prints each place a claim cites once', () => {
       lines = [];
     }
   }
+});
+
+test('a replay gives each step the same time, however long the step took', () => {
+  for (const { slug, run, spans } of runs) {
+    const rows = rowsFromSpans(spans, run.steps);
+    const total = Math.max(...rows.map(r => r.at + r.ms));
+    const pace = pacing(rows, total);
+    const starts = [...new Set(rows.map(r => r.at))].sort((a, b) => a - b);
+    assert.ok(pace.ms >= 3000 && pace.ms <= 8000, `${slug}: ${pace.ms} ms`);
+    // Each start is reached after an equal share of the time, so the longest call holds the screen no longer than others.
+    starts.forEach((at, i) => assert.ok(Math.abs(pace.at(i / starts.length) - at) < 1e-6, `${slug}: step ${i}`));
+    assert.equal(pace.at(1), total);
+    assert.equal(pace.at(7), total);
+    let last = -1;
+    for (let i = 0; i <= 200; i++) { const t = pace.at(i / 200); assert.ok(t >= last, `${slug}: time ran back`); last = t; }
+  }
+  assert.equal(pacing([], 100).at(1), 100);
+  assert.equal(pacing([{ at: 5 }], 5).at(0.5), 5);
+});
+
+test('every Sentry screenshot is small, lazy, described, and says which run it is not', () => {
+  const file = path => new URL(`../../web/${path}`, import.meta.url);
+  const sources = readFileSync(file('agent.html'), 'utf8') + readFileSync(file('src/agent-view.js'), 'utf8');
+  const shown = [...new Set([...sources.matchAll(/\/sentry\/[\w-]+\.webp/g)].map(m => m[0]))];
+  assert.equal(shown.length, 3);
+  for (const src of shown) assert.ok(statSync(file(`public${src}`)).size < 80_000, `${src} is too big`);
+  const html = readFileSync(file('agent.html'), 'utf8');
+  const images = [...html.matchAll(/<img [^>]*src="\/sentry\/[^>]*>/g)].map(m => m[0]);
+  assert.equal(images.length, 2);
+  for (const img of images) assert.ok(/loading="lazy"/.test(img) && /alt="[^"]{40,}"/.test(img) && /width="\d+" height="\d+"/.test(img), img);
+  assert.match(sources, /Not the run above/);
+  assert.match(html, /nothing was billed/);
 });

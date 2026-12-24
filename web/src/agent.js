@@ -7,7 +7,7 @@ import './agent.css';
 import './doubts.css';
 import { h, replace, plural, reducedMotion, num, focusOn, say, skipLink } from './dom.js';
 import { scanRepo, ApiError } from './api.js';
-import { runHead, traceCard, storyColumn, briefView, layout } from './agent-view.js';
+import { runHead, traceCard, storyColumn, sentryShot, briefView, layout } from './agent-view.js';
 import { traced } from './trace.js';
 import { fileIndex } from '../../scan/repograph.js';
 import { parseRepo } from '../../scan/repo-url.js';
@@ -34,10 +34,11 @@ function busy(on) {
 function show(run, { note = null, follow = null, spans = run.spans, card = traceCard(run, spans) } = {}) {
   let brief = null;
   const showTurn = id => card.openTurn(id);
-  const story = storyColumn(run, { show: part => brief.show(part), showTurn, spans });
+  const ctx = { show: part => brief.show(part), showTurn, spans };
+  const story = storyColumn(run, ctx);
   brief = briefView(run, note, { follow, showTurn, spans });
-  const head = runHead(run);
-  layout(stage, head, h('div', { class: 'ag-over' }, card.el, story), brief);
+  const head = runHead(run, ctx);
+  layout(stage, head, h('div', { class: 'ag-over' }, card.el, story, sentryShot()), brief);
   return head.querySelector('h2');
 }
 
@@ -53,7 +54,8 @@ function current(slug) {
 }
 
 let shown = null; // the saved run on the stage
-async function openSaved(slug, { scroll = false, spans = 0 } = {}) {
+/** replay: play its trace once, for the reader who has just arrived. */
+async function openSaved(slug, { scroll = false, spans = 0, replay = false } = {}) {
   if (!/^[a-z0-9-]+$/.test(slug) || running) return;
   const mine = ++turn;
   const opener = document.activeElement;
@@ -65,11 +67,14 @@ async function openSaved(slug, { scroll = false, spans = 0 } = {}) {
   } catch { if (mine === turn) replace(stage, h('p', { class: 'form-error', role: 'alert' }, 'That saved run could not be loaded.')); return; }
   if (mine !== turn) return;
   const recorded = new Map((run.follows || []).map(f => [f.follow, f]));
+  const card = traceCard(run, trace);
   const title = show(run, {
+    card,
     spans: trace,
     note: `A saved run, recorded ${run.startedAt.slice(0, 10)} with the live agent: a real run, not an example written by hand.`,
     follow: { ids: [...recorded.keys()], ask: async id => ({ run: recorded.get(id), note: 'Recorded with the live agent, as the brief was.' }) },
   });
+  if (replay) card.main.autoplay();
   // Chosen by hand: take the keyboard to the run, which also says which one this is, unless it has moved on since.
   if (scroll && [opener, document.body].includes(document.activeElement)) {
     focusOn(title);
@@ -87,8 +92,9 @@ async function savedRuns() {
         h('span', { class: 'ag-owner' }, `${owner}/`), name);
     }));
   const asked = location.hash.slice(1);
-  const first = index.find(r => r.slug === asked) || index[0];
-  openSaved(first.slug, { spans: first.spans });
+  // Else one where a check threw something out, so that this is seen first, also after the runs are recorded again.
+  const first = index.find(r => r.slug === asked) || index.find(r => r.backed < r.claims) || index[0];
+  openSaved(first.slug, { spans: first.spans, replay: true });
 }
 // An address typed or followed in a tab that is already open.
 window.addEventListener('hashchange', () => {
@@ -175,7 +181,7 @@ async function investigate(repo, person) {
   shown = null;
   errorLine.textContent = '';
   const card = traceCard(null);
-  const pending = h('h2', null, `${person.label} of ${repo}`);
+  const pending = h('h2', null, `If ${person.label} leaves ${repo}`);
   const head = h('header', { class: 'ag-run-head' }, pending, h('p', { class: 'ag-run-facts' }, 'Running now. Watch each step below as the agent takes it.'));
   const status = h('aside', { class: 'ag-story ag-waiting', 'aria-label': 'What came of the run' },
     h('p', { class: 'ag-score' }, h('strong', null, 'Working')),

@@ -301,6 +301,26 @@ export function reading(spans) {
   return lines;
 }
 
+/**
+ * A replay gives each step the same time on screen, however long it took: in a run where one call is most of the clock,
+ * the other steps would otherwise flash past. Steps that started at the same moment appear together.
+ * -> { ms: how long it plays, at(part from 0 to 1): the time on the run's own clock }
+ */
+export function pacing(rows, total) {
+  const stops = [...new Set(rows.map(r => r.at))].sort((a, b) => a - b);
+  if (!stops.length) stops.push(0);
+  stops.push(Math.max(total, stops.at(-1)));
+  const steps = stops.length - 1;
+  return {
+    ms: Math.min(8000, Math.max(3000, steps * 400)),
+    at(part) {
+      const x = Math.min(1, Math.max(0, part)) * steps;
+      const i = Math.min(steps - 1, Math.floor(x));
+      return stops[i] + (stops[i + 1] - stops[i]) * (x - i);
+    },
+  };
+}
+
 /** A round step for the time axis: at most four or five marks. */
 export function tick(total) {
   const rough = total / 4.5;

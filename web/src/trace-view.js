@@ -1,7 +1,7 @@
 // The trace of a run on screen: a waterfall on one clock, each row a step that opens. It fills in while a visitor's own
 // run happens, and can be replayed afterwards. The rows come from trace-rows.js; only text ever goes into the page.
 import { h, replace, num, plural, reducedMotion } from './dom.js';
-import { rowsFromSpans, rowsFromSteps, tick, seconds, verdicts, itemTexts, reading, FAILURE } from './trace-rows.js';
+import { rowsFromSpans, rowsFromSteps, pacing, tick, seconds, verdicts, itemTexts, reading, FAILURE } from './trace-rows.js';
 
 /** A box that scrolls by itself has to take the keyboard, or what is below its edge cannot be read without a mouse. Only
     while it does scroll: otherwise it would be a stop with nothing to do. */
@@ -91,7 +91,11 @@ function inside(r, ctx) {
     ]), sentrySide([span])];
   }
   if (r.kind === 'scan') {
-    return [h('ul', { class: 'ag-parts' }, r.spans.slice(1).map(s => h('li', null, s.name, ' ', h('span', { class: 'ag-ms' }, seconds(s.ms))))), sentrySide(r.spans)];
+    return [
+      h('p', { class: 'muted' }, 'A program reads the history and the imports. No model is used.'),
+      h('ul', { class: 'ag-parts' }, r.spans.slice(1).map(s => h('li', null, s.name, ' ', h('span', { class: 'ag-ms' }, seconds(s.ms))))),
+      sentrySide(r.spans),
+    ];
   }
   if (r.kind === 'file') {
     const out = String(attr(span, 'gen_ai.tool.call.result') ?? '');
@@ -103,8 +107,15 @@ function inside(r, ctx) {
 
 /* The waterfall */
 
-/** label: what this trace is. -> { el, span(), step(), doing(), finish(), open() } */
-export function traceView({ label, live = false }) {
+// What the colours of the bars mean. The rows say it in words too: a refusal is never only red.
+const KEYS = [['model', 'model'], ['tool', 'tool'], ['check', 'passed'], ['bad', 'failed or refused'], ['wait', 'waiting']];
+const colourKey = () => h('span', { class: 'ag-legend' }, KEYS.map(([kind, word]) => h('span', null, h('i', { class: `ag-swatch k-${kind}` }), word)));
+
+// A click or a key press anywhere ends a replay: the reader wants the whole picture. A swipe that scrolls is neither.
+const ENDS_REPLAY = ['pointerup', 'keydown'];
+
+/** label: what this trace is. legend: say what the colours mean. -> { el, replay, autoplay(), span(), step(), doing(), finish() } */
+export function traceView({ label, live = false, legend = false }) {
   const spans = new Map();
   let steps = [];
   let checks = null;
@@ -116,7 +127,7 @@ export function traceView({ label, live = false }) {
   const items = new Map();
 
   const list = h('ol', { class: 'ag-rows', 'aria-label': `${label}: steps in order` });
-  const axis = h('div', { class: 'ag-axis', 'aria-hidden': 'true' }, h('span', null), h('span', null), h('span', { class: 'ag-axis-track' }), h('span', null));
+  const axis = h('div', { class: 'ag-axis', 'aria-hidden': 'true' }, h('span', null), legend ? colourKey() : h('span', null), h('span', { class: 'ag-axis-track' }), h('span', null));
   const pending = h('p', { class: 'ag-doing', role: 'status' }); // emptied, never hidden, so a screen reader hears what appears in it
   const replay = h('button', { type: 'button', class: 'quiet ag-replay', hidden: true, onClick: () => (replaying ? stop() : play()) }, 'Replay');
   const el = h('div', { class: 'ag-wf' }, axis, list, pending);
@@ -218,26 +229,41 @@ export function traceView({ label, live = false }) {
     if (!running && ticker) { clearInterval(ticker); ticker = null; }
   }
 
-  /* Replay: the same rows, filled in again at their own pace, sped up. Nothing moves in the page but the bars. */
+  /* Replay: the same rows, filled in again one step after another. Nothing moves in the page but the bars, and the
+     keyboard stays where it was. */
+  const interrupt = event => {
+    // A press that works the button is left to the button: stopped here, it would at once start again.
+    const press = event.type === 'pointerup' || event.key === 'Enter' || event.key === ' ';
+    if (event.target !== replay || !press) stop();
+  };
   function play() {
-    const took = Math.min(9000, Math.max(3500, total / 5));
-    const from = performance.now();
-    replay.textContent = 'Stop the replay';
-    el.classList.add('replaying');
-    const frame = () => {
-      const t = ((performance.now() - from) / took) * total;
-      if (t >= total || !el.isConnected) return stop();
+    const pace = pacing(rows, total);
+    const show = t => {
       el.style.setProperty('--now', `${(t / total) * 100}%`);
       for (const it of items.values()) place(it, it.row, t);
+    };
+    let from = null; // the first frame's time, so that a replay in a tab not yet looked at waits for the reader
+    const frame = now => {
+      from ??= now;
+      const part = (now - from) / pace.ms;
+      if (part >= 1 || !el.isConnected) return stop();
+      show(pace.at(part));
       replaying = requestAnimationFrame(frame);
     };
+    replay.textContent = 'Stop';
+    replay.setAttribute('aria-label', 'Stop the replay');
+    el.classList.add('replaying');
+    for (const type of ENDS_REPLAY) window.addEventListener(type, interrupt, true);
+    show(pace.at(0)); // at once, so that the finished picture is not seen first
     replaying = requestAnimationFrame(frame);
   }
   function stop() {
     cancelAnimationFrame(replaying);
     replaying = null;
+    for (const type of ENDS_REPLAY) window.removeEventListener(type, interrupt, true);
     el.classList.remove('replaying');
     replay.textContent = 'Replay';
+    replay.removeAttribute('aria-label');
     for (const it of items.values()) place(it, it.row);
   }
 
@@ -248,6 +274,8 @@ export function traceView({ label, live = false }) {
   return {
     el,
     replay,
+    /** Plays once, unprompted, where the button is offered: not for a reader who asked for less motion. */
+    autoplay() { if (!replay.hidden && !replaying) play(); },
     span(s) {
       const had = spans.get(s.id);
       spans.set(s.id, s.open ? { ...s, seen: performance.now() } : s);

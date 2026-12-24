@@ -68,6 +68,10 @@ leave, and download a plan for handing it over.
 - The engine can name its link types in explanations, can treat "depends on a stalled item" as a delay instead of a
   stop, and can use "has worked on this" to suggest backups. The Jira app uses none of these and behaves as before
   (its 121 tests pass).
+- The agent page explains itself on the first screen (24 December): three steps under the title; it opens on a saved
+  run where a check threw a claim out, shown beside the trace with what it had quoted; that run's steps fit a
+  1280x800 window, with a colour key and a chevron on each row; the trace plays once on arrival, step by step; and three
+  real Sentry screenshots show what the drawing is a drawing of.
 
 ## Fixed (bugs found in this week's new code while testing it)
 - Source files under a `bin/` folder were skipped, which hid real code such as Rust's `src/bin/`. They now count;

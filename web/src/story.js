@@ -23,8 +23,23 @@ export const isBlank = reason => /(^|: )there is no text:/.test(reason);
 export const lostAt = check => check.rejected + (check.support?.notShown || 0) - (check.reasons || []).filter(isBlank).length;
 
 /**
+ * The quote a thrown-out claim rested on, to be shown beside it: from the citations kept with it, else from the program's
+ * reason, which names a quote it could not find. -> { quote, path, line, missing } or null. Nothing is made up: a run
+ * that recorded neither gets null.
+ */
+export function quotedBy(rejected) {
+  const cite = (rejected?.citations || []).find(c => c.type === 'file' && c.quote);
+  if (cite) return { quote: cite.quote, path: cite.path, line: cite.line ?? null, missing: false };
+  for (const reason of rejected?.reasons || []) {
+    const m = /the quoted text is not in the lines read from (.+?): "(.*)"$/s.exec(reason);
+    if (m) return { quote: m[2], path: m[1], line: null, missing: true };
+  }
+  return null;
+}
+
+/**
  * The one refusal to show first: the second reader's, in the brief or else in a follow-up turn of the same
- * conversation; failing that, the program's. -> { text, why, by: 'reader' | 'check', turn } or null.
+ * conversation; failing that, the program's. -> { text, why, by: 'reader' | 'check', turn, quoted } or null.
  */
 export function struck(run) {
   const kept = [...run.brief.at_risk, ...run.brief.how_it_works];
@@ -33,11 +48,11 @@ export function struck(run) {
     for (const r of (turn || run).rejected || []) {
       const why = r.reasons.map(readerWords).find(Boolean);
       if (!r.text || r.by !== 'second reader' || !why || kept.some(c => c.support === 'shown' && alike(c.claim, r.text))) continue;
-      return { text: r.text, why, by: 'reader', turn };
+      return { text: r.text, why, by: 'reader', turn, quoted: quotedBy(r) };
     }
   }
   const r = (run.rejected || []).find(x => x.text && x.by !== 'second reader');
-  return r ? { text: r.text, why: r.reasons.map(forReader).join(' '), by: 'check', turn: null } : null;
+  return r ? { text: r.text, why: r.reasons.map(forReader).join(' '), by: 'check', turn: null, quoted: quotedBy(r) } : null;
 }
 
 /** How many claims the checks sent back on the way to this brief, including those filed again and then kept. */
