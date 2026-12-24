@@ -7,6 +7,8 @@ Work is on the branch `cloud/polish`; nothing more goes to `main` or the live si
 ## Put the laptop back when you are home
 - **`monitor-timeout-ac` must go back to 10.** It was set to 0 (screen never off on mains) on 24 Dec so the laptop stays
   reachable. Undo: `powercfg /change monitor-timeout-ac 10`.
+- **The locked-screen timeout on mains was 30 seconds** and was set to 0 (never) on 24 Dec. Undo:
+  `powercfg /setacvalueindex SCHEME_CURRENT SUB_VIDEO VIDEOCONLOCK 30` then `powercfg /setactive SCHEME_CURRENT`.
 - Screen brightness was set from 100% to 0%. Turn it back up.
 - Remote Control now starts with every session (`remoteControlAtStartup: true` in `.claude\settings.json`). Keep it or
   remove it, as you like.
