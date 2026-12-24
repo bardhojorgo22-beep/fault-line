@@ -184,6 +184,8 @@ Done: `/agent` first screen redesigned, eight proven bugs fixed, explainer rewri
 4. [S] Retake the four narrow or uncropped article screenshots listed above.
 5. [after 3 and 4] Judge round 4.
 6. Done 24 December: v41 alone beats v40 on new repositories (`AGENT_LOG.md` §46). Built on `next/live`; waits for a yes.
+6b. [quota, after 09:00 on 25 Dec] `next/v43`: write the rule, compare with v40 on five new repositories, record the five
+   saved runs again, update the pinned page tests and the article's numbers on that branch, then ask Joani.
 7. [needs quota, M] Find why v42's claims are weaker: compare the refused claims of its development runs, not the
    held-out ones.
 8. [S] Record the five saved runs again with v40 on a branch, so the tornado run no longer suggests an AI as successor.

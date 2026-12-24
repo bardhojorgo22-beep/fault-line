@@ -572,6 +572,23 @@ One v41 run had the model ask for a tool called `default_submit_brief`, which do
 rule that is a new kind of error, though v41 does not touch tool names. v40 passed 79% here and 98% on the five of §45:
 five runs swing a lot, so read the direction, not the figure. The replay of §44 points the same way.
 
+## 47. Three things that re-recording the saved runs turned up (24 December, early afternoon)
+The five saved runs were recorded again with version 41, to see them before asking to put it live. All 73 file quotes and 3
+commit subjects matched GitHub. Claims fully shown went from 17 of 30 to 21 of 31; one run each, so not a measure.
+
+- **A successor made of one commit.** The new tornado run proposed someone who had changed 44 of the files, in their only
+  commit. The list of candidates ranked by files alone. Without a model, on 17 public repositories: the old first choice had
+  under three commits in 5 of 16; putting such people last replaces 2 of those (the other 3 had nobody better).
+- **A username in a profile link.** `scripts/agent-privacy-check.mjs` counted 2 name parts getting through on fastify: a
+  `github.com/<name>` link in `package.json` whose name had been removed. Profile links now lose the handle; 2 became 0.
+  **This is still so on the live site.**
+- **Refused claims lose their quotes.** The server removed citations from every refused claim before saving, so the page's
+  first screen could rarely show what had been quoted. The second reader's refusals have passed the git check, so theirs
+  are kept now; the git check's are still left out.
+
+The fixes are on `next/v43` with 249 tests passing. To do: measure v43 against v40 on new repositories, record the five
+runs again, then ask.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
