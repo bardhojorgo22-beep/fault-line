@@ -290,3 +290,10 @@ async function liveState() {
 skipLink();
 savedRuns();
 liveState();
+
+// Sent here from a repository's handover plan ("#try=owner/name"): list its people straight away. No model is asked.
+if (location.hash.startsWith('#try=') && parseRepo(location.hash.slice(5))) {
+  input.value = location.hash.slice(5);
+  findForm.requestSubmit();
+  findForm.scrollIntoView();
+}

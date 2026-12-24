@@ -390,7 +390,15 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
       firstSentence(impact),
       sourceSentence(impact),
       planSentence(impact),
+      agentSentence(),
       folderList(plan));
+  }
+
+  /** The way on to the agent, for public repositories only. The name travels after "#", which never reaches a server. */
+  function agentSentence() {
+    if (ds.kind !== 'repo' || ds.private) return null;
+    return h('p', { class: 'plan-intro' }, h('a', { href: `/agent#try=${ds.title}` }, 'Have the handover agent write it up'),
+      ': it reads the code and drafts a brief in which every claim is checked.');
   }
 
   /** "Do the first 3 folders (a/, b/ and c/) and stalled files go from 113 to 79", with what really changes. */
