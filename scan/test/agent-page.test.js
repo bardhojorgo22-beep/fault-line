@@ -280,6 +280,13 @@ test('a run cut off before it finished says so, and the agent\'s own refusal is 
   for (const broken of [true, false]) await assert.rejects(readRun(streamed([step, refusal], broken)), e => e.code === 'daily_quota' && e.message === 'No quota left. (Sentry trace abc)');
 });
 
+test('a connection that goes silent is given up, and a note that had arrived is kept', async () => {
+  const silent = pieces => ({ body: new ReadableStream({ start(c) { for (const p of pieces) c.enqueue(new TextEncoder().encode(p)); } }) });
+  const step = line({ type: 'step', step: { n: 1 } });
+  await assert.rejects(readRun(silent([step]), () => {}, 30), e => e.code === 'silent' && /Nothing has arrived for a while/.test(e.message));
+  assert.deepEqual(await readRun(silent([step, line({ type: 'result', run: { person: 'Contributor 1' } })]), () => {}, 30), { person: 'Contributor 1' });
+});
+
 test('a successor the program named is said to be the program\'s, once, in the download too', () => {
   const { run } = bySlug('tornadoweb-tornado');
   const reason = 'Contributor 5 has changed 40 of the 271 files where Contributor 1 is the main author, most recently active on 2026-12-01.';
