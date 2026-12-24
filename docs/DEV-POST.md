@@ -234,6 +234,8 @@ Version 42 also gives the agent the files the handover plan says to read in the 
 
 The brief covers far more of what a successor opens first. The price is a smaller share of claims fully shown, and more tokens. Eight runs a side is a small sample, and none of these repositories was held out.
 
+Then came the test that decided it. Before deploying, the live version 40 and version 42 each ran five of the held-out repositories, once each. Version 42 passed a smaller share of its claims (56 of 61, against 54 of 55), fewer were fully shown (20 of 36, against 27 of 35), and the agent took 30 s against 18 s on average. So version 42 is not on the live site. On the development repositories it had looked like an improvement.
+
 ## Traces and Screenshots
 
 ![The quota monitor's Issue](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-10-monitor-fired.jpg)

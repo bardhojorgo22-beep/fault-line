@@ -326,8 +326,12 @@ the agent the files the plan says to read first: against version 41, on four rep
 of 48 of them instead of 16. The share of claims fully shown fell from 86% to 80%. It is a small sample with nothing
 held back.
 
-**What would you do next?** Have a person grade claims, record the saved runs again, and run version 42 on all 14
-repositories. Say only the ones you mean.
+**Then why is version 40 still the live one?** Before deploying, 40 and 42 each ran five repositories that neither was
+tuned on. Version 42 passed a smaller share of claims (56 of 61 against 54 of 55), fewer were fully shown (20 of 36
+against 27 of 35) and it was slower (30 s against 18 s). So it stayed off the site.
+
+**What would you do next?** Have a person grade claims, record the saved runs again, and find out why covering more
+files made the claims weaker. Say only the ones you mean.
 
 ## Where the code is
 
@@ -346,6 +350,6 @@ repositories. Say only the ones you mean.
 ## Check these again when things change
 
 - Saved runs recorded again: every number in sections 2 and 5.
-- Version 42 put on the live site: the live version number in section 5.
+- A newer agent version put on the live site: the live version number in section 5.
 - A new design of `/agent`: "The website" in section 3.
 - Before you say you saw them, open the dashboard, the monitor's Issue and one conversation in Sentry.

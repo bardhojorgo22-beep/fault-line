@@ -178,9 +178,19 @@ Done: `/agent` first screen redesigned, eight proven bugs fixed, explainer rewri
 
 1. Done 24 December: both measured and merged (`AGENT_LOG.md` §44). Still open: small setup scripts in the first-week
    list draw claims that cannot be quoted, and a quote that ends on an open bracket is not completed (2 of 56).
-2. [needs Joani's yes] Deploy, then one live run and a check of both pages. Freeze is 26 December 20:00.
+2. Done 24 December: `cloud/polish` with agent v40 deployed, after v42 failed the gate (`AGENT_LOG.md` §45).
 3. [needs quota] Re-record the five saved runs, then redo the article's saved-run table, the "of 30" counts and the
    explainer's psf/requests figures.
 4. [S] Retake the four narrow or uncropped article screenshots listed above.
 5. [after 3 and 4] Judge round 4.
+6. [needs quota, S] v41 alone (fuller quotes, no first-week files) against v40, on repositories not used before. If it
+   wins, ask Joani before putting it live.
+7. [needs quota, M] Find why v42's claims are weaker: compare the refused claims of its development runs, not the
+   held-out ones.
+8. [S] Record the five saved runs again with v40 on a branch, so the tornado run no longer suggests an AI as successor.
+   Putting them live needs Joani's yes.
+9. [S, no quota] Retake the narrow article screenshots in Sentry (`10-click-to-brief`, `19-failed-run`,
+   `new-15-conversation-turns`) and crop `new-10-monitor-fired`.
+10. [S, no quota] Check `fix/unpack-cap` (fetched history can unpack to 1.2 GB): tested? If so, ask Joani to deploy it.
+11. [no quota] Attack the new `/agent` page and endpoint as someone trying to break them, on the local copy.
 

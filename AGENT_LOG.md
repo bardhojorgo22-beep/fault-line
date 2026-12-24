@@ -542,6 +542,21 @@ repositories is held out, and agent time (31.8 s and 19.4 s) depends too much on
 to make claims about. Trace `0d53d52888b249ef88b2185c094215e2` (local run, not looked up in Sentry). Not fixed: quotes
 that end on an open bracket were 32 of 232 claims in v39 and are 2 of 56 in v42.
 
+## 45. The deploy gate: v42 fails on repositories it was not tuned on (24 December, 11:40 to 12:15)
+Rule, written down first (`eval/results/compare-24dec.md`): five held-out repositories, one run each per version, deploy
+v42 only if it passes at least as large a share of claims as v40 and shows no new kind of error.
+
+| Five runs each | v40 (live) | v42 |
+|---|---|---|
+| Claims passed | 54 of 55 | 56 of 61 |
+| Claims fully shown, frozen grader | 27 of 35 | 20 of 36 |
+| Agent time, mean | 18.2 s | 30.2 s |
+| Input tokens per run, mean | 21,273 | 46,512 |
+| Model calls refused as overloaded | 1 | 9 |
+
+v42 is not deployed. On the four development repositories (§44) it had looked like a gain, at a smaller cost. Why it
+writes weaker claims on unseen code is not yet known. Part of the time difference may be how busy the model service was.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
