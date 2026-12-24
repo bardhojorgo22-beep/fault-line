@@ -320,8 +320,14 @@ and they use the website's scanner.
 **Did you use AI to build it?** Yes, Claude Code wrote most of it. Then say what you yourself decided, tried and
 checked.
 
-**What would you do next?** Have a person grade claims, get better quotes, record the saved runs again and evaluate the
-newer version. Say only the ones you mean.
+**Did your later changes make it better?** In one way clearly, at a price. Version 41 quotes more of the code under a
+claim: on saved claims graded again, an average of 53 of 67 were fully shown, against 38 before. Version 42 also gives
+the agent the files the plan says to read first: against version 41, on four repositories with two runs each, it cited 39
+of 48 of them instead of 16. The share of claims fully shown fell from 86% to 80%. It is a small sample with nothing
+held back.
+
+**What would you do next?** Have a person grade claims, record the saved runs again, and run version 42 on all 14
+repositories. Say only the ones you mean.
 
 ## Where the code is
 
@@ -340,5 +346,6 @@ newer version. Say only the ones you mean.
 ## Check these again when things change
 
 - Saved runs recorded again: every number in sections 2 and 5.
+- Version 42 put on the live site: the live version number in section 5.
 - A new design of `/agent`: "The website" in section 3.
 - Before you say you saw them, open the dashboard, the monitor's Issue and one conversation in Sentry.
