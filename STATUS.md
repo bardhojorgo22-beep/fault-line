@@ -30,6 +30,12 @@ side is a small sample. Details: `AGENT_LOG.md` §45.
    tokens. One run had the model misname a tool, which the live version did not do in its five. It is built and tested on
    `next/live`. Rolling back is one command. (`AGENT_LOG.md` §46.)
 
+**Coming on 25 December, probably the better question:** `next/v43` adds three fixes to version 41 (a one-commit
+contributor no longer ranks first to take over, usernames in profile links are removed, refused claims keep their quotes;
+`AGENT_LOG.md` §47). It is not measured with the model yet. After the quota resets at 09:00 I compare it with the live
+version and record the saved runs again. **On the live site now, a `github.com/<username>` link inside a file can still
+reach the model.**
+
 ## Put the laptop back when you are home
 - **`monitor-timeout-ac` must go back to 10.** It was set to 0 (screen never off on mains) on 24 Dec so the laptop stays
   reachable. Undo: `powercfg /change monitor-timeout-ac 10`.
