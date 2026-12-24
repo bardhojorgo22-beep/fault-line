@@ -432,6 +432,12 @@ test('the endpoint refuses bad requests without reaching GitHub or the model', a
 
 const SENT = []; // every envelope item Sentry was given
 const captured = { send: async envelope => { for (const [header, payload] of envelope[1]) SENT.push({ type: header.type, payload }); return { statusCode: 200 }; }, flush: async () => true };
+/** A client of the test's own. The one before it is emptied first: it sends its counts on a timer, into the next test's list. */
+async function freshSentry() {
+  await flushSentry(1000);
+  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  SENT.length = 0;
+}
 const spans = () => SENT.filter(s => s.type === 'span').flatMap(s => s.payload.items);
 const attr = (span, key) => span.attributes[key]?.value ?? span.attributes[key];
 
@@ -498,7 +504,7 @@ const goodBrief = who => ({
 
 test('a whole run: scan, tools, a rejected claim sent back, the finished brief, and the trace of it', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   const fx = fixtureWithPeople();
   const asked = []; const bodies = [];
   const gh = github(fx, asked);
@@ -770,7 +776,7 @@ test('a second reader that is out of requests hands over to the other model', { 
 
 test('the second reader: a claim its quote does not show is sent back with the code under it, then left out', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   const fx = fixtureWithPeople();
   const gh = github(fx, []);
   let seenByScan = null;
@@ -949,7 +955,7 @@ test('a follow-up token: only what this server signed, unchanged and recent, and
 
 test('a follow-up is the same conversation: the question and earlier claims are asked, one checked claim is an answer', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   const fx = fixtureWithPeople();
   const gh = github(fx, []);
   let seenByScan = null;
@@ -1045,7 +1051,7 @@ test('a repository that is private or missing is refused before any model call o
 });
 
 test('a caller’s trace header links the run to their trace but cannot switch tracing off', async () => {
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   const id = 'a'.repeat(32);
   for (const headers of [{ 'sentry-trace': `${id}-${'b'.repeat(16)}-0` }, { 'sentry-trace': `${id}-${'b'.repeat(16)}-0`, baggage: `sentry-trace_id=${id},sentry-sampled=false,sentry-sample_rate=0` }]) {
     SENT.length = 0;
@@ -1139,7 +1145,7 @@ test('who knows a file: everyone who changed it, not only the three the scan kee
 
 test('a second reader that does not answer is asked again, and the first answer is taken', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   const fx = fixtureWithPeople();
   const gh = github(fx, []);
   let seenByScan = null;
@@ -1168,7 +1174,7 @@ test('a second reader that does not answer is asked again, and the first answer 
 
 test('a writer that does not answer is asked again, and the dropped request is not a failure', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   const fx = fixtureWithPeople();
   const gh = github(fx, []);
   let seenByScan = null;
@@ -1228,7 +1234,7 @@ test('a byte-order mark does not hide the first import', async () => {
 
 test("each claim is its own attribute, so scrubbing one leaves the others", { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   const fx = fixtureWithPeople();
   const gh = github(fx, []);
   let seenByScan = null;
@@ -1256,9 +1262,7 @@ const total = (name, where, trace) => counted(name, trace).filter(m => Object.en
 async function reported(script, { verdict, models = ['gemini-3.5-flash-lite'], marker }) {
   const answering = typeof script === 'function' ? script : model(script, [], { verdict });
   resetPacing();
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
-  await flushSentry(1000); // whatever earlier runs left behind
-  SENT.length = 0;
+  await freshSentry();
   const fx = fixtureWithPeople();
   writeFileSync(`${fx.dir}/src/${marker}.js`, 'export const marker = 1;\n'); // a commit of its own, so no cached answer is served
   fx.git(['add', '-A']);
@@ -1317,7 +1321,7 @@ test('a run the model’s quota turns away is counted as that, and so is each re
 
 test('warnings for refusals are capped, per run and per hour, and counting is not', async () => {
   resetPacing();
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   await flushSentry(1000);
   SENT.length = 0;
   const all = Object.keys(REFUSALS).map(kind => ({ section: 'at_risk', text: 'x', reasons: ['y'], kinds: [kind] }));
