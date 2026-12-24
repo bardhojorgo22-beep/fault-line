@@ -218,6 +218,22 @@ The numbers above are one run per repository: a direction, not a rate. So versio
 
 The live agent is version 40, newer than the one evaluated. The grader is not independent: it is the same model and prompt as the agent's second reader. When it reads the same claim a second time, it gives a different verdict about one time in four. So a difference of a few points between versions would mean nothing. Another model, Gemini 3.6 Flash, agreed with it on 37 of 47 claims. The test code and raw runs are in [`eval/`](https://github.com/bardhojorgo22-beep/fault-line/tree/main/eval).
 
+### Two changes measured after that baseline
+
+<!-- Measured on 24 December on the `cloud/polish` branch. The paragraph above says which version is live: keep it right. -->
+
+Version 41 quotes more of the code under a claim. The claims in 24 saved runs whose quotes changed (67 of 141) were graded again, five times each: on average 53 of the 67 were fully shown by their new quotes, against 38 by the old ones. No new claims were written for this.
+
+Version 42 also gives the agent the files the handover plan says to read in the first week. Against version 41, on four development repositories with two runs each:
+
+| | Version 41 | Version 42 |
+|---|---|---|
+| First-week files the brief cites | 16 of 48 | 39 of 48 |
+| Claims fully shown by their quotes | 44 of 51 (86%) | 45 of 56 (80%) |
+| Input tokens per run, mean | 34,740 | 38,547 |
+
+The brief covers far more of what a successor opens first. The price is a smaller share of claims fully shown, and more tokens. Eight runs a side is a small sample, and none of these repositories was held out.
+
 ## Traces and Screenshots
 
 ![The quota monitor's Issue](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-10-monitor-fired.jpg)
