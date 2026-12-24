@@ -13,7 +13,7 @@ of knowledge, and it says nothing about anyone's worth.
 
 ## 2. Which files count (`scan/classify.js`)
 
-Left out: vendored and build folders, lockfiles, binaries, minified and generated files (by name, or because the file
+Left out: vendored and build folders (under `bin/`, everything but source files in a known language), lockfiles, binaries, minified and generated files (by name, or because the file
 says so in its first lines), recorded test data (`fixtures`, `testdata`, snapshots), changelogs, and any path that
 contains an email address. At most 6,000 files are kept (the most active ones).
 

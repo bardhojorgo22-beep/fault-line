@@ -49,3 +49,10 @@ test('a failed, refused or struck step says so in words, not only in red', () =>
   // A tool's title is its name, so the row adds the word itself.
   assert.match(web('src/trace-view.js'), /r\.bad && !\/\(refused\|struck\|failed\|unavailable\)\/\.test\(r\.title\)/);
 });
+
+test('a step not yet reached in a replay is grey and still readable (4.5:1)', () => {
+  const css = web('src/style.css') + web('src/agent.css');
+  const light = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const grey = css.match(/\.ag-row\.ag-later :is\([^)]*\) \{ color: (#[0-9a-f]{6})/)[1];
+  assert.ok(1.05 / (light(grey) + 0.05) >= 4.5, `${grey} on white`);
+});

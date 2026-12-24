@@ -57,15 +57,14 @@ const quoted = text => prose(String(text).replace(/``([^`\n]+)``/g, '`$1`'));
 
 /* Who is leaving */
 
-export function runHead(run) {
-  const doubt = firstDoubt(run);
-  const [, key] = doubt ? keySentence(doubt.quote) : [];
-  const [kept, rest] = score(run).kept;
+export function runHead(run, ctx) {
   return h('header', { class: 'ag-run-head' },
-    h('h2', null, `${run.person} of ${run.repo}`),
-    // On a narrow screen the result is below the trace: its two main points are said here first.
-    h('p', { class: 'ag-gist ag-narrow' }, h('strong', null, kept), ` ${rest}.`, key && key.length <= 90 ? [' Found in their files: ', h('q', null, ...quoted(key.replace(/^[#/*\s]+/, '')))] : null),
-    h('p', { class: 'ag-run-facts' }, `If they leave: by the git history they alone count as author of ${plural(run.soleFiles, 'file')} out of ${num(run.files)}${run.filesDropped ? ` analysed (the most active; ${num(run.filesDropped)} others were left out)` : ''}. Last commit ${run.lastCommit}${run.inactive ? ', over a year before the newest one' : ''}.`));
+    h('h2', null, `If ${run.person} leaves ${run.repo}`),
+    // On a narrow screen the column beside the trace comes after it: what the checks made of the run is said here first.
+    h('div', { class: 'ag-gist ag-narrow' }, verdict(run, ctx)),
+    h('p', { class: 'ag-run-facts' }, `By the git history, they alone count as author of ${plural(run.soleFiles, 'file')} out of ${num(run.files)}${run.filesDropped ? ` analysed (the most active; ${num(run.filesDropped)} others were left out)` : ''}.`,
+      // Left off the narrowest screens, so that the trace starts higher up.
+      h('span', { class: 'ag-aside' }, ` Last commit ${run.lastCommit}${run.inactive ? ', over a year before the newest one' : ''}. People are numbered, not named.`)));
 }
 
 /* The trace */
@@ -75,18 +74,21 @@ export function runHead(run) {
  * -> { el, main, finish(run, spans), addTurn(turn), turn(question), openTurn(id) }
  */
 export function traceCard(run, spans = null) {
-  const main = traceView({ label: 'The run', live: !run });
+  const main = traceView({ label: 'The run', live: !run, legend: true });
   const sum = h('p', { class: 'ag-wf-sum' }, run ? '' : 'Each step appears here as it happens.');
   const lines = h('div', { class: 'ag-lines' });
   const turns = h('div', { class: 'ag-turns' });
   const foot = h('div', { class: 'ag-card-foot' });
+  const heading = h('h3', { id: 'trace-h' }, 'What the agent does, step by step');
   const el = h('section', { class: 'ag-card', 'aria-labelledby': 'trace-h' },
-    h('div', { class: 'ag-card-head' }, h('h3', { id: 'trace-h' }, 'What the agent did, step by step'), main.replay, sum),
+    h('div', { class: 'ag-card-head' }, heading, main.replay, sum),
     main.el, lines, turns, foot);
   const opened = new Map();
 
   function finish(done, list = done?.spans) {
     const shown = main.finish({ ...done, spans: list });
+    // Sentry is named only where there are its spans to show: a copy without it draws the agent's own steps.
+    heading.textContent = done && shown.spans ? 'Each step, as Sentry recorded it' : 'What the agent did, step by step';
     if (!done) { sum.textContent = shown.rows ? 'As far as the run got.' : ''; return; }
     const tokens = done.usage ? ` · ${num(done.usage.input + done.usage.output)} tokens` : '';
     sum.textContent = shown.spans
@@ -138,6 +140,17 @@ export function traceCard(run, spans = null) {
   };
 }
 
+/* How Sentry shows it */
+
+/** A real Sentry screenshot, under the drawing of a trace. It is of another run than the one on screen, and says so. */
+export const sentryShot = () => {
+  const src = '/sentry/overload-fallback.webp';
+  return h('figure', { class: 'ag-shot' },
+    h('figcaption', null, h('strong', null, 'In Sentry itself, a run looks like this.'), ' Not the run above: this one was started on the live site on 23 December 2026 (agent v40) and took 43 s from the click. Two model calls were overloaded (yellow), the agent waited, moved to another model, and its first filing was sent back (yellow).'),
+    h('a', { href: src, target: '_blank', rel: 'noreferrer' },
+      h('img', { loading: 'lazy', src, width: 1256, height: 668, alt: 'Sentry’s waterfall of one run, 28 spans in 43 seconds: tool calls and model calls, two of them marked for overload, a wait, the brief filed with a warning, the git check, the second reader, and a second filing.' })));
+};
+
 /* What came of it */
 
 // What to ask is the program's question about a doubt it found, never one of the model's: those are not judged, and one
@@ -174,21 +187,55 @@ function struckPick(run, show, showTurn, reasons) {
   return h('section', { class: 'ag-pick ag-pick-struck' },
     h('h3', null, out.by === 'reader' ? 'Struck out by the second reader' : 'Thrown out by the git check'),
     h('p', { class: 'ag-claimtext' }, h('s', null, ...prose(out.text))),
-    h('p', { class: 'ag-said' }, out.why),
-    h('p', { class: 'ag-src' }, out.turn ? 'In a follow-up turn of the same conversation.' : null),
+    rested(run, out),
+    out.turn ? h('p', { class: 'ag-src' }, 'In a follow-up turn of the same conversation.') : null,
     out.turn ? h('button', { type: 'button', class: 'ag-see', onClick: () => showTurn(out.turn.follow) }, 'See that turn’s trace')
       : refused(run).length > 1 ? h('button', { type: 'button', class: 'ag-see', onClick: () => show('out') }, `All ${refused(run).length} thrown out`) : null);
 }
 
-/** The column beside the trace. show(part) goes to a part of the brief; showTurn(id) to a follow-up's trace. */
-export function storyColumn(run, { show, showTurn, spans = run.spans }) {
-  const { kept: [big, rest], detail } = score(run);
-  return h('aside', { class: 'ag-story', 'aria-label': 'What came of the run' },
+/** What the thrown-out claim rested on, then why that was not enough: the reader can judge the check for themselves. */
+function rested(run, out) {
+  const q = out.quoted;
+  if (!q) return h('p', { class: 'ag-said' }, out.why);
+  const quote = h('code', { class: 'ag-quote' }, q.quote);
+  if (q.missing) return h('p', { class: 'ag-said' }, 'It quoted ', quote, ' from ', outside(fileUrl(run, q.path), ...breakable(q.path)), ', and that text is not in the lines the agent had read.');
+  return [
+    h('p', { class: 'ag-src' }, 'It quoted ', quote, ' ', outside(q.line ? sourceLink(run, { type: 'file', ...q }) : fileUrl(run, q.path), ...breakable(q.line ? `${q.path}:${q.line}` : q.path))),
+    h('p', { class: 'ag-said' }, out.why),
+  ];
+}
+
+/** The reason to believe the rest: how much passed, and one claim that did not. The page says it beside the trace on a
+    wide screen and above it on a narrow one. */
+function verdict(run, { show, showTurn, spans = run.spans }, detail = false) {
+  const { kept: [big, rest], detail: more } = score(run);
+  return [
     h('p', { class: 'ag-score' }, h('strong', null, big), ' ', rest),
-    detail ? h('p', { class: 'ag-score-more' }, detail) : null,
-    doubtPick(run, show),
+    detail && more ? h('p', { class: 'ag-score-more' }, more) : null,
     struckPick(run, show, showTurn, readerReasons(spans, run.brief)),
-    h('button', { type: 'button', class: 'quiet ag-read', onClick: () => show('top') }, 'Read the whole brief'));
+  ];
+}
+
+// A column held on screen while the trace beside it is read. Only while it fits: what hangs below the window could not be
+// scrolled to.
+let unwatch = null;
+function holdWhileItFits(column) {
+  unwatch?.();
+  const fit = () => column.classList.toggle('ag-stick', column.offsetHeight + 24 <= window.innerHeight);
+  const size = new ResizeObserver(fit);
+  size.observe(column);
+  window.addEventListener('resize', fit);
+  unwatch = () => { size.disconnect(); window.removeEventListener('resize', fit); };
+}
+
+/** The column beside the trace. show(part) goes to a part of the brief; showTurn(id) to a follow-up's trace. */
+export function storyColumn(run, ctx) {
+  const column = h('aside', { class: 'ag-story', 'aria-label': 'What came of the run' },
+    h('div', { class: 'ag-wide' }, verdict(run, ctx, true)),
+    doubtPick(run, ctx.show),
+    h('button', { type: 'button', class: 'quiet ag-read', onClick: () => ctx.show('top') }, 'Read the whole brief'));
+  holdWhileItFits(column);
+  return column;
 }
 
 function evidence(run, c) {

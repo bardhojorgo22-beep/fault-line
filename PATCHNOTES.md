@@ -68,8 +68,14 @@ leave, and download a plan for handing it over.
 - The engine can name its link types in explanations, can treat "depends on a stalled item" as a delay instead of a
   stop, and can use "has worked on this" to suggest backups. The Jira app uses none of these and behaves as before
   (its 121 tests pass).
+- The agent page explains itself on the first screen (24 December): three steps under the title; it opens on a saved
+  run where a check threw a claim out, shown beside the trace with what it had quoted; that run's steps fit a
+  1280x800 window, with a colour key and a chevron on each row; the trace plays once on arrival, step by step; and three
+  real Sentry screenshots show what the drawing is a drawing of.
 
 ## Fixed (bugs found in this week's new code while testing it)
+- Source files under a `bin/` folder were skipped, which hid real code such as Rust's `src/bin/`. They now count;
+  other files there are still left out.
 - The site's security policy blocked one font subset (monospace Cyrillic), because the build had inlined it.
 - One person using one email address under two names was counted as two people.
 - A git name that is itself an email address could have been shown when names were switched on.
@@ -92,6 +98,7 @@ leave, and download a plan for handing it over.
 - The downloaded plan now opens with what is at stake, the commit and the folders to start with.
 - The page now says when files changed only by bots or AI tools are not shown, and when a very large repository's
   imports were read only in part.
+- Import links in the other languages, checked on real repositories. In cli/cli a CodeQL test stub declaring the project's own Go module took its imports (454 of 656 Go links wrong); Kotlin's `kotlin.jvm.JvmName` went to a `jvm.kt` (27 links in square/okio); JavaScript imports written inside strings counted (29 in vuejs/core). All three are fixed. Also fixed: `require('../../')` never reached a project's root `index.js` (the saved express example goes from 58 links to 154), and in a large monorepo the workspace packages past the first 80 were not linked (TanStack/query: 2,716 links to 4,337).
 - "1 files slow down".
 - On a phone, the input's placeholder was cut off and folder names in the handover plan broke in two. The placeholder
   was still cut off at 320 px; there it is now shorter.
@@ -107,6 +114,23 @@ leave, and download a plan for handing it over.
 - Small ones: "1 of 1 files"; a checklist line starting with a small letter; a truck factor axis reading 0, 2, 3; a "not
   hit" key in one colour although unhit files keep three; "Could not map a/undefined" for a half-written address; "Try
   again" after a repository was refused as too large.
+- A source file named `history`, `news`, `changes` or `changelog` (`history.js`, `news.py`) was left out as if it were
+  release notes. Programs by those names now count. The five saved examples have no such file.
+- "Made N% of the counted changes in this folder", on a handover card and in the downloaded plan, left out the
+  person's changes to files they are not an author of. On the saved examples 58 of 271 shares were too low (one read
+  15% and is 50%). For someone who has left it now says "at least" where the scan cannot know.
+- With names switched on, a contributor's git name went into the downloaded handover plan's headings as Markdown, so
+  a name could become a link or an image there. The headings now escape it, as the checklist already did.
+- One commit dated in the future (a broken clock) counted as the newest day: everybody else then looked inactive,
+  nothing looked changed in the last year, and the year-by-year charts ran to that date. Such dates are now ignored
+  there, as dates before 1980 already were.
+- The agent's check refused a commit citation whose subject holds a quotation mark (`Revert "…"`) when the model
+  copied it with JSON's escapes. File quotes already allowed for that; commit subjects now do too.
+- The check could accept a suggested successor on the strength of a seventh citation, which it never checks or shows.
+- A live scan on the main page that was cut off midway showed the browser's own error ("Unterminated string in
+  JSON…", "network error") instead of a sentence.
+- Agent requests that asked no model (an answer already saved, a contributor who is not in the repository) still
+  used up the day's 60 live runs, which all visitors share.
 
 In the agent, found by testing it and reading its traces ([AGENT_LOG.md](AGENT_LOG.md)):
 - A claim could pass with a real quote that showed nothing; the second reader was added for this.
