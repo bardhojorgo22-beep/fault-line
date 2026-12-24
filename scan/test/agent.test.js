@@ -6,7 +6,7 @@ import { appendFileSync, writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { makeScrubber, PEOPLE_FILES } from '../../api/_lib/agent/scrub.js';
-import { checkBrief, completeSentence } from '../../api/_lib/agent/check.js';
+import { checkBrief, completeSentence, codeUnder, onceEach, printedOnce, mainAuthor } from '../../api/_lib/agent/check.js';
 import { classify } from '../../api/_lib/agent/gemini.js';
 import { makeGuard, makeTicket, visitor, regionBlocked, zeroBits } from '../../api/_lib/agent/guard.js';
 import { runAgent, resetPacing, scrubDeep, forModel, fitMessages, mergeFilings, briefText, LIMITS } from '../../api/_lib/agent/run.js';
@@ -200,6 +200,107 @@ test('a quote that stops mid-sentence is finished from lines that were shown, an
   assert.deepEqual(brief.how_it_works[0].citations[0], { type: 'file', path: 'a.py', quote: '# Retries are capped so that a dead server cannot hold a worker.', line: 1 });
 });
 
+// What codeUnder adds to a quote of line `from`, when every line of the source was shown.
+const under = (source, from, path = 'a.js', shown = null) => {
+  const lines = source.split('\n');
+  return codeUnder(lines, shown || new Set(lines.map((_, i) => i + 1)), from, from, path)?.quote ?? null;
+};
+
+test('a quoted definition or condition takes the code under it, to the end of its block', () => {
+  const js = ['if (!res.get("Transfer-Encoding")) {', '  res.set("Content-Length", len);', '} else {', '  chunk();', '}', 'return res;'].join('\n');
+  assert.equal(under(js, 1), 'if (!res.get("Transfer-Encoding")) { res.set("Content-Length", len);'); // not the other branch
+  assert.equal(under(js, 6), null); // a whole statement
+  const py = ['class A:', '    def save(self):', '        """Store it."""', '', '        self.retry(3)', '    def load(self):', '        pass'].join('\n');
+  assert.equal(under(py, 2, 'a.py'), 'def save(self): """Store it.""" self.retry(3)');
+  const ruby = ['  if calculate?', '    headers["content-length"] = size', '  end', '  body'].join('\n');
+  assert.equal(under(ruby, 1, 'a.rb'), 'if calculate? headers["content-length"] = size');
+  const c = ['double set(obj *o, double n)', '{', '    o->value = n;', '    return n;', '}', 'int other;'].join('\n');
+  assert.equal(under(c, 1, 'a.c'), 'double set(obj *o, double n) { o->value = n; return n;');
+  const spread = ['export function merge(', '  a: A,', '): B {', '  return deep(a);', '}'].join('\n');
+  assert.equal(under(spread, 1, 'a.ts'), 'export function merge( a: A, ): B { return deep(a);');
+  const decorated = ['@property', 'def name(self):', '    return self._name', 'other = 1'].join('\n');
+  assert.equal(under(decorated, 1, 'a.py'), '@property def name(self): return self._name');
+});
+
+test('nothing is added where there is no body, the lines were not shown, or the file is not code', () => {
+  const header = ['CJSON_PUBLIC(void) cJSON_Delete(cJSON *item);', '    /* indented note */', 'int x;'].join('\n');
+  assert.equal(under(header, 1, 'cJSON.h'), null); // a declaration in a header
+  const js = ['function save() {', '  retry(3);', '  log();', '}'].join('\n');
+  assert.equal(under(js, 1, 'a.js', new Set([1])), null); // the body was never shown
+  assert.equal(under(js, 1, 'a.js', new Set([1, 2])), 'function save() { retry(3);');
+  assert.equal(under('disable:\n  - buildtag\n', 1, '.golangci.yml'), null);
+  assert.equal(under('Use it like this:\n    run()\n', 1, 'README.md'), null);
+  assert.equal(under('# If the server is down:\n    wait()\n', 1, 'a.py'), null); // a comment is not a condition
+  // Long blocks are cut at a whole line: at most ten lines under the quote, and 480 characters in all.
+  const long = ['function all() {', ...Array.from({ length: 40 }, (_, i) => `  step(${i});`), '}'].join('\n');
+  assert.ok(under(long, 1).endsWith('step(9);'));
+  const wide = ['function all() {', ...Array.from({ length: 10 }, (_, i) => `  step(${i}, '${'x'.repeat(100)}');`), '}'].join('\n');
+  assert.ok(under(wide, 1).length <= 480 && under(wide, 1).endsWith("');"));
+});
+
+test('the check: the finished citation of a definition carries its body, and still names the first line', async () => {
+  const source = 'class A:\n    def run(self):\n        return self.retry(3)\n\nx = 1\n';
+  const ev = { ...fakeEvidence(), text: async () => source };
+  const seen = { ...seenAll(), files: new Map([['a.py', new Set([1, 2, 3, 4, 5])]]) };
+  const { brief } = await checkBrief({ how_it_works: [{ claim: 'c', citations: [file('def run(self):')] }] }, ev, seen, { leaving: 0 });
+  assert.deepEqual(brief.how_it_works[0].citations, [{ type: 'file', path: 'a.py', quote: 'def run(self): return self.retry(3)', line: 2 }]);
+});
+
+test('no quote is printed twice in one claim', async () => {
+  const at = (line, quote) => ({ type: 'file', path: 'a.py', line, quote });
+  assert.deepEqual(onceEach([at(3, 'return 1'), at(3, 'return 1'), at(3, 'def x(): return 1')]), [at(3, 'def x(): return 1')]);
+  // A quote that another, from just above, already holds is left out; the same words much further down are another place.
+  assert.deepEqual(onceEach([at(9, 'x = load()'), at(7, 'if ready: x = load()'), at(80, 'x = load()')]).map(c => c.line), [7, 80]);
+  // The second line of a comment, when the sentence completed from the first already holds it.
+  assert.equal(onceEach([at(4, '# Kept in one place, because order matters here.'.slice(2)), at(5, '// because order matters here.')]).length, 1);
+  // Two different sentences of one long line of prose are two quotes, and both stay.
+  assert.equal(onceEach([at(3, 'It prints hints.'), at(3, 'It runs on completion.')]).length, 2);
+  const commit = { type: 'commit', sha: 'abc1234', subject: 's' };
+  assert.deepEqual(onceEach([commit, { ...commit, path: 'a.py' }]), [commit]);
+  const r = await judge([{ claim: 'c', citations: [file('class A:'), file('class A:'), file('"""Wraps a thing."""')] }]);
+  assert.deepEqual(r.brief.how_it_works[0].citations.map(c => c.quote), ['class A:', '"""Wraps a thing."""']);
+});
+
+test('the quotes of one claim do not run into each other', async () => {
+  const source = ['def status(code):', '    if not isinstance(code, int):', '        raise TypeError(code)', '    if code > 999:', '        raise ValueError(code)', '    self.code = code'].join('\n');
+  const ev = { ...fakeEvidence(), text: async () => source };
+  const seen = () => ({ ...seenAll(), files: new Map([['a.py', new Set([1, 2, 3, 4, 5, 6])]]) });
+  const quotes = async (...said) => (await checkBrief({ how_it_works: [{ claim: 'c', citations: said.map(file) }] }, ev, seen(), { leaving: 0 })).brief.how_it_works[0].citations.map(c => [c.line, c.quote]);
+  // Each takes the code under it up to where the next begins.
+  assert.deepEqual(await quotes('if code > 999:', 'def status(code):', 'if not isinstance(code, int):'), [
+    [4, 'if code > 999: raise ValueError(code)'], [1, 'def status(code):'], [2, 'if not isinstance(code, int): raise TypeError(code)']]);
+  // A line that another quote already covers is neither grown nor printed again.
+  assert.deepEqual(await quotes('def status(code): if not isinstance(code, int): raise TypeError(code)', 'if not isinstance(code, int):'),
+    [[1, 'def status(code): if not isinstance(code, int): raise TypeError(code) if code > 999: raise ValueError(code) self.code = code']]);
+});
+
+test('a quote already printed above is left out of a later item, unless that item has nothing else', () => {
+  const line = n => ({ type: 'file', path: 'a.py', line: n, quote: `q${n}` });
+  const commit = { type: 'commit', sha: 'abc1234', subject: 's' };
+  const out = printedOnce({ summary: 's', at_risk: [{ claim: 'a', citations: [line(1), commit] }], how_it_works: [{ claim: 'b', citations: [line(2), commit] }], questions: [{ question: 'why?', citations: [line(1)] }], successor: null });
+  assert.deepEqual(out.how_it_works[0].citations, [line(2)]);
+  assert.deepEqual(out.questions[0].citations, [line(1)]); // it must not be left with no evidence
+  assert.equal(out.at_risk[0].citations.length, 2);
+  assert.equal(out.summary, 's');
+});
+
+// Every wording of it in the saved runs of v39's development set.
+test('"solely authored" is reworded, and sentences about code are left alone', async () => {
+  for (const [said, shown] of [
+    ['files solely authored by Contributor 1.', 'files where Contributor 1 is the main author.'],
+    ['26 of the files authored solely by the departing contributor, including a.rb.', '26 of the files where the departing contributor is the main author, including a.rb.'],
+    ['3 of the files originally authored solely by Contributor 1', '3 of the files where Contributor 1 is the main author'],
+    ['Changed 6 files that were authored solely by Contributor 1.', 'Changed 6 files where Contributor 1 is the main author.'],
+    ['93 of the files only Contributor 1 wrote', '93 of the files where Contributor 1 is the main author'],
+    ['Contributor 1 is the sole author of the parser.', 'Contributor 1 is the main author of the parser.'],
+    ['Their sole-authored files', 'Their files'],
+  ]) assert.equal(mainAuthor(said), shown);
+  for (const code of ['The buffer is only written by the flush thread.', 'Only the author of a post may delete it.', 'The lock has a sole owner.']) assert.equal(mainAuthor(code), code);
+  assert.equal((await checkBrief({ summary: 'By Ada.' }, { ...fakeEvidence(), scrub: s => String(s).replace('Ada', 'Contributor 1') }, seenAll(), { leaving: 0 })).brief.summary, 'By Contributor 1.');
+  const r = await checkBrief({ summary: 'Files solely authored by Contributor 1.', successor: { contributor: 'none', reason: 'Nobody changed the files solely authored by Contributor 1.' } }, fakeEvidence(), seenAll(), { leaving: 0 });
+  assert.deepEqual([r.brief.summary, r.brief.successor.reason], ['Files where Contributor 1 is the main author.', 'Nobody changed the files where Contributor 1 is the main author.']);
+});
+
 test('the code under a definition: the docstring and blank lines are passed over', () => {
   const lines = ['def echo(', '    message):', '    """Print it.', '    .. versionchanged:: 8', '    """', '', '    r"""one line"""', '    write(message)', '    flush()'];
   assert.deepEqual(linesUnder(lines, 2), [[8, '    write(message)'], [9, '    flush()']]);
@@ -218,6 +319,9 @@ test('a second filing cannot lose what the first one proved', () => {
   assert.deepEqual(out.brief.how_it_works.map(c => c.claim), ['It retries three times', 'The cache expires after one hour exactly']);
   assert.equal(out.brief.successor.contributor, 'Contributor 2');
   assert.deepEqual(out.rejected.map(r => r.text), ['Windows paths are special', 'Everything is a commit']); // the repaired one is not thrown out
+  // Each filing was checked on its own: a quote the second repeats from the first is left out after the merge.
+  const later = { brief: { at_risk: [{ claim: 'Shutdown drains the queue first', citations: [...at(1), ...at(5)] }], how_it_works: [], questions: [] }, rejected: [], counts: {} };
+  assert.deepEqual(mergeFilings(first, later).brief.at_risk[1].citations.map(c => c.line), [5]);
 });
 
 test('the check: a successor must exist, not be the leaver, be active and have touched a cited file', async () => {

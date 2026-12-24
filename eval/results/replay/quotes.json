@@ -1,0 +1,2991 @@
+{
+ "version": "v39",
+ "writtenAt": "2026-12-24T09:06:25.995Z",
+ "stopped": null,
+ "summary": {
+  "runs": 24,
+  "claims": 141,
+  "changed": 67,
+  "fileCitations": 189,
+  "longer": 63,
+  "addedChars": 10058,
+  "droppedInClaims": 17,
+  "droppedInItems": 19,
+  "readerChars": [
+   46732,
+   53881
+  ],
+  "readerCharsMax": [
+   3453,
+   4257
+  ],
+  "readings": 5,
+  "gradedClaims": 335,
+  "shownBefore": 189,
+  "shownAfter": 266,
+  "notShownBefore": 24,
+  "notShownAfter": 4
+ },
+ "readings": [
+  {
+   "claims": 67,
+   "shownBefore": 37,
+   "shownAfter": 54,
+   "notShownBefore": 3,
+   "notShownAfter": 0
+  },
+  {
+   "claims": 67,
+   "shownBefore": 36,
+   "shownAfter": 53,
+   "notShownBefore": 8,
+   "notShownAfter": 1
+  },
+  {
+   "claims": 67,
+   "shownBefore": 40,
+   "shownAfter": 52,
+   "notShownBefore": 7,
+   "notShownAfter": 2
+  },
+  {
+   "claims": 67,
+   "shownBefore": 38,
+   "shownAfter": 55,
+   "notShownBefore": 4,
+   "notShownAfter": 0
+  },
+  {
+   "claims": 67,
+   "shownBefore": 38,
+   "shownAfter": 52,
+   "notShownBefore": 2,
+   "notShownAfter": 1
+  }
+ ],
+ "claims": [
+  {
+   "id": "expressjs__express.1:how_it_works.0",
+   "claim": "res.status validates that the status code is an integer and within the valid range.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "res.status = function status(code) { // Check if the status code is not an integer if (!Number.isInteger(code)) { throw new TypeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be",
+     "line": 65
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "res.status = function status(code) { // Check if the status code is not an integer if (!Number.isInteger(code)) { throw new TypeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be an integer.`); } // Check if the status code is outside of Node's valid range if (code < 100 || code > 999) { throw new RangeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be greater than 99 and less than 1000.`); } this.statusCode = code; return this;",
+     "line": 65
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "expressjs__express.1:how_it_works.1",
+   "claim": "res.links formats and appends Link headers from an object of relation mappings.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "res.links = function(links) { var link = this.get('Link') || ''; if (link) link += ', '; return this.set('Link', link + Object.keys(links).map(function(rel) {",
+     "line": 98
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "res.links = function(links) { var link = this.get('Link') || ''; if (link) link += ', '; return this.set('Link', link + Object.keys(links).map(function(rel) { // Allow multiple links if links[rel] is an array if (Array.isArray(links[rel])) { return links[rel].map(function (singleLink) { return `<${singleLink}>; rel=\"${rel}\"`; }).join(', '); } else { return `<${links[rel]}>; rel=\"${rel}\"`; } }).join(', '));",
+     "line": 98
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "expressjs__express.1:how_it_works.2",
+   "claim": "req.get retrieves request headers case-insensitively and throws on invalid names.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/request.js",
+     "quote": "req.get = req.header = function header(name) { if (!name) { throw new TypeError('name argument is required to req.get'); }",
+     "line": 63
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/request.js",
+     "quote": "req.get = req.header = function header(name) { if (!name) { throw new TypeError('name argument is required to req.get'); } if (typeof name !== 'string') { throw new TypeError('name must be a string to req.get'); } var lc = name.toLowerCase(); switch (lc) { case 'referer': case 'referrer':",
+     "line": 63
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ]
+   }
+  },
+  {
+   "id": "expressjs__express.2:at_risk.0",
+   "claim": "Because Content-Length and Transfer-Encoding can't be present in the response headers together, Content-Length should be added only if there is no Transfer-Encoding header",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "// Because Content-Length and Transfer-Encoding can't be present in the response headers together, Content-Length should be added only if there is no Transfer-Encoding header",
+     "line": 180
+    },
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "// Content-Length should be added only if there is no Transfer-Encoding header",
+     "line": 181
+    },
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "if (!this.get('Transfer-Encoding')) {",
+     "line": 182
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "// Because Content-Length and Transfer-Encoding can't be present in the response headers together, Content-Length should be added only if there is no Transfer-Encoding header",
+     "line": 180
+    },
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "if (!this.get('Transfer-Encoding')) { this.set('Content-Length', len);",
+     "line": 182
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "expressjs__express.2:how_it_works.0",
+   "claim": "Provides helper utilities including etag creation, wetag creation, and normalization of media types.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/utils.js",
+     "quote": "exports.etag = createETagGenerator({ weak: false })",
+     "line": 40
+    },
+    {
+     "type": "file",
+     "path": "lib/utils.js",
+     "quote": "exports.wetag = createETagGenerator({ weak: true })",
+     "line": 51
+    },
+    {
+     "type": "file",
+     "path": "lib/utils.js",
+     "quote": "exports.normalizeType = function(type){",
+     "line": 61
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/utils.js",
+     "quote": "exports.etag = createETagGenerator({ weak: false })",
+     "line": 40
+    },
+    {
+     "type": "file",
+     "path": "lib/utils.js",
+     "quote": "exports.wetag = createETagGenerator({ weak: true })",
+     "line": 51
+    },
+    {
+     "type": "file",
+     "path": "lib/utils.js",
+     "quote": "exports.normalizeType = function(type){ return ~type.indexOf('/') ? acceptParams(type) : { value: (mime.lookup(type) || 'application/octet-stream'), params: {} }",
+     "line": 61
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "expressjs__express.2:how_it_works.1",
+   "claim": "Sets the HTTP status code on the response after validating that it is an integer within the allowable range.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "res.status = function status(code) {",
+     "line": 65
+    },
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "if (!Number.isInteger(code)) {",
+     "line": 67
+    },
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "if (code < 100 || code > 999) {",
+     "line": 71
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "res.status = function status(code) { // Check if the status code is not an integer",
+     "line": 65
+    },
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "if (!Number.isInteger(code)) { throw new TypeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be an integer.`);",
+     "line": 67
+    },
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "if (code < 100 || code > 999) { throw new RangeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be greater than 99 and less than 1000.`);",
+     "line": 71
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "expressjs__express.2:how_it_works.2",
+   "claim": "Sets Link header fields supporting multiple links and arrays of link values for relations.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "res.links = function(links) {",
+     "line": 98
+    },
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "if (Array.isArray(links[rel])) {",
+     "line": 103
+    },
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "return this.set('Link', link + Object.keys(links).map(function(rel) {",
+     "line": 101
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "res.links = function(links) { var link = this.get('Link') || ''; if (link) link += ', ';",
+     "line": 98
+    },
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "if (Array.isArray(links[rel])) { return links[rel].map(function (singleLink) { return `<${singleLink}>; rel=\"${rel}\"`; }).join(', ');",
+     "line": 103
+    },
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "return this.set('Link', link + Object.keys(links).map(function(rel) { // Allow multiple links if links[rel] is an array",
+     "line": 101
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "expressjs__express.3:at_risk.0",
+   "claim": "The trust proxy inheritance mechanism relies on a symbol-based flag to manage back-compatibility, which may be fragile if modified without understanding the initialization order during app mounting.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/application.js",
+     "quote": "// trust proxy inherit back-compat Object.defineProperty(this.settings, trustProxyDefaultSymbol, {",
+     "line": 101
+    },
+    {
+     "type": "file",
+     "path": "lib/application.js",
+     "quote": "if (this.settings[trustProxyDefaultSymbol] === true && typeof parent.settings['trust proxy fn'] === 'function') {",
+     "line": 111
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/application.js",
+     "quote": "// trust proxy inherit back-compat Object.defineProperty(this.settings, trustProxyDefaultSymbol, { configurable: true, value: true",
+     "line": 101
+    },
+    {
+     "type": "file",
+     "path": "lib/application.js",
+     "quote": "if (this.settings[trustProxyDefaultSymbol] === true && typeof parent.settings['trust proxy fn'] === 'function') { delete this.settings['trust proxy']; delete this.settings['trust proxy fn'];",
+     "line": 111
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ]
+   }
+  },
+  {
+   "id": "expressjs__express.3:how_it_works.0",
+   "claim": "The application initializes routing lazily; the router is only instantiated upon the first access to the 'router' property.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/application.js",
+     "quote": "Object.defineProperty(this, 'router', { configurable: true, enumerable: true, get: function getrouter() {",
+     "line": 69
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/application.js",
+     "quote": "Object.defineProperty(this, 'router', { configurable: true, enumerable: true, get: function getrouter() { if (router === null) { router = new Router({ caseSensitive: this.enabled('case sensitive routing'), strict: this.enabled('strict routing') }); } return router; }",
+     "line": 69
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "expressjs__express.3:how_it_works.1",
+   "claim": "The response object validates HTTP status codes strictly, enforcing integer types and specific range constraints (100-999) before setting the value.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "res.status = function status(code) { // Check if the status code is not an integer if (!Number.isInteger(code)) {",
+     "line": 65
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/response.js",
+     "quote": "res.status = function status(code) { // Check if the status code is not an integer if (!Number.isInteger(code)) { throw new TypeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be an integer.`); } // Check if the status code is outside of Node's valid range if (code < 100 || code > 999) { throw new RangeError(`Invalid status code: ${JSON.stringify(code)}. Status code must be greater than 99 and less than 1000.`); } this.statusCode = code; return this;",
+     "line": 65
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "expressjs__express.3:how_it_works.3",
+   "claim": "The request header accessors (req.get/req.header) provide case-insensitive lookup and normalize specialized headers like 'Referrer'/'Referer' automatically.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/request.js",
+     "quote": "switch (lc) { case 'referer': case 'referrer': return this.headers.referrer || this.headers.referer;",
+     "line": 75
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/request.js",
+     "quote": "switch (lc) { case 'referer': case 'referrer': return this.headers.referrer || this.headers.referer; default: return this.headers[lc];",
+     "line": 75
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "partly",
+     "shown",
+     "partly"
+    ]
+   }
+  },
+  {
+   "id": "google__gson.1:at_risk.0",
+   "claim": "NumberLimits casts decimal scales to long before taking absolute value to prevent Integer.MIN_VALUE overflow issues.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "// Cast to long to avoid issues with abs when value is Integer.MIN_VALUE",
+     "line": 25
+    },
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "if (Math.abs((long) decimal.scale()) >= 10_000) {",
+     "line": 26
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "// Cast to long to avoid issues with abs when value is Integer.MIN_VALUE",
+     "line": 25
+    },
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "if (Math.abs((long) decimal.scale()) >= 10_000) { throw new NumberFormatException(\"Number has unsupported scale: \" + s);",
+     "line": 26
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "google__gson.1:at_risk.1",
+   "claim": "DefaultDateTypeAdapter factories dynamically instantiate adapters to avoid capturing stale default TimeZones from static contexts.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "// Because SimpleDateFormat captures the default TimeZone when it was created, let the factory always create new DefaultDateTypeAdapter instances (which are then cached by the Gson instances) instead of having a single static DefaultDateTypeAdapter instance",
+     "line": 59
+    },
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "// Because SimpleDateFormat captures the default TimeZone when it was created, let the factory always create new DefaultDateTypeAdapter instances (which are then cached by the Gson instances) instead of having a single static DefaultDateTypeAdapter instance",
+     "line": 59
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "// Because SimpleDateFormat captures the default TimeZone when it was created, let the factory always create new DefaultDateTypeAdapter instances (which are then cached by the Gson instances) instead of having a single static DefaultDateTypeAdapter instance",
+     "line": 59
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "google__gson.1:how_it_works.0",
+   "claim": "NumberLimits checks that parsed number string lengths do not exceed 10,000 characters.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "private static void checkNumberStringLength(String s) {",
+     "line": 15
+    },
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "if (s.length() > MAX_NUMBER_STRING_LENGTH) {",
+     "line": 16
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "private static void checkNumberStringLength(String s) {",
+     "line": 15
+    },
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "if (s.length() > MAX_NUMBER_STRING_LENGTH) { throw new NumberFormatException(\"Number string too large: \" + s.substring(0, 30) + \"...\");",
+     "line": 16
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "google__gson.1:how_it_works.1",
+   "claim": "NumberLimits restricts BigDecimal scales from being greater than or equal to 10,000 in absolute value.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "public static BigDecimal parseBigDecimal(String s) throws NumberFormatException {",
+     "line": 21
+    },
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "if (Math.abs((long) decimal.scale()) >= 10_000) {",
+     "line": 26
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "public static BigDecimal parseBigDecimal(String s) throws NumberFormatException { checkNumberStringLength(s); BigDecimal decimal = new BigDecimal(s); // Cast to long to avoid issues with abs when value is Integer.MIN_VALUE",
+     "line": 21
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "shown",
+     "shown",
+     "partly",
+     "shown"
+    ],
+    "after": [
+     "partly",
+     "partly",
+     "not_shown",
+     "partly",
+     "not_shown"
+    ]
+   }
+  },
+  {
+   "id": "google__gson.1:how_it_works.2",
+   "claim": "DefaultDateTypeAdapter provides a DateType abstract base class for defining subclasses of dates with custom deserialization logic.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "public abstract static class DateType<T extends Date> {",
+     "line": 81
+    },
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "protected abstract T deserialize(Date date);",
+     "line": 96
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "public abstract static class DateType<T extends Date> { public static final DateType<Date> DATE = new DateType<Date>(Date.class) { @Override protected Date deserialize(Date date) { return date; } }; private final Class<T> dateClass;",
+     "line": 81
+    },
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "protected abstract T deserialize(Date date);",
+     "line": 96
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "google__gson.2:at_risk.0",
+   "claim": "Numbers with an absolute scale greater than or equal to 10,000 are rejected during BigDecimal parsing.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "if (Math.abs((long) decimal.scale()) >= 10_000) {",
+     "line": 26
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "if (Math.abs((long) decimal.scale()) >= 10_000) { throw new NumberFormatException(\"Number has unsupported scale: \" + s);",
+     "line": 26
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "shown",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "google__gson.2:how_it_works.0",
+   "claim": "NumberLimits enforces string length and scale checks when parsing BigDecimal and BigInteger values.",
+   "saved": "not_shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "public static BigDecimal parseBigDecimal(String s) throws NumberFormatException {",
+     "line": 21
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "public static BigDecimal parseBigDecimal(String s) throws NumberFormatException { checkNumberStringLength(s); BigDecimal decimal = new BigDecimal(s); // Cast to long to avoid issues with abs when value is Integer.MIN_VALUE if (Math.abs((long) decimal.scale()) >= 10_000) { throw new NumberFormatException(\"Number has unsupported scale: \" + s); } return decimal;",
+     "line": 21
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "partly",
+     "shown",
+     "partly",
+     "shown",
+     "partly"
+    ]
+   }
+  },
+  {
+   "id": "google__gson.2:how_it_works.1",
+   "claim": "ReflectionAccessFilter defines rules and results for controlling reflective access to classes and members.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/ReflectionAccessFilter.java",
+     "quote": "public interface ReflectionAccessFilter {",
+     "line": 45
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/ReflectionAccessFilter.java",
+     "quote": "public interface ReflectionAccessFilter { /** * Result of a filter check. * * @since 2.9.1 */ enum FilterResult { /** * Reflection access for the class is allowed. * * <p>Note that this does not affect the Java access checks in any way, it only permits Gson to",
+     "line": 45
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "not_shown",
+     "partly",
+     "not_shown",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "google__gson.3:at_risk.0",
+   "claim": "NumberLimits enforces a maximum string length and a maximum scale for BigDecimal to avoid performance issues.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "private static final int MAX_NUMBER_STRING_LENGTH = 10_000;",
+     "line": 13
+    },
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "if (Math.abs((long) decimal.scale()) >= 10_000) {",
+     "line": 26
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "private static final int MAX_NUMBER_STRING_LENGTH = 10_000;",
+     "line": 13
+    },
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/NumberLimits.java",
+     "quote": "if (Math.abs((long) decimal.scale()) >= 10_000) { throw new NumberFormatException(\"Number has unsupported scale: \" + s);",
+     "line": 26
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "partly",
+     "partly",
+     "partly",
+     "shown",
+     "partly"
+    ]
+   }
+  },
+  {
+   "id": "google__gson.3:at_risk.1",
+   "claim": "DefaultDateTypeAdapter avoids static adapter instances because SimpleDateFormat captures the default Locale and TimeZone at creation time.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "// Because SimpleDateFormat captures the default TimeZone when it was created, let the factory always create new DefaultDateTypeAdapter instances (which are then cached by the Gson instances) instead of having a single static DefaultDateTypeAdapter instance",
+     "line": 59
+    },
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "// Because SimpleDateFormat captures the default TimeZone when it was created, let the factory always create new DefaultDateTypeAdapter instances (which are then cached by the Gson instances) instead of having a single static DefaultDateTypeAdapter instance",
+     "line": 59
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+     "quote": "// Because SimpleDateFormat captures the default TimeZone when it was created, let the factory always create new DefaultDateTypeAdapter instances (which are then cached by the Gson instances) instead of having a single static DefaultDateTypeAdapter instance",
+     "line": 59
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "google__gson.3:how_it_works.0",
+   "claim": "ReflectionHelper provides makeAccessible to set accessibility on objects and throw descriptive exceptions on failure.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/reflect/ReflectionHelper.java",
+     "quote": "public static void makeAccessible(AccessibleObject object) throws JsonIOException {",
+     "line": 66
+    },
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/reflect/ReflectionHelper.java",
+     "quote": "object.setAccessible(true);",
+     "line": 68
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/reflect/ReflectionHelper.java",
+     "quote": "public static void makeAccessible(AccessibleObject object) throws JsonIOException { try {",
+     "line": 66
+    },
+    {
+     "type": "file",
+     "path": "gson/src/main/java/com/google/gson/internal/reflect/ReflectionHelper.java",
+     "quote": "object.setAccessible(true);",
+     "line": 68
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ]
+   }
+  },
+  {
+   "id": "pallets__click.1:at_risk.0",
+   "claim": "ParamType implements a custom __class_getitem__ on Python versions below 3.13 to supply a default Any type parameter because PEP 696 is not available at runtime.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "def __class_getitem__(cls, params: t.Any) -> t.Any:",
+     "line": 113
+    },
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "if sys.version_info < (3, 13):",
+     "line": 108
+    },
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "# ``_InputT_contra`` carries its ``Any`` default only for type checkers: ``TypeVar(default=...)`` (PEP 696) is unavailable at runtime before Python 3.13. Fill in the omitted input type parameter by hand so ``ParamType[int]`` keeps working.",
+     "line": 109
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "def __class_getitem__(cls, params: t.Any) -> t.Any: if cls is ParamType: if not isinstance(params, tuple): params = (params,) if len(params) == 1: params = (*params, t.Any) # Checkers cannot see Generic.__class_getitem__ through super(). return super().__class_getitem__(params) # type: ignore[misc]",
+     "line": 113
+    },
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "if sys.version_info < (3, 13):",
+     "line": 108
+    },
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "# ``_InputT_contra`` carries its ``Any`` default only for type checkers: ``TypeVar(default=...)`` (PEP 696) is unavailable at runtime before Python 3.13. Fill in the omitted input type parameter by hand so ``ParamType[int]`` keeps working.",
+     "line": 109
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "pallets__click.1:how_it_works.0",
+   "claim": "The utils.echo function automatically detects if binary output is being written and attempts to find a suitable binary stream writer to handle it.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/click/utils.py",
+     "quote": "if isinstance(out, (bytes, bytearray)): binary_file = _find_binary_writer(file) if binary_file is not None: file.flush() binary_file.write(out)",
+     "line": 315
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/click/utils.py",
+     "quote": "if isinstance(out, (bytes, bytearray)): binary_file = _find_binary_writer(file) if binary_file is not None: file.flush() binary_file.write(out) binary_file.flush() return",
+     "line": 315
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "shown",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "pallets__click.1:how_it_works.1",
+   "claim": "The compatibility shims in _compat.py use trial-and-error operations (attempting empty writes/reads) to determine if a stream supports binary mode.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "def _is_binary_writer(stream: t.IO[t.Any], default: bool = False) -> bool: try: stream.write(b\"\")",
+     "line": 163
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "def _is_binary_writer(stream: t.IO[t.Any], default: bool = False) -> bool: try: stream.write(b\"\") except Exception: try: stream.write(\"\") return False except Exception: pass return default return True",
+     "line": 163
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "pallets__click.1:how_it_works.2",
+   "claim": "ParamType uses a __class_getitem__ shim to handle type parameter defaults dynamically when running on Python versions older than 3.13.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "if sys.version_info < (3, 13): # ``_InputT_contra`` carries its ``Any`` default only for type # checkers: ``TypeVar(default=...)`` (PEP 696) is unavailable at # runtime before Python 3.13. Fill in the",
+     "line": 108
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "if sys.version_info < (3, 13): # ``_InputT_contra`` carries its ``Any`` default only for type # checkers: ``TypeVar(default=...)`` (PEP 696) is unavailable at # runtime before Python 3.13. Fill in the omitted input type # parameter by hand so ``ParamType[int]`` keeps working. def __class_getitem__(cls, params: t.Any) -> t.Any: if cls is ParamType: if not isinstance(params, tuple): params = (params,) if len(params) == 1: params = (*params, t.Any)",
+     "line": 108
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "pallets__click.2:at_risk.0",
+   "claim": "Stream compatibility handling explicitly checks for detached binary streams because official documentation recommends detaching streams.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "# This can happen because the official docs recommend detaching the streams to get binary streams. Some code might do this, so we need to deal with this case explicitly.",
+     "line": 178
+    },
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "# This can happen because the official docs recommend detaching the streams to get binary streams. Some code might do this, so we need to deal with this case explicitly.",
+     "line": 178
+    },
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "# This can happen because the official docs recommend detaching the streams to get binary streams. Some code might do this, so we need to deal with this case explicitly.",
+     "line": 178
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "# This can happen because the official docs recommend detaching the streams to get binary streams. Some code might do this, so we need to deal with this case explicitly.",
+     "line": 178
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "pallets__click.2:at_risk.1",
+   "claim": "Click assumes an ASCII encoding when streams lack an encoding attribute, specifically to recover in certain unit test environments.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "# If the stream does not have an encoding set, we assume it's set to ASCII. This appears to happen in certain unittest environments. It's not quite clear what the correct behavior is but this at least will force Click to recover somehow.",
+     "line": 214
+    },
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "# If the stream does not have an encoding set, we assume it's set to ASCII. This appears to happen in certain unittest environments. It's not quite clear what the correct behavior is but this at least will force Click to recover somehow.",
+     "line": 214
+    },
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "# If the stream does not have an encoding set, we assume it's set to ASCII. This appears to happen in certain unittest environments. It's not quite clear what the correct behavior is but this at least will force Click to recover somehow.",
+     "line": 214
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "# If the stream does not have an encoding set, we assume it's set to ASCII. This appears to happen in certain unittest environments. It's not quite clear what the correct behavior is but this at least will force Click to recover somehow.",
+     "line": 214
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "pallets__click.2:how_it_works.0",
+   "claim": "Echoing bytes or bytearray values finds the underlying binary writer and writes raw bytes to it.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/click/utils.py",
+     "quote": "if isinstance(out, (bytes, bytearray)):",
+     "line": 315
+    },
+    {
+     "type": "file",
+     "path": "src/click/utils.py",
+     "quote": "binary_file = _find_binary_writer(file)",
+     "line": 316
+    },
+    {
+     "type": "file",
+     "path": "src/click/utils.py",
+     "quote": "if binary_file is not None:",
+     "line": 317
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/click/utils.py",
+     "quote": "if isinstance(out, (bytes, bytearray)):",
+     "line": 315
+    },
+    {
+     "type": "file",
+     "path": "src/click/utils.py",
+     "quote": "binary_file = _find_binary_writer(file)",
+     "line": 316
+    },
+    {
+     "type": "file",
+     "path": "src/click/utils.py",
+     "quote": "if binary_file is not None: file.flush() binary_file.write(out) binary_file.flush() return",
+     "line": 317
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "partly",
+     "shown",
+     "shown",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "pallets__click.2:how_it_works.1",
+   "claim": "Binary readers are found by checking the stream directly or via its buffer attribute.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "def _find_binary_reader(stream: t.IO[t.Any]) -> t.BinaryIO | None:",
+     "line": 176
+    },
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "if _is_binary_reader(stream, False):",
+     "line": 181
+    },
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "buf = getattr(stream, \"buffer\", None)",
+     "line": 184
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "def _find_binary_reader(stream: t.IO[t.Any]) -> t.BinaryIO | None: # We need to figure out if the given stream is already binary. # This can happen because the official docs recommend detaching # the streams to get binary streams. Some code might do this, so # we need to deal with this case explicitly.",
+     "line": 176
+    },
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "if _is_binary_reader(stream, False): return t.cast(t.BinaryIO, stream)",
+     "line": 181
+    },
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "buf = getattr(stream, \"buffer\", None)",
+     "line": 184
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "pallets__click.2:how_it_works.2",
+   "claim": "A stream is considered misconfigured if its encoding resolves to ASCII.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "def _stream_is_misconfigured(stream: t.TextIO) -> bool:",
+     "line": 212
+    },
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "return is_ascii_encoding(getattr(stream, \"encoding\", None) or \"ascii\")",
+     "line": 218
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "def _stream_is_misconfigured(stream: t.TextIO) -> bool: \"\"\"A stream is misconfigured if its encoding is ASCII.\"\"\" # If the stream does not have an encoding set, we assume it's set # to ASCII. This appears to happen in certain unittest # environments. It's not quite clear what the correct behavior is # but this at least will force Click to recover somehow.",
+     "line": 212
+    },
+    {
+     "type": "file",
+     "path": "src/click/_compat.py",
+     "quote": "return is_ascii_encoding(getattr(stream, \"encoding\", None) or \"ascii\")",
+     "line": 218
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "pallets__click.3:at_risk.0",
+   "claim": "Because PEP 696 TypeVar defaults are unavailable at runtime before Python 3.13, ParamType manually fills in omitted input type parameters in __class_getitem__.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "# ``_InputT_contra`` carries its ``Any`` default only for type checkers: ``TypeVar(default=...)`` (PEP 696) is unavailable at runtime before Python 3.13. Fill in the omitted input type parameter by hand so ``ParamType[int]`` keeps working.",
+     "line": 109
+    },
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "# ``_InputT_contra`` carries its ``Any`` default only for type checkers: ``TypeVar(default=...)`` (PEP 696) is unavailable at runtime before Python 3.13. Fill in the omitted input type parameter by hand so ``ParamType[int]`` keeps working.",
+     "line": 109
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "# ``_InputT_contra`` carries its ``Any`` default only for type checkers: ``TypeVar(default=...)`` (PEP 696) is unavailable at runtime before Python 3.13. Fill in the omitted input type parameter by hand so ``ParamType[int]`` keeps working.",
+     "line": 109
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "pallets__click.3:how_it_works.1",
+   "claim": "Progress bar iteration defines __next__ in terms of a generator function returned by iter(self).",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/click/_termui_impl.py",
+     "quote": "def __next__(self) -> V:",
+     "line": 134
+    },
+    {
+     "type": "file",
+     "path": "src/click/_termui_impl.py",
+     "quote": "return next(iter(self))",
+     "line": 140
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/click/_termui_impl.py",
+     "quote": "def __next__(self) -> V: # Iteration is defined in terms of a generator function, # returned by iter(self); use that to define next(). This works # because `self.iter` is an iterable consumed by that generator, # so it is re-entry safe. Calling `next(self.generator())` # twice works and does \"what you want\".",
+     "line": 134
+    },
+    {
+     "type": "file",
+     "path": "src/click/_termui_impl.py",
+     "quote": "return next(iter(self))",
+     "line": 140
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "pallets__click.3:how_it_works.2",
+   "claim": "ParamType implements custom class indexing on Python versions below 3.13 to supply omitted input types.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "def __class_getitem__(cls, params: t.Any) -> t.Any:",
+     "line": 113
+    },
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "if cls is ParamType:",
+     "line": 114
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "def __class_getitem__(cls, params: t.Any) -> t.Any:",
+     "line": 113
+    },
+    {
+     "type": "file",
+     "path": "src/click/types.py",
+     "quote": "if cls is ParamType: if not isinstance(params, tuple): params = (params,) if len(params) == 1: params = (*params, t.Any)",
+     "line": 114
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sharkdp__fd.2:at_risk.1",
+   "claim": "Path URLs convert backslashes to forward slashes on Windows.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/hyperlink.rs",
+     "quote": "b'\\\\' => f.write_char('/'),",
+     "line": 36
+    },
+    {
+     "type": "commit",
+     "sha": "d44badc",
+     "subject": "Implement option for printing custom formats"
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/hyperlink.rs",
+     "quote": "b'\\\\' => f.write_char('/'),",
+     "line": 36
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "partly",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sharkdp__fd.2:at_risk.2",
+   "claim": "Format template parsing assumes that braces { and } have the same UTF-8 length.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/fmt/mod.rs",
+     "quote": "// NOTE: we assume that { and } have the same length",
+     "line": 59
+    },
+    {
+     "type": "commit",
+     "sha": "d44badc",
+     "subject": "Implement option for printing custom formats"
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/fmt/mod.rs",
+     "quote": "// NOTE: we assume that { and } have the same length",
+     "line": 59
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sharkdp__fd.2:at_risk.3",
+   "claim": "Case-insensitive fixed string patterns fall back to regular expression escaping.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/patterns.rs",
+     "quote": "*pattern = regex::escape(pattern);",
+     "line": 89
+    },
+    {
+     "type": "commit",
+     "sha": "d44badc",
+     "subject": "Implement option for printing custom formats"
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/patterns.rs",
+     "quote": "*pattern = regex::escape(pattern);",
+     "line": 89
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "partly"
+    ],
+    "after": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ]
+   }
+  },
+  {
+   "id": "sharkdp__fd.2:how_it_works.0",
+   "claim": "Format templates parse placeholders like {} and {/} using an AhoCorasick automaton.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/fmt/mod.rs",
+     "quote": "AhoCorasick::new([\"{{\", \"}}\", \"{}\", \"{/}\", \"{//}\", \"{.}\", \"{/.}\"]).unwrap()",
+     "line": 65
+    },
+    {
+     "type": "commit",
+     "sha": "d44badc",
+     "subject": "Implement option for printing custom formats"
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/fmt/mod.rs",
+     "quote": "AhoCorasick::new([\"{{\", \"}}\", \"{}\", \"{/}\", \"{//}\", \"{.}\", \"{/.}\"]).unwrap()",
+     "line": 65
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sharkdp__fd.2:how_it_works.1",
+   "claim": "Path URLs format absolute paths as file URI strings with host headers.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/hyperlink.rs",
+     "quote": "write!(f, \"file://{}\", host())?;",
+     "line": 15
+    },
+    {
+     "type": "commit",
+     "sha": "d44badc",
+     "subject": "Implement option for printing custom formats"
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/hyperlink.rs",
+     "quote": "write!(f, \"file://{}\", host())?;",
+     "line": 15
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "partly",
+     "shown",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "partly",
+     "partly",
+     "not_shown",
+     "partly",
+     "partly"
+    ]
+   }
+  },
+  {
+   "id": "sharkdp__fd.2:how_it_works.2",
+   "claim": "Pattern building handles empty patterns by returning a match-all matcher.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/patterns.rs",
+     "quote": "return Ok(Box::new(MatchAll));",
+     "line": 79
+    },
+    {
+     "type": "commit",
+     "sha": "d44badc",
+     "subject": "Implement option for printing custom formats"
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/patterns.rs",
+     "quote": "return Ok(Box::new(MatchAll));",
+     "line": 79
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "partly",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sharkdp__fd.3:how_it_works.1",
+   "claim": "Pattern building returns a MatchAll matcher when the patterns list is empty or matches empty patterns",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/patterns.rs",
+     "quote": "if patterns.is_empty() || is_empty_pattern(&patterns, pattern_type) {",
+     "line": 78
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/patterns.rs",
+     "quote": "if patterns.is_empty() || is_empty_pattern(&patterns, pattern_type) { return Ok(Box::new(MatchAll));",
+     "line": 78
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "not_shown",
+     "not_shown",
+     "not_shown",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sharkdp__fd.3:how_it_works.2",
+   "claim": "File URL encoding handles alphanumeric characters and specific symbols directly while percent-encoding others",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "src/hyperlink.rs",
+     "quote": "b'0'..=b'9' | b'A'..=b'Z' | b'a'..=b'z' | b'/' | b':' | b'-' | b'.' | b'_' | b'~' => {",
+     "line": 32
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "src/hyperlink.rs",
+     "quote": "b'0'..=b'9' | b'A'..=b'Z' | b'a'..=b'z' | b'/' | b':' | b'-' | b'.' | b'_' | b'~' => { f.write_char(byte.into())",
+     "line": 32
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sinatra__sinatra.1:how_it_works.0",
+   "claim": "It checks if content-length needs calculation based on existing headers and body type.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "def calculate_content_length?",
+     "line": 204
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "def calculate_content_length? headers['content-type'] && !headers['content-length'] && (Array === body)",
+     "line": 204
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sinatra__sinatra.1:how_it_works.1",
+   "claim": "It provides an ExtendedRack middleware to ensure extended body object protocols reach handlers directly.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "class ExtendedRack < Struct.new(:app)",
+     "line": 222
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "class ExtendedRack < Struct.new(:app) def call(env) result = app.call(env) callback = env['async.callback'] return result unless callback && async?(*result) after_response { callback.call result } setup_close(env, *result) throw :async end",
+     "line": 222
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ]
+   }
+  },
+  {
+   "id": "sinatra__sinatra.1:how_it_works.2",
+   "claim": "It builds a Rack application stack combining default and optional protections.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "rack-protection/lib/rack/protection.rb",
+     "quote": "Rack::Builder.new do",
+     "line": 35
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "rack-protection/lib/rack/protection.rb",
+     "quote": "Rack::Builder.new do # On by default, unless skipped. Runs first so every other protection, # including allow_if hooks, sees the same normalized PATH_INFO that # the app will route on. use ::Rack::Protection::PathTraversal, options unless except.include? :path_traversal # Off by default, unless added. Wrap the rejecting protections so their # responses get these headers too. use ::Rack::Protection::ReferrerPolicy, options if use_these.include? :referrer_policy",
+     "line": 35
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "shown",
+     "shown",
+     "shown",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sinatra__sinatra.2:at_risk.0",
+   "claim": "Content length is automatically calculated when headers and body types satisfy specific conditions.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "if calculate_content_length?",
+     "line": 193
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "if calculate_content_length? # if some other code has already set content-length, don't muck with it # currently, this would be the static file-handler headers['content-length'] = body.map(&:bytesize).reduce(0, :+).to_s",
+     "line": 193
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "not_shown",
+     "not_shown",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sinatra__sinatra.2:at_risk.2",
+   "claim": "Content information headers are dropped for informational responses or when body is dropped.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "if drop_content_info?",
+     "line": 183
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "if drop_content_info? headers.delete 'content-length' headers.delete 'content-type'",
+     "line": 183
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "not_shown",
+     "not_shown",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sinatra__sinatra.2:how_it_works.0",
+   "claim": "The finish method finalizes the response by evaluating body, removing content info if needed, and setting content length.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "def finish result = body if drop_content_info? headers.delete 'content-length' headers.delete 'content-type' end",
+     "line": 180
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "def finish result = body if drop_content_info? headers.delete 'content-length' headers.delete 'content-type' end if drop_body? close result = [] end if calculate_content_length? # if some other code has already set content-length, don't muck with it # currently, this would be the static file-handler headers['content-length'] = body.map(&:bytesize).reduce(0, :+).to_s",
+     "line": 180
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sinatra__sinatra.2:how_it_works.1",
+   "claim": "Rack protection wraps the application in a Rack::Builder pipeline applying default and optional security middlewares.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "rack-protection/lib/rack/protection.rb",
+     "quote": "Rack::Builder.new do # On by default, unless skipped. Runs first so every other protection, # including allow_if hooks, sees the same normalized PATH_INFO that # the app will route on. use ::Rack::Pro",
+     "line": 35
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "rack-protection/lib/rack/protection.rb",
+     "quote": "Rack::Builder.new do # On by default, unless skipped. Runs first so every other protection, # including allow_if hooks, sees the same normalized PATH_INFO that # the app will route on. use ::Rack::Protection::PathTraversal, options unless except.include? :path_traversal # Off by default, unless added. Wrap the rejecting protections so their # responses get these headers too. use ::Rack::Protection::ReferrerPolicy, options if use_these.include? :referrer_policy",
+     "line": 35
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "partly",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sinatra__sinatra.2:how_it_works.2",
+   "claim": "ExtendedRack middleware detects extended body objects for async handlers like EventMachine and mirrors callbacks appropriately.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "class ExtendedRack < Struct.new(:app) def call(env) result = app.call(env) callback = env['async.callback'] return result unless callback && async?(*result)",
+     "line": 222
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "class ExtendedRack < Struct.new(:app) def call(env) result = app.call(env) callback = env['async.callback'] return result unless callback && async?(*result) after_response { callback.call result } setup_close(env, *result) throw :async end private def setup_close(env, _status, _headers, body) return unless body.respond_to?(:close) && env.include?('async.close')",
+     "line": 222
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ]
+   }
+  },
+  {
+   "id": "sinatra__sinatra.3:how_it_works.0",
+   "claim": "Rack::Protection compiles a Rack::Builder pipeline incorporating default and optional security middlewares",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "rack-protection/lib/rack/protection.rb",
+     "quote": "Rack::Builder.new do",
+     "line": 35
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "rack-protection/lib/rack/protection.rb",
+     "quote": "Rack::Builder.new do # On by default, unless skipped. Runs first so every other protection, # including allow_if hooks, sees the same normalized PATH_INFO that # the app will route on. use ::Rack::Protection::PathTraversal, options unless except.include? :path_traversal # Off by default, unless added. Wrap the rejecting protections so their # responses get these headers too. use ::Rack::Protection::ReferrerPolicy, options if use_these.include? :referrer_policy",
+     "line": 35
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "not_shown",
+     "not_shown",
+     "not_shown",
+     "not_shown",
+     "not_shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sinatra__sinatra.3:how_it_works.1",
+   "claim": "Sinatra::Base finishes requests by cleaning up content info, dropping bodies for specific status codes, and managing content length",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "def finish",
+     "line": 180
+    },
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "if calculate_content_length?",
+     "line": 193
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "def finish result = body if drop_content_info? headers.delete 'content-length' headers.delete 'content-type' end if drop_body? close result = []",
+     "line": 180
+    },
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "if calculate_content_length? # if some other code has already set content-length, don't muck with it # currently, this would be the static file-handler headers['content-length'] = body.map(&:bytesize).reduce(0, :+).to_s",
+     "line": 193
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sinatra__sinatra.3:how_it_works.2",
+   "claim": "ExtendedRack middleware handles extended body objects and asynchronous callbacks for supported handlers",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "class ExtendedRack < Struct.new(:app)",
+     "line": 222
+    },
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "def call(env)",
+     "line": 223
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "class ExtendedRack < Struct.new(:app)",
+     "line": 222
+    },
+    {
+     "type": "file",
+     "path": "lib/sinatra/base.rb",
+     "quote": "def call(env) result = app.call(env) callback = env['async.callback'] return result unless callback && async?(*result) after_response { callback.call result } setup_close(env, *result) throw :async",
+     "line": 223
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "not_shown",
+     "not_shown",
+     "not_shown",
+     "not_shown",
+     "not_shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sindresorhus__ky.1:at_risk.0",
+   "claim": "Errors while setting up the request reject the returned promise instead of throwing to provide a single error channel",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "const createRequest = (input: Input, getOptions: () => Options): ResponsePromise => {",
+     "line": 17
+    },
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "// Errors while setting up the request, such as invalid options or a throwing `init` hook, reject the returned promise instead of throwing, the same way `fetch()` reports them, so callers only have on",
+     "line": 16
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "const createRequest = (input: Input, getOptions: () => Options): ResponsePromise => { try { return Ky.create(input, getOptions()); } catch (error: unknown) { // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- A hook can throw any value, and it must be preserved exactly. const result = Promise.reject(error) as ResponsePromise; // Matches `Ky.create()`, which only exposes `.bytes()` when the environment implements it.",
+     "line": 17
+    },
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "// Errors while setting up the request, such as invalid options or a throwing `init` hook, reject the returned promise instead of throwing, the same way `fetch()` reports them, so callers only have on",
+     "line": 16
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sindresorhus__ky.1:at_risk.3",
+   "claim": "Streaming request support feature-detection relies on checking the `duplex` option behavior in the Request constructor",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "source/core/constants.ts",
+     "quote": "export const supportsRequestStreams = (() => {",
+     "line": 4
+    },
+    {
+     "type": "file",
+     "path": "source/core/constants.ts",
+     "quote": "get duplex() {",
+     "line": 15
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "source/core/constants.ts",
+     "quote": "export const supportsRequestStreams = (() => { if (typeof globalThis.ReadableStream !== 'function' || typeof globalThis.Request !== 'function') { return false; } let duplexAccessed = false; try { const hasContentType = new globalThis.Request('https://empty.invalid', { body: new globalThis.ReadableStream(), method: 'POST', // @ts-expect-error - Types are outdated.",
+     "line": 4
+    },
+    {
+     "type": "file",
+     "path": "source/core/constants.ts",
+     "quote": "get duplex() { duplexAccessed = true; return 'half';",
+     "line": 15
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sindresorhus__ky.1:how_it_works.0",
+   "claim": "Ky wraps request creation and option merging into callable instances with HTTP method shortcuts",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "const createInstance = (defaults?: Partial<Options>): KyInstance => {",
+     "line": 33
+    },
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "for (const method of requestMethods) {",
+     "line": 37
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "const createInstance = (defaults?: Partial<Options>): KyInstance => { // eslint-disable-next-line @typescript-eslint/promise-function-async const ky: Partial<Mutable<KyInstance>> = (input: Input, options?: Options) => createRequest(input, () => validateAndMerge(defaults, options));",
+     "line": 33
+    },
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "for (const method of requestMethods) { // eslint-disable-next-line @typescript-eslint/promise-function-async ky[method] = (input: Input, options?: Options) => createRequest(input, () => validateAndMerge(defaults, options, {method}));",
+     "line": 37
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "partly",
+     "shown",
+     "partly",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sindresorhus__ky.1:how_it_works.1",
+   "claim": "`replaceOption` marks values to fully replace inherited properties during option extension rather than merging them",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "export const replaceOption = <T>(value: T): T => {",
+     "line": 53
+    },
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "Wraps a value so that `ky.extend()` will replace the parent value instead of merging with it. Works with hooks, headers, search parameters, context, and any other deep-merged option.",
+     "line": 32
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "export const replaceOption = <T>(value: T): T => { const markedValue: ReplaceMarked<T> = { [replaceSymbol]: true, value, // The leftover pass below skips `json`, so a wrapper there with nothing to replace is unwrapped when the body is serialized. toJSON: () => value, }; return markedValue as unknown as T;",
+     "line": 53
+    },
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "Wraps a value so that `ky.extend()` will replace the parent value instead of merging with it. Works with hooks, headers, search parameters, context, and any other deep-merged option.",
+     "line": 32
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sindresorhus__ky.1:how_it_works.2",
+   "claim": "`getSupportedResponseTypes` dynamically checks whether the environment implements `.bytes()` on Response",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "source/core/constants.ts",
+     "quote": "export const getSupportedResponseTypes = (): Array<keyof typeof responseTypes> =>",
+     "line": 56
+    },
+    {
+     "type": "file",
+     "path": "source/core/constants.ts",
+     "quote": "type !== 'bytes' || typeof (globalThis.Response?.prototype as unknown as {bytes?: unknown})?.bytes === 'function');",
+     "line": 58
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "source/core/constants.ts",
+     "quote": "export const getSupportedResponseTypes = (): Array<keyof typeof responseTypes> => (Object.keys(responseTypes) as Array<keyof typeof responseTypes>).filter(type =>",
+     "line": 56
+    },
+    {
+     "type": "file",
+     "path": "source/core/constants.ts",
+     "quote": "type !== 'bytes' || typeof (globalThis.Response?.prototype as unknown as {bytes?: unknown})?.bytes === 'function');",
+     "line": 58
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sindresorhus__ky.2:how_it_works.0",
+   "claim": "`createRequest` acts as the primary wrapper for fetch, catching setup errors and returning a rejected promise to ensure callers have a single error channel.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "const createRequest = (input: Input, getOptions: () => Options): ResponsePromise => { try { return Ky.create(input, getOptions());",
+     "line": 17
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "const createRequest = (input: Input, getOptions: () => Options): ResponsePromise => { try { return Ky.create(input, getOptions()); } catch (error: unknown) { // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- A hook can throw any value, and it must be preserved exactly. const result = Promise.reject(error) as ResponsePromise; // Matches `Ky.create()`, which only exposes `.bytes()` when the environment implements it.",
+     "line": 17
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sindresorhus__ky.2:how_it_works.1",
+   "claim": "`validateAndMerge` combines default configurations with user-provided options, enforcing strict validation on object types.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "export const validateAndMerge = (...sources: Array<Partial<Options> | undefined>): Partial<Options> => { for (const source of sources) {",
+     "line": 63
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "export const validateAndMerge = (...sources: Array<Partial<Options> | undefined>): Partial<Options> => { for (const source of sources) { if (source !== undefined && !isNonArrayObject(source)) { throw new TypeError('The `options` argument must be an object'); } } return deepMerge({}, ...sources);",
+     "line": 63
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ]
+   }
+  },
+  {
+   "id": "sindresorhus__ky.2:how_it_works.2",
+   "claim": "`replaceOption` allows users to override recursive merging by marking objects for full replacement during `deepMerge` operations.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "export const replaceOption = <T>(value: T): T => { const markedValue: ReplaceMarked<T> = { [replaceSymbol]: true,",
+     "line": 53
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "export const replaceOption = <T>(value: T): T => { const markedValue: ReplaceMarked<T> = { [replaceSymbol]: true, value, // The leftover pass below skips `json`, so a wrapper there with nothing to replace is unwrapped when the body is serialized. toJSON: () => value, }; return markedValue as unknown as T;",
+     "line": 53
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ]
+   }
+  },
+  {
+   "id": "sindresorhus__ky.3:how_it_works.0",
+   "claim": "Creates a Ky instance supporting direct calls with an input and optional configuration options.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "const createInstance = (defaults?: Partial<Options>): KyInstance => { // eslint-disable-next-line @typescript-eslint/promise-function-async const ky: Partial<Mutable<KyInstance>> = (input: Input, opti",
+     "line": 33
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "const createInstance = (defaults?: Partial<Options>): KyInstance => { // eslint-disable-next-line @typescript-eslint/promise-function-async const ky: Partial<Mutable<KyInstance>> = (input: Input, options?: Options) => createRequest(input, () => validateAndMerge(defaults, options)); for (const method of requestMethods) { // eslint-disable-next-line @typescript-eslint/promise-function-async",
+     "line": 33
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sindresorhus__ky.3:how_it_works.2",
+   "claim": "Provides .create and .extend methods to spawn new instances with default options or extended base configurations.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "ky.create = (newDefaults?: Partial<Options>) => createInstance(validateAndMerge(newDefaults)); ky.extend = (newDefaults?: Partial<Options> | ((parentDefaults: Partial<Options>) => Partial<Options>)) =",
+     "line": 42
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "source/index.ts",
+     "quote": "ky.create = (newDefaults?: Partial<Options>) => createInstance(validateAndMerge(newDefaults)); ky.extend = (newDefaults?: Partial<Options> | ((parentDefaults: Partial<Options>) => Partial<Options>)) => { if (typeof newDefaults === 'function') {",
+     "line": 42
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "sindresorhus__ky.3:how_it_works.3",
+   "claim": "Exports the replaceOption helper which marks values to override rather than merge during option extension.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "export const replaceOption = <T>(value: T): T => { const markedValue: ReplaceMarked<T> = { [replaceSymbol]: true, value, // The leftover pass below skips `json`, so a wrapper there with nothing to rep",
+     "line": 53
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "export const replaceOption = <T>(value: T): T => { const markedValue: ReplaceMarked<T> = { [replaceSymbol]: true, value, // The leftover pass below skips `json`, so a wrapper there with nothing to replace is unwrapped when the body is serialized. toJSON: () => value, }; return markedValue as unknown as T;",
+     "line": 53
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "shown"
+    ],
+    "after": [
+     "partly",
+     "partly",
+     "partly",
+     "partly",
+     "partly"
+    ]
+   }
+  },
+  {
+   "id": "sindresorhus__ky.3:how_it_works.4",
+   "claim": "Validates sources and delegates to deepMerge to combine multiple option objects safely.",
+   "saved": "shown",
+   "before": [
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "export const validateAndMerge = (...sources: Array<Partial<Options> | undefined>): Partial<Options> => { for (const source of sources) { if (source !== undefined && !isNonArrayObject(source)) { throw ",
+     "line": 63
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": "source/utils/merge.ts",
+     "quote": "export const validateAndMerge = (...sources: Array<Partial<Options> | undefined>): Partial<Options> => { for (const source of sources) { if (source !== undefined && !isNonArrayObject(source)) { throw new TypeError('The `options` argument must be an object'); } } return deepMerge({}, ...sources);",
+     "line": 63
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "partly",
+     "partly",
+     "shown",
+     "partly"
+    ],
+    "after": [
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  },
+  {
+   "id": "spf13__cobra.1:at_risk.0",
+   "claim": "The golangci-lint configuration allows unused staticcheck nolints in test files to avoid test matrix build failures across different Go/staticcheck versions.",
+   "saved": "not_shown",
+   "before": [
+    {
+     "type": "file",
+     "path": ".golangci.yml",
+     "quote": "# Some Go/staticcheck versions in the test matrix don't trigger staticcheck warnings on type assertions/LHS variables in test files, while others do.",
+     "line": 68
+    },
+    {
+     "type": "file",
+     "path": ".golangci.yml",
+     "quote": "# Some Go/staticcheck versions in the test matrix don't trigger staticcheck warnings on type assertions/LHS variables in test files, while others do.",
+     "line": 68
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": ".golangci.yml",
+     "quote": "# Some Go/staticcheck versions in the test matrix don't trigger staticcheck warnings on type assertions/LHS variables in test files, while others do.",
+     "line": 68
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "not_shown",
+     "not_shown",
+     "not_shown",
+     "shown",
+     "shown"
+    ],
+    "after": [
+     "shown",
+     "not_shown",
+     "partly",
+     "shown",
+     "partly"
+    ]
+   }
+  },
+  {
+   "id": "spf13__cobra.2:how_it_works.1",
+   "claim": "Files matching the test suffix are excluded from goconst checks.",
+   "saved": "partly",
+   "before": [
+    {
+     "type": "file",
+     "path": ".golangci.yml",
+     "quote": "- path: '_test\\.go'",
+     "line": 62
+    },
+    {
+     "type": "file",
+     "path": ".golangci.yml",
+     "quote": "- goconst",
+     "line": 36
+    }
+   ],
+   "after": [
+    {
+     "type": "file",
+     "path": ".golangci.yml",
+     "quote": "- path: '_test\\.go'",
+     "line": 62
+    }
+   ],
+   "verdicts": {
+    "before": [
+     "partly",
+     "not_shown",
+     "not_shown",
+     "partly",
+     "partly"
+    ],
+    "after": [
+     "partly",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  }
+ ]
+}
