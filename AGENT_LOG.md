@@ -542,7 +542,7 @@ repositories is held out, and agent time (31.8 s and 19.4 s) depends too much on
 to make claims about. Trace `0d53d52888b249ef88b2185c094215e2` (local run, not looked up in Sentry). Not fixed: quotes
 that end on an open bracket were 32 of 232 claims in v39 and are 2 of 56 in v42.
 
-## 45. The deploy gate: v42 fails on repositories it was not tuned on (24 December, 11:40 to 12:15)
+## 45. The deploy gate: v42 fails on repositories it was not tuned on (24 December, 11:29 to 11:46)
 Rule, written down first (`eval/results/compare-24dec.md`): five held-out repositories, one run each per version, deploy
 v42 only if it passes at least as large a share of claims as v40 and shows no new kind of error.
 
