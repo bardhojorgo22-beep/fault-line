@@ -2,6 +2,21 @@
 
 Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 December 13:00). Code freeze 26 December 20:00.
 
+## Now (24 December, 14:00)
+
+1. [no quota] Three fresh reviewers are reading the next version (phone visitor, breaker, Sentry judge). Fix what they find.
+2. [no quota] Close the earlier breaker's findings that are still open: cut quotes not marked, a name split over lines, a
+   finished brief lost when the connection drops, the same line standing in several places.
+3. [quota, 25 Dec 09:00] v43 against v40, then v44 on the same repositories the same day, under the committed rules.
+4. [quota] `eval/questions.mjs` on v45 (about 16 requests). Keep it only if it meets its pass mark.
+5. [quota] Record the five saved runs with the winner; then the pinned page tests, the article's tables and pictures.
+6. [no quota] Fewer second filings: 37 of 50 saved runs filed twice (median 5.7 s, a third of the run). In 23 of them the
+   second reader had refused nothing, so the check alone caused it; v44 should remove 9 of those. Look at the rest.
+7. [no quota] The main page: the demo company first among the examples, and say what to type.
+8. [no quota] Assets cached for long (`vercel.json`, now `max-age=0`); very large repositories refused sooner than 26 s.
+9. [no quota] The summary, a question's "why" and the successor's reason have no content check.
+10. Judge round 4 on the final version, against the same rivals.
+
 ## Judge round 1 (23 December): tracing use / clarity of traces / originality, out of 10
 
 | Judge | Fault Line | rival A | rival B | rival C |
