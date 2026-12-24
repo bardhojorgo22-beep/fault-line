@@ -193,7 +193,7 @@ Only one contributor is counted as the author of that file. (The product gives p
 
 The program lists it first under "Doubts left in their files and commits", and asks: "what happens there, what have you ruled out, and what should nobody change until it is understood?"
 
-The demo opens on that comment.
+In the demo, it is in the saved run for `tornadoweb/tornado`.
 
 The model also wrote a question, and got it backwards:
 
