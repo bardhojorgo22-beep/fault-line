@@ -13,7 +13,7 @@ In one run, on [spf13/cobra](https://github.com/spf13/cobra), that check recorde
 
 ![Two spans of one trace: the filing holds 4, 3 and 3 items and a successor; the check recorded claims_total 4 and claims_unsupported 0](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-17-filed-11-checked-4.png)
 
-**Two spans of the same trace.** Top: what the agent filed. Bottom: what the check counted. (Sentry's data scrubbing made the `[Filtered]`: see Bonus.)
+**Two spans of the same trace.** Top: what the agent filed. Bottom: what the check counted. ([The filing as text](https://github.com/bardhojorgo22-beep/fault-line/blob/main/eval/results/traces/cobra-834a202f.json). Sentry's data scrubbing made the `[Filtered]`: see Bonus.)
 
 The agent had filed eleven items, not four. Look at the first two names: `"how_it_works` and `"questions` start with a stray quotation mark. That is how the model's call came back from the API. The program looked for `how_it_works`, found nothing by that name, and counted nothing.
 
@@ -71,7 +71,7 @@ ui.action.click             the button (browser)
 - **Both checks** put claim counts on their spans. The first adds one attribute per claim, the second one verdict per claim.
 - A brief and its follow-up question share one **conversation**. Each version of the agent is a **release**.
 
-Two things the spans do not say by themselves. The first three tool calls of a run are made by the program, to give the model its facts. And on the call that files a brief, the program adds the finished brief to the recorded answer, so that the conversation view ends with it.
+Three things the spans do not say by themselves. The first three tool calls of a run are made by the program, to give the model its facts. Those facts reach the model as user input but are recorded under the role `system`, so that the conversation view opens with the reader's question. And on the call that files a brief, the program adds the finished brief to the recorded answer, so that the view ends with it.
 
 ![The whole trace of one run, from the click to the finished brief](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-19-click-to-brief.png)
 
@@ -79,11 +79,11 @@ Two things the spans do not say by themselves. The first three tool calls of a r
 
 ## What the Traces Showed
 
-### 1. Half of the refused claims were our own fault
+### 1. Half of the refusals were our check's mistakes
 
 The lost questions led to a bigger one: when a claim is refused, is that the model's fault or ours?
 
-The `submit_brief` span holds the filing and the `verify citations` span holds the verdict. They were read in Sentry for 54 runs: 94 filings, 645 claims, 80 refused. The 55 filings with a problem were then put through the same check again, without the model, and each refusal was sorted by cause. (This way version 40 refuses 82: two more than Sentry recorded, both in one filing.)
+The `submit_brief` span holds the filing and the `verify citations` span holds the verdict. They were read in Sentry for 54 runs of five versions: 94 filings, 645 claims, 80 refused. All 94 were then put through the live version's check again, without the model. It refused 82, and each refusal was sorted by cause.
 
 | Why it was refused | Refused | Still refused after the fix |
 |---|---|---|
@@ -98,14 +98,16 @@ The `submit_brief` span holds the filing and the `verify citations` span holds t
 
 The third row is what the check is for, and all 15 are still refused. But 43 of the 82 pass once our program reads them properly. The 7 cut lines were our fault too: the tool now shows 400 characters, which cannot help a filing already made.
 
-**The fix.** Field names are put right before the check. A name that still means nothing is counted on the span, so a lost list can no longer look like a clean run. Comments are compared by their words. A quote filed under the wrong type is checked as a quote.
+**The fix.** Field names are put right before the check. Comments are compared by their words. A quote filed under the wrong type is checked as a quote.
 
-| The same 55 filings, no model involved | Before | After |
+**The rule we took from it: count what was sent, not only what was read.** The span now has `claims_filed` beside `claims_total`. If they differ, it is marked as an error, Sentry gets a warning, and the model is told which list went missing.
+
+| The same 94 filings, no model involved | Before | After |
 |---|---|---|
-| Items the check saw | 440 | 473 |
+| Items the check saw | 645 | 678 |
 | Refused | 82 | 42 |
 
-The cobra filing from the top now counts 11 items, and all 11 pass. Of the 33 items the check had never seen, 30 pass and 3 are refused.
+The cobra filing from the top now counts 11 items, and all 11 pass. Of the 33 items the check had never seen, 30 pass and 3 are refused. Nothing that passed before is refused now.
 
 **Is it just a weaker check?** One rule did get wider: a quote of a few characters now passes if it is a whole line that stands only once in the file. So every file quote it accepted was altered and tried again: a word changed, added or left out, a number changed, another file named. Of 2,319 altered quotes it accepted none.
 
@@ -147,11 +149,7 @@ The browser's spans pass through a small relay on the same domain. It rebuilt ea
 
 ### 4. A silent model was asked twice
 
-A live run failed after about 70 seconds.
-
-![A failed run: two chat spans of 30 seconds each](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/19-failed-run.jpg)
-
-**Before:** two 30-second calls to a model that was not answering. Now one 30-second silence is enough: the agent moves on, if there is another model. The next live run hit the same stall and finished, in 93 seconds.
+A live run failed after about 70 seconds: two 30-second calls to a model that was not answering. Now one silence is enough and the agent moves on, if there is another model. The next live run hit the same stall and finished, in 93 seconds. (Both trace IDs are below.)
 
 ### How it performs: latency, tokens, cost
 
@@ -162,10 +160,6 @@ Ten runs of version 39 from a laptop, on ten repositories, on 23 December:
 - **cost: nothing was billed.** At list prices Sentry estimates about a cent a conversation
 
 About four fifths of that time is model calls.
-
-![Tokens, cost and duration on one model call](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/sentry/new-11-tokens-on-a-span.jpg)
-
-**One model call:** tokens in and out, cost at list prices, duration and model.
 
 ## The best thing it found: "I don't really understand why"
 

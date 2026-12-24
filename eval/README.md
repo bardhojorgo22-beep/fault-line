@@ -82,6 +82,8 @@ shorter than a live one would be; and the grader's batches mix claims from sever
 | `results/<version>/<set>/<owner>__<repo>.<n>.json` | One run: the numbers (`metrics`), the whole finished run as the page gets it (`run`: brief, checks, steps, token counts), the grade (`grade`), and `independent` where a second model read it |
 | `results/ledger.jsonl` | One line for every Gemini request the harness sent, and one for each that was refused |
 | `results/<version>/summary.md`, `summary.json` | Written by `summary.mjs` from the raw files |
+| `results/traces/` | Every filing of 54 runs as Sentry recorded it (`filings-24dec.jsonl`), what the checks of version 40 and version 44 say about each (`replay-*.json`), and the result of altering every accepted quote (`tamper-v44.txt`) |
+| `replay-filings.mjs`, `causes.mjs`, `lost-sections.mjs`, `refilings.mjs`, `tamper.mjs` | The scripts behind those files. No model. They need version 44's check, on the branch `next/v44-warn` until it is live |
 | `results/<version>/not-run.json` | Runs asked for that did not happen, and why |
 
 ## What each number means

@@ -605,8 +605,9 @@ runs again, then ask.
 
 **The data.** Every `submit_brief` span holds what the agent filed; every `verify citations` span holds what the check said.
 Read from Sentry for 54 runs of v39 to v43 (development, `fresh`, saved and website runs; no held-out ones): 94 filings, 645
-claims checked, 80 refused. 40 of the 54 runs filed twice. The 55 filings with a refusal or a field name the program does
-not know are in `eval/results/traces/filings-24dec.jsonl`.
+claims checked, 80 refused. 40 of the 54 runs filed twice. All 94 are in `eval/results/traces/filings-24dec.jsonl`. (Until
+14:00 only the 55 with a refusal or an unknown field name were replayed. A reviewer asked about the other 39, so those were
+read out of Sentry too: 205 claims, none refused by the old check, none by the new one.)
 
 **What nobody had noticed: claims that were never checked.** Trace `834a202fb6ea4a85821bc2f26f174117` (spf13/cobra, v41):
 no span with an error, no issue, and the check says `claims_total 4`, `claims_unsupported 0`. The filing's arguments show 11
@@ -616,7 +617,7 @@ wrong; in 9 runs that hid 33 claims. The agent then filed again without knowing 
 no questions at all** although the agent had written some (`834a202f`, `9745d488`, `b875c6eb`). No count could show it:
 the counts were of what the program had found.
 
-**How it was measured.** `eval/replay-filings.mjs` puts the same 55 filings through a version of the check, with the evidence
+**How it was measured.** `eval/replay-filings.mjs` puts the same 94 filings through a version of the check, with the evidence
 rebuilt from each run's own steps. No model is called, so both versions judge the same claims.
 
 | Cause of the refusal, live version 40 | Refused | In runs | With version 44 |
@@ -632,8 +633,9 @@ rebuilt from each run's own steps. No model is called, so both versions judge th
 | Something else | 2 | 2 | 2 refused |
 | **All** | **82** | | **42 refused** |
 
-The check now sees 473 claims instead of 440. Of the 33 it had never seen, 30 pass and 3 are refused. The replay of version 40
-gives 82 refusals where Sentry recorded 80; the two extra are in one filing (`ec838542`).
+The check now sees 678 claims instead of 645. Of the 33 it had never seen, 30 pass and 3 are refused. The replay of version 40
+gives 82 refusals where Sentry recorded 80; the two extra are in one run of version 39 (`ec838542`), whose own check had let
+them through. No claim that version 40 accepts is refused by version 44.
 
 **So about half of the refusals were our fault, not the model's.** The 15 in the second row are what the check is for, and
 they are all still refused. Compared letter by letter with the files: one is real code the agent had never been shown, the
@@ -641,7 +643,7 @@ others differ from the file (`writer` for `stream`, skipped lines, a space lost 
 
 **What changed (v44, branch `next/v44`, not live):**
 - Field names are put right before the check, and how many is on the span (`fault_line.verify.fields_put_right`). A name that
-  still means nothing is counted too (`fields_unknown`), so a lost list can no longer look like a clean run.
+  still means nothing is counted too (`fields_unknown`). That alone would still have looked like a clean run: see section 51.
 - A comment is compared by its words, only when every line is a comment. A quote filed as a commit is checked as a quote of
   the file. The tools show 400 characters of a line instead of 160 (3% more text from the tool that lists comments, over 13 repositories).
 - A quote may run over 30 lines, a short function whole, instead of 12.
@@ -682,6 +684,44 @@ The model asked "Why does SelectorThread.close cause a deadlock…" about a comm
 joined (tornado, `ac5cfe629c844269a5d38c4bba107bfa`). The second reader never saw questions. In v45 (`next/v45`) it reads them
 too and may refuse one for a single reason: its quotes say the opposite of what it takes for granted. The test set (135 real
 questions, 24 turned round by hand) and the pass mark were written before any request (`eval/results/questions-v45.md`).
+
+## 51. Three fresh readers of version 44, and what they changed (24 December, 13:45 to 14:20)
+
+A strict Sentry judge, a visitor on a phone who knows no code, and someone trying to break it read the version that was meant
+to be finished. It was not. All of this is on the branch `next/v44-warn`; nothing of it is live, and no model was called.
+
+**The main story of the article was not yet true (Sentry judge and breaker, separately).** Section 48 put misspelt field names
+right and counted the ones it could not read. But a run with such a count still had no error, no warning and nothing told to the
+model: the same clean-looking run as before, one attribute longer. And a list that arrived as a string of JSON, as one object or as
+plain sentences, or a ninth claim, was still dropped without any count. Now:
+- the check's span has `claims_filed` beside `claims_total`; if they differ it has the status error, and `claims_unread` says by
+  how many;
+- Sentry gets the warning "Part of a filing was not read by the check", and the model is told which list was not read;
+- the shapes above are read. None of the 94 real filings needs this part: it is for the next surprise.
+
+**A true quote could be printed so that it said the opposite of the file (breaker; the filings were made up by the
+reviewer).** Several lines were printed as one, so a line after an `if` block read as if it were inside it. A line switched
+off by `/* */` or `#if 0` looked like code that runs. A sentence that began on the line above was cut without a sign. Now code
+keeps its line breaks and indentation (on the page, in the download, and for the second reader), a quote from inside a comment or
+a string begins with `/* …` or `""" …`, and every cut shows as "…". In the replay of the 94 filings the verdicts are the same as
+before, claim by claim; 254 of the 694 printed quotes of files now have several lines, 82 show a cut, and 8 stand inside a comment or string.
+
+**A loophole that version 44 itself had opened (breaker).** A line of a file filed as a "commit" is checked as a line of the file
+(section 48). That also let through a claim about a commit nobody had been shown, if any true line stood beside it. Such a claim
+is refused again.
+
+**One filing could keep the server busy for 88 seconds (breaker, worst case made up).** 48 false quotes against 1,770 lines.
+The search now leaves out at once what cannot match: 0.1 s for the same filing, with the same result on all 94 real ones.
+
+**A connection that goes silent** left the page waiting for ever. It gives up after 100 seconds.
+
+**The phone visitor** gave the rebuilt page 6 out of 10 (an earlier one gave the old page 3) and was lost one press in, at
+"deadlock during interpreter shutdown". The first question of an example now has one sentence in plain words above it, written
+by hand and tied to that very comment. The first week comes first in the note, Back returns to the example before, and someone
+without a project is offered the invented company.
+
+**The wait.** In the five saved runs the scan takes 2.0 to 4.5 s and the agent 13.6 to 41.4 s, and the program knows the first
+question to ask as soon as the scan is done. It now shows it then, instead of after the agent.
 
 ## Also seen
 
