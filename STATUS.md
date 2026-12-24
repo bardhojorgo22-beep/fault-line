@@ -25,6 +25,11 @@ side is a small sample. Details: `AGENT_LOG.md` §45.
 1. **Put newly recorded saved runs on the live site?** The saved tornado run still suggests an AI tool as successor. I can
    record the five again with version 40 on a branch, and show you before anything goes live.
 
+2. **Put agent version 41 live?** It only quotes more of the code under a claim. Against the live version on five new
+   repositories: claims passed 93% (50 of 54) against 79% (42 of 53), fully shown 74% against 57%, same time, fewer
+   tokens. One run had the model misname a tool, which the live version did not do in its five. It is built and tested on
+   `next/live`. Rolling back is one command. (`AGENT_LOG.md` §46.)
+
 ## Put the laptop back when you are home
 - **`monitor-timeout-ac` must go back to 10.** It was set to 0 (screen never off on mains) on 24 Dec so the laptop stays
   reachable. Undo: `powercfg /change monitor-timeout-ac 10`.
