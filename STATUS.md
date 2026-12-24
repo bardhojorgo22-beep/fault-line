@@ -1,41 +1,29 @@
-# STATUS (updated 2026-12-24 10:48 Tirana)
+# STATUS (updated 2026-12-24 11:55 Tirana)
 
 **Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>
 Long run in progress until 28 Dec 08:00 at the latest. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
-Work is on the branch `cloud/polish`; nothing more goes to `main` or the live site without Joani's yes.
+Work is on the branch `cloud/polish`. Any further change to the live site: Joani is told first.
 
 ## Standby test: passed (24 Dec, 01:23 to 01:48)
 Idle and unlocked on mains for 25 minutes: 49 heartbeats 30 to 32 s apart, screen on throughout, no standby and no
 network drop in the Windows logs. Not covered: lid closed, screen locked, charger unplugged (on battery it still
 sleeps after 15 minutes).
 
-## Waiting for your yes: put `cloud/polish` on the live site
-**Changed since the note of 01:56:** the measured agent changes (v41 and v42) are now part of it.
+## Deployed 24 December, 11:51
+`cloud/polish` is merged into `main` and live, with the **agent still at version 40**: the new `/agent` first screen, the
+handover percentage and scan fixes, smaller fixes. Checked live: both pages in Chromium, Firefox and WebKit at 320 and
+1280 px (no errors, overflow or accessibility violations), the API, and one real run (7 of 7 passed, 23 s).
 
-**What would change**
-- The agent: claims keep fuller quotes, and the brief covers far more of the first-week files. Measured: 16 to 39 of
-  48 first-week files cited; share of claims fully shown 86% to 80%; input tokens up 11% (`AGENT_LOG.md` §44).
-- `/agent`: a new first screen. Three steps say what it does, it opens on the psf/requests run with the claim the check
-  threw out beside the trace, the whole trace fits a laptop screen, the trace replays once, and there are three Sentry
-  screenshots.
-- Handover plans on the main page: the "% of changes" figures are corrected (58 of 271 differ on the saved examples).
-- Live scans: files such as `history.js` or `news.py` are no longer skipped as release notes, and a commit dated in the
-  future no longer makes other people look inactive, so some numbers can change.
-- Live runs: a saved answer or a wrong request no longer uses one of the 60 daily runs. Smaller fixes: a cut-off
-  connection, punctuation in names in plan headings, a commit subject quoted with escapes.
+**Roll back** (from `C:\Users\HP\fault-line-deploy`):
+`vercel rollback https://fault-line-h6cqpsg92-bardhojorgo22-beeps-projects.vercel.app`
 
-**What could break:** `/agent` changed a lot. One real live run on the new code worked end to end (39 s, no console
-errors), but only 7 of its 14 claims and questions passed, on a repository with tiny setup scripts.
-Screenshots or a video that show a handover plan may no longer match its percentages. The Jira app is not touched.
+**Why version 42 is not live:** on five repositories neither version was tuned on, it passed 56 of 61 claims (92%)
+against 54 of 55 (98%) for version 40, fully shown 20 of 36 against 27 of 35, and took 30 s against 18 s. Five runs a
+side is a small sample. Details: `AGENT_LOG.md` §45.
 
-**How it was tested:** 252 scanner tests and 121 Jira app tests pass and the site builds. The built site, served here
-with the live security policy, showed no overflow, console errors or accessibility violations in Chromium, Firefox and
-WebKit at 320 and 1280 px (before the agent changes, which do not change the pages' layout). Not tested: Safari, a
-real phone, a screen reader.
-
-**Roll back:** in `C:\Users\HP\fault-line-deploy` run
-`vercel rollback https://fault-line-h6cqpsg92-bardhojorgo22-beeps-projects.vercel.app` (the version live now, from 23 Dec
-20:48). After a deploy I would do one live run and check both pages before calling it done.
+## Your answer is needed (nothing waits on it)
+1. **Put newly recorded saved runs on the live site?** The saved tornado run still suggests an AI tool as successor. I can
+   record the five again with version 40 on a branch, and show you before anything goes live.
 
 ## Put the laptop back when you are home
 - **`monitor-timeout-ac` must go back to 10.** It was set to 0 (screen never off on mains) on 24 Dec so the laptop stays
@@ -75,14 +63,8 @@ real phone, a screen reader.
 - Live: round two's page fixes (the program's question on the first screen, waterfall text, new cover) and a wider
   removal of names from the agent's sentences.
 
-## On `cloud/polish`, not live
-- `/agent` redesigned again around the saved runs; eight bugs fixed with tests; explainer rewritten and article made
-  plainer. Details of what a deploy would change are above.
-
 ## In progress
-- Nothing is running. Both improvement branches are measured and merged into `cloud/polish`.
-- After a deploy: re-record the five saved runs and update the article's numbers. Until then the saved tornado run still
-  shows the old successor.
+- Working through `BACKLOG.md` until 28 Dec 08:00.
 
 ## Broken or weak
 - The saved Flask run shows "0 of 5 claims fully shown by their quotes".
