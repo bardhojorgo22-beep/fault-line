@@ -131,7 +131,7 @@
 .ag-removed li + li { margin-top: 12px; }
 .ag-removed s { text-decoration: line-through 1.5px var(--slowed); }
 .ag-sent-back { margin-top: 4px; padding-left: 18px; }
-.ag-quote { font-family: var(--mono); font-size: 0.84em; background: var(--tint-bad); padding: 1px 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.ag-quote { white-space: pre-wrap; font-family: var(--mono); font-size: 0.84em; background: var(--tint-bad); padding: 1px 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .ag-said { margin-top: 4px; font-size: 0.94rem; }
 .ag-score { font-size: 1.1rem; line-height: 1.25; }
 .ag-score strong { font: 800 1.9rem/1 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-right: 3px; }

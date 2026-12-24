@@ -278,6 +278,13 @@ const inlineCode = text => {
     backticks stays code. */
 const plain = text => proseParts(String(text ?? '').replace(/\s*[\r\n]+\s*/g, ' ')).map((part, i) => (i % 2 ? `\`${part}\`` : part.replace(/[\\`[\]<>]/g, '\\$&'))).join(''); // "\" and "`" too, or they undo the rest
 
+/** Code of several lines, under the point of a list it belongs to: fenced, with its line breaks. */
+const mdQuote = quote => {
+  if (!quote.includes('\n')) return ` ${inlineCode(quote)}`;
+  const fence = '`'.repeat(Math.max(3, ...(quote.match(/`+/g) || []).map(t => t.length + 1)));
+  return ['', fence, ...quote.split('\n'), fence].join('\n    ');
+};
+
 const mdPath = path => inlineCode(String(path).replace(/[\r\n]+/g, ' '));
 
 /** The ranking, the first week and reviewer lines, for the downloaded file. Empty for a run without a ranking. */
@@ -321,7 +328,7 @@ function takeoverMarkdown(run) {
 }
 
 export function markdown(run) {
-  const cite = c => `  - [${plain(whereOf(c))}](${sourceLink(run, c)})${c.quote ? `: ${inlineCode(c.quote)}` : c.subject ? `: ${plain(c.subject)}` : c.contributor ? `: ${c.contributor} has changed it` : ''}`;
+  const cite = c => `  - [${plain(whereOf(c))}](${sourceLink(run, c)})${c.quote ? `:${mdQuote(c.quote)}` : c.subject ? `: ${plain(c.subject)}` : c.contributor ? `: ${c.contributor} has changed it` : ''}`;
   const part = (title, items, key) => [`## ${title}`, ...items.flatMap(x => [`- ${plain(x[key])}${x.support === 'partly' ? ' _(the quotes show only part of this)_' : ''}`, ...places(x.citations).map(cite)]), ''];
   const s = run.brief.successor;
   return [

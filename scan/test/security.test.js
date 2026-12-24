@@ -14,7 +14,8 @@ import { doubtIn, quoteFrom, findDoubts, MESSAGE_LIMIT } from '../doubts.js';
 import { pkt, FLUSH, concat } from '../pkt.js';
 import { buildFixture, hasGit, PEOPLE } from './fixture.js';
 import { makeEvidence, isCaution, isReason, isDefinition } from '../../api/_lib/agent/evidence.js';
-import { completeSentence, checkBrief } from '../../api/_lib/agent/check.js';
+import { checkBrief } from '../../api/_lib/agent/check.js';
+import { printed, insideOf } from '../../api/_lib/agent/lines.js';
 import { makeScrubber } from '../../api/_lib/agent/scrub.js';
 import { makeGuard, makeTicket, solves } from '../../api/_lib/agent/guard.js';
 import { signFollow, openFollow } from '../../api/_lib/agent/follow.js';
@@ -113,8 +114,9 @@ test('a long line of comment marks does not stall the comment notes, which pick 
 
 test('finishing a quoted sentence is quick on a line with a long run of spaces', () => {
   const file = [`# some words here that go on.${spaces(200_000)}x`];
-  quick('ENDED', () => completeSentence(file, new Set([1]), 1, 1, 'a.py'));
-  assert.deepEqual(completeSentence(['# The cache is kept', '# for one minute. */'], new Set([1, 2]), 1, 1, 'a.js'), { from: 1, quote: '# The cache is kept for one minute. */' });
+  quick('ENDED', () => printed(file, new Set([1]), 1, 1, 'a.py'));
+  for (const unit of ['/*', '"""', "'", '`', '\\"', '<!--', '/* */']) for (const type of ['js', 'py', 'md']) quick(unit, () => insideOf(Array(20).fill(unit.repeat(20_000)), `a.${type}`));
+  assert.equal(printed(['# The cache is kept', '# for one minute. */'], new Set([1, 2]), 1, 1, 'a.js').quote, '# The cache is kept for one minute. */');
 });
 
 // ---- doubts: comments and commit messages -----------------------------------------------------------------------

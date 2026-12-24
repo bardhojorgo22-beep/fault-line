@@ -26,12 +26,22 @@ function meant(name, known) {
   return null;
 }
 
-const parsed = text => { try { return JSON.parse(text); } catch { return null; } };
-/** A section is a list of items. Filed as one item, as JSON in a string or as plain sentences, it still holds claims. */
+/** A string that is JSON for a list or an object, read; anything else as it is. */
+function parsed(value) {
+  if (typeof value !== 'string' || !/^\s*[[{]/.test(value)) return value;
+  try { return JSON.parse(value); } catch { return value; }
+}
+/** A section is a list of items. Filed as one item, wrapped once more, as JSON in a string or as plain sentences, it still
+    holds claims. */
 function listed(value, field) {
-  if (typeof value === 'string') { const inner = /^\s*[[{]/.test(value) ? parsed(value) : null; value = inner ?? [value]; }
-  if (isObject(value)) value = holds(value) ? [value] : [];
-  return Array.isArray(value) ? value.map(item => (typeof item === 'string' && item.trim() ? { [field]: item } : item)) : [];
+  value = parsed(value);
+  if (typeof value === 'string') value = [value];
+  if (isObject(value)) {
+    const inner = Object.values(value);
+    if (Object.keys(value).some(k => meant(k, ITEM)) || !inner.some(v => typeof v === 'object')) value = holds(value) ? [value] : [];
+    else value = inner.flat(); // { "items": [...] } or { "0": {...}, "1": {...} }
+  }
+  return Array.isArray(value) ? value.map(parsed).map(item => (typeof item === 'string' && item.trim() ? { [field]: item } : item)) : [];
 }
 
 /**
@@ -65,10 +75,13 @@ export function tidyFiling(raw) {
   };
   const cited = item => {
     if (!isObject(item) || item.citations === undefined) return item;
-    const list = isObject(item.citations) ? [item.citations] : item.citations;
-    return { ...item, citations: Array.isArray(list) ? list.map(c => named(c, CITATION)) : list };
+    const all = parsed(item.citations);
+    const list = isObject(all) ? [all] : all;
+    return { ...item, citations: Array.isArray(list) ? list.map(c => named(parsed(c), CITATION)) : list };
   };
 
+  raw = parsed(raw);
+  if (holds(raw) && !isObject(raw)) unread.push({ name: 'the whole filing', items: Array.isArray(raw) ? raw.length : 1 });
   const brief = named(isObject(raw) ? raw : {}, TOP);
   if (isObject(raw)) for (const name of new Set(unknown)) if (Object.hasOwn(raw, name) && typeof raw[name] === 'object') unread.push({ name, items: Array.isArray(raw[name]) ? raw[name].length : 1 });
   for (const section of LISTS) {
@@ -77,9 +90,13 @@ export function tidyFiling(raw) {
     if (list.length > MOST) unread.push({ name: section, items: list.length - MOST });
     brief[section] = list.slice(0, MOST);
   }
+  if (brief.successor !== undefined) brief.successor = parsed(brief.successor);
+  if (Array.isArray(brief.successor)) {
+    if (brief.successor.length > 1) unread.push({ name: 'successor', items: brief.successor.length - 1 }); // one person is named
+    brief.successor = parsed(brief.successor[0]);
+  }
   if (typeof brief.successor === 'string') {
-    const inner = parsed(brief.successor);
-    brief.successor = isObject(inner) ? inner : { contributor: /Contributor \d+/.exec(brief.successor)?.[0] ?? null, reason: brief.successor };
+    brief.successor = { contributor: /Contributor \d+/.exec(brief.successor)?.[0] ?? null, reason: brief.successor };
   }
   if (isObject(brief.successor)) brief.successor = cited(named(brief.successor, HEIR));
   return { brief, mended, unknown, unread };

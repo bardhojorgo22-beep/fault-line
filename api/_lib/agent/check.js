@@ -2,18 +2,16 @@
 // repository AND was shown to the agent, and a quote must appear word for word. It checks that the evidence is real,
 // not that the conclusion follows from it.
 
-import { LINE_CHARS, isDefinition } from './evidence.js';
+import { LINE_CHARS } from './evidence.js';
+import { squash, compact, alike, words, wordsOnly, unmarked, printed, codeUnder, framed, REACH } from './lines.js';
 import { tidyFiling } from './filing.js';
 
 export const SECTIONS = ['at_risk', 'how_it_works', 'questions'];
 const MIN_QUOTE = 8;
 const QUOTE_LINES = 30; // a quote may run over this many consecutive lines: a short function, whole
 const MAX_CITATIONS = 6; // per claim: any further one is neither checked nor shown
-const squash = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 /** The first of these fields that holds a sentence. Models sometimes file a question as a "claim". */
 const sentence = (item, ...fields) => fields.find(f => typeof item?.[f] === 'string' && item[f].trim()) || null;
-// Code split over several lines is often quoted on one, so spacing and a trailing comma just inside brackets do not count.
-export const compact = s => squash(s).replace(/([([{]) /g, '$1').replace(/,? ?([)\]}])/g, '$1');
 const stripNumber = s => String(s ?? '').replace(/^\s*\d+\|\s?/, '');
 const cut = (s, n) => String(s ?? '').slice(0, n);
 
@@ -28,6 +26,18 @@ const quoteForms = raw => {
 const typeOf = c => c.type || (c.sha ? 'commit' : c.contributor ? 'authorship' : c.quote && c.path ? 'file' : undefined);
 
 const no = (kind, reason) => ({ ok: false, kind, reason }); // kind: a stable code, reason: the sentence
+
+// A brief quotes the same few files many times: each is split once, and what lines.js works out about its lines is kept with them.
+const split = new WeakMap(); // evidence -> path -> { text, lines }
+async function linesOf(evidence, path) {
+  const text = await evidence.text(path);
+  if (!split.has(evidence)) split.set(evidence, new Map());
+  const had = split.get(evidence).get(path);
+  if (had?.text === text) return had.lines;
+  const lines = text.split('\n');
+  split.get(evidence).set(path, { text, lines });
+  return lines;
+}
 
 /** One citation -> { ok: true, citation } or { ok: false, kind, reason }. */
 async function checkCitation(c, evidence, seen) {
@@ -49,40 +59,53 @@ async function checkCitation(c, evidence, seen) {
     const shown = seen.files.get(path);
     if (!shown) return no('never_read', `${named} was never read`);
     const [plain, fromJson] = quoteForms(c.quote);
-    const lines = (await evidence.text(path)).split('\n');
+    const lines = await linesOf(evidence, path);
     if (fromJson.length < MIN_QUOTE) {
       // A few characters could stand anywhere, so they prove nothing, unless they are a whole line and the only one like it
       // in the file ("go 1.15"): then there is no doubt which line is meant.
       const same = lines.flatMap((l, i) => (squash(l) === fromJson ? [i + 1] : []));
       const n = same[0];
       if (!/[A-Za-z]{2}/.test(fromJson) || same.length !== 1 || !shown.has(n)) return no('quote_too_short', `the quote from ${named} is missing or too short to check: quote a whole line of 10 or more characters`);
-      return { ok: true, escaped: fromJson !== plain, citation: { type: 'file', path, quote: fromJson, line: n }, from: n, to: n, grow: stop => codeUnder(lines, shown, n, n, path, stop) };
+      return { ok: true, escaped: fromJson !== plain, citation: { type: 'file', path, quote: framed(fromJson, lines, n, path), line: n }, from: n, to: n, grow: stop => codeUnder(lines, shown, n, n, path, stop) };
     }
+    const order = [...shown].filter(n => lines[n - 1] !== undefined).sort((a, b) => a - b);
+    const everything = order.map(n => alike(lines[n - 1].slice(0, LINE_CHARS))).join('\n');
     // The quote may span a few lines; find where it starts among the lines that were actually shown.
-    const span = (from, to) => compact(lines.slice(from - 1, to).map(l => l.slice(0, LINE_CHARS)).join(' '));
+    const span = (from, to) => alike(lines.slice(from - 1, to).map(l => l.slice(0, LINE_CHARS)).join(' '));
     // A comment that runs over lines is often quoted without the mark that begins each one, or with another mark. Only for
     // lines that are all comments: code is never stitched together this way. Every word must still be there, in order.
-    const commented = (from, to) => {
-      const parts = lines.slice(from - 1, to).map(l => words(l.slice(0, LINE_CHARS), path));
-      return parts.every(w => typeof w?.kind === 'string') ? compact(wordsOnly(parts.map(w => w.text).join(' '))) : '';
+    const isNote = n => typeof words(lines, n, path)?.kind === 'string';
+    const commented = (from, to) => alike(wordsOnly(Array.from({ length: to - from + 1 }, (_, i) => words(lines, from + i, path).text).join(' ')));
+    // How far a window that opens on line n can reach: once the lines between its first and its last hold well over the
+    // quote's own length, no longer one can fit it.
+    const reach = (n, fits) => {
+      let k = n; let between = 0;
+      while (k + 1 < n + QUOTE_LINES && shown.has(k + 1) && lines[k] !== undefined && fits(k + 1)) {
+        if (k > n) between += squash(lines[k - 1]).length;
+        if (between > 2 * String(c.quote).length + LINE_CHARS) break;
+        k++;
+      }
+      return k;
     };
-    for (const [read, asQuoted] of [[span, q => q], [commented, wordsOnly]]) {
-      for (const n of [...shown].sort((a, b) => a - b)) {
-        let between = 0; // characters in the lines between the first and the last: once well past the quote's own, no longer window can fit it
-        for (let k = n; k < n + QUOTE_LINES && shown.has(k) && between <= 2 * String(c.quote).length + LINE_CHARS; k++) {
-          if (k > n + 1) between += squash(lines[k - 2]).length;
-          const found = [plain, fromJson].find(q => q && asQuoted(q) && read(n, k).includes(compact(asQuoted(q))));
-          if (!found) continue;
-          const said = asQuoted(found);
-          // The search window opened on line n; the quote begins on the last line from which it can still be read whole.
-          let line = n;
-          while (line < k && read(line + 1, k).includes(compact(said))) line++;
-          // Words that stand in several of the lines read do not say which place is meant, so nothing is added from around
-          // them: what follows the first place may be the opposite of what follows the one the claim is about.
-          const places = [...shown].filter(at => (at < line || at > k) && lines[at - 1] !== undefined && Array.from({ length: k - line + 1 }, (_, i) => at + i).every(x => shown.has(x)) && read(at, at + k - line).includes(compact(said))).length;
-          const whole = places ? null : completeSentence(lines, shown, line, k, path);
-          return { ok: true, escaped: found !== plain, places: places + 1, citation: { type: 'file', path, quote: whole?.quote ?? wholeLines(lines, line, k, path, compact(said)), line: whole?.from ?? line },
-            from: whole?.from ?? line, to: k, grow: whole || places ? null : stop => codeUnder(lines, shown, line, k, path, stop) };
+    for (const [read, asQuoted, fits] of [[span, q => q, () => true], [commented, wordsOnly, isNote]]) {
+      for (const quote of new Set([plain, fromJson])) {
+        const said = alike(asQuoted(quote));
+        if (!said || said.length > QUOTE_LINES * LINE_CHARS) continue;
+        // No line break can split a word. So a quote with a word that is in none of the lines is not there, and most lines
+        // cannot be where it begins: they lack its first word.
+        if (!said.split(/[\s()[\]{}]+/).every(w => everything.includes(w.replace(/,$/, '')))) continue;
+        const opening = /^[^\s()[\]{}]*/.exec(said)[0];
+        const starts = order.filter(n => fits(n) && alike(lines[n - 1].slice(0, LINE_CHARS)).includes(opening));
+        for (const line of starts) {
+          const far = reach(line, fits);
+          if (!read(line, far).includes(said.replace(/,$/, ''))) continue; // the widest window lacks it, so all do
+          let k = line;
+          while (k <= far && !read(line, k).includes(said)) k++;
+          if (k > far || (line < k && read(line + 1, k).includes(said))) continue; // not here, or it begins further down
+          const alone = !starts.some(at => (at < line || at > k) && Array.from({ length: k - line + 1 }, (_, i) => at + i).every(x => shown.has(x) && lines[x - 1] !== undefined && fits(x)) && read(at, at + k - line).includes(said));
+          const shape = printed(lines, shown, line, k, path, { said, alone });
+          return { ok: true, escaped: quote !== plain, citation: { type: 'file', path, quote: shape.quote, line: shape.from },
+            from: shape.from, to: k, grow: shape.whole || !alone ? null : stop => codeUnder(lines, shown, line, k, path, stop) };
         }
       }
     }
@@ -103,129 +126,13 @@ async function checkCitation(c, evidence, seen) {
   return no('unknown_citation_type', c.type ? `unknown citation type: ${cut(c.type, 20)}` : 'a citation has no type and nothing to tell it by');
 }
 
-// Writers tend to quote the first line of a comment and stop, so the quote shows less than the file does. A sentence that
-// runs on is finished from the file, using only lines that were also shown to the agent. Code is handled by codeUnder.
-// "*" and "#" only with a space after them: "*out = 0;" in C and "#closed = false;" in JavaScript are code.
-const MARKER = /^\s*(#+(?=[\s:!]|$)|\/\/+!?|\/\*+|\*(?=\s|$)|--(?=\s))\s?/;
-const CODE = /[;{}=]|\)\s*:?\s*$|^(def|class|if|elif|else|for|while|return|import|from|const|let|var|function|public|private|try|except|raise|with)\b/;
-// The space before a closing mark belongs with the mark: two runs of spaces side by side, with the mark optional
-// between them, took minutes on a long line.
-const ENDED = /[.!?:]["'`)\]}]*(?:\s*(?:\*\/|-->|"{3}|'{3}))?\s*$/;
-const DOCUMENT = /\.(md|markdown|rst|txt|adoc)$/i;
-const LONGEST = 320;
-// What a comment says, without the marks that make it one: "#", "//" or "*" standing alone, and {@link X}, which reads as X.
-const LOOSE_MARK = /(^|\s)(?:#+|\/\/+!?|\/\*+|\*+\/?)(?=\s|$)/g;
-const DOC_LINK = /\{@(?:link|linkplain|code|literal) ([^{}]{1,200})\}/g;
-const wordsOnly = s => squash(String(s).replace(LOOSE_MARK, '$1').replace(DOC_LINK, '$1'));
-
-/** A line as a piece of a comment or of prose: { kind, text }, or null for anything else. */
-function words(line, path) {
-  const marked = MARKER.exec(line);
-  if (marked) {
-    const mark = marked[1].startsWith('//') ? '//' : /^(\/\*|\*)/.test(marked[1]) ? '*' : marked[1][0];
-    return { kind: mark, text: line.slice(marked[0].length).trim() };
-  }
-  const text = line.trim().replace(/^[rbu]?("{3}|'{3})\s*/i, '').replace(/\s*("{3}|'{3})$/, '');
-  if (!text) return null;
-  const prose = DOCUMENT.test(path) ? !/^([-*+|>#`=~]|\d+\.|\.\. )/.test(text) : !CODE.test(text);
-  return prose ? { kind: line.length - line.trimStart().length, text } : null;
-}
-
-/**
- * Lines `from` to `to`, which hold the quote, as they are printed: whole. A quote that starts or stops inside a line can say
- * the opposite of it ("safe to delete" out of "NOT safe to delete"). Where whole lines are too long to print, the sentence
- * around the quote is, and every cut is marked with "…".
- */
-export function wholeLines(lines, from, to, path, said = '') {
-  const part = n => lines[n - 1].slice(0, LINE_CHARS) + (lines[n - 1].length > LINE_CHARS ? ' …' : '');
-  const pieces = Array.from({ length: to - from + 1 }, (_, i) => words(part(from + i), path));
-  const comment = pieces.every(w => typeof w?.kind === 'string');
-  const whole = squash(pieces.map((w, i) => (comment && i ? w.text : part(from + i))).join(' '));
-  if (whole.length <= LONGEST) return whole;
-  const text = compact(whole);
-  const at = Math.max(0, text.indexOf(said));
-  const until = at + said.length;
-  const before = [...text.slice(0, at).matchAll(/[.!?]["')\]]*\s/g)].at(-1);
-  const start = before && at - (before.index + before[0].length) <= LONGEST ? before.index + before[0].length : 0;
-  const ends = /[.!?]["')\]]*(?=\s|$)/.exec(text.slice(Math.max(until - 1, 0)));
-  const stop = Math.min(ends ? Math.max(until - 1, 0) + ends.index + ends[0].length : text.length, start + 2 * LONGEST);
-  return `${start ? '… ' : ''}${text.slice(start, stop)}${stop < text.length ? ' …' : ''}`;
-}
-
-/** Lines `from` to `to` hold the quote. -> { from, quote } if a cut sentence could be completed, else null. */
-export function completeSentence(lines, shown, from, to, path) {
-  const at = n => (shown.has(n) && lines[n - 1] !== undefined ? words(lines[n - 1].slice(0, LINE_CHARS), path) : null);
-  const first = at(from);
-  const last = at(to);
-  if (!first || !last) return null;
-  // A lone few words in code is as likely a statement as a sentence.
-  if (typeof first.kind === 'number' && !DOCUMENT.test(path) && first.text.split(/\s+/).length < 4) return null;
-  const join = (a, b) => squash(Array.from({ length: b - a + 1 }, (_, i) => (i ? at(a + i).text : lines[a - 1])).join(' '));
-  let start = from;
-  let end = to;
-  while (start > from - 2 && /^[a-z]/.test(at(start).text)) {
-    const before = at(start - 1);
-    if (!before?.text || before.kind !== first.kind || ENDED.test(before.text) || join(start - 1, end).length > LONGEST) break;
-    start--;
-  }
-  while (end < to + 3 && !ENDED.test(lines[end - 1].trim())) {
-    const next = at(end + 1);
-    if (!next?.text || next.kind !== last.kind || join(start, end + 1).length > LONGEST) break;
-    end++;
-  }
-  return start === from && end === to ? null : { from: start, quote: join(start, end) };
-}
-
-// A signature or a condition shows that something exists, not what it does: that stands on the lines beneath it. Writers
-// often stop at that first line, so the program takes the start of its block with it, from lines the agent was shown.
-// Every pattern here is run on one line of at most LINE_CHARS characters.
-const CODE_FILE = /\.([cm]?[jt]sx?|py|rb|go|rs|java|kts?|cs|c|h|cc|cpp|cxx|hh|hpp|m|mm|php|swift|scala|dart|lua|exs?)$/i;
-const COMMENT = /^\s*(#|\/\/|\/\*|\*|--)/;
-const CONDITION = /^\s*(\}\s*)?(else\s+)?(if|elif|unless|for|foreach|while|switch|match|case|when)\b/;
-const OPENS = /([{:]|=>|\bdo(\s*\|[^|]*\|)?)$/; // a line that ends like this has its body below
-const STATEMENT = /;\s*(\/\/.*|\/\*.*)?$/; // a whole statement, or a declaration with no body, as in a C header
-const DECORATOR = /^\s*@[\w.]+(\(.*\))?\s*$/;
-// At the header's own depth, these still belong to it: a brace on its own line, the end of a signature spread over lines.
-const CARRIES_ON = /^\s*([{)\]]|->|=>|\}\s*[:)].*\{\s*$)/;
-const UNDER = { lines: 10, chars: 480 }; // at most this much is added, and the whole quote stays this short
-
-const isHeader = (line, path) => !COMMENT.test(line) && !STATEMENT.test(line)
-  && (DECORATOR.test(line) || CONDITION.test(line) || OPENS.test(line.trimEnd()) || isDefinition(path, line));
-
-/**
- * Lines `from` to `to` hold the quote. If one of them opens a block -> { from, quote } with what follows in that block
- * added, as far as it was shown, short of line `stop` and as the limits allow; else null. The block ends where the
- * indentation comes back.
- */
-export function codeUnder(lines, shown, from, to, path, stop = Infinity) {
-  if (!CODE_FILE.test(path)) return null;
-  const at = n => (lines[n - 1] ?? '').slice(0, LINE_CHARS);
-  const depth = s => s.length - s.trimStart().length;
-  const upTo = n => squash(lines.slice(from - 1, n).map(l => l.slice(0, LINE_CHARS)).join(' '));
-  let head = from;
-  while (head <= to && !isHeader(at(head), path)) head++;
-  if (head > to) return null;
-  let name = head; // a decorator says nothing without the definition under it, which stands at the same depth
-  while (DECORATOR.test(at(name)) && shown.has(name + 1)) name++;
-  const base = depth(at(name));
-  let end = to;
-  for (let n = head + 1; n <= to + UNDER.lines && n < stop && n <= lines.length && shown.has(n); n++) {
-    const line = at(n);
-    if (!line.trim()) continue;
-    if (n > name && depth(line) <= base && !(depth(line) === base && CARRIES_ON.test(line))) break;
-    if (n <= to) continue;
-    if (upTo(n).length > UNDER.chars) break;
-    end = n;
-  }
-  return end > to ? { from, quote: upTo(end) } : null;
-}
-
-// A quote without the comment mark it begins with, which a completed sentence has lost in the middle.
-const unmarked = q => (q.replace(MARKER, '').length >= MIN_QUOTE ? q.replace(MARKER, '') : q);
+// The words of a printed quote, without what printing put around them: a mark of what it stands in, line breaks and "…".
+const bare = quote => squash(String(quote).replace(/^\S+(?: 0| <<)? …\n/, '').replace(/(^|\s)…(?=\s|$)/g, ' '));
+const core = quote => { const q = squash(unmarked(bare(quote))); return q.length >= MIN_QUOTE ? q : bare(quote); };
 // Printing b after a would print the same thing again: the same commit or record, or words a quote from there already holds.
 const holds = (a, b) => a.type === b.type && (a.type === 'commit' ? a.sha === b.sha
   : a.type === 'authorship' ? a.path === b.path && a.contributor === b.contributor
-    : a.path === b.path && a.line <= b.line && b.line - a.line <= QUOTE_LINES + UNDER.lines && a.quote.includes(unmarked(b.quote)));
+    : a.path === b.path && a.line <= b.line && b.line - a.line <= QUOTE_LINES + REACH && bare(a.quote).includes(core(b.quote)));
 
 export const onceEach = citations => citations.filter((c, i) => !citations.some((o, j) => i !== j && holds(o, c) && (!holds(c, o) || j < i)));
 
@@ -273,7 +180,9 @@ const ALONE = [
 ];
 export const mainAuthor = text => ALONE.reduce((t, [phrase, plain]) => t.replace(phrase, plain), String(text));
 
-const unknownPeople = (text, evidence) => (String(text).match(/Contributor \d+/g) || []).filter(l => !evidence.labelToIndex.has(l));
+// "Contributor 9", "contributor 9", "Contributors 9, 10 and 11".
+const unknownPeople = (text, evidence) => [...String(text).matchAll(/\bcontributors?\s+(\d+(?:\s*(?:,|and|&)\s*\d+)*)/gi)]
+  .flatMap(m => m[1].match(/\d+/g)).map(n => `Contributor ${n}`).filter(l => !evidence.labelToIndex.has(l));
 
 /**
  * brief (as the model filed it) -> { brief: only what holds up, rejected: [{ section, text, reasons }], counts }.
@@ -298,8 +207,9 @@ export async function checkBrief(filed, evidence, seen, { leaving }) {
       if (section !== 'successor' && c?.type === 'authorship' && c.quote && c.path) c = { ...c, type: 'file' };
       counts.citations++;
       let r = await checkCitation(c, evidence, seen);
-      // The same slip with "commit": words that are not the commit's subject, and a file they may stand in.
-      if (!r.ok && c?.quote && c.path && typeOf(c) === 'commit') {
+      // The same slip with "commit": words that are not the commit's subject, and a file they may stand in. Not where a
+      // commit is named that was never shown: then the claim may be about that commit, and nothing bears it out.
+      if (!r.ok && c?.quote && c.path && typeOf(c) === 'commit' && (!c.sha || r.kind !== 'commit_not_retrieved')) {
         const asFile = await checkCitation({ type: 'file', path: c.path, quote: c.quote }, evidence, seen);
         if (asFile.ok) { r = asFile; counts.relabelled++; }
       }
