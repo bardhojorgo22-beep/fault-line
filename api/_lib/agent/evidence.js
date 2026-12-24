@@ -2,6 +2,7 @@
 // verifier accepts a citation only if the cited thing is real AND was shown to the agent.
 import { fileIndex, importanceOf } from '../../../scan/repograph.js';
 import { makeScrubber, PEOPLE_FILES } from './scrub.js';
+import { commentStart } from './lines.js';
 
 const RAW = 'https://raw.githubusercontent.com';
 const MAX_FILE = 400_000;
@@ -177,17 +178,18 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
         const p = pathOf(sole[k]);
         if (bodies[k].status === 'rejected') { if (bodies[k].reason instanceof ToolError) continue; throw bodies[k].reason; }
         const lines = bodies[k].value.split('\n');
-        let here = 0;
+        let here = 0; let done = 0; // the last line already handed over
         for (let n = 1; n <= lines.length && here < 4 && notes.length < NOTES; n++) {
           if (!isReason(lines[n - 1])) continue;
           if (!seen.files.has(p)) seen.files.set(p, new Set());
-          // With the two lines after it, so that a comment running over lines can be read and quoted whole. A line is cut
-          // only where read_file and the check cut it too: a shorter cut here had the agent quote half a sentence joined to
-          // the next line, which is in no file.
-          const block = lines.slice(n - 1, n + 2).map(l => l.trim().slice(0, LINE_CHARS));
-          block.forEach((_, k) => seen.files.get(p).add(n + k));
-          notes.push({ path: shown(p), line: n, text: block.join('\n') });
-          here++; n += 2;
+          // From where its sentence begins ("It is no longer true that …") to two lines after it, so that a comment running
+          // over lines can be read and quoted whole. A line is cut only where read_file and the check cut it too: a shorter
+          // cut here had the agent quote half a sentence joined to the next line, which is in no file.
+          const from = Math.max(done + 1, commentStart(lines, n, p));
+          const block = lines.slice(from - 1, n + 2).map(l => l.trim().slice(0, LINE_CHARS));
+          block.forEach((_, k) => seen.files.get(p).add(from + k));
+          notes.push({ path: shown(p), line: from, text: block.join('\n') });
+          here++; n += 2; done = n;
         }
       }
       const repairs = new Map();

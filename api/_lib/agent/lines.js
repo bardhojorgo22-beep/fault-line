@@ -146,6 +146,17 @@ function sentenceAround(lines, shown, from, to, path) {
   return { from: start, to: end };
 }
 
+/** Where the comment that runs into line n begins, at most two lines further up. */
+export function commentStart(lines, n, path) {
+  let from = n;
+  while (from > n - 2) {
+    const [before, here] = [words(lines, from - 1, path), words(lines, from, path)];
+    if (typeof here?.kind !== 'string' || !before?.text || before.kind !== here.kind || ENDED.test(before.text)) break;
+    from--;
+  }
+  return from;
+}
+
 /** Lines `from` to `to` as code: every line on its own, the common indentation taken off, and "…" where it is cut. */
 function asCode(lines, from, to) {
   const all = lines.slice(from - 1, to).filter(l => l.trim()).map(l => l.slice(0, LINE_CHARS).trimEnd() + (l.length > LINE_CHARS ? ' …' : ''));

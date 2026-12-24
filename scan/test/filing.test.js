@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tidyFiling } from '../../api/_lib/agent/filing.js';
 import { checkBrief } from '../../api/_lib/agent/check.js';
+import { commentStart } from '../../api/_lib/agent/lines.js';
 import { mergeFilings } from '../../api/_lib/agent/run.js';
 import { makeScrubber } from '../../api/_lib/agent/scrub.js';
 import { makeEvidence } from '../../api/_lib/agent/evidence.js';
@@ -294,4 +295,12 @@ test('one filing cannot keep the check busy for long', async () => {
   const claims = Array.from({ length: 8 }, () => ({ claim: 'c', citations: Array(6).fill({ type: 'file', path: 'a.py', quote }) }));
   assert.equal((await checkBrief({ how_it_works: claims }, ev, seen, { leaving: 0 })).counts.rejected, 8);
   assert.ok(Date.now() - t0 < 5000, `${Date.now() - t0} ms`); // it was 88 seconds
+});
+
+test('a comment is handed to the agent from where its sentence begins', () => {
+  const at = (text, n) => commentStart(text.split('\n'), n, 'a.py');
+  assert.equal(at('# It is no longer true that\n# callers must hold the lock.', 2), 1);
+  assert.equal(at('# Opens the file.\n# Callers must hold the lock.', 2), 2, 'a sentence of its own');
+  assert.equal(at('x = load()\n# Callers must hold the lock.', 2), 2, 'code above');
+  assert.equal(at('# a\n# b\n# c\n# d must hold', 4), 2, 'two lines at most');
 });
