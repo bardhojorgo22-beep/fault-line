@@ -89,10 +89,34 @@ test('a commit dated 1970 does not become the start of the history', () => {
   assert.equal(w.first, 1600000000);
 });
 
+test('a commit dated far in the future does not become "today"', () => {
+  const sha = c => c.repeat(40);
+  const tree = c => ({ type: 'tree', data: Buffer.concat([Buffer.from('100644 a.py\0'), Buffer.alloc(20, c)]) });
+  const commit = (name, day, root, parent) => ({ type: 'commit', data: Buffer.from(`tree ${root}\n${parent ? `parent ${parent}\n` : ''}author ${name} <${name}@one.test> ${Date.parse(day) / 1000} +0000\ncommitter x <x@one.test> 0 +0000\n\nx\n`) });
+  const objects = new Map([
+    [sha('1'), tree(1)], [sha('2'), tree(2)], [sha('3'), tree(3)],
+    [sha('a'), commit('ann', '2023-01-01', sha('1'))], [sha('b'), commit('ben', '2023-06-01', sha('2'), sha('a'))], [sha('c'), commit('cas', '2090-01-01', sha('3'), sha('b'))],
+  ]);
+  const r = analyzeHistory({ objects, head: sha('c'), repo: { owner: 'example', repo: 'clock' } });
+  assert.deepEqual([r.window.asOf, r.window.until], ['2023-06-01', '2023-06-01']);
+  assert.deepEqual(r.people.map(p => p.inactive), [false, false, false]);
+  assert.equal(r.years.at(-1).year, 2023);
+});
+
 test('a commit an AI tool signs as itself is not a person\'s, and a person called Claude still is', () => {
   assert.ok(isBot('Claude', 'noreply@anthropic.com'));
   assert.ok(isBot('Cursor Agent', 'cursoragent@cursor.com'));
   assert.ok(!isBot('Claude', 'claude@example.com'));
   assert.ok(!isBot('Claude Shannon', 'shannon@example.com'));
   assert.ok(!isBot('Ada', 'ada@anthropic.com'));
+});
+
+test('release notes are left out, and a program that happens to be called history or news is not', () => {
+  for (const kept of ['scan/history.js', 'src/history.ts', 'app/news.py', 'lib/changes.go', 'db/changelog.sql']) assert.equal(classifyPath(kept)?.kind, 'code', kept);
+  for (const left of ['CHANGELOG.md', 'History.md', 'CHANGES.rst', 'docs/changes.md', 'NEWS', 'release-notes.txt', 'CHANGES.json', 'changelog.html']) assert.equal(classifyPath(left), null, left);
+});
+
+test('under bin/, source files count and everything else does not', () => {
+  for (const kept of ['src/bin/tool/app.rs', 'bin/cli.js', 'packages/cli/bin/run.ts']) assert.equal(classifyPath(kept)?.kind, 'code', kept);
+  for (const left of ['bin/rails', 'app/bin/Debug/app.json', 'bin/tool.exe', 'bin/README.md', 'bin/npm']) assert.equal(classifyPath(left), null, left);
 });

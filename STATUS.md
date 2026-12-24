@@ -1,7 +1,22 @@
-# STATUS (updated 2026-12-23 20:33 Tirana)
+# STATUS (updated 2026-12-24 01:06 Tirana)
 
 **Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>
-Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
+Long run in progress until 28 Dec 08:00 at the latest. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
+Work is on the branch `cloud/polish`; nothing more goes to `main` or the live site without Joani's yes.
+
+## Standby test: passed (24 Dec, 01:23 to 01:48)
+Idle and unlocked on mains for 25 minutes: 49 heartbeats 30 to 32 s apart, screen on throughout, no standby and no
+network drop in the Windows logs. Not covered: lid closed, screen locked, charger unplugged (on battery it still
+sleeps after 15 minutes).
+
+## Put the laptop back when you are home
+- **`monitor-timeout-ac` must go back to 10.** It was set to 0 (screen never off on mains) on 24 Dec so the laptop stays
+  reachable. Undo: `powercfg /change monitor-timeout-ac 10`.
+- **The locked-screen timeout on mains was 30 seconds** and was set to 0 (never) on 24 Dec. Undo:
+  `powercfg /setacvalueindex SCHEME_CURRENT SUB_VIDEO VIDEOCONLOCK 30` then `powercfg /setactive SCHEME_CURRENT`.
+- Screen brightness was set from 100% to 0%. Turn it back up.
+- Remote Control now starts with every session (`remoteControlAtStartup: true` in `.claude\settings.json`). Keep it or
+  remove it, as you like.
 
 ## Changed today
 - Live: private repository names stay out of logs, risk ranking and first week, "doubts left in their files and commits",
@@ -15,9 +30,13 @@ Long run in progress until 25 Dec 08:00. Ranked work list: `BACKLOG.md`. Older e
 - Fixed and live after a Checkpoint-style review of the main page: Python imports pointed at same-named files (on
   flask, a one-line test stub "imported by 43 files"); the handover plan now starts with source code; "After the
   handover" says what it costs; plus smaller faults. One scan can no longer run the function out of memory.
-- **Main page numbers changed (a real error, fixed and live).** Files were shown as stalled although other active
-  people had changed them. Flask now says 108 stall, 38 slow (was 113 and 33); express 56 and 39 (was 72 and 23);
-  tornado 211 and 81 (was 259 and 33). The spoken video lines still hold. Record from the site as it is now.
+- **Main page numbers changed (real errors, fixed and live).** Files were shown as stalled although other active people
+  had changed them, and some imports were read wrongly or missed. Flask now says 108 stall, 38 slow (was 113 and 33);
+  express 56 and 94 (was 72 and 23); tornado 211 and 81 (was 259 and 33). The spoken video lines still hold. Record from
+  the site as it is now.
+- Live: source files under `bin/` folders count (Rust's `src/bin/` was invisible). The article is tighter (about 2,500
+  words, 12 pictures) with a new cover.
+- The laptop was on battery and asleep from 20:49 to 00:47 (charger disconnected, lid closed), so nothing ran then.
 - Fixed and live: commits an AI tool signs as itself counted as a person's (tornado's saved brief suggested one as
   successor). Also round three's page and article fixes.
 

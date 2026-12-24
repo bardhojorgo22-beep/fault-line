@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { parseRepo } from '../gitclient.js';
 import { looksLikeEmail } from '../classify.js';
 import { makeIdentifier } from '../identity.js';
+import { scanRepo } from '../../web/src/api.js';
 
 test('only github.com owner/repo is accepted', () => {
   for (const input of ['pallets/flask', 'https://github.com/pallets/flask', 'github.com/pallets/flask.git', 'https://github.com/pallets/flask/tree/main/src']) {
@@ -39,4 +40,21 @@ test('placeholder addresses and single first names do not merge strangers', () =
   const who = makeIdentifier();
   assert.notEqual(who.identify('Kim Arbor', 'root@build.test'), who.identify('Lee Birch', 'root@build.test'));
   assert.notEqual(who.identify('Alex', 'alex@one.test'), who.identify('Alex', 'alex@two.test'));
+});
+
+test('a scan cut off midway says so in words, not as a parser or network error', async t => {
+  const real = globalThis.fetch;
+  t.after(() => { globalThis.fetch = real; });
+  const line = '{"type":"progress","message":"Replaying every commit"}\n';
+  const answering = (...parts) => {
+    globalThis.fetch = async () => new Response(new ReadableStream({
+      pull(c) { const part = parts.shift(); if (part === undefined) c.close(); else if (part instanceof Error) c.error(part); else c.enqueue(new TextEncoder().encode(part)); },
+    }));
+  };
+  answering(line, '{"type":"result","result":{"fil'); // the connection closed in the middle of a line
+  await assert.rejects(scanRepo('o/r'), { code: 'server', message: /stopped before it finished/ });
+  answering(line, new TypeError('network error')); // the connection broke
+  await assert.rejects(scanRepo('o/r'), { code: 'network', message: /connection/ });
+  answering(line, '{"type":"error","code":"too_large","message":"Too large."}'); // the server's own words still arrive
+  await assert.rejects(scanRepo('o/r'), { code: 'too_large', message: 'Too large.' });
 });

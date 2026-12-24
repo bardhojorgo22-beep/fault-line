@@ -40,6 +40,17 @@ tornado question, which is backwards; wrong or unclear sentences and unreadable 
 6. [S, low] Fetched history may still unpack to 1.2 GB (`gitclient.js`).
 7. [S, optional] No picture of claims compared across releases; a failed model call repeats the user turn in Conversations.
 
+## After the article and page reviews (23 December, night)
+
+Article: use of tracing 7, traces explained 6, originality 8, writing 6; its five changes are made (one story in the first
+failure, fewer pictures, shorter evaluation table) and the cover now shows the claim the title names. Agent page: first
+impression 7, clarity 7, trace view 7, phone 7; findings 2 to 6 are being fixed, finding 1 (which saved run comes first)
+waits for the re-recording.
+
+**Still to do on the article, after the re-recording:** retake `10-click-to-brief`, `19-failed-run` and
+`new-15-conversation-turns` in a narrower window (their text is about 6 to 7 px at article width); crop
+`new-10-monitor-fired`; redo the saved-run table and the "of 30" counts.
+
 ## Judge round 3 (23 December, about 18:45): use of tracing / traces explained / originality
 
 | Judge | Fault Line | rival A | rival B | rival C |

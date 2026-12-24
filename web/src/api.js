@@ -59,13 +59,20 @@ export async function scanRepo(repo, { names = false, signedIn = false, onProgre
   let result = null;
   const take = line => {
     if (!line.trim()) return;
-    const msg = JSON.parse(line);
+    let msg;
+    try { msg = JSON.parse(line); } catch { return; } // half a line: the stream was cut, which is said below
     if (msg.type === 'progress') onProgress(msg);
     else if (msg.type === 'error') throw new ApiError(msg.code, msg.message);
     else if (msg.type === 'result') result = msg.result;
   };
   for (;;) {
-    const { value, done } = await reader.read();
+    let chunk;
+    try { chunk = await reader.read(); } catch (e) {
+      if (e.name === 'AbortError') throw e;
+      if (result) break; // the answer is already here
+      throw new ApiError('network', 'The connection to the scanner broke. Check your connection and try again.');
+    }
+    const { value, done } = chunk;
     if (done) break;
     buffer += value;
     let nl;

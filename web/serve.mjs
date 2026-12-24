@@ -18,7 +18,7 @@ const dist = fileURLToPath(new URL('./dist/', import.meta.url));
 const port = Number(process.env.PORT) || 4317;
 const API = { '/api/scan': scan, '/api/private-scan': privateScan, '/api/me': me, '/api/repos': repos, '/api/auth/login': login, '/api/auth/callback': callback, '/api/auth/logout': logout, '/api/agent': agent, '/api/tunnel': tunnel };
 const PAGES = { '/': '/index.html', '/agent': '/agent.html' };
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp' };
 
 http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;

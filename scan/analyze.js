@@ -13,6 +13,7 @@ export const SCAN_VERSION = 2;
 export const INACTIVE_DAYS = 365; // no commit for a year (counted back from the newest commit) = "inactive"
 // .mailmap, package.json and go.mod are read whole: a real one is a few kilobytes, a made-up one can be gigabytes once parsed.
 const MAX_EXTRA = 1e6;
+const MAX_EXTRAS = 400; // how many of them: a large monorepo has a few hundred package.json files
 const GONE_LISTED = 3; // inactive non-authors listed per file
 const DAY = 86400;
 const isoDay = ts => new Date(ts * 1000).toISOString().slice(0, 10);
@@ -182,7 +183,9 @@ export async function analyzeRepo(ref, { at = null, names = false, imports = tru
   if (!headCommit) throw new ScanError('github', 'HEAD commit missing from the history GitHub sent');
   const headFiles = withinLimits(() => listFiles(makeTreeReader(h.objects), parseCommit(headCommit.data).tree));
   const shaOf = new Map(headFiles.map(f => [f.path, f.sha]));
-  const extraPaths = headFiles.map(f => f.path).filter(p => p === '.mailmap' || (/(^|\/)(package\.json|go\.mod)$/.test(p) && classifyPath(p))).slice(0, 80);
+  // Those nearest the root first: past the cap, it is the project's own go.mod and package.json that matter.
+  const extraPaths = headFiles.map(f => f.path).filter(p => p === '.mailmap' || (/(^|\/)(package\.json|go\.mod)$/.test(p) && classifyPath(p)))
+    .sort((a, b) => a.split('/').length - b.split('/').length).slice(0, MAX_EXTRAS);
   const extras = new Map();
   let mailmap = '';
   if (extraPaths.length) {
