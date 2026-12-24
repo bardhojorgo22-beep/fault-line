@@ -6,7 +6,7 @@ import { week, whyRanked, ownerPath, METHOD, READ } from './week.js';
 import { doubtsSection, doubtsMarkdown, attribution, doubtPlace, shortQuestion, askThem } from './doubts-view.js';
 import { traceView, spanTree, readingList } from './trace-view.js';
 import { readerReasons, seconds } from './trace-rows.js';
-import { struck, score, firstDoubt, keySentence, forReader, breakable, refused, isBlank, lostAt } from './story.js';
+import { struck, score, secondReading, firstDoubt, keySentence, forReader, breakable, refused, isBlank, lostAt } from './story.js';
 
 export { reading } from './trace-rows.js';
 
@@ -36,11 +36,6 @@ const READERS = {
   same: { plan: 'A second reading by the same model', note: 'The second reading was done by the same model in a separate request: the other was not available on the free tier.' },
   unknown: { plan: 'A second reading', note: null },
 };
-function secondReading(run) {
-  const known = run.checks.filter(c => c.support && 'sameModel' in c.support).map(c => c.support.sameModel);
-  if (!known.length) return run.models.length === 1 ? 'same' : 'unknown';
-  return known.every(Boolean) ? 'same' : known.some(Boolean) ? 'partly' : 'other';
-}
 
 /** Scrolls to a part of the page and puts the keyboard there. */
 export const goTo = part => {
@@ -88,7 +83,7 @@ export function traceCard(run, spans = null) {
   function finish(done, list = done?.spans) {
     const shown = main.finish({ ...done, spans: list });
     // Sentry is named only where there are its spans to show: a copy without it draws the agent's own steps.
-    heading.textContent = done && shown.spans ? 'Each step, as Sentry recorded it' : 'What the agent did, step by step';
+    heading.textContent = done && shown.spans ? 'Every step it took, as sent to Sentry' : 'What the agent did, step by step';
     if (!done) { sum.textContent = shown.rows ? 'As far as the run got.' : ''; return; }
     const tokens = done.usage ? ` · ${num(done.usage.input + done.usage.output)} tokens` : '';
     sum.textContent = shown.spans
@@ -262,11 +257,17 @@ function overlapText(run, s) {
   return `Counted by the program: ${s.contributor} has changed ${o.files} of the ${o.of} ${o.of === 1 ? 'file' : 'files'} only ${run.person} wrote.${o.files * 4 < o.of ? ' Most of this code would be new to them.' : ''}`;
 }
 
+// The agent's suggestion had evidence that did not hold: the program names the person instead, and `reason` is its own
+// sentence with its own count. The overlap would say the same again.
+const BY_PROGRAM = 'The program named them, from its own count of who has changed these files: the AI gave no suggestion whose evidence held up.';
+/** What stands under a suggested successor: whose suggestion it is, or what the program counted about them. */
+const countedBy = (run, s) => (s.by === 'program' ? BY_PROGRAM : overlapText(run, s));
+
 function successor(run) {
   const s = run.brief.successor;
-  if (!s) return h('p', { class: 'muted' }, 'The agent’s suggestion did not pass the check, so there is none.');
+  if (!s) return h('p', { class: 'muted' }, 'The AI’s suggestion did not pass the check, so there is none.');
   if (!s.contributor) return h('p', null, h('strong', null, 'Nobody yet. '), ...prose(s.reason));
-  return h('ul', { class: 'ag-claims' }, h('li', { class: 'ag-claim' }, h('p', null, h('strong', null, `${s.contributor}. `), ...prose(s.reason)), h('ul', { class: 'ag-proofs', 'aria-label': 'Evidence' }, places(s.citations).map(c => evidence(run, c))), s.overlap ? h('p', { class: 'muted ag-overlap' }, overlapText(run, s)) : null));
+  return h('ul', { class: 'ag-claims' }, h('li', { class: 'ag-claim' }, h('p', null, h('strong', null, `${s.contributor}. `), ...prose(s.reason)), h('ul', { class: 'ag-proofs', 'aria-label': 'Evidence' }, places(s.citations).map(c => evidence(run, c))), h('p', { class: 'muted ag-overlap' }, countedBy(run, s))));
 }
 
 function thrownOut(run) {
@@ -350,7 +351,7 @@ export function markdown(run) {
     ...part('At risk', run.brief.at_risk, 'claim'), ...part('What the code does', run.brief.how_it_works, 'claim'), ...part('Ask before they leave', run.brief.questions, 'question'),
     ...doubtsMarkdown(run, { plain, code: inlineCode, link: doubtLink }),
     ...(run.answers || []).flatMap(a => part(a.question, [...a.brief.how_it_works, ...a.brief.at_risk], 'claim')),
-    '## Who takes over', s?.contributor ? `- ${s.contributor}: ${plain(s.reason)}${s.overlap ? ` ${overlapText(run, s)}` : ''}` : `- Nobody yet. ${plain(s?.reason)}`, ...places(s?.citations).map(cite), '',
+    '## Who takes over', s?.contributor ? `- ${s.contributor}: ${plain(s.reason)}${countedBy(run, s) ? ` ${countedBy(run, s)}` : ''}` : `- Nobody yet. ${plain(s?.reason)}`, ...places(s?.citations).map(cite), '',
     ...takeoverMarkdown(run),
     `Each citation was checked against the repository by a program, which shows that the evidence is real.${run.checks.at(-1).support ? ` ${READERS[secondReading(run)].plan} then removed claims their quotes do not show; it can be wrong.` : ''} Written by an agent (${run.models.join(', ')}); Sentry trace ${run.traceId}.`, '',
   ].join('\n');

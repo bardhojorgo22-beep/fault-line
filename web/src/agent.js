@@ -7,6 +7,7 @@ import './agent.css';
 import './doubts.css';
 import { h, replace, plural, reducedMotion, num, focusOn, say, skipLink } from './dom.js';
 import { scanRepo, ApiError } from './api.js';
+import { readRun } from './stream.js';
 import { runHead, traceCard, storyColumn, sentryShot, briefView, layout } from './agent-view.js';
 import { traced } from './trace.js';
 import { fileIndex } from '../../scan/repograph.js';
@@ -118,19 +119,6 @@ async function solve(ticket, difficulty) {
   throw new ApiError('proof', 'The browser check could not be completed.');
 }
 
-async function lines(response, take) {
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = '';
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += value;
-    let nl;
-    while ((nl = buffer.indexOf('\n')) >= 0) { if (buffer.slice(0, nl).trim()) take(JSON.parse(buffer.slice(0, nl))); buffer = buffer.slice(nl + 1); }
-  }
-  if (buffer.trim()) take(JSON.parse(buffer));
-}
-
 /**
  * One live request: a ticket, the proof of work, the POST inside a browser span, and the lines that come back.
  * trace: a trace view that the run is drawn into as it happens.
@@ -141,21 +129,15 @@ async function request(payload, attributes, trace) {
   if (!setup.available) throw new ApiError('off', 'The agent is not set up on this copy of the site.');
   trace.doing('Checking the browser');
   const solution = await solve(setup.ticket, setup.difficulty);
-  let run = null; let failure = null;
-  await traced(attributes, async headers => {
+  return traced(attributes, async headers => {
     const res = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ ...payload, ticket: setup.ticket, solution }) });
     if (!res.ok || !res.body) { const body = await res.json().catch(() => null); throw new ApiError(body?.code || 'server', body?.message || `The site answered ${res.status}.`); }
-    await lines(res, message => {
+    return readRun(res, message => {
       if (message.type === 'progress' || message.type === 'doing') trace.doing(message.message);
       else if (message.type === 'step') trace.step(message.step);
       else if (message.type === 'span') trace.span(message.span);
-      else if (message.type === 'error') failure = new ApiError(message.code, `${message.message}${message.traceId ? ` (Sentry trace ${message.traceId})` : ''}`);
-      else if (message.type === 'result') run = message.run;
     });
   });
-  if (failure) throw failure;
-  if (!run) throw new ApiError('server', 'The connection closed before the answer arrived.');
-  return run;
 }
 
 const reachable = e => (e instanceof ApiError ? e : new ApiError('network', 'Could not reach the agent. Check your connection and try again.'));

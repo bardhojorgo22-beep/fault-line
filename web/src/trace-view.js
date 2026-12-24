@@ -18,7 +18,7 @@ const attributeList = span => {
   return entries.length ? h('dl', null, entries.flatMap(([k, x]) => [h('dt', null, k), attributeValue(x)])) : h('p', { class: 'muted' }, 'No attributes of its own.');
 };
 
-/** The spans behind a row, as Sentry has them. */
+/** The spans behind a row, as they were sent. */
 function sentrySide(spans) {
   if (!spans.length) return null;
   const box = h('div', null);
@@ -316,7 +316,7 @@ export function traceView({ label, live = false, legend = false }) {
   };
 }
 
-/* Every span, flat: the trace as Sentry has it. */
+/* Every span, flat: the trace as it was sent. */
 const SPAN_KIND = { 'gen_ai.chat': 'model', 'gen_ai.decide': 'model', 'gen_ai.execute_tool': 'tool', 'gen_ai.invoke_agent': 'agent', 'fault_line.verify': 'check', 'fault_line.wait': 'wait' };
 const spanKind = s => (s.ok ? SPAN_KIND[s.op] || 'other' : 'bad');
 // The attributes worth reading without opening the span, under the names Sentry files them by.
