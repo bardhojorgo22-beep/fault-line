@@ -34,13 +34,16 @@ existed; the website runs that engine.
 - Truck factor and one-author share year by year
 - A handover agent at [/agent](https://fault-line-alpha.vercel.app/agent): it reads what only one person wrote and drafts
   a brief in which every claim cites a file or commit, checked by a program and then by a second model, and traced with
-  Sentry
-- Laid out for phones (checked at 390 px width)
+  Sentry. Alongside it: the files ranked by risk, a first week for whoever takes over, and the doubts the person left in
+  comments and commit messages
+- Laid out for phones (checked down to 320 px width)
 
 **How it was checked** The history reader matched real `git log` with 0 mismatches on five repositories (up to 35,210
 commits). The truck factor matches developer-reported values on 3 of 6 repositories and is too low on the other 3.
-A separate script found every file quote in the agent's saved runs in the file on GitHub.
-Details: docs/VALIDATION.md.
+A separate script found every file quote in the agent's saved runs in the file on GitHub. An earlier version of the agent
+ran on 14 public repositories, three times each: 59% of claims (64% on repositories never used for tuning) were shown in
+full by their quotes, as judged by a model. A later change was measured against the live version and not shipped, because
+it passed fewer claims. Details: docs/VALIDATION.md, eval/ and AGENT_LOG.md §45.
 
 **What it cannot see** It is an estimate from commits: no reviews, pairing or conversations. A moved file looks new.
 
@@ -71,9 +74,10 @@ Never show a private repository. Keep the names switch off. Don't say "first" or
 | 0:55 | The story sentence | "The only author of 79 of these 193 files stopped committing in 2014." |
 | 1:05 | Handover plan, open a folder, download | "What to write down first, and who is closest to taking over. Often nobody is, and it says so." |
 | 1:25 | "After the handover" switch | "The same departure, once the plan is done." |
-| 1:35 | "How it got this way" | "And how concentrated it has been, year by year." |
-| 1:45 | A phone, then the demo company | "Works on a phone, and with no GitHub at all." |
-| 1:55 | docs/VALIDATION.md table | "It is a heuristic. On six projects it matched three and was low on three." |
+| 1:35 | `/agent`, the saved run: point at a claim, its quote and a refused one | "An agent drafts the handover. Every claim quotes the code, is checked twice, and what fails is left out." |
+| 1:45 | "How it got this way" (skip if over two minutes) | "And how concentrated it has been, year by year." |
+| 1:52 | A phone, then the demo company | "Works on a phone, and with no GitHub at all." |
+| 2:00 | docs/VALIDATION.md table | "It is a heuristic. On six projects it matched three and was low on three." |
 
 ## Lineage report
 
