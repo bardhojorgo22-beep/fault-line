@@ -172,7 +172,7 @@ test('a scan past a ceiling says so in words', { skip: !hasGit() && 'git is not 
 
 test('one commit dated far ahead does not ask for thousands of years', () => {
   const rows = quick('timeline', () => timeline([{ ts: 1.6e9, who: 0, changes: [['a.js', 'A']] }, { ts: 4e11, who: 0, changes: [['a.js', 'M']] }]));
-  assert.equal(rows.length, 100);
+  assert.equal(rows.length, 1); // the impossible date adds no year at all
   assert.equal(rows.at(-1).files, 1);
 });
 

@@ -7,6 +7,7 @@ import { LINE_CHARS } from './evidence.js';
 export const SECTIONS = ['at_risk', 'how_it_works', 'questions'];
 const MIN_QUOTE = 8;
 const QUOTE_LINES = 12; // a quote may run over this many consecutive lines
+const MAX_CITATIONS = 6; // per claim: any further one is neither checked nor shown
 const squash = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 /** The first of these fields that holds a sentence. Models sometimes file a question as a "claim". */
 const sentence = (item, ...fields) => fields.find(f => typeof item?.[f] === 'string' && item[f].trim()) || null;
@@ -70,8 +71,11 @@ async function checkCitation(c, evidence, seen) {
     if (!/^[0-9a-f]{7}$/.test(sha) || !commit) return no('commit_not_retrieved', `commit ${cut(c.sha, 12) || '(none)'} was never retrieved`);
     if (path && !evidence.commitTouches(sha, path)) return no('commit_did_not_change', `commit ${sha} did not change ${cut(named, 100)}`);
     const quote = squash(c.quote);
-    if (quote && !squash(commit.subject).includes(quote)) return no('commit_subject', `that is not the subject of commit ${sha}, which is "${cut(commit.subject, 60)}". A commit citation quotes the subject; to quote what a file says, use a "file" citation with its path`);
-    return { ok: true, citation: { type: 'commit', sha, subject: commit.subject, ...(path ? { path } : {}) } };
+    const found = !quote || squash(commit.subject).includes(quote);
+    // The model was sent the subject inside JSON, so it may come back with its escapes, as a file quote may.
+    const fromJson = squash(unescaped(String(c.quote ?? '')));
+    if (!found && !(fromJson && squash(commit.subject).includes(fromJson))) return no('commit_subject', `that is not the subject of commit ${sha}, which is "${cut(commit.subject, 60)}". A commit citation quotes the subject; to quote what a file says, use a "file" citation with its path`);
+    return { ok: true, escaped: !found, citation: { type: 'commit', sha, subject: commit.subject, ...(path ? { path } : {}) } };
   }
   return no('unknown_citation_type', c.type ? `unknown citation type: ${cut(c.type, 20)}` : 'a citation has no type and nothing to tell it by');
 }
@@ -141,7 +145,7 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
     const good = [];
     if (!squash(text)) why.push(['no_text', `there is no text: put one sentence in the "${field}" field`]);
     if (!Array.isArray(cites) || !cites.length) why.push(['no_citation', 'it cites nothing']);
-    for (let c of Array.isArray(cites) ? cites.slice(0, 6) : []) {
+    for (let c of Array.isArray(cites) ? cites.slice(0, MAX_CITATIONS) : []) {
       // A quoted line labelled "authorship" is a file citation with the wrong label: check the quote, which is stricter.
       if (section !== 'successor' && c?.type === 'authorship' && c.quote && c.path) c = { ...c, type: 'file' };
       counts.citations++;
@@ -179,7 +183,7 @@ export async function checkBrief(raw, evidence, seen, { leaving }) {
     if (label && who === undefined) extra.push(['no_such_contributor', `no such contributor: ${cut(label, 40)}`]);
     else if (label && who === leaving) extra.push(['successor_leaving', 'the suggested successor is the person who is leaving']);
     else if (label && evidence.person(who).inactive) extra.push(['successor_inactive', `${label} is inactive (no commit for a year), so cannot take over`]);
-    if (label && who !== undefined && !(Array.isArray(s.citations) ? s.citations : []).some(c => c?.path && evidence.isAuthorOrToucher(evidence.real(c.path), who))) {
+    if (label && who !== undefined && !(Array.isArray(s.citations) ? s.citations.slice(0, MAX_CITATIONS) : []).some(c => c?.path && evidence.isAuthorOrToucher(evidence.real(c.path), who))) {
       extra.push(['successor_unshown', `none of the cited files shows that ${label} has worked on them`]);
     }
     if (label) {

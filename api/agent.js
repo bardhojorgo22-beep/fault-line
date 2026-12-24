@@ -75,10 +75,10 @@ export default async function handler(req, res) {
   startSentry();
   let free = false; // no model was asked: the run does not count against the day's shared total
   try {
-    await traced(req.headers, () => runFor({ cfg, ref, personId, write, signal: abort.signal, follow }));
+    free = (await traced(req.headers, () => runFor({ cfg, ref, personId, write, signal: abort.signal, follow }))) === 'cached';
   } catch (e) {
     const known = e instanceof AgentError || e instanceof ScanError;
-    free = e instanceof ScanError || e?.code === 'nothing_to_hand_over';
+    free = e instanceof ScanError || e?.code === 'nothing_to_hand_over' || e?.code === 'bad_person';
     if (!known) { console.error('agent failed:', e?.name, e?.stack?.split('\n')[1]?.trim()); Sentry.captureException(e, { tags: { agent_error: 'server' } }); }
     write({ type: 'error', code: known ? e.code : 'server', message: known ? e.message : 'The agent failed on our side. The saved runs still work.', traceId: e?.traceId });
   } finally {
@@ -107,8 +107,11 @@ export async function runFor(asked) {
   const kind = asked.follow ? 'follow_up' : 'brief';
   // The page shows the visitor the trace of their own run, span by span: what Sentry is sent, cut down the same way.
   const watch = watchSpans(Sentry, Sentry.getActiveSpan(), span => asked.write({ type: 'span', span }));
-  try { countRun(await produce({ ...asked, watch }), kind); }
-  catch (e) {
+  try {
+    const outcome = await produce({ ...asked, watch });
+    countRun(outcome, kind);
+    return outcome;
+  } catch (e) {
     countRun((asked.signal?.aborted && asked.signal.reason?.code) || e?.code || 'internal_error', kind);
     throw e;
   } finally { watch.stop(); }

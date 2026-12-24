@@ -1,0 +1,17 @@
+4 repositories: expressjs/express, google/gson, pallets/click, spf13/cobra
+
+| Measure | v41 | v42 |
+|---|---|---|
+| Runs with a brief (failed) | 8 (0) | 8 (0) |
+| First-week "Read" files the brief cites | 16 of 48 (33%) | 39 of 48 (81%) |
+| Claims fully shown, frozen grader | 44 of 51 (86%) | 45 of 56 (80%) |
+| Input tokens per run, mean | 34,740 | 38,547 |
+| Agent time per run, s, mean | 31.8 | 19.4 |
+| Gemini requests of the runs, grading not counted | 65 | 52 |
+
+| First-week files cited, by repository | v41 | v42 |
+|---|---|---|
+| expressjs/express | 5 of 12 | 12 of 12 |
+| google/gson | 6 of 12 | 11 of 12 |
+| pallets/click | 5 of 12 | 9 of 12 |
+| spf13/cobra | 0 of 12 | 7 of 12 |

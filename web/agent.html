@@ -32,7 +32,11 @@
   <section class="ag-ask">
     <div class="ag-ask-top">
       <h1>What leaves with them?</h1>
-      <p class="pitch">An agent writes the handover brief for one person leaving a public repository. A program and a second model strike out claims that their own quotes don’t show, and Sentry traces every step.</p>
+      <ol class="ag-three">
+        <li><span><strong>An AI agent writes down</strong> what someone leaving a project knew.</span></li>
+        <li><span><strong>Every claim is checked</strong> against a real line or commit. What fails is thrown out.</span></li>
+        <li><span><strong>Sentry records</strong> every step the agent takes.</span></li>
+      </ol>
     </div>
     <div class="ag-pick-run">
       <nav id="runs" class="chips" aria-label="Saved runs"></nav>
@@ -61,8 +65,13 @@
   <section class="ag-how" id="lessons" aria-labelledby="lessons-h">
     <h2 id="lessons-h">What the traces showed, and what changed</h2>
     <ol class="ag-lessons">
-      <li><h3>Every citation was real, and many showed nothing</h3>
-        <p>A claim about a request size limit cited the line <code>@property</code>. The check passed it. A second model now reads each claim beside its quotes, and claims they do not show are sent back or left out.</p></li>
+      <li class="ag-shown">
+        <div><h3>Every citation was real, and many showed nothing</h3>
+          <p>A claim about a request size limit cited the line <code>@property</code>. The check passed it. A second model now reads each claim beside its quotes, and claims they do not show are sent back or left out.</p></div>
+        <figure class="ag-shot">
+          <a href="/sentry/property.webp" target="_blank" rel="noreferrer"><img loading="lazy" src="/sentry/property.webp" width="615" height="540" alt="A Sentry screenshot. The filed claim about request size limits, whose one quote is @property, and below it the check’s attributes: claims_total 8, claims_unsupported 0, claims_with_evidence 8." /></a>
+          <figcaption class="muted">That claim in Sentry: version 9 of the agent on pallets/flask, 23 December 2026, not the saved flask run above. One quote, <code>@property</code>, and 0 claims unsupported. <code>[Filtered]</code> is Sentry’s own scrubbing.</figcaption>
+        </figure></li>
       <li><h3>Sentry said yes and stored nothing</h3>
         <p>Every span sent from the page was accepted, and not one click span existed in Sentry. My relay had left the trace context out of the envelope. With it put back, one trace runs from the click to the brief.</p>
         <p class="mono muted">trace bd9648e038f14c24835bedb01eb813d4</p></li>
@@ -113,6 +122,10 @@
   <section class="ag-how" aria-labelledby="records-h">
     <h2 id="records-h">What Sentry records about every run</h2>
     <p>Each live run is one trace: this page’s request, the repository scan, every model call with its tokens and latency, every tool call with its arguments and result, every wait for the free tier’s rate limit, the check, with <code>claims_total</code>, <code>claims_with_evidence</code> and <code>claims_unsupported</code>, and the second reader, as an agent of its own, with <code>claims_shown</code> and <code>claims_not_shown</code>. A follow-up question is another turn under the same conversation ID. Those traces are how the agent was improved.</p>
+    <figure class="ag-shot wide">
+      <a href="/sentry/agents-view.webp" target="_blank" rel="noreferrer"><img loading="lazy" src="/sentry/agents-view.webp" width="1234" height="590" alt="Sentry’s Agents view: charts of estimated cost, agent runs and tool calls over 24 hours, and a list of conversations with their length, messages, errors, cost and tools." /></a>
+      <figcaption class="muted">Sentry’s Agents view of this project over the 24 hours to the morning of 23 December 2026, test runs included; not the run above. The dollar figures are Sentry’s estimates at list prices: the key is on the free tier, so nothing was billed. Its “agent runs” count the second reader as an agent of its own.</figcaption>
+    </figure>
     <details class="ag-more">
       <summary>A whole run as one picture</summary>
       <figure class="ag-figure">

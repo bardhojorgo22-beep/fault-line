@@ -1,331 +1,355 @@
 # Fault Line in plain words
 
-Read this before you talk to a judge, then say it your own way. It describes `origin/main` at commit `3b13bb4`
-(23 December 2026, agent version v40). An AI helper wrote it from the code and the documents.
+Read this before you talk to a judge, then say it your own way. It takes about 15 minutes. An AI helper wrote it from
+the code, the saved runs and the project notes, on 24 December 2026.
 
-## The thirty-second version
+## 1. What it does
 
-Pick a public project on GitHub and one person who might leave it. A program works out which files only that person
-has really written. An AI agent reads them and writes a handover: what is at risk, what the code does, what to ask
-before they go and who could take over. A program checks every piece of evidence, a second AI model checks whether
-the quotes show the main claims, and what fails is thrown out. Each run is recorded in Sentry.
+When a developer leaves a project, the code stays. The reasons behind it often leave with them.
 
-## The problem
+Fault Line takes a public project on GitHub and one person who works on it. A normal program looks at the project's
+history and works out which files count that person as their only author. Then an AI agent reads those files and writes
+a **handover** (also called the **brief**): what could break, what the code does, what to ask before the person goes,
+and who could take over.
 
-A **repository** is a project's folder together with its history. The history is a list of **commits**: saved changes,
-each with an author, a date and a one-line **subject**. **Git** is the tool that keeps this. GitHub is a website that
-hosts it.
+The AI is not simply believed. Every claim must quote a line of code or a saved change. A program checks that the
+quote is real. A second AI model checks that the quote shows the claim. What fails is thrown out. Each live run is
+recorded in Sentry, a service that keeps a timed record of what software did.
 
-When a person leaves, the code stays but the reasons go with them: why that odd line is there, what broke last time.
-An AI chatbot can guess at them, but you cannot easily tell when it is wrong.
+## 2. One real run, step by step
 
-## What a visitor sees
+This is the saved run for `psf/requests`, a well-known Python library for web requests. Open `psf/requests` under
+"Saved runs" on <https://fault-line-alpha.vercel.app/agent>. People are numbered, never named. The data is in
+`web/public/agent-runs/psf-requests.json`.
 
-On <https://fault-line-alpha.vercel.app/agent>:
+**The question: what is lost if Contributor 1 leaves?**
 
-1. Five **saved runs**, recorded earlier. They cost nothing and need no sign-in. The tornado one is already open.
-2. On the left, **what the agent did, step by step**: one row per step with its time, failures marked. A row opens to
-   show what went in and came out. These are the records sent to Sentry.
-3. On the right, how many claims and questions passed both checks, a **doubt left in the code** with the question to
-   ask about it (written by plain code, with no AI), and a claim the second reader **struck out** or passed only in part, with its reason.
-4. Lower down, the **brief** (the handover document) with quoted lines or commits linked to GitHub, files ranked by
-   risk, a first-week plan, more questions you can ask the agent, and a download.
-5. A live run on a public repository you type in.
-6. A short account of what the traces showed and what changed.
+1. **The program reads the history** (2.0 seconds, no AI). It looks at 120 files. Contributor 1 is the only author of
+   34 of them. Nobody else has ever changed 13 of those 34.
+2. **The program collects what every run needs** (half a second). The list of those files, a short list of people who
+   could take over, comments that explain or warn (14) and commits that fixed something (8). 14 and 8 are the most it
+   collects.
+3. **The agent reads code.** The model asks to see lines 1 to 80 of `src/requests/models.py`, then lines 430 to 509.
+   Each such request is a **tool call**.
+4. **The agent hands in a brief** with 9 items: six claims, two questions and a successor.
+5. **Check 1, a program.** 8 items pass. 1 fails: "PreparedRequest.prepare coordinates the sequential preparation of
+   method, url, headers, cookies, body, auth, and hooks." Its quote was `def prepare(`, and that text was not in the
+   lines the agent had read.
+6. **Check 2, a second model.** It reads 5 claims beside their quotes. It says 3 are **shown** and 2 are **partly**
+   shown.
+7. **One more try.** The writing model is told why the claim failed. It does not repair that claim. It sends one claim
+   that had already passed, and the successor again. So the failed claim stays out, and what passed stays in.
 
-The main page is the older part: a map of what stalls if a person leaves, a handover plan and, after a GitHub
-sign-in, private repositories.
+**The result:** 3 risks, 2 claims about what the code does, 2 questions and a successor (Contributor 121, who has
+changed 10 of the 34 files). One claim thrown out. The agent took 19.4 seconds, the whole request 21.7. It used 23,643
+**tokens** (small pieces of text) in and 1,463 out.
 
-## How the history is read
+Two of its claims show what the verdicts mean:
 
-The site downloads the full history of the main line: commits and folder listings, not file contents. It fetches
-source files only to find **imports** (lines where one file uses another). Its history reader was compared with real
-git on five large projects, with no mismatches.
+- **Shown.** "prepare_auth must run last before hooks so authentication schemes like OAuth can modify the fully
+  prepared request." One of its quotes, line 447: `# Note that prepare_auth must be last to enable authentication schemes
+  such as OAuth to work on a fully prepared request.` The comment says it.
+- **Partly.** "Non-HTTP schemes such as mailto or data bypass standard URL preparation to avoid parser exceptions."
+  Quote, line 505: `if ":" in url and not url.lower().startswith("http"):`. The line shows the test, not what happens
+  next.
 
-It leaves out copied third-party code, build output, lock files, images, generated files, test data and changelogs.
+The program also found 11 **doubts** in Contributor 1's files and commit messages: notes that admit something is
+unsure, worked around or unfinished. One reads "XXX: unsure whether this is reasonable behavior". No AI is used to
+find them.
 
-Two commits count as the same person if the repository says so (in a file called `.mailmap`), if the email is the
-same, or if a full name of two or more words is the same. Bots, merge commits and commits an AI tool signs as itself
-(nobody can be asked about them) are not counted. People appear as
-"Contributor 1", "Contributor 2" and so on.
+## 3. How each part works
+
+### Reading the history (the scan)
+
+A **repository** is a project's folder plus its history. The history is a list of **commits**: saved changes, each
+with an author, a date and a one-line message called the **subject**. **Git** is the tool that keeps it. GitHub is a
+website that hosts it.
+
+The server downloads the full history of the main branch: commits and folder listings, not file contents. It fetches
+source files separately, to find **imports** (lines where one file uses another). Its history reader was compared with
+real git on five large projects, with no differences (22 December).
+
+It leaves out copied third-party code, build output, lock files, images, generated files, test data and release notes.
+It does not count bots, merge commits, or commits that certain AI coding tools sign with their own address.
+
+Two commits are by the same person if the project's `.mailmap` file says so, if the email is the same, or if the full
+name (two or more words) is the same.
 
 ### Who counts as an author
 
-Changing a file once does not make you its author. The site uses **degree of authorship (DOA)**, a published formula
-(Avelino and others, 2016):
+Changing a file once does not make you its author. Fault Line uses **degree of authorship (DOA)**, a formula from a
+research paper (Avelino and others, 2016):
 
 ```
 DOA = 3.293 + 1.098*FA + 0.164*DL - 0.321*ln(1 + AC)
 ```
 
 - FA is 1 if you created the file, else 0.
-- DL is the number of your commits that changed it.
-- AC is the number of everyone else's commits that changed it.
-- ln is the natural logarithm, a function that grows slowly.
+- DL is how many of your commits changed it.
+- AC is how many of other people's commits changed it.
+- ln is a logarithm, a function that grows slowly.
 
-You are an **author** if your DOA is at least 3.293 **and** more than 75% of the highest DOA on that file.
+You are an **author** if your score is at least 3.293 and more than 75% of the highest score on that file.
 
-Example. Ana created `billing.py` and has 5 commits on it. Ben has 2 and Cy has 1.
+Example. Ana created `billing.py` and has 5 commits on it. Ben has 2 and Cy has 1. Ana scores 4.77, Ben 3.00 and Cy
+2.79. Only Ana is an author. If Ben reaches 8 commits, Ana scores 4.47 and Ben 3.98, and both are authors.
 
-| Person | FA | DL | AC | DOA | Author? |
-|---|---|---|---|---|---|
-| Ana | 1 | 5 | 3 | 4.77 | yes |
-| Ben | 0 | 2 | 6 | 3.00 | no, below 3.293 |
-| Cy | 0 | 1 | 7 | 2.79 | no |
+This is a **heuristic**: a useful rule of thumb. "Only author" does not mean nobody else touched the file. In the click
+saved run, Contributor 1 is the only author of 42 files, and someone else has changed 34 of them.
 
-Ana is the **only author**. Now let Ben reach 8 commits. Ana scores 4.47 and Ben 3.98. Ben passes both tests, so the
-file has two authors and no longer depends on one person.
+Two related words. A person is **inactive** if they made no commit in the year before the project's newest one. The
+**truck factor** is how many of the biggest authors must leave before fewer than half the files have an author.
 
-"Only author" does **not** mean nobody else touched the file. In the click run, Contributor 1 is the only author of 42
-files, but only 8 of those were never changed by anyone else.
+### The website
 
-### What "stalls" and "slows down" mean
+- **The main page** (<https://fault-line-alpha.vercel.app>) is a map. Paste a repository, pick a person and see which
+  files **stall** and which **slow down**. Stalled: they are the only author, and nobody else active has changed it or
+  is an author of a file linked to it. Slowed: someone could take it over with some learning, or it imports a stalled
+  or slowed file closely enough for the delay to reach it. This is a model, not a forecast. The page also makes a
+  handover plan, and can scan private repositories after you sign in with GitHub. It uses no AI.
+- **The agent page** (`/agent`) is the Sentry entry. It opens on a **saved run**: a real run recorded earlier, free to
+  view, with no sign-in. It picks one where a check threw a claim out (`psf/requests` today). Three steps under the
+  title say what it is. On the first screen are the thrown-out claim with what it had quoted, and the trace, which
+  replays once, one row per step; a row opens to show what went in and came out. Lower down is the brief with each
+  quote linked to GitHub. It ranks the riskiest files, suggests a first week, has two fixed follow-up questions and
+  offers a download. Its screenshots of Sentry are of other runs, and say so. You can also run it live on a public
+  repository.
 
-These are the map's words for what happens to a file when you take a person away. Both come from a model, not from
-watching a real team.
+The site runs on Vercel. It is **serverless**: code starts when a request arrives and is frozen after it answers. So
+the data for Sentry must be sent before the answer is closed.
 
-- **Stalled:** they are the file's only author, and nobody else still active has changed it or is an author of a file
-  linked to it.
-- **Slowed:** someone else could take it over with some learning, or it imports a stalled or slowed file closely
-  enough for the delay to reach it.
+### The agent
 
-The handover plan lists folders of source code first, then tests, tooling and docs. Among those later folders, the
-ones where nothing would stall come last.
+A **model** is the AI that reads and writes text. Here it is Google's Gemini, on the free tier. An **agent** is a
+program that lets a model choose its next action, again and again, until the job is done. A **tool** is a function the
+model may ask the program to run.
 
-Someone is **inactive** if they made no commit in the year before the project's newest one. The **truck factor** is
-how many of the biggest authors must leave before fewer than half the files have an author. Ours matched what
-developers reported on 3 of 6 projects and was too low on the other 3.
-
-## The agent and its tools
-
-A **model** (here Google's Gemini) is the AI that reads and writes text. An **agent** is a program that lets a model
-choose its next action, again and again, until the job is done. A **tool** is a function the model may ask the program
-to run. One such request is a **tool call**. The model can do nothing else.
-
-First the program itself gathers what is always needed: the files only this person authored, who else has changed
-them, and their warning comments and fix commits. Then the model works in **turns**, using these tools:
+The program first runs three tools itself. Then the model works in **turns**, with these tools:
 
 | Tool | What it does |
 |---|---|
-| `list_sole_files` | lists more of the files only they authored |
+| `list_sole_files` | lists more of the files only this person authored |
 | `outline` | shows a file's functions and warning comments |
 | `read_file` | shows up to 140 numbered lines |
 | `file_history` | shows a file's newest commits |
 | `file_links` | shows what a file imports and what imports it |
-| `who_knows` | lists everyone who changed it |
+| `who_knows` | lists everyone who changed a file |
 | `submit_brief` | hands in the brief |
 
-It gets at most 8 turns and 16 tool calls. Near the limit it may only submit.
+It gets at most 8 turns and 16 tool calls. Near the limit it may only hand in.
 
-By default Gemini 3.5 Flash-Lite writes. If it cannot answer, 3.1 Flash-Lite and then 3.6 Flash take over. All are on
-the **free tier**: no money, but strict limits. A **rate limit** caps requests per minute. A **quota** caps them per
-day. The program waits or switches. If a request is slow, it sends it again and takes the first answer. The loop is
-the project's own code, not an agent **framework** (a ready-made library for this).
+Gemini 3.5 Flash-Lite writes. If it cannot answer, 3.1 Flash-Lite and then 3.6 Flash take over. The free tier limits
+requests per minute (a **rate limit**) and per day (a **quota**), so the program waits or switches. If a model is slow,
+the same request is sent again and the first answer wins. The loop is the project's own code, not a ready-made agent
+library.
 
-## How a claim is checked
+### The two checks
 
-A **citation** is the evidence attached to a claim: a quoted line, a commit, or a record of who changed a file.
+A **citation** is the evidence under a claim: a quoted line, a commit, or a record of who changed a file.
 
-**Check 1 is a program, with no AI.**
+**Check 1 is a program.**
 
-- Quoted words must be in lines the agent was actually shown.
-- A commit must be one the agent was shown, and quoted words must be in its subject.
-- "Who changed it" alone cannot support a claim about code.
-- The successor (who could take over) must be an active person, not the leaver, who worked on a cited file.
-- If any citation of a claim fails, the claim is refused.
+- A quoted line must be in lines the agent was shown.
+- A commit must be one it was shown, and quoted words must be in its subject.
+- "Who changed this file" cannot support a claim about code.
+- The successor must be active, not the person leaving, and must have worked on a cited file.
+- If one citation of a claim fails, the whole claim is refused.
 
-**Check 2 is a second model.** Check 1 cannot tell whether a real line proves anything: an early brief cited
-`@property`, a one-word Python label, as proof of behaviour. So another model reads each claim beside its quotes and
-answers **shown**, **partly** or **not shown**. "Not shown" is removed. "Partly" stays, with a note. It can only
-remove.
+**Check 2 is a second model.** A quote can be real and still show nothing. An early brief used the single line
+`@property` (a Python label) as proof of how a size limit works. So a second model reads each claim beside its quotes
+and answers **shown**, **partly** or **not shown**. "Not shown" is removed. "Partly" stays, with a note. This reader can
+only remove. It does not read the summary, the questions or the sentence about the successor.
 
-It reads only "at risk" and "what the code does", **not** the summary, the questions or the sentence about the
-successor.
+Refused claims go back to the writer once, with the reason. What passed is kept. If only one model is available, it
+reads its own claims in a separate request, and the page says so. If no model can do the second reading, claims stand on
+check 1 alone.
 
-Refused claims go back to the writer once, with the reason, and what already passed stays. If no second model can be
-reached, claims stand on check 1 alone. If only one model is available, it reads its own work in a separate request,
-and the page says so.
+### What Sentry records
 
-## What Sentry records
-
-**Sentry** is a service that collects errors and timing data from running software. Its **Agent Tracing** shows what
-an AI agent did. It is connected through Sentry's **SDK** (a code library), and each record is written by hand, with
-automatic capture switched off.
+**Sentry** collects errors and timing data from running software. Its **Agent Tracing** shows what an AI agent did.
+Here each record is written by hand, and automatic capture is off.
 
 A **span** is one timed step: a name, a start, a length, a parent step and some **attributes** (named facts). A
-**trace** is all the spans of one request, arranged as a tree. A **token** is a small piece of text, often part of a
-word; models are limited and priced by tokens. **Latency** means time taken.
+**trace** is all the spans of one request, as a tree.
 
 ```
-ui.action.click                 the button press in the browser
-  http.server                   the server receives the request
-    fault_line.scan             reading the history
-    gen_ai.invoke_agent         the agent
-      gen_ai.chat               one model call: messages, tokens, time
-      gen_ai.execute_tool       one tool call: input and result
-      fault_line.wait           waiting for a rate limit
-      gen_ai.execute_tool submit_brief
-        fault_line.verify       check 1
-        gen_ai.invoke_agent     the second reader
-          gen_ai.decide         its verdicts
+ui.action.click            the button press in the browser
+  http.server              the server gets the request
+    fault_line.scan        reading the history
+    gen_ai.invoke_agent    the agent
+      gen_ai.chat          one model call: messages, tokens, time
+      gen_ai.execute_tool  one tool call: input and result
+      fault_line.wait      waiting for a limit
+      gen_ai.execute_tool  submit_brief
+        fault_line.verify      check 1
+        gen_ai.invoke_agent    the second reader
+          gen_ai.decide        its verdicts
 ```
 
-The newest version also sends a warning **Issue** (Sentry's grouped list of problems) for each kind of refused claim,
-and **metrics** (counters) for claims, runs and quota refusals. In Sentry there is a **dashboard** (a page of charts and
-tables) with nine panels, and a **monitor** (an alert) that fires when a day's free quota is used up. It first fired on
-23 December, after testing had used up the writing model's requests. `docs/SENTRY-DASHBOARD.md` describes both.
+A brief and its follow-up share a **conversation ID**. Each agent version is a Sentry **release**, so versions can be
+compared. Since version 40, refused claims are also counted in a **metric** (a counter) and raise warning **Issues**
+(Sentry's grouped list of problems). There is a **dashboard** (a page of charts) with nine panels, and a **monitor** (an
+alert) for a used-up daily quota. It first fired on 23 December, after testing.
 
-### How to read one trace
+Four things the traces showed (details in `AGENT_LOG.md`; open a trace yourself before you say "I saw"):
 
-Open the psf/requests saved run and read "What the agent did, step by step". A longer time means a slower step. An indented
-step happened inside the one above. "error" means something failed or was refused.
+- Sentry answered "OK" for the browser's span and stored none. The site's relay had dropped part of the message.
+- A silent model was asked twice, for 30 seconds each time, and the run failed.
+- One tool fetched files one after another and took about a quarter of a run.
+- The page said a second model had checked claims that the writer had checked itself.
 
-1. The whole request took 21.7 seconds. The scan took 2.0, mostly downloading history. The agent took 19.4.
-2. The program's own three tools took half a second.
-3. A model call (4.2 s) asks to read a file. A second (4.2 s) asks again. A third (6.2 s) submits.
-4. `verify citations` is marked as an error: 9 claims, 8 hold, 1 refused. Its quote, `def prepare(`, was not in the
-   lines read.
-5. The second reader (3.0 s) reads 5 claims: 3 shown, 2 partly.
-6. The writer files a correction (1.2 s), and it passes.
+### Privacy
 
-It used 23,643 tokens in and 1,463 out. The time goes into model calls, not tools.
+- **Goes to Google:** the lines the agent reads, comments, commit subjects, file paths, contributor numbers and dates.
+  On the free tier Google may use this to improve its products.
+- **Goes to Sentry:** those messages (shortened), tool inputs and results, the repository's name, timings, token counts,
+  errors and refused claims.
+- **Does not go:** private repositories, cookies and GitHub sign-ins. The agent has no login, so a private repository
+  is "not found"; this keeps private code away from a free model and from Sentry. A visitor's internet address is kept
+  only as a scrambled code in memory, to limit use.
 
-One trap: the saved runs were recorded before two fixes. In Sentry itself they show the evidence list as `[Filtered]`
-(Sentry's **scrubbing** hides values that look like secrets) and no token totals on the agent span. Trace
-`93d0e6108cb146febea8a05c4efc5c6f` shows the fixed list, with one entry of nine still blanked. The free plan keeps data
-for 30 days, so take screenshots.
+Before sending, the program removes email addresses, the names and **handles** (user names) found in the history, and
+author and copyright lines. It will not read files that are lists of people.
 
-## Privacy
+**What can still get through:** a first name or surname on its own; a very short name; a name that is also a normal
+word, such as "Will"; a name that appears only inside a file; and the repository's owner and name (on a personal project
+the owner is a person). The links to GitHub show names too.
 
-**Sent to Google:** the file lines the agent reads, comments, commit subjects, file names, contributor numbers and
-dates. On the free tier Google may use this to improve its products, and people may review it.
+A test ran the agent's tools on 8 repositories (4,067 contributors). No email address, history name or handle got
+through in what the tools returned.
 
-**Sent to Sentry:** those messages (shortened), tool inputs and results, the repository's name, timings, token counts,
-errors and refused claims.
+## 4. Words
 
-**Not sent:** private repositories (the agent has no login, so they look "not found"), and cookies or GitHub sign-ins.
-The visitor's internet address is kept only as a scrambled code in memory, to limit use. The web host keeps its own
-ordinary logs.
-
-Before anything goes out, the program removes email addresses, full names and **handles** (user names) found in the
-history, and author and copyright lines. It will not read files that are lists of people. From file paths it removes
-only full names and handles.
-
-**What can still get through:**
-
-- A **first name or surname on its own**. The page does not mention this.
-- The repository's owner and name, sent as they are. The page says so. On a personal project the owner is a person.
-- Very short names, names that are also common words (such as "Will"), and names that appear only inside a file.
-- Every citation links to GitHub, where names are visible.
-
-The project's test found no email, full name or handle in tool results on 8 repositories (4,067 people), nor did a
-repeat on 23 December on click, flask and requests. For click and flask the unfiltered files held none either, so those
-two prove little.
-
-## Limits and what was not tested
-
-- Check 1 proves the evidence is real and was read. It does not prove the claim.
-- Check 2 is a model judging a model. I found no record of a person grading its verdicts.
-- It makes mistakes in the first demo. In the click run, "format_eta calculates and formats remaining time" is marked
-  fully shown, but its only quote is the first line of the function. The second reader's own rules say that is not
-  enough.
-- In the flask run, 0 of 5 claims are fully shown, and subjects such as "fix dev" serve as evidence.
-- On 14 public projects, 3 runs each (version 39), the grader found claims fully shown 83 of 141 times (59%) on the
-  projects used for tuning and 61 of 96 (64%) on the ones held back. So about four in ten are not fully shown.
-- In the fastify run, two of the three "risks" only restate old commit subjects, and are marked fully shown.
-- Some questions are weak, and the same quote can be printed two or three times.
-- The documents show no newcomer trying a brief or the first-week plan on real work.
-- Only commits count. Review, design talk and pair work are invisible. A moved file looks new. A squash merge (many
-  commits folded into one) credits one person. Some imports are missed.
-- A live scan refuses a history over 60 MB, more than about 300,000 files and folders, or one that would unpack to more than 600 MB, and gives up after 52
-  seconds. Beyond 6,000 files, the least active are left out.
-- Live agent runs can fail when the free quota is spent. They are closed in the EU, EEA, UK and Switzerland. Each
-  visitor gets 4 an hour and 10 a day, with 60 a day in all, one at a time.
-- The map allows 60 scans an hour per visitor. All these counters live in one server copy's memory, so they slow abuse
-  but do not stop it.
-- A file can try to give the model orders (**prompt injection**). In a test, 0 of 6 runs obeyed: one model (not the
-  usual writer), one wording.
-- The version-by-version table has one run per project. Much of its movement is noise.
-- The evaluation's grader is the same model and prompt as the agent's own second reader, so it is not independent.
-- Not tried: a real phone, Safari itself, a real screen reader.
-
-## Where each part lives
-
-| Part | File |
+| Word | Meaning |
 |---|---|
-| Downloading git data | `scan/gitclient.js`, `scan/pack.js` |
-| Replaying history; who is who | `scan/history.js`, `scan/identity.js` |
-| Authorship and truck factor | `scan/doa.js` |
-| Risk ranking; first week | `scan/holdings.js`, `web/src/week.js` |
-| Doubts | `scan/doubts.js` |
-| Agent loop and tools | `run.js`, `evidence.js` in `api/_lib/agent/` |
-| Check 1; check 2 | `check.js`, `support.js` in `api/_lib/agent/` |
+| repository | a project's folder and its history |
+| commit | one saved change, with author, date and message |
+| model | the AI that reads and writes text |
+| agent | a program where a model chooses the next step |
+| tool call | the model asking the program to run a function |
+| turn | one round: the model answers, the program runs what it asked for |
+| token | a small piece of text; models are limited and priced by tokens |
+| span | one timed step in a record |
+| trace | all the spans of one request, as a tree |
+| attribute | a named fact on a span |
+| latency | how long something takes |
+| conversation ID | a label that ties related traces together |
+| rate limit, quota | the most requests allowed per minute, per day |
+| heuristic | a rule of thumb; useful, not proven |
+| prompt injection | text in a file that tries to give the model orders |
+
+## 5. What is weak or unproven
+
+Say these yourself before a judge finds them.
+
+- **The checks are limited.** Check 1 proves a quote exists, not that the claim is true. Check 2 is a model judging a
+  model, and no person has graded its verdicts.
+- **Weak claims get through.** In the click run, "format_eta calculates and formats remaining time for progress bars"
+  is marked shown, on the quote `def format_eta(self) -> str:` alone.
+- **Saved runs are mixed.** 17 of their 30 claims are marked fully shown. In flask's, 0 of 5. A commit message like
+  "fix dev" serves as evidence there.
+- **The saved tornado run suggests an AI account as successor.** "Contributor 2" signs its commits
+  as an AI coding tool, so nobody can be asked. The scan now ignores such commits, but this saved run is older. It needs
+  recording again.
+- **One question in that run is backwards.** The comment says that *not* joining a thread may cause a deadlock. The
+  question asks why joining causes it. Questions are not judged.
+- **The evaluation is narrow.** Version 39 ran on 14 public repositories, 3 runs each. Claims fully shown: 83 of 141
+  (59%) on the ones used for tuning, 61 of 96 (64%) on the ones held back. The grader is a copy of the second reader, so
+  it is not independent. The live agent is version 40.
+- **Before-and-after numbers are mostly one run per repository.** They show a direction, not a rate.
+- **Usefulness is untested.** The notes record no newcomer trying a brief on real work.
+- **Only commits count.** Reviews, talks and pair work are invisible. A moved file looks new. A squash merge (many
+  commits folded into one) credits one person. Some imports are missed.
+- **The truck factor** matched developers' published answers on 3 of 6 projects and was too low on the other 3.
+- **Live runs are limited.** They need free quota. They are closed in the EU, EEA, UK and Switzerland. A visitor gets
+  4 an hour and 10 a day, there are 60 a day in all, and one runs at a time. These counters sit in one server copy's
+  memory, so they slow abuse and do not stop it. Very large repositories are refused.
+- **The attack test was small.** 0 of 6 runs obeyed orders planted in a file: one model, one wording.
+- **Not tried:** a real phone, Safari itself, a real screen reader.
+
+## 6. Questions a judge may ask
+
+The challenge scores three things: meaningful use of Sentry Agent Tracing, how clearly the traces are explained, and
+originality.
+
+**Why not just ask a chatbot?** Then you take its word. Here code counts who wrote what, a program checks the quote
+under each claim, and each step is recorded. We have not compared the two side by side.
+
+**What makes it an agent and not a script?** The model chooses what to open and what to claim. The program fixes the
+first steps, the limits and the checks.
+
+**What did Sentry show that you would have missed?** A browser span that was accepted and never stored. And a failed
+run in which a silent model had been asked twice.
+
+**How did tracing change the agent?** Traces showed a silent model being asked twice, so now the agent moves to another
+one. One showed correct quotes filed under the wrong type, so they are now checked as quotes. One led to reading tiny
+repositories up front: 8 answered model calls became 4.
+
+**Did your changes make it better?** Some did, on small samples. With the second reader, an outside model found 9 of 14
+claims fully shown, against 6 of 17 before. The price was fewer claims and more tokens.
+
+**Is a model judging a model not circular?** Partly. It can remove weak claims, but cannot prove one true. Reading the
+same claim again, it changes its verdict about one time in four.
+
+**How do you know the quotes are real?** A separate script that shares no code with the check looked them up on GitHub
+on 24 December. In the five saved runs, 95 of 95 file quotes were at the stated line and 16 of 16 commit messages
+matched.
+
+**What does it cost and how long does it take?** Nothing is billed. Sentry's estimate at list prices is a cent or two
+per conversation. The saved runs took about 14 to 41 seconds of agent time, plus the scan.
+
+**What happens when a model fails?** It waits, tries again or switches. In ten live runs all finished, although 14 of
+57 requests to the writing model failed.
+
+**Is "only author" fair to people?** It is a rough signal about files, never about a person's worth. It misses review
+work, and favours whoever created or moved a file.
+
+**Why number people if the links show names?** So the tool is not a ranking of named people, and so full names stay
+away from Google and Sentry.
+
+**Can a hostile repository trick it?** It can try. The tools only read that repository, the model is given no secret,
+and its words are shown as plain text. Our test was small.
+
+**Is the brief useful?** We do not know yet. The checks measure whether evidence is real, not whether a newcomer learns
+something.
+
+**What existed before the challenge?** The challenge opened on 9 December. The repository's first commit is 11
+December: a Jira app. The website came on 22 December. The agent and its Sentry tracing were started on 23 December,
+and they use the website's scanner.
+
+**Did you use AI to build it?** Yes, Claude Code wrote most of it. Then say what you yourself decided, tried and
+checked.
+
+**Did your later changes make it better?** In one way clearly, at a price. Version 41 quotes more of the code under a
+claim: on saved claims graded again, an average of 53 of 67 were fully shown, against 38 before. Version 42 also gives
+the agent the files the plan says to read first: against version 41, on four repositories with two runs each, it cited 39
+of 48 of them instead of 16. The share of claims fully shown fell from 86% to 80%. It is a small sample with nothing
+held back.
+
+**Then why is version 40 still the live one?** Before deploying, 40 and 42 each ran five repositories that neither was
+tuned on. Version 42 passed a smaller share of claims (56 of 61 against 54 of 55), fewer were fully shown (20 of 36
+against 27 of 35) and it was slower (30 s against 18 s). So it stayed off the site.
+
+**What would you do next?** Have a person grade claims, record the saved runs again, and find out why covering more
+files made the claims weaker. Say only the ones you mean.
+
+## Where the code is
+
+| Part | Files |
+|---|---|
+| Downloading and replaying history | `scan/gitclient.js`, `scan/pack.js`, `scan/history.js` |
+| Who is who; authorship | `scan/identity.js`, `scan/doa.js` |
+| Risk ranking, first week, doubts | `scan/holdings.js`, `web/src/week.js`, `scan/doubts.js` |
+| Agent loop and tools | `api/_lib/agent/run.js`, `evidence.js` |
+| Check 1 and check 2 | `api/_lib/agent/check.js`, `support.js` |
 | Removing names | `api/_lib/agent/scrub.js` |
-| Sentry setup; Issues and metrics | `sentry.js`, `signals.js` in `api/_lib/agent/` |
-| Server entries and use limits | `api/agent.js`, `api/_lib/agent/guard.js`, `api/scan.js` |
-| Browser span and its relay | `web/src/trace.js`, `api/tunnel.js` |
-| Agent page | `web/agent.html`, `web/src/agent.js`, `web/src/agent-view.js` |
+| Sentry | `api/_lib/agent/sentry.js`, `signals.js`, `web/src/trace.js`, `api/tunnel.js` |
+| Server entry and limits | `api/agent.js`, `api/_lib/agent/guard.js` |
+| Agent page | `web/agent.html`, `web/src/agent*.js` |
 
-The site runs on Vercel and is **serverless**: code starts when a request arrives and is frozen after answering. So it
-must send its Sentry data before it closes the answer.
+## Check these again when things change
 
-## Questions a judge may ask
-
-**1. Why not just ask a chatbot?** You can, but then you take its word. Here code counts who wrote what, a program
-verifies the evidence under each claim, and each step is recorded. We have not tested the two side by side.
-
-**2. How do you know the checker is right?** Check 1 is ordinary code with tests. A separate script sharing no code
-with it found 95 of 95 file quotes of the saved runs on GitHub on 23 December. Check 2 is a model and can be wrong, as
-the `format_eta` case shows. Reading the same claim again, it changes its verdict about one time in four.
-
-**3. What did Sentry show you that you would have missed?** It answered "OK" to every click span and stored none, and
-it had blanked the list of evidence: two faults in the setup. About the agent, traces showed it reading only the tops
-of files, and in one failed run waiting 30 seconds twice for a silent model. (Open those traces yourself before saying
-"I saw".)
-
-**4. What existed before the challenge?** The challenge opened on 9 December. This repository's first commit is 11
-December: the Jira app, built for Atlassian's Codegeist contest. The website and its history reader start on 22
-December. The agent and all Sentry tracing start on 23 December. The agent reuses the history reader.
-
-**5. Did you use AI to build it?** Yes. Claude Code (an AI coding tool) wrote most of the code, and Claude helped plan
-and review. The contest allows this. Then say what you yourself decided, tried and checked.
-
-**6. Is the authorship measure fair to people?** Only as a rough signal about files, never about a person's worth. It
-misses review and design work, and it favours whoever created or moved a file. Do not use it to rate anyone.
-
-**7. What makes it an agent and not a script?** The model chooses what to open, claim and submit. The program fixes
-the opening steps, limits and checks.
-
-**8. What does a run cost, and how long does it take?** Nothing is billed. Sentry estimated about 1.3 US cents at
-list price for one brief with a follow-up. The saved runs took about 14 to 41 seconds of agent time, plus the scan.
-
-**9. What happens when a model fails?** The program waits, tries again or switches model. In ten live runs on ten
-other projects, all finished, although 14 of 57 writing requests failed.
-
-**10. Did your changes make it better?** Some did. After half-quoted comments were completed, "fully shown" verdicts
-on the same 10 claims, judged three times each, rose from 25 to 30 of 30. Token and time totals vary too much to claim
-a trend. The 14-project evaluation is a starting point to compare later versions with, not a proof of improvement.
-
-**11. Why number people if the links show names?** So that the tool is not a ranking of named people, and to keep full
-names and emails away from Google and Sentry. The links let you verify.
-
-**12. Can a hostile repository trick it?** It can try. The agent's tools only read that repository, the model is never
-given a secret, and its words are shown as plain text. There are also ceilings on what a crafted repository can cost
-to read. Our prompt injection test was small.
-
-**13. Is the brief actually useful?** We do not know yet. The checks measure whether evidence is real, not whether a
-newcomer learns something.
-
-**14. Why does the agent not read private code?** To keep private code away from a free model and from Sentry. The
-map does read it, after sign-in, without the model.
-
-**15. What would you improve next?** Have a person grade claims, get better quotes, and run the evaluation again on a
-newer version. Say only the ones you mean.
-
-## Check these again after the next merges
-
-- A newer version than 39 has not been through the evaluation (`eval/` holds the harness and the raw runs).
-- New saved runs: every number from them, including `format_eta`.
-- Open the dashboard, the monitor's Issue and one conversation in Sentry yourself before saying you saw them.
-- Whether single names are now removed, and the numbers in `docs/DEV-POST.md`.
-- No live agent run was made and no tests were run for this document.
+- Saved runs recorded again: every number in sections 2 and 5.
+- A newer agent version put on the live site: the live version number in section 5.
+- A new design of `/agent`: "The website" in section 3.
+- Before you say you saw them, open the dashboard, the monitor's Issue and one conversation in Sentry.

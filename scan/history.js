@@ -160,6 +160,9 @@ export function orderCommits(commits, head) {
 
 const fresh = () => ({ creator: -1, changes: new Map(), total: 0, recent: 0, last: 0, gone: false });
 
+/** [earliest, latest] commit time, in seconds, that can be true: after 1980 and no later than two days from now. */
+export const credibleDates = () => [Date.UTC(1980, 0, 1) / 1000, Date.now() / 1000 + 2 * 86400];
+
 /**
  * Walk the whole history. Throws TreeTooLarge past what TREE_LIMITS allows.
  *  identify(name, email) -> person index, or -1 for bots (whose changes are not counted).
@@ -173,9 +176,10 @@ export function walkHistory({ objects, head, identify, keepPath, pairMax = 30, r
   const readTree = makeTreeReader(objects);
   const order = orderCommits(commits, head);
   let first = Infinity; let last = 0;
-  // Some histories hold a commit dated 1970: a broken clock, not the project's start.
-  const EARLIEST = Date.UTC(1980, 0, 1) / 1000;
-  for (const sha of order) { const { ts } = commits.get(sha); if (ts >= EARLIEST && ts < first) first = ts; if (ts > last) last = ts; }
+  // Some histories hold a commit dated 1970, or years ahead: a broken clock, not the project's start or its latest day.
+  // Every "last year" and "inactive for a year" is counted back from `last`.
+  const [earliest, latest] = credibleDates();
+  for (const sha of order) { const { ts } = commits.get(sha); if (ts >= earliest && ts < first) first = ts; if (ts > last && ts <= latest) last = ts; }
   const recentFrom = last - recentDays * 86400;
   const files = new Map();
   const pairs = new Map();
