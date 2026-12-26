@@ -9,9 +9,8 @@ wrote "Try again". **Only the Sentry entry is worked on now** (Joani, 26 Dec): C
 Lineage report is uploaded.
 
 ## Where the work is (if it stops, go on from here)
-1. DONE, 01:48: v40 passed 42/45 claims, v43 44/50, v44 41/51 (`compare-v44.md`). Neither new version meets the rule. NOW: a second look on ten more
-   repositories, the first five counted in (`compare-v44b.md`). Run: `bash /home/hp/fl-run/gate44b.sh` until "all twenty present".
-2. Then: tell Joani what would change on the live site, with claims passed and time per version, and ask for a yes.
+1. DONE, 02:08: over 15 repositories v40 passed 136/151 claims, v44 140/154; no failures (`compare-v44b.md`). v44 meets the rule.
+2. NOW: Joani is asked in chat for a yes to put `next/v44` live. Nothing is deployed before that.
 3. Then: the five saved runs again, and the article's numbers final by tonight (26 Dec).
 
 ## Ready, not live: version 44 (branch `next/v44`, 297 scanner and page tests pass)

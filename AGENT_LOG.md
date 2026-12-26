@@ -746,6 +746,10 @@ behaviour backed by a declaration only. Those refusals are what the checks are f
 The instructions to the writing model are the same in versions 40 and 44. Whether the difference is more than chance is asked
 once more, on ten further repositories, with all fifteen counted (`eval/results/compare-v44b.md`).
 
+**The second look (01:51 to 02:08).** Over all fifteen repositories version 40 passed 136 of 151 claims (90.1%), version 44 140 of
+154 (90.9%); no run of either failed. That meets the rule, narrowly, and shows no more than that the two are about equal. Median
+agent time 11.4 against 9.3 s, mean 11.1 against 12.4 s, input tokens 419,589 against 491,748.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
