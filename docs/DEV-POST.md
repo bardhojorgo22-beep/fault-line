@@ -42,7 +42,7 @@ Gemini 3.5 Flash-Lite writes and 3.1 Flash-Lite is the second reader, both on Go
 
 ![The agent page: a real comment from Tornado, the question to ask, and a saved run below](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/agent-page.jpg)
 
-Open a saved run first. It uses no model quota, and shows the brief, the lines behind each claim, what was thrown out and the spans sent to Sentry. Live runs share a small free quota, and Google's terms close them to visitors in the EEA, UK and Switzerland.
+Open one of the real examples first. They are saved runs: they use no model quota, and show the brief, the lines behind each claim, what was thrown out and the spans sent to Sentry. Live runs share a small free quota, and Google's terms close them to visitors in the EEA, UK and Switzerland.
 
 ## Code
 

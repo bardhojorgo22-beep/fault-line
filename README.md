@@ -6,7 +6,7 @@
 drafts the handover.
 
 **Website: <https://fault-line-alpha.vercel.app>** (public repositories need no account)\
-**Handover agent: <https://fault-line-alpha.vercel.app/agent>** (saved runs need nothing at all)
+**Handover agent: <https://fault-line-alpha.vercel.app/agent>** (the real examples there need nothing at all)
 
 **New in the "Unfinished Business" week (21-27 December 2026):** the website itself, for public repositories and for
 private ones you choose, the handover plan and the handover agent. Until then Fault Line was only a Jira app.
@@ -56,7 +56,8 @@ When only one model is available on the free tier it does the second reading its
 - **Watching it:** [one dashboard and one monitor](docs/SENTRY-DASHBOARD.md) in Sentry (evidence quality, model
   latency and tokens, and an alert when a day's free quota is spent).
 - **Measured, with limits:** [`eval/`](eval/README.md) runs version 39 on 14 public repositories, 3 runs each, 6 of
-  them never tuned on. Claims fully shown by their quotes: 59% (development) and 64% (held out), by a model grader.
+  them never tuned on. Claims fully shown by their quotes: 59% (development) and 64% (held out), by a model grader. The live version 44 ran once on each of 15 other
+  repositories: 140 of 154 claims passed the checks, about the same as the version before it (136 of 151).
 - **Public repositories only.** The endpoint reads no cookie and holds no GitHub token, so a private repository is
   simply "not found". Email addresses, and the names and handles found in the history, are removed before anything
   reaches the model or Sentry; from file paths, only full names and GitHub handles are. A contributor's first name or

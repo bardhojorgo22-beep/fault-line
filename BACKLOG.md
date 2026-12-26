@@ -2,20 +2,17 @@
 
 Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 December 13:00). Code freeze 26 December 20:00.
 
-## Now (24 December, 14:20)
+## Now (26 December, 02:40)
 
-1. [no quota] Name removal: Chinese, Japanese and Korean names get through, and some ordinary code is blanked (being fixed on
-   `next/v44-scrub`). Then one more read of the merged version 44 by someone trying to break it.
-2. [quota, 25 Dec 09:00] v43 against v40, then v44 on the same repositories the same day, under the committed rules.
-3. [quota] `eval/questions.mjs` on v45 (about 16 requests). Keep it only if it meets its pass mark.
-4. [quota] Record the five saved runs with the winner; then the pinned page tests, the article's tables and pictures.
-5. [no quota] The article: more of the "after" once a real run of v44 is in Sentry.
-6. [no quota] Main page: a visitor who knows no code found nothing to press. A link to the invented company now stands in the
-   first sentence (on the branch). Putting that example first waits for the Checkpoint video, whose script opens on flask.
-7. [no quota] Very large repositories are refused after 26 s; say so sooner.
-8. [no quota] The summary, a question's "why" and the successor's reason have no content check.
-9. [no quota] A quote that stands in several places links to the first of them.
-10. Judge round 4 on the final version, against the same rivals.
+The agent is frozen (Joani, 26 Dec): only broken things are fixed, and nothing goes live without asking.
+
+1. [Joani] Rewrite and post the article by 28 December 08:59.
+2. [Joani's yes] The Click follow-up fix on `next/v46`: test with the model, deploy, record Click again.
+3. [Joani, optional] Sign in to Sentry on the laptop: one more "after" picture (trace `42a4a9d0`).
+4. Check now and then that the live site and the real examples answer.
+
+After the challenge: large repositories refused sooner; a content check for the summary and the questions' "why"; a quote
+that stands in several places links to the first of them.
 
 ## Judge round 1 (23 December): tracing use / clarity of traces / originality, out of 10
 
