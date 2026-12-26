@@ -227,6 +227,44 @@ test('a name is taken out also when it runs over two lines, and no line changes 
   assert.doesNotMatch(String((await printed('a.py', halves.replace(' ,', ''), 'It was chosen by Zora', scrub)).quote), /Zora Quillfeather/);
 });
 
+test('a name in a script without spaces is found inside a sentence, with or without its own space', () => {
+  const scrub = makeScrubber([
+    { label: 'Contributor 1', names: ['王小虎'], handles: ['wangxh'] }, { label: 'Contributor 2', names: ['山田 太一郎'] }, { label: 'Contributor 3', names: ['김민수'] },
+    { label: 'Contributor 4', names: ['สมชาย ใจดี'] }, { label: 'Contributor 5', names: ['Dashan Quill (欧阳大山)'] }, { label: 'Contributor 6', names: ['测试', '虎'] },
+  ], { keep: ['octo', 'open'] });
+  for (const [s, want] of [
+    ['// 由王小虎编写', '// 由Contributor 1编写'], ['// see 王小虎 about this', '// see Contributor 1 about this'], ['// 王 小虎说', '// Contributor 1说'], ['编辑wangxh写的', '编辑Contributor 1写的'],
+    ['// 山田太一郎さんに確認', '// Contributor 2さんに確認'], ['// 山田 太一郎', '// Contributor 2'], ['# 김민수에게 물어보세요', '# Contributor 3에게 물어보세요'], ['# 김민수'.normalize('NFD'), '# Contributor 3'],
+    ['# คุณสมชายใจดีเขียน', '# คุณContributor 4เขียน'], ['# 欧阳大山 and dashan_quill', '# Contributor 5 and Contributor 5'],
+    ['// 王小\n// 虎写的', '// Contributor 1\n//写的'], ['王小虎2021年', 'Contributor 1 2021年'],
+    ['// 测试老虎', '// 测试老虎'], // the word "test", and a single letter
+  ]) assert.equal(scrub(s), want, s);
+  assert.equal(scrub('修复：王小虎 报告的死锁', { subject: true }), '修复：Contributor 1 报告的死锁');
+  assert.equal(scrub.path('users/王小虎/笔记.py'), 'users/Contributor 1/笔记.py');
+});
+
+test('a name is found without its accents, without its space, and with its marks at the end', () => {
+  const scrub = makeScrubber([
+    { label: 'Contributor 1', names: ['José Pimentador'] }, { label: 'Contributor 2', names: ['Soren Oquist'], handles: ['sol-', 'qr-smith'] },
+    { label: 'Contributor 3', names: ['Li Ke', "Aoife O'Brannigan"] }, { label: 'Contributor 12', names: ['Zora Quillfeather', 'Test User'] },
+  ], { keep: ['octo', 'open', 'zoraquill'] });
+  for (const [s, want] of [
+    ['ask Jose Pimentador', 'ask Contributor 1'], ['ask Jose\u0301 Pimentador', 'ask Contributor 1'], ['ask Søren Öquist', 'ask Contributor 2'], ['ask Aoife O’Brannigan', 'ask Contributor 3'],
+    ['// see ZoraQuillfeather', '// see Contributor 12'], ['class ZoraQuillfeatherPatch: pass', 'class Contributor 12Patch: pass'], ['fix_zora_quillfeather_bug', 'fix_Contributor 12_bug'], ['zoraquillfeather/tool', 'Contributor 12/tool'],
+    ['ZoraQuillfeather2()', 'Contributor 12 2()'], // not "Contributor 122"
+    ['by sol- and qr-smith', 'by Contributor 2 and Contributor 2'], ['sol sol-lib qr_smith', 'sol sol-lib qr_smith'],
+    ['LiKe and Li Ke', 'Contributor 3 and Contributor 3'], ['they look like a TestUser', 'they look like a TestUser'],
+  ]) assert.equal(scrub(s), want, s);
+  assert.equal(scrub.path('people/jose-pimentador/a.py'), 'people/Contributor 1/a.py');
+});
+
+test('a name over two lines is found behind every mark that begins a comment', () => {
+  const scrub = makeScrubber(zora, { keep: ['octo', 'open'] });
+  for (const m of ['//', '///', '//!', '#', '*', '--', ';', ';;', '%', '>', '> >', '<!--']) assert.equal(scrub(`${m} chosen by Zora\n${m} Quillfeather then\nx`), `${m} chosen by Contributor 1\n${m} then\nx`, m);
+  assert.equal(scrub('<!-- Zora -->\r\n<!-- Quillfeather -->'), '<!-- Contributor 1 -->\r\n<!-- -->');
+  assert.equal(scrub('Zora\n\nQuillfeather'), 'Zora\n\nQuillfeather', 'two paragraphs, and as many lines as before');
+});
+
 test('ordinary code survives the removal of names', () => {
   const scrub = makeScrubber(zora, { keep: ['octo', 'open'] });
   for (const s of ['class CreditCard(models.Model):', 'if post.author == request.user:', 'author := load(id)', 'this@MainActivity.finish()', 'return@launch.cancel()', 'see https://github.com/features/actions and github.com/topics']) assert.equal(scrub(s), s);

@@ -30,6 +30,19 @@ test('every pattern that reads repository text stays quick on text made to make 
   }
 });
 
+test('a history of 20,000 names is looked up quickly, also when its names are made to be slow', () => {
+  const people = Array.from({ length: 20_000 }, (_, i) => ({ label: `Contributor ${i + 1}`, names: [`Person Quillfeather${i}`, `王小虎${i}`], handles: [`handle-${i}`, `${'a-'.repeat(40)}${i}`] }));
+  const t0 = Date.now();
+  const scrub = makeScrubber([...people, { label: 'Contributor 0', names: [`${'a '.repeat(22)}b`, `${'王'.repeat(22)}虎`] }]); // too many names for one pattern
+  assert.equal(scrub('by Person Quillfeather777 or handle-19999'), 'by Contributor 778 or Contributor 20000');
+  assert.ok(Date.now() - t0 < 5000, `building took ${Date.now() - t0} ms`);
+  for (const unit of ['a ', 'a-', '王', 'Person ', 'Person\n// ', 'aB', 'if (x) return foo_bar(y);\n']) {
+    const t = Date.now();
+    scrub(unit.repeat(400_000 / Buffer.byteLength(unit)));
+    assert.ok(Date.now() - t < 5000, `${Date.now() - t} ms on ${JSON.stringify(unit)}`);
+  }
+});
+
 test('thousands of go.mod or package.json files of one name do not stall the imports', () => {
   const files = [{ p: 'x/a.go', l: 'Go' }, { p: 'x/a.js', l: 'JavaScript' }, { p: 'x/a.vue', l: 'Vue' }];
   const contents = new Map([
