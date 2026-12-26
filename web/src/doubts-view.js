@@ -27,7 +27,7 @@ const where = doubtPlace;
 /** Only what is known about who wrote it. */
 export function attribution(d) {
   const who = d.type === 'commit' ? `From the message of a commit recorded under their name, ${d.date}. The code may have changed since.`
-    : d.others ? `${d.others === 1 ? 'One other person has' : `${num(d.others)} other people have`} changed this file too, so the comment may not be theirs.`
+    : d.others ? `${d.others === 1 ? 'One other person has' : `${num(d.others)} other people have`} changed this file too, so first ask whether they wrote this.`
       : 'The history shows nobody else changing this file.';
   return d.edited ? `${who} A name in it was replaced.` : who;
 }

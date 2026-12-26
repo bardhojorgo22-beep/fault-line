@@ -235,7 +235,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
 
   const usable = () => models.filter(m => !(spent.get(m) > now()));
   let model = usable()[0];
-  if (!model) throw new AgentError('quota', 'Today’s free model quota is used up. The saved runs still work.');
+  if (!model) throw new AgentError('quota', 'Today’s free model quota is used up. The real examples still work.');
 
   const agentAttributes = { 'gen_ai.agent.name': AGENT, 'gen_ai.provider.name': 'gcp.gemini', 'gen_ai.conversation.id': conversationId };
 
@@ -272,7 +272,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     attributes: {
       ...agentAttributes, 'gen_ai.operation.name': 'chat', 'gen_ai.request.model': name,
       'gen_ai.system_instructions': SYSTEM, 'gen_ai.input.messages': fitMessages(messages(input, evidence.scrub, asked), 30000),
-      'gen_ai.tool.definitions': JSON.stringify(TOOLS.map(({ type, name: n, description }) => ({ type, name: n, description }))),
+      'gen_ai.tool.definitions': JSON.stringify(TOOLS.map(({ type, name: n, description, parameters }) => ({ type, name: n, description, parameters }))),
       ...(second ? { 'fault_line.request.second': true } : {}),
     },
   }, async span => {
@@ -312,7 +312,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
       span.setStatus({ code: 2, message: code });
       span.setAttribute('error.type', code);
       countQuotaRefusal(e, name, 'writer');
-      if (e instanceof ModelError) span.setAttribute('http.response.status_code', e.status);
+      if (e.status > 0) span.setAttribute('http.response.status_code', e.status); // a timeout or a dropped connection has none
       // The provider's own words go to the span; the reader gets a sentence.
       span.setAttribute('error.message', String(e.message).slice(0, 300));
       step({ kind: 'model', label: name, detail: `${name}: ${WHY[code] || 'the request failed'}`, ms: now() - t0, status: 'error' });
@@ -346,7 +346,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         if (e.code === 'bad_request' && !switched) throw new AgentError('model', 'The model rejected the request.');
         if (e.code === 'daily_quota') spent.set(model, now() + 3600_000);
         const next = usable().find(m => !tries.has(m));
-        if (!next) throw new AgentError(e.code === 'daily_quota' || e.code === 'rate_limit' ? 'quota' : 'model_unavailable', 'The free model is not available right now. The saved runs still work.');
+        if (!next) throw new AgentError(e.code === 'daily_quota' || e.code === 'rate_limit' ? 'quota' : 'model_unavailable', 'The free model is not available right now. The real examples still work.');
         step({ kind: 'switch', label: `Switched to ${next}`, detail: `${model}: ${WHY[e.code] || 'the request failed'}` });
         model = next; switched = true;
         // Thought signatures belong to the model that made them: give the new model the facts, not the old history.
@@ -452,6 +452,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
           if (cancel.aborted && !signal?.aborted) { span.setAttribute('fault_line.request.cancelled', true); return null; } // a thrown error would mark the span failed
           span.setStatus({ code: 2, message: 'internal_error' });
           span.setAttribute('error.type', e.code || 'internal_error');
+          if (e.status > 0) span.setAttribute('http.response.status_code', e.status);
           countQuotaRefusal(e, reader, 'second_reader');
           throw e;
         }
@@ -513,6 +514,8 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     const checked = await Sentry.startSpan({ op: 'fault_line.verify', name: 'verify citations', attributes: agentAttributes }, async verify => {
       const c = await checkBrief(args, evidence, seen, { leaving: person });
       verify.setAttributes({
+        // What the model sent, beside what the check read: only the difference shows a list that was lost on the way.
+        claims_filed: c.counts.claims + c.counts.unreadItems, claims_unread: c.counts.unreadItems,
         claims_total: c.counts.claims, claims_with_evidence: c.counts.accepted, claims_unsupported: c.counts.rejected,
         // One attribute per claim: Sentry's scrubbing blanks a whole value that mentions, say, 'auth' or a token.
         ...Object.fromEntries(claimsDetail(c, evidence.shown).slice(0, 40).map((d, i) => [`claim_${String(i + 1).padStart(2, '0')}`, clip(d, 600)])),
@@ -524,19 +527,19 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
         'fault_line.verify.renamed_fields': c.counts.renamedFields, 'fault_line.verify.escaped_quotes': c.counts.escapedQuotes, 'fault_line.verify.citations': c.counts.citations, 'fault_line.verify.citations_failed': c.counts.citationsFailed,
         'fault_line.verify.reasons': clip(c.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`))),
       });
-      if (c.counts.rejected) verify.setStatus({ code: 2, message: 'invalid_argument' });
+      if (c.counts.rejected || c.counts.unreadItems) verify.setStatus({ code: 2, message: 'invalid_argument' });
       return c;
     });
-    const { claims: total, accepted, rejected } = checked.counts;
-    step({ kind: 'check', label: `Checked ${many(total, 'claim')}`, detail: rejected ? `${accepted} hold up, ${rejected} do not` : 'every citation holds up', ms: now() - t0, status: rejected ? 'error' : 'ok' });
+    const { claims: total, accepted, rejected, unreadItems: unread } = checked.counts;
+    step({ kind: 'check', label: `Checked ${many(total, 'claim')}`, detail: `${rejected ? `${accepted} hold up, ${rejected} do not` : 'every citation holds up'}${unread ? `; ${many(unread, 'item')} filed where the check does not look` : ''}`, ms: now() - t0, status: rejected || unread ? 'error' : 'ok' });
     const support = await secondRead(checked);
-    report(checked.rejected, checks.length + 1); // both checks have spoken
+    report(checked.rejected, checks.length + 1, checked.fields.unread); // both checks have spoken
     checks.push({ attempt: checks.length + 1, ...checked.counts, support, reasons: checked.rejected.flatMap(r => r.reasons.map(reason => `${r.section}: ${reason}`)) });
     const thin = wanted.filter(s => checked.brief[s].length < atLeast);
     // Not for a refusal the program has already made good itself: a second filing costs the reader several seconds.
-    const again = canRetry && (checked.rejected.some(r => !r.settled) || thin.length > 0 || !total);
+    const again = canRetry && (checked.rejected.some(r => !r.settled) || misnamed(checked).length > 0 || thin.length > 0 || !total);
     // Sending a brief back is the check working, not a failed tool: the failure is on the check's own span.
-    span.setAttribute('gen_ai.tool.call.result', clip({ accepted, rejected, not_shown_by_quote: support?.notShown ?? null, returned_to_model: again }));
+    span.setAttribute('gen_ai.tool.call.result', clip({ accepted, rejected, not_shown_by_quote: support?.notShown ?? null, ...(unread ? { not_read: unread } : {}), returned_to_model: again }));
     return { checked, again, thin };
   });
 
@@ -621,6 +624,7 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
               if (code) under.set(`${c.path}:${c.line}`, `Under ${evidence.shown(c.path)} line ${c.line}:\n${code}`);
             }
             out = { result: { accepted: false, rejected_claims: checked.rejected.filter(r => !r.settled).map(r => ({ section: r.section, claim: r.text, reasons: r.reasons })),
+              ...(misnamed(checked).length ? { not_read: `These fields do not exist, so nothing in them was read: ${misnamed(checked).join(', ')}. File what they held under at_risk, how_it_works or questions.` } : {}),
               instruction: `Call submit_brief again with ONLY corrected versions of the rejected claims${thin.length ? ' and new ones' : ''}, each in its own section; leave the other sections as empty lists. What was accepted is already kept.${unread ? ' If you have not read the lines a claim needs, call read_file first.' : ''}${thin.length ? ` Too little is left in ${thin.join(' and ')}: add 2 to 4 more claims there, each quoting a line from inside the code it describes.` : ''}${under.size ? ' The code under your weak quotes follows: quote a line that does what you claim.' : ''}`,
               ...(under.size ? { content: [...under.values()].join('\n\n') } : {}) } };
           } else { final = firstFiling ? mergeFilings(firstFiling, checked) : { ...checked, brief: withoutRepeats(checked.brief) }; out = { result: { accepted: true } }; }
@@ -712,6 +716,9 @@ export async function runAgent({ evidence, person, key, repo, models = DEFAULT_M
     });
   }));
 }
+
+/** The names of lists the model filed under a field that does not exist. (A section that is only too long is not one.) */
+const misnamed = checked => checked.fields.unread.map(u => String(u.name).slice(0, 60)).filter(name => !SECTIONS.includes(name));
 
 /** Every claim of one submission, with the git data behind it or the reason it has none. */
 function claimsDetail({ brief, rejected }, shown) {

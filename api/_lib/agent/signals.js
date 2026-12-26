@@ -32,12 +32,27 @@ let lately = []; // when the last Issues' events were sent
 export const resetSignals = () => { lately = []; };
 
 /**
- * For one run. Returns report(rejected, filing): every refusal is counted; each kind becomes at most one warning event
+ * For one run. Returns report(rejected, filing, unread): every refusal is counted; each kind becomes at most one warning event
  * per run, sent from inside the span that is open, so the event links to the check in the trace.
  */
 export function refusalReporter({ scrub, tags, now = Date.now }) {
   const sent = new Set();
-  return (rejected, filing) => {
+  const warn = (kind, title, more, contexts) => {
+    lately = lately.filter(t => now() - t < 3600_000);
+    if (sent.has(kind) || sent.size >= CAPS.perRun || lately.length >= CAPS.perHour) return;
+    sent.add(kind);
+    lately.push(now());
+    Sentry.captureMessage(title, { level: 'warning', tags: { ...tags(), ...more }, ...contexts });
+  };
+  return (rejected, filing, unread = []) => {
+    // Something was filed that the check cannot read. No claim was refused, so without this the run would look clean.
+    if (unread.length) {
+      const items = unread.reduce((n, u) => n + u.items, 0);
+      Sentry.metrics.count('fault_line.unread', items);
+      warn('filing_unread', 'Part of a filing was not read by the check', { checker: 'program' }, {
+        fingerprint: ['filing-unread'], contexts: { unread_part: { names: scrub(unread.map(u => String(u.name).slice(0, 60)).join(', ')), items, filing } },
+      });
+    }
     const kinds = new Map();
     for (const r of rejected) {
       const kind = r.kinds?.[0] ?? 'other';
@@ -45,15 +60,9 @@ export function refusalReporter({ scrub, tags, now = Date.now }) {
       kinds.set(kind, [...(kinds.get(kind) || []), r]);
     }
     for (const [kind, list] of kinds) {
-      lately = lately.filter(t => now() - t < 3600_000);
-      if (sent.has(kind) || sent.size >= CAPS.perRun || lately.length >= CAPS.perHour) continue;
-      sent.add(kind);
-      lately.push(now());
       const [first] = list;
-      Sentry.captureMessage(`Claim refused: ${REFUSALS[kind] || 'a check failed'}`, {
-        level: 'warning',
+      warn(kind, `Claim refused: ${REFUSALS[kind] || 'a check failed'}`, { refusal: kind, section: first.section, checker: first.by || 'program' }, {
         fingerprint: ['claim-refused', kind],
-        tags: { ...tags(), refusal: kind, section: first.section, checker: first.by || 'program' },
         contexts: { refused_claim: { claim: first.text, why: scrub(first.reasons[0], { prose: true }), of_this_kind_in_this_filing: list.length, filing } },
       });
     }

@@ -6,7 +6,7 @@ import { rowsFromSpans, rowsFromSteps, readerReasons, itemTexts, verdicts, secon
 import { struck, quotedBy, score, firstDoubt, keySentence, forReader, refused, sentBack } from '../../web/src/story.js';
 import { markdown } from '../../web/src/agent-view.js';
 import { shortQuestion } from '../../web/src/doubts-view.js';
-import { project } from '../../web/src/projects.js';
+import { project, inPlainWords } from '../../web/src/projects.js';
 import { readRun } from '../../web/src/stream.js';
 
 const saved = name => JSON.parse(readFileSync(new URL(`../../web/public/agent-runs/${name}`, import.meta.url), 'utf8'));
@@ -280,6 +280,13 @@ test('a run cut off before it finished says so, and the agent\'s own refusal is 
   for (const broken of [true, false]) await assert.rejects(readRun(streamed([step, refusal], broken)), e => e.code === 'daily_quota' && e.message === 'No quota left. (Sentry trace abc)');
 });
 
+test('a connection that goes silent is given up, and a note that had arrived is kept', async () => {
+  const silent = pieces => ({ body: new ReadableStream({ start(c) { for (const p of pieces) c.enqueue(new TextEncoder().encode(p)); } }) });
+  const step = line({ type: 'step', step: { n: 1 } });
+  await assert.rejects(readRun(silent([step]), () => {}, 30), e => e.code === 'silent' && /Nothing has arrived for a while/.test(e.message));
+  assert.deepEqual(await readRun(silent([step, line({ type: 'result', run: { person: 'Contributor 1' } })]), () => {}, 30), { person: 'Contributor 1' });
+});
+
 test('a successor the program named is said to be the program\'s, once, in the download too', () => {
   const { run } = bySlug('tornadoweb-tornado');
   const reason = 'Contributor 5 has changed 40 of the 271 files where Contributor 1 is the main author, most recently active on 2026-12-01.';
@@ -290,4 +297,12 @@ test('a successor the program named is said to be the program\'s, once, in the d
   // The AI's own suggestion, as in every run so far, is still followed by the program's count.
   assert.match(markdown(run), /Counted by the program: Contributor \d+ has changed \d+ of the 271 files only Contributor 1 wrote\./);
   assert.doesNotMatch(markdown(run), /The program named them/);
+});
+
+test('the plain words stand only over the very comment they were written for, in each example that opens with one', () => {
+  const with1 = runs.map(({ run }) => firstDoubt(run)).filter(Boolean);
+  assert.ok(with1.length >= 3);
+  for (const d of with1) assert.ok(inPlainWords(d.quote), d.quote);
+  assert.equal(inPlainWords('XXX: unsure about something else'), null);
+  assert.equal(inPlainWords(undefined), null);
 });
