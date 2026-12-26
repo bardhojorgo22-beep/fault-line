@@ -2,6 +2,7 @@
 // verifier accepts a citation only if the cited thing is real AND was shown to the agent.
 import { fileIndex, importanceOf } from '../../../scan/repograph.js';
 import { makeScrubber, PEOPLE_FILES } from './scrub.js';
+import { commentStart } from './lines.js';
 
 const RAW = 'https://raw.githubusercontent.com';
 const MAX_FILE = 400_000;
@@ -177,15 +178,18 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
         const p = pathOf(sole[k]);
         if (bodies[k].status === 'rejected') { if (bodies[k].reason instanceof ToolError) continue; throw bodies[k].reason; }
         const lines = bodies[k].value.split('\n');
-        let here = 0;
+        let here = 0; let done = 0; // the last line already handed over
         for (let n = 1; n <= lines.length && here < 4 && notes.length < NOTES; n++) {
           if (!isReason(lines[n - 1])) continue;
           if (!seen.files.has(p)) seen.files.set(p, new Set());
-          // With the two lines after it, so that a comment running over lines can be read and quoted whole.
-          const block = lines.slice(n - 1, n + 2).map(l => l.trim().slice(0, 160));
-          block.forEach((_, k) => seen.files.get(p).add(n + k));
-          notes.push({ path: shown(p), line: n, text: block.join('\n') });
-          here++; n += 2;
+          // From where its sentence begins ("It is no longer true that …") to two lines after it, so that a comment running
+          // over lines can be read and quoted whole. A line is cut only where read_file and the check cut it too: a shorter
+          // cut here had the agent quote half a sentence joined to the next line, which is in no file.
+          const from = Math.max(done + 1, commentStart(lines, n, p));
+          const block = lines.slice(from - 1, n + 2).map(l => l.trim().slice(0, LINE_CHARS));
+          block.forEach((_, k) => seen.files.get(p).add(from + k));
+          notes.push({ path: shown(p), line: from, text: block.join('\n') });
+          here++; n += 2; done = n;
         }
       }
       const repairs = new Map();
@@ -216,13 +220,16 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
         }
       }
       const total = list => list.reduce((n, x) => n + x.changes, 0);
-      const ranked = [...theirs].sort(([a, x], [b, y]) => y.length - x.length || total(y) - total(x) || a - b).slice(0, 4);
+      // One sweeping commit touches many files and teaches none of them: people with fewer than three commits in the whole
+      // repository come after everyone else.
+      const passing = p => (person(p).commits < 3 ? 1 : 0);
+      const ranked = [...theirs].sort(([a, x], [b, y]) => passing(a) - passing(b) || y.length - x.length || total(y) - total(x) || a - b).slice(0, 4);
       const candidates = ranked.map(([p, list]) => {
         const files = list.sort((a, b) => b.changes - a.changes).slice(0, 5).map(({ i, changes }) => {
           sawAuthorship(seen, pathOf(i), p);
           return { path: shownOf(i), changes };
         });
-        return { contributor: person(p).label, changed_this_many_of_those_files: list.length, last_commit: person(p).last, files };
+        return { contributor: person(p).label, changed_this_many_of_those_files: list.length, commits_in_the_repository: person(p).commits, last_commit: person(p).last, files };
       });
       return { files_only_they_wrote: sole.length, candidates, note: candidates.length ? undefined : 'No active contributor has changed any of those files.' };
     },
@@ -306,11 +313,26 @@ export function makeEvidence({ ref, result, walk, order, objects, identifier, he
     const p = pathOf(need(path));
     if (!seen.files.has(p)) seen.files.set(p, new Set());
     for (const [n] of found) seen.files.get(p).add(n);
-    return found.map(([n, t]) => `${n}| ${t.slice(0, 160)}`).join('\n');
+    return found.map(([n, t]) => `${n}| ${t.slice(0, LINE_CHARS)}`).join('\n');
+  }
+
+  /** The files only `who` is an author of that `other` has changed, most changes first: [{ i, changes }]. */
+  const changedBy = (who, other) => soleOf(who).map(i => ({ i, changes: touched[i].find(t => t.p === other)?.dl || 0 })).filter(x => x.changes).sort((a, b) => b.changes - a.changes);
+  /** Someone as the successor, in the program's own words and on its own evidence; null if they have changed none of the files. */
+  function takeoverRecord(who, other) {
+    const files = changedBy(who, other);
+    if (!files.length || other === who || person(other).inactive) return null;
+    const { label, last } = person(other);
+    const all = soleOf(who).length;
+    return {
+      contributor: label, by: 'program',
+      reason: `${label} has changed ${files.length} of the ${all} ${all === 1 ? 'file' : 'files'} where ${person(who).label} is the main author, most recently active on ${last}.`,
+      citations: files.slice(0, 3).map(({ i }) => ({ type: 'authorship', path: pathOf(i), contributor: label })),
+    };
   }
 
   return {
-    head, result, scrub, shown, real, text, under, newSeen, tools, soleOf, labelToIndex, person,
+    head, result, scrub, shown, real, text, under, newSeen, tools, soleOf, labelToIndex, person, takeoverRecord,
     // How many of the files only `who` wrote the person called `label` has ever changed. Counted here, not by the model.
     overlap: (who, label) => {
       const p = labelToIndex.get(label);

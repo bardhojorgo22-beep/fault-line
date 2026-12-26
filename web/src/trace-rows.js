@@ -10,6 +10,18 @@ export const FAILURE = { daily_quota: 'out of free requests for the day', rate_l
 const JUDGE = 'support-judge';
 
 const attr = (span, key) => span?.attributes?.[key];
+
+/* What a wait was for, from the agent's own words for it: a limit of the free tier, or a model that did not answer. */
+const WAITS = [
+  { is: /overloaded/, row: 'the model was overloaded', line: 'because a model was overloaded' },
+  { is: /timeout/, row: 'no answer in time', line: 'because a model gave no answer in time' },
+  { is: /network/, row: 'the model was unreachable', line: 'because a model could not be reached' },
+  { is: /rate limit|requests/, row: 'the free tier’s limit', line: 'for the free tier’s limits' },
+];
+const UNSAID = { row: 'then tries again', line: 'before another try' };
+/** reason: a wait's reason, as its span and its step carry it. -> { row, line }: the words for a row, and for a sentence. */
+const waitedFor = reason => (reason ? WAITS.find(w => w.is.test(reason)) || UNSAID : WAITS.at(-1)); // every version since the first gives one
+const waitReason = s => attr(s, 'fault_line.wait.reason') || s.name.replace(/^wait(: )?/, '');
 const end = x => x.at + x.ms;
 
 /** A string attribute that holds JSON may have been cut short: read one string field out of what is left. */
@@ -108,7 +120,7 @@ export function counted(names) {
 
 const asks = names => {
   if (!names.length) return 'Model answers in text';
-  if (names.includes('submit_brief')) return 'Model writes the brief';
+  if (names.includes('submit_brief')) return 'Model writes the note';
   return `Model asks: ${counted(names)}`;
 };
 const gitCheck = (held, refused) => (refused ? `Git check: ${held} hold, ${refused} refused` : `Git check: all ${held} hold`);
@@ -200,7 +212,7 @@ export function rowsFromSpans(spans, steps = []) {
       const refused = Number(attr(s, 'claims_unsupported')) || 0;
       rows.push(row({ ...base, kind: 'check', gate: true, bar: refused ? 'bad' : 'check', title: s.open ? 'Git check is running' : gitCheck(total - refused, refused), note: 'a program, no model', bad: refused ? 'refused' : null }));
     } else if (s.op === 'gen_ai.execute_tool' && s.name.endsWith('submit_brief')) {
-      rows.push(row({ ...base, kind: 'file', bar: failed ? 'bad' : 'other', title: 'The brief is filed', note: 'submit_brief, then both checks', bad: failed ? 'failed' : null }));
+      rows.push(row({ ...base, kind: 'file', bar: failed ? 'bad' : 'other', title: 'The note is filed', note: 'submit_brief, then both checks', bad: failed ? 'failed' : null }));
       for (const c of inner) walk(c, depth + 1);
     } else if (s.op === 'gen_ai.execute_tool') {
       const name = attr(s, 'gen_ai.tool.name') || s.name.replace(/^execute_tool /, '');
@@ -220,7 +232,7 @@ export function rowsFromSpans(spans, steps = []) {
         bad: failed ? 'failed' : null,
       }));
     } else if (s.op === 'fault_line.wait') {
-      rows.push(row({ ...base, kind: 'wait', bar: 'wait', title: 'Waits, then tries again', note: attr(s, 'fault_line.wait.reason') || s.name.replace(/^wait: /, '') }));
+      rows.push(row({ ...base, kind: 'wait', bar: 'wait', title: `Waits: ${waitedFor(waitReason(s)).row}`, note: waitReason(s) }));
     } else {
       rows.push(row({ ...base, kind: 'other', bar: failed ? 'bad' : 'other', title: s.name, spans: under(s), bad: failed ? 'failed' : null }));
     }
@@ -261,7 +273,7 @@ export function rowsFromSteps(steps) {
       rows.push(row({ ...base, kind: 'judge', gate: true, bar: failed ? 'bad' : 'check', note: /nothing new/.test(s.label) ? 'nothing new to read' : 'a second model',
         title: m ? readerTitle(Number(m[1]), Number(m[2]), struck) : s.label, bad: failed ? (m ? 'struck' : 'failed') : null }));
     } else {
-      rows.push(row({ ...base, kind: s.kind === 'wait' ? 'wait' : 'switch', bar: s.kind === 'wait' ? 'wait' : 'tool', title: s.kind === 'wait' ? 'Waits, then tries again' : s.label, note: s.detail || '' }));
+      rows.push(row({ ...base, kind: s.kind === 'wait' ? 'wait' : 'switch', bar: s.kind === 'wait' ? 'wait' : 'tool', title: s.kind === 'wait' ? `Waits: ${waitedFor(s.detail).row}` : s.label, note: s.detail || '' }));
     }
   }
   return grouped(rows);
@@ -297,7 +309,9 @@ export function reading(spans) {
   const again = asked.filter(s => s.attributes['fault_line.request.second']).length;
   if (again) lines.push(`${plural(again, 'request')} got no answer in the usual time and ${again > 1 ? 'were' : 'was'} sent a second time.`);
   const waits = spans.filter(s => s.op === 'fault_line.wait');
-  if (waits.length) lines.push(`It waited ${seconds(ms(waits))} for the free tier’s limits.`);
+  const causes = new Map(); // each cause with its own waits, in the order they came
+  for (const s of waits) { const why = waitedFor(waitReason(s)).line; causes.set(why, [...(causes.get(why) || []), s]); }
+  if (waits.length) lines.push(`It waited ${[...causes].map(([why, list]) => `${seconds(ms(list))} ${why}`).join(' and ')}.`);
   return lines;
 }
 
@@ -323,7 +337,7 @@ export function pacing(rows, total) {
 
 /** A round step for the time axis: at most four or five marks. */
 export function tick(total) {
-  const rough = total / 4.5;
+  const rough = total / 3; // few enough that their labels never touch in the narrow column beside a note
   const base = 10 ** Math.floor(Math.log10(Math.max(1, rough)));
   return [1, 2, 5, 10].map(k => k * base).find(k => k >= rough) || base * 10;
 }

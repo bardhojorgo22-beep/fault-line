@@ -390,7 +390,15 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
       firstSentence(impact),
       sourceSentence(impact),
       planSentence(impact),
+      agentSentence(),
       folderList(plan));
+  }
+
+  /** The way on to the agent, for public repositories only. The name travels after "#", which never reaches a server. */
+  function agentSentence() {
+    if (ds.kind !== 'repo' || ds.private) return null;
+    return h('p', { class: 'plan-intro' }, h('a', { href: `/agent#try=${ds.title}` }, 'Have the handover agent write it up'),
+      ': it reads the code and drafts a brief in which every claim is checked.');
   }
 
   /** "Do the first 3 folders (a/, b/ and c/) and stalled files go from 113 to 79", with what really changes. */
@@ -449,7 +457,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
       h('summary', null,
         h('span', { class: `folder-name ${ds.kind === 'repo' ? 'mono' : ''}` }, name),
         h('span', { class: 'folder-count' }, plural(f.fileCount, ds.words.item), f.stalls ? `, ${num(f.stalls)} would stall` : null),
-        h('span', { class: 'folder-to' }, !f.successor ? 'needs an owner' : f.successor.thin ? `needs an owner, closest is ${f.successor.label}` : `to ${f.successor.label}`)),
+        ds.kind === 'demo' ? null : h('span', { class: 'folder-to' }, !f.successor ? 'needs an owner' : f.successor.thin ? `needs an owner, closest is ${f.successor.label}` : `to ${f.successor.label}`)),
       h('div', { class: 'folder-body' },
         h('div', null,
           h('h4', null, `Why ${f.flagged.label} is flagged`),

@@ -18,7 +18,7 @@ const attributeList = span => {
   return entries.length ? h('dl', null, entries.flatMap(([k, x]) => [h('dt', null, k), attributeValue(x)])) : h('p', { class: 'muted' }, 'No attributes of its own.');
 };
 
-/** The spans behind a row, as Sentry has them. */
+/** The spans behind a row, as they were sent. */
 function sentrySide(spans) {
   if (!spans.length) return null;
   const box = h('div', null);
@@ -63,7 +63,7 @@ function inside(r, ctx) {
     const nth = ctx.rows.filter(x => x.kind === 'check').indexOf(r);
     const refused = (ctx.checks?.[nth]?.reasons || []).filter(x => !/^\w+: a second reader/.test(x));
     return [
-      facts([['Claims filed', attr(span, 'claims_total') ?? null], ['Citations checked', attr(span, 'fault_line.verify.citations') ?? null], ['Citations refused', attr(span, 'fault_line.verify.citations_failed') ?? null]]),
+      facts([['Claims filed', attr(span, 'claims_filed') ?? null], ['Claims the check read', attr(span, 'claims_total') ?? null], ['Citations checked', attr(span, 'fault_line.verify.citations') ?? null], ['Citations refused', attr(span, 'fault_line.verify.citations_failed') ?? null]]),
       refused.length ? h('ul', { class: 'ag-parts', 'aria-label': 'Why claims were refused' }, refused.map(x => h('li', null, x.replace(/^\w+: /, '')))) : h('p', { class: 'muted' }, 'A program looked up every quoted line, commit and contributor in git.'),
       sentrySide(r.spans),
     ];
@@ -114,7 +114,7 @@ const colourKey = () => h('span', { class: 'ag-legend' }, KEYS.map(([kind, word]
 // A click or a key press anywhere ends a replay: the reader wants the whole picture. A swipe that scrolls is neither.
 const ENDS_REPLAY = ['pointerup', 'keydown'];
 
-/** label: what this trace is. legend: say what the colours mean. -> { el, replay, autoplay(), span(), step(), doing(), finish() } */
+/** label: what this trace is. legend: say what the colours mean. -> { el, replay, span(), step(), doing(), finish() } */
 export function traceView({ label, live = false, legend = false }) {
   const spans = new Map();
   let steps = [];
@@ -274,8 +274,6 @@ export function traceView({ label, live = false, legend = false }) {
   return {
     el,
     replay,
-    /** Plays once, unprompted, where the button is offered: not for a reader who asked for less motion. */
-    autoplay() { if (!replay.hidden && !replaying) play(); },
     span(s) {
       const had = spans.get(s.id);
       spans.set(s.id, s.open ? { ...s, seen: performance.now() } : s);
@@ -316,11 +314,11 @@ export function traceView({ label, live = false, legend = false }) {
   };
 }
 
-/* Every span, flat: the trace as Sentry has it. */
+/* Every span, flat: the trace as it was sent. */
 const SPAN_KIND = { 'gen_ai.chat': 'model', 'gen_ai.decide': 'model', 'gen_ai.execute_tool': 'tool', 'gen_ai.invoke_agent': 'agent', 'fault_line.verify': 'check', 'fault_line.wait': 'wait' };
 const spanKind = s => (s.ok ? SPAN_KIND[s.op] || 'other' : 'bad');
 // The attributes worth reading without opening the span, under the names Sentry files them by.
-const AT_A_GLANCE = ['claims_total', 'claims_with_evidence', 'claims_unsupported', 'claims_shown', 'claims_partly_shown', 'claims_not_shown', 'gen_ai.usage.input_tokens', 'gen_ai.usage.output_tokens', 'error.type'];
+const AT_A_GLANCE = ['claims_filed', 'claims_total', 'claims_with_evidence', 'claims_unsupported', 'claims_shown', 'claims_partly_shown', 'claims_not_shown', 'gen_ai.usage.input_tokens', 'gen_ai.usage.output_tokens', 'error.type'];
 const glance = s => AT_A_GLANCE.filter(k => s.attributes[k] !== undefined && (s.op !== 'gen_ai.invoke_agent' || k.startsWith('claims_')))
   .map(k => `${k.replace('gen_ai.usage.', '')} ${typeof s.attributes[k] === 'number' ? num(s.attributes[k]) : s.attributes[k]}`).join(', ');
 

@@ -4,6 +4,7 @@
 //
 //   set -a; . ~/.config/fault-line/agent.env; set +a
 //   node scripts/agent-save-run.mjs pallets/click [owner/name ...]
+//   node scripts/agent-save-run.mjs tornadoweb/tornado@<full commit>    the repository as it was then
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runFor, agentConfig, traced } from '../api/agent.js';
@@ -14,8 +15,8 @@ import { analyzeRepo } from '../scan/analyze.js';
 import { fileIndex } from '../scan/repograph.js';
 
 /** The active contributor who alone wrote the most: the person a handover is about. */
-async function busiest(ref) {
-  const result = await analyzeRepo(ref, {});
+async function busiest(ref, at) {
+  const result = await analyzeRepo(ref, { at });
   const sole = new Map();
   for (const list of fileIndex(result).authors) if (list.length === 1) sole.set(list[0].p, (sole.get(list[0].p) || 0) + 1);
   const ranked = [...sole].sort((a, b) => b[1] - a[1]).map(([i]) => result.people[i]);
@@ -38,12 +39,13 @@ startSentry({ ...process.env, FAULT_LINE_ENVIRONMENT: process.env.FAULT_LINE_ENV
     };
   },
 });
-for (const repo of process.argv.slice(2)) {
+for (const asked of process.argv.slice(2)) {
+  const [repo, at = null] = asked.split('@');
   const [owner, name] = repo.split('/');
   let run = null;
   try {
-    const personId = await busiest({ owner, repo: name });
-    await traced({}, () => runFor({ cfg: agentConfig(), ref: { owner, repo: name }, personId, signal: AbortSignal.timeout(280_000), write: m => { if (m.type === 'result') run = m.run; } }));
+    const personId = await busiest({ owner, repo: name }, at);
+    await traced({}, () => runFor({ cfg: agentConfig(), ref: { owner, repo: name }, personId, at, signal: AbortSignal.timeout(280_000), write: m => { if (m.type === 'result') run = m.run; } }));
   } catch (e) { console.log(repo, 'failed:', e.code || e.name, e.message, e.traceId || ''); }
   await flushSentry(8000);
   if (!run) continue;
@@ -65,8 +67,8 @@ for (const repo of process.argv.slice(2)) {
   const tree = compactSpans(spans, run.traceId);
   writeFileSync(`${dir}${slug}.trace.json`, `${JSON.stringify(tree)}\n`);
   const entry = { slug, repo, person: run.person, claims: run.tally.kept + run.tally.thrownOut, backed: run.tally.kept, recordedAt: run.startedAt, spans: tree.length };
-  const at = index.findIndex(e => e.slug === slug);
-  if (at < 0) index.push(entry); else index[at] = entry;
+  const place = index.findIndex(e => e.slug === slug);
+  if (place < 0) index.push(entry); else index[place] = entry;
   writeFileSync(indexPath, `${JSON.stringify(index, null, 1)}\n`);
   console.log(`saved ${slug}: ${entry.backed}/${entry.claims} claims, ${run.models.join(', ')}, trace ${run.traceId}; follow-ups ${run.follows.map(f => `${f.follow} ${f.tally.kept}/${f.tally.kept + f.tally.thrownOut}`).join(', ')}`);
 }

@@ -6,7 +6,8 @@ import { appendFileSync, writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { makeScrubber, PEOPLE_FILES } from '../../api/_lib/agent/scrub.js';
-import { checkBrief, completeSentence } from '../../api/_lib/agent/check.js';
+import { checkBrief, onceEach, printedOnce, mainAuthor } from '../../api/_lib/agent/check.js';
+import { printed, codeUnder } from '../../api/_lib/agent/lines.js';
 import { classify } from '../../api/_lib/agent/gemini.js';
 import { makeGuard, makeTicket, visitor, regionBlocked, zeroBits } from '../../api/_lib/agent/guard.js';
 import { runAgent, resetPacing, scrubDeep, forModel, fitMessages, mergeFilings, briefText, LIMITS } from '../../api/_lib/agent/run.js';
@@ -68,6 +69,7 @@ function fakeEvidence() {
     has: p => p in files, text: async p => files[p], scrub: s => String(s), labelToIndex: new Map(Object.entries(people)), ...samePaths,
     person: i => ({ label: `Contributor ${i + 1}`, inactive: i === 2 }),
     isAuthorOrToucher: (p, who) => p === 'a.py' && who !== 9, commitTouches: (sha, p) => sha === 'abc1234' && p === 'a.py',
+    takeoverRecord: () => null,
   };
 }
 const seenAll = () => ({
@@ -177,27 +179,131 @@ test('a quote that stops mid-sentence is finished from lines that were shown, an
     '# need when calling, so the helper stays',
     '# re-entry safe. Another sentence starts here.',
     'def stream(context):',
+    '    """Streams.',
     '    Due to the following caveat, it is safer',
     '    to pass the data in.',
+    '    """',
     '    retry(count)',
     '// A note that runs on into',
     '// a second line.',
   ];
   const all = new Set(lines.map((_, i) => i + 1));
-  const whole = (from, to = from, shown = all) => completeSentence(lines, shown, from, to, 'a.py');
+  const whole = (from, to = from, shown = all) => { const { whole: _, ...rest } = printed(lines, shown, from, to, 'a.py'); return rest; };
   assert.deepEqual(whole(1), { from: 1, quote: '# It is often safer to pass the data you need when calling, so the helper stays re-entry safe. Another sentence starts here.' });
   assert.equal(whole(3).from, 1); // it began before the quoted line
-  assert.equal(whole(1, 1, new Set([1])), null); // the rest was never shown
-  assert.equal(whole(4), null); // code
-  assert.equal(whole(5).quote, 'Due to the following caveat, it is safer to pass the data in.');
-  assert.equal(whole(6, 6, new Set([6, 7])), null); // the sentence has ended
-  assert.equal(whole(8).quote, '// A note that runs on into a second line.');
+  assert.deepEqual(whole(1, 1, new Set([1])), { from: 1, quote: '# It is often safer to pass the data you …' }, 'the rest was never shown, which is marked');
+  assert.deepEqual(whole(2, 2, new Set([2, 3])), { from: 2, quote: '# … need when calling, so the helper stays re-entry safe. Another sentence starts here.' });
+  assert.equal(whole(4).quote, 'def stream(context):'); // code
+  assert.equal(whole(6).quote, '""" …\nDue to the following caveat, it is safer to pass the data in.');
+  assert.equal(whole(7, 7, new Set([7, 8])).quote, '""" …\n… to pass the data in.');
+  assert.equal(whole(10).quote, '// A note that runs on into a second line.');
 
   const source = '# Retries are capped so that a dead\n# server cannot hold a worker.\nLIMIT = 3\n';
   const ev = { ...fakeEvidence(), text: async () => source };
   const seen = { ...seenAll(), files: new Map([['a.py', new Set([1, 2, 3])]]) };
   const { brief } = await checkBrief({ how_it_works: [{ claim: 'c', citations: [file('# Retries are capped so that a dead')] }] }, ev, seen, { leaving: 0 });
   assert.deepEqual(brief.how_it_works[0].citations[0], { type: 'file', path: 'a.py', quote: '# Retries are capped so that a dead server cannot hold a worker.', line: 1 });
+});
+
+// What codeUnder adds to a quote of line `from`, when every line of the source was shown.
+const under = (source, from, path = 'a.js', shown = null) => {
+  const lines = source.split('\n');
+  return codeUnder(lines, shown || new Set(lines.map((_, i) => i + 1)), from, from, path)?.quote ?? null;
+};
+
+test('a quoted definition or condition takes the code under it, to the end of its block', () => {
+  const js = ['if (!res.get("Transfer-Encoding")) {', '  res.set("Content-Length", len);', '} else {', '  chunk();', '}', 'return res;'].join('\n');
+  assert.equal(under(js, 1), 'if (!res.get("Transfer-Encoding")) {\n  res.set("Content-Length", len);'); // not the other branch
+  assert.equal(under(js, 6), null); // a whole statement
+  const py = ['class A:', '    def save(self):', '        """Store it."""', '', '        self.retry(3)', '    def load(self):', '        pass'].join('\n');
+  assert.equal(under(py, 2, 'a.py'), 'def save(self):\n    """Store it."""\n    self.retry(3)');
+  const ruby = ['  if calculate?', '    headers["content-length"] = size', '  end', '  body'].join('\n');
+  assert.equal(under(ruby, 1, 'a.rb'), 'if calculate?\n  headers["content-length"] = size');
+  const c = ['double set(obj *o, double n)', '{', '    o->value = n;', '    return n;', '}', 'int other;'].join('\n');
+  assert.equal(under(c, 1, 'a.c'), 'double set(obj *o, double n)\n{\n    o->value = n;\n    return n;');
+  const spread = ['export function merge(', '  a: A,', '): B {', '  return deep(a);', '}'].join('\n');
+  assert.equal(under(spread, 1, 'a.ts'), 'export function merge(\n  a: A,\n): B {\n  return deep(a);');
+  const decorated = ['@property', 'def name(self):', '    return self._name', 'other = 1'].join('\n');
+  assert.equal(under(decorated, 1, 'a.py'), '@property\ndef name(self):\n    return self._name');
+});
+
+test('nothing is added where there is no body, the lines were not shown, or the file is not code', () => {
+  const header = ['CJSON_PUBLIC(void) cJSON_Delete(cJSON *item);', '    /* indented note */', 'int x;'].join('\n');
+  assert.equal(under(header, 1, 'cJSON.h'), null); // a declaration in a header
+  const js = ['function save() {', '  retry(3);', '  log();', '}'].join('\n');
+  assert.equal(under(js, 1, 'a.js', new Set([1])), null); // the body was never shown
+  assert.equal(under(js, 1, 'a.js', new Set([1, 2])), 'function save() {\n  retry(3);');
+  assert.equal(under('disable:\n  - buildtag\n', 1, '.golangci.yml'), null);
+  assert.equal(under('Use it like this:\n    run()\n', 1, 'README.md'), null);
+  assert.equal(under('# If the server is down:\n    wait()\n', 1, 'a.py'), null); // a comment is not a condition
+  // Long blocks are cut at a whole line: at most ten lines under the quote, and 480 characters in all.
+  const long = ['function all() {', ...Array.from({ length: 40 }, (_, i) => `  step(${i});`), '}'].join('\n');
+  assert.ok(under(long, 1).endsWith('step(9);'));
+  const wide = ['function all() {', ...Array.from({ length: 10 }, (_, i) => `  step(${i}, '${'x'.repeat(100)}');`), '}'].join('\n');
+  assert.ok(under(wide, 1).length <= 480 && under(wide, 1).endsWith("');"));
+});
+
+test('the check: the finished citation of a definition carries its body, and still names the first line', async () => {
+  const source = 'class A:\n    def run(self):\n        return self.retry(3)\n\nx = 1\n';
+  const ev = { ...fakeEvidence(), text: async () => source };
+  const seen = { ...seenAll(), files: new Map([['a.py', new Set([1, 2, 3, 4, 5])]]) };
+  const { brief } = await checkBrief({ how_it_works: [{ claim: 'c', citations: [file('def run(self):')] }] }, ev, seen, { leaving: 0 });
+  assert.deepEqual(brief.how_it_works[0].citations, [{ type: 'file', path: 'a.py', quote: 'def run(self):\n    return self.retry(3)', line: 2 }]);
+});
+
+test('no quote is printed twice in one claim', async () => {
+  const at = (line, quote) => ({ type: 'file', path: 'a.py', line, quote });
+  assert.deepEqual(onceEach([at(3, 'return 1'), at(3, 'return 1'), at(3, 'def x(): return 1')]), [at(3, 'def x(): return 1')]);
+  // A quote that another, from just above, already holds is left out; the same words much further down are another place.
+  assert.deepEqual(onceEach([at(9, 'x = load()'), at(7, 'if ready: x = load()'), at(80, 'x = load()')]).map(c => c.line), [7, 80]);
+  // The second line of a comment, when the sentence completed from the first already holds it.
+  assert.equal(onceEach([at(4, '# Kept in one place, because order matters here.'.slice(2)), at(5, '// because order matters here.')]).length, 1);
+  // Two different sentences of one long line of prose are two quotes, and both stay.
+  assert.equal(onceEach([at(3, 'It prints hints.'), at(3, 'It runs on completion.')]).length, 2);
+  const commit = { type: 'commit', sha: 'abc1234', subject: 's' };
+  assert.deepEqual(onceEach([commit, { ...commit, path: 'a.py' }]), [commit]);
+  const r = await judge([{ claim: 'c', citations: [file('class A:'), file('class A:'), file('"""Wraps a thing."""')] }]);
+  assert.deepEqual(r.brief.how_it_works[0].citations.map(c => c.quote), ['class A:', '"""Wraps a thing."""']);
+});
+
+test('the quotes of one claim do not run into each other', async () => {
+  const source = ['def status(code):', '    if not isinstance(code, int):', '        raise TypeError(code)', '    if code > 999:', '        raise ValueError(code)', '    self.code = code'].join('\n');
+  const ev = { ...fakeEvidence(), text: async () => source };
+  const seen = () => ({ ...seenAll(), files: new Map([['a.py', new Set([1, 2, 3, 4, 5, 6])]]) });
+  const quotes = async (...said) => (await checkBrief({ how_it_works: [{ claim: 'c', citations: said.map(file) }] }, ev, seen(), { leaving: 0 })).brief.how_it_works[0].citations.map(c => [c.line, c.quote]);
+  // Each takes the code under it up to where the next begins.
+  assert.deepEqual(await quotes('if code > 999:', 'def status(code):', 'if not isinstance(code, int):'), [
+    [4, 'if code > 999:\n    raise ValueError(code)'], [1, 'def status(code):'], [2, 'if not isinstance(code, int):\n    raise TypeError(code)']]);
+  // A line that another quote already covers is neither grown nor printed again.
+  assert.deepEqual(await quotes('def status(code): if not isinstance(code, int): raise TypeError(code)', 'if not isinstance(code, int):'),
+    [[1, source.trim()]]);
+});
+
+test('a quote already printed above is left out of a later item, unless that item has nothing else', () => {
+  const line = n => ({ type: 'file', path: 'a.py', line: n, quote: `q${n}` });
+  const commit = { type: 'commit', sha: 'abc1234', subject: 's' };
+  const out = printedOnce({ summary: 's', at_risk: [{ claim: 'a', citations: [line(1), commit] }], how_it_works: [{ claim: 'b', citations: [line(2), commit] }], questions: [{ question: 'why?', citations: [line(1)] }], successor: null });
+  assert.deepEqual(out.how_it_works[0].citations, [line(2)]);
+  assert.deepEqual(out.questions[0].citations, [line(1)]); // it must not be left with no evidence
+  assert.equal(out.at_risk[0].citations.length, 2);
+  assert.equal(out.summary, 's');
+});
+
+// Every wording of it in the saved runs of v39's development set.
+test('"solely authored" is reworded, and sentences about code are left alone', async () => {
+  for (const [said, shown] of [
+    ['files solely authored by Contributor 1.', 'files where Contributor 1 is the main author.'],
+    ['26 of the files authored solely by the departing contributor, including a.rb.', '26 of the files where the departing contributor is the main author, including a.rb.'],
+    ['3 of the files originally authored solely by Contributor 1', '3 of the files where Contributor 1 is the main author'],
+    ['Changed 6 files that were authored solely by Contributor 1.', 'Changed 6 files where Contributor 1 is the main author.'],
+    ['93 of the files only Contributor 1 wrote', '93 of the files where Contributor 1 is the main author'],
+    ['Contributor 1 is the sole author of the parser.', 'Contributor 1 is the main author of the parser.'],
+    ['Their sole-authored files', 'Their files'],
+  ]) assert.equal(mainAuthor(said), shown);
+  for (const code of ['The buffer is only written by the flush thread.', 'Only the author of a post may delete it.', 'The lock has a sole owner.']) assert.equal(mainAuthor(code), code);
+  assert.equal((await checkBrief({ summary: 'By Ada.' }, { ...fakeEvidence(), scrub: s => String(s).replace('Ada', 'Contributor 1') }, seenAll(), { leaving: 0 })).brief.summary, 'By Contributor 1.');
+  const r = await checkBrief({ summary: 'Files solely authored by Contributor 1.', successor: { contributor: 'none', reason: 'Nobody changed the files solely authored by Contributor 1.' } }, fakeEvidence(), seenAll(), { leaving: 0 });
+  assert.deepEqual([r.brief.summary, r.brief.successor.reason], ['Files where Contributor 1 is the main author.', 'Nobody changed the files where Contributor 1 is the main author.']);
 });
 
 test('the code under a definition: the docstring and blank lines are passed over', () => {
@@ -218,6 +324,9 @@ test('a second filing cannot lose what the first one proved', () => {
   assert.deepEqual(out.brief.how_it_works.map(c => c.claim), ['It retries three times', 'The cache expires after one hour exactly']);
   assert.equal(out.brief.successor.contributor, 'Contributor 2');
   assert.deepEqual(out.rejected.map(r => r.text), ['Windows paths are special', 'Everything is a commit']); // the repaired one is not thrown out
+  // Each filing was checked on its own: a quote the second repeats from the first is left out after the merge.
+  const later = { brief: { at_risk: [{ claim: 'Shutdown drains the queue first', citations: [...at(1), ...at(5)] }], how_it_works: [], questions: [] }, rejected: [], counts: {} };
+  assert.deepEqual(mergeFilings(first, later).brief.at_risk[1].citations.map(c => c.line), [5]);
 });
 
 test('the check: a successor must exist, not be the leaver, be active and have touched a cited file', async () => {
@@ -327,6 +436,12 @@ test('the endpoint refuses bad requests without reaching GitHub or the model', a
 
 const SENT = []; // every envelope item Sentry was given
 const captured = { send: async envelope => { for (const [header, payload] of envelope[1]) SENT.push({ type: header.type, payload }); return { statusCode: 200 }; }, flush: async () => true };
+/** A client of the test's own. The one before it is emptied first: it sends its counts on a timer, into the next test's list. */
+async function freshSentry() {
+  await flushSentry(1000);
+  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  SENT.length = 0;
+}
 const spans = () => SENT.filter(s => s.type === 'span').flatMap(s => s.payload.items);
 const attr = (span, key) => span.attributes[key]?.value ?? span.attributes[key];
 
@@ -393,7 +508,7 @@ const goodBrief = who => ({
 
 test('a whole run: scan, tools, a rejected claim sent back, the finished brief, and the trace of it', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   const fx = fixtureWithPeople();
   const asked = []; const bodies = [];
   const gh = github(fx, asked);
@@ -665,7 +780,7 @@ test('a second reader that is out of requests hands over to the other model', { 
 
 test('the second reader: a claim its quote does not show is sent back with the code under it, then left out', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   const fx = fixtureWithPeople();
   const gh = github(fx, []);
   let seenByScan = null;
@@ -690,6 +805,7 @@ test('the second reader: a claim its quote does not show is sent back with the c
   assert.equal(again.at(-1).generation_config.tool_choice, undefined, 'it may read before filing again');
   assert.match(again.at(-1).input.at(-1).result[0].text, /call read_file first/);
   assert.equal(run.brief.how_it_works.length, 0);
+  assert.ok(run.rejected.some(r => r.by === 'second reader' && r.citations?.length), 'what the reader refused keeps what it had quoted');
   assert.equal(run.brief.at_risk[0].support, 'partly');
   assert.equal(run.brief.questions[0].support, undefined, 'questions are not claims and are not judged');
   assert.doesNotMatch(judged[0].input[0].content[0].text, /Question:/);
@@ -728,6 +844,7 @@ test('if the second filing cannot be made, what passed the first time is handed 
   const run = await runAgent({ evidence, person: 0, key: 'k', repo: 'octo/open', models: ['gemini-3.5-flash-lite'], conversationId: 'run_kept', fetchImpl: model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', bad]], 503], []), sleep: async () => {} });
   assert.equal(run.brief.at_risk.length, 2);
   assert.deepEqual(run.rejected.map(r => r.text), ['It also launches rockets.']);
+  assert.equal(run.rejected[0].citations, undefined, 'a quote the git check could not find is not passed on');
   assert.ok(run.steps.some(s => s.label === 'Kept the first filing'));
 });
 
@@ -780,12 +897,12 @@ test('the spans shown on the page: one run only, only what the agent wrote, long
 });
 
 test('the check: a brief with fields of the wrong shape is rejected, not crashed on', async () => {
-  const evidence = { ...samePaths, labelToIndex: new Map([['Contributor 2', 1]]), has: () => true, isAuthorOrToucher: () => true, person: () => ({ inactive: false }), scrub: x => String(x ?? ''), text: async () => '', commitTouches: () => true };
+  const evidence = { ...samePaths, labelToIndex: new Map([['Contributor 2', 1]]), has: () => true, isAuthorOrToucher: () => true, person: () => ({ inactive: false }), scrub: x => String(x ?? ''), text: async () => '', commitTouches: () => true, takeoverRecord: () => null };
   const seen = { files: new Map(), commits: new Map(), authorship: new Set() };
   for (const citations of [{ path: 'a.js' }, 'a.js', 7, [null], undefined]) {
     const out = await checkBrief({ at_risk: 'all of it', questions: [7, null, 'why'], successor: { contributor: 'Contributor 2', reason: 'knows it', citations } }, evidence, seen, { leaving: 0 });
     assert.equal(out.brief.successor, null);
-    assert.equal(out.rejected.length, 1);
+    assert.deepEqual(out.rejected.map(r => r.text), ['all of it', 'why', 'knows it'], 'a sentence with no evidence is refused, not lost');
   }
 });
 
@@ -805,7 +922,7 @@ test('a follow-up token: only what this server signed, unchanged and recent, and
 
 test('a follow-up is the same conversation: the question and earlier claims are asked, one checked claim is an answer', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   const fx = fixtureWithPeople();
   const gh = github(fx, []);
   let seenByScan = null;
@@ -901,7 +1018,7 @@ test('a repository that is private or missing is refused before any model call o
 });
 
 test('a caller’s trace header links the run to their trace but cannot switch tracing off', async () => {
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   const id = 'a'.repeat(32);
   for (const headers of [{ 'sentry-trace': `${id}-${'b'.repeat(16)}-0` }, { 'sentry-trace': `${id}-${'b'.repeat(16)}-0`, baggage: `sentry-trace_id=${id},sentry-sampled=false,sentry-sample_rate=0` }]) {
     SENT.length = 0;
@@ -995,7 +1112,7 @@ test('who knows a file: everyone who changed it, not only the three the scan kee
 
 test('a second reader that does not answer is asked again, and the first answer is taken', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   const fx = fixtureWithPeople();
   const gh = github(fx, []);
   let seenByScan = null;
@@ -1024,7 +1141,7 @@ test('a second reader that does not answer is asked again, and the first answer 
 
 test('a writer that does not answer is asked again, and the dropped request is not a failure', { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   const fx = fixtureWithPeople();
   const gh = github(fx, []);
   let seenByScan = null;
@@ -1084,7 +1201,7 @@ test('a byte-order mark does not hide the first import', async () => {
 
 test("each claim is its own attribute, so scrubbing one leaves the others", { skip: !hasGit() && 'git is not available' }, async () => {
   resetPacing(); SENT.length = 0;
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   const fx = fixtureWithPeople();
   const gh = github(fx, []);
   let seenByScan = null;
@@ -1109,16 +1226,14 @@ const counted = (name, trace) => items('trace_metric').filter(m => m.name === na
 const total = (name, where, trace) => counted(name, trace).filter(m => Object.entries(where).every(([k, v]) => m[k] === v)).reduce((n, m) => n + m.value, 0);
 
 /** One run through the endpoint's own path, with a scripted model; -> the finished run, or what it threw. */
-async function reported(script, { verdict, models = ['gemini-3.5-flash-lite'], marker }) {
+async function reported(script, { verdict, models = ['gemini-3.5-flash-lite'], marker, message = `the ${marker} file` }) {
   const answering = typeof script === 'function' ? script : model(script, [], { verdict });
   resetPacing();
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
-  await flushSentry(1000); // whatever earlier runs left behind
-  SENT.length = 0;
+  await freshSentry();
   const fx = fixtureWithPeople();
   writeFileSync(`${fx.dir}/src/${marker}.js`, 'export const marker = 1;\n'); // a commit of its own, so no cached answer is served
   fx.git(['add', '-A']);
-  fx.git(['commit', '-q', '-m', `the ${marker} file`]);
+  fx.git(['commit', '-q', '-m', message]);
   fx.head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir }).toString().trim();
   fx.pack = fx.git(['pack-objects', '-q', '--stdout', '--revs', '--delta-base-offset', '--filter=blob:none'], 'ada', `${fx.head}\n`);
   const gh = github(fx, []);
@@ -1129,7 +1244,7 @@ async function reported(script, { verdict, models = ['gemini-3.5-flash-lite'], m
       fetchImpl: withModel(gh, answering), write: m => events.push(m) }));
   } catch (e) { failed = e; }
   await flushSentry(2000);
-  return { run: events.find(e => e.type === 'result')?.run, failed };
+  return { run: events.find(e => e.type === 'result')?.run, failed, events };
 }
 
 test('a refused claim is a warning grouped by the kind of refusal, linked to the check in the trace, and counted', { skip: !hasGit() && 'git is not available' }, async () => {
@@ -1163,6 +1278,45 @@ test('a refused claim is a warning grouped by the kind of refusal, linked to the
   assert.equal(counted('fault_line.quota_refusals').length, 0);
 });
 
+test('the first doubt reaches the visitor before the agent has taken a step, and also when the agent then fails', { skip: !hasGit() && 'git is not available' }, async () => {
+  const message = 'Add a delay. I do not really understand why it is needed';
+  const done = await reported([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]], { marker: 'early', message });
+  const at = done.events.findIndex(e => e.type === 'early');
+  assert.ok(at > 0 && at < done.events.findIndex(e => e.type === 'step'), 'before the first step');
+  const early = done.events[at];
+  assert.deepEqual(early.doubt, done.run.doubts.items[0], 'the same one the finished note opens with');
+  assert.deepEqual([early.repo, early.head, early.person], [done.run.repo, done.run.head, done.run.person]);
+  for (const [name, email] of Object.values(PEOPLE)) assert.ok(!JSON.stringify(early).includes(name) && !JSON.stringify(early).includes(email));
+
+  const spentDay = async () => Response.json({ error: { details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }, { status: 429 });
+  const lost = await reported(spentDay, { marker: 'early-lost', message });
+  assert.ok(lost.failed && lost.events.some(e => e.type === 'early'));
+
+  // No doubt anywhere: the file that ranks highest, as the finished note ranks it.
+  const plain = await reported([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]], { marker: 'early-plain' });
+  const { doubt, file } = plain.events.find(e => e.type === 'early');
+  assert.deepEqual([doubt, plain.run.doubts.found, file], [null, 0, plain.run.holdings.files[0]]);
+});
+
+test('a list filed under a name nobody knows: Sentry is warned, the model is told, and the claims come back', { skip: !hasGit() && 'git is not available' }, async () => {
+  const { questions, ...rest } = goodBrief('nobody');
+  const bodies = [];
+  const answer = model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', { ...rest, worries: questions }]], [['submit_brief', { questions }]]], bodies, { verdict: () => 'shown' });
+  const { run } = await reported(answer, { marker: 'unread' });
+  assert.ok(run, 'the run finished');
+  assert.deepEqual(run.checks.map(c => [c.rejected, c.unreadItems]), [[0, questions.length], [0, 0]]);
+  assert.equal(run.brief.questions.length, questions.length, 'the questions are in the finished brief');
+  assert.match(JSON.stringify(bodies), /These fields do not exist, so nothing in them was read: worries/);
+  const warning = items('event').find(e => e.level === 'warning' && e.contexts.trace.trace_id === run.traceId);
+  assert.deepEqual([warning.message, warning.fingerprint, warning.contexts.unread_part.items], ['Part of a filing was not read by the check', ['filing-unread'], questions.length]);
+  assert.equal(total('fault_line.unread', {}, run.traceId), questions.length);
+  const verify = spans().find(x => x.name === 'verify citations' && x.trace_id === run.traceId);
+  const n = k => verify.attributes[k].value;
+  assert.deepEqual([n('claims_filed') - n('claims_total'), n('claims_unread'), verify.status], [questions.length, questions.length, 'error']);
+  const chat = spans().find(x => x.name.startsWith('chat ') && x.trace_id === run.traceId);
+  assert.match(attr(chat, 'gen_ai.tool.definitions'), /"at_risk"/, 'the trace of a wrong field name holds the right ones');
+});
+
 test('a run the model’s quota turns away is counted as that, and so is each refusal for quota', { skip: !hasGit() && 'git is not available' }, async () => {
   const spentDay = async () => Response.json({ error: { details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }, { status: 429 });
   const { failed } = await reported(spentDay, { marker: 'quota' });
@@ -1173,7 +1327,7 @@ test('a run the model’s quota turns away is counted as that, and so is each re
 
 test('warnings for refusals are capped, per run and per hour, and counting is not', async () => {
   resetPacing();
-  startSentry({ SENTRY_DSN: 'https://public@o0.ingest.de.sentry.io/1' }, { transport: () => captured, force: true });
+  await freshSentry();
   await flushSentry(1000);
   SENT.length = 0;
   const all = Object.keys(REFUSALS).map(kind => ({ section: 'at_risk', text: 'x', reasons: ['y'], kinds: [kind] }));
@@ -1200,4 +1354,39 @@ test('production is the live site alone: a script or a test carries its own envi
   assert.equal(sentryEnvironment({}), 'development');
   assert.equal(sentryEnvironment({ VERCEL_ENV: 'production', FAULT_LINE_ENVIRONMENT: 'eval' }), 'eval'); // as the test set runs
   assert.equal(sentryRelease({}), `fault-line-agent@${VERSION}`);
+});
+
+test('a link to a profile names somebody: the handle goes, links to repositories and to the owner stay', () => {
+  const scrub = makeScrubber([], { keep: ['octo', 'open'] });
+  assert.equal(scrub('"url": "https://github.com/Ada-Synthetic"'), '"url": "https://github.com/[person]"');
+  assert.equal(scrub('see github.com/sponsors/ada-synthetic.'), 'see github.com/sponsors/[person].');
+  assert.equal(scrub('(https://twitter.com/ada_s) and https://www.linkedin.com/in/ada-s/'), '(https://twitter.com/[person]) and https://www.linkedin.com/in/[person]/');
+  for (const stays of ['https://github.com/ada/engine', 'https://github.com/ada/engine/issues/4', 'https://github.com/octo', 'https://dropbox.com/scripts', 'docs.github.com/en', 'https://x.com/i/status/1']) {
+    assert.equal(scrub(stays), stays);
+  }
+});
+
+test('one sweeping commit does not put somebody first in line to take over', () => {
+  const people = [['Contributor 1', 20], ['Contributor 2', 1], ['Contributor 3', 5]].map(([label, commits]) => ({ label, commits, last: '2026-01-01', inactive: false }));
+  const files = ['a.py', 'b.py', 'c.py'].map(path => ({ p: path, k: 'code', t: 1, r: 1 }));
+  // Contributor 1 alone wrote all three; 2 touched every one of them in a single commit; 3 has worked on one of them.
+  const result = { people, files, authors: files.map((_, f) => [f, 0, 5, 3]), others: [[0, 1, 1], [1, 1, 1], [2, 1, 1], [0, 2, 2]], deps: [], stats: { filesDropped: 0 } };
+  const evidence = makeEvidence({ ref: { owner: 'octo', repo: 'open' }, result, walk: { files: new Map(), log: [] }, order: [0, 1, 2], objects: new Map(), identifier: { everyone: () => people.map(() => ({ names: [] })) } });
+  const { candidates } = evidence.tools.successor_candidates(evidence.newSeen(), 0);
+  assert.deepEqual(candidates.map(c => [c.contributor, c.changed_this_many_of_those_files, c.commits_in_the_repository]), [['Contributor 3', 1, 5], ['Contributor 2', 3, 1]]);
+});
+
+test('the check: a comment quoted across its lines, without the marks, is found; code is not stitched together', async () => {
+  const file = ['const a = 1;', '// Retries stop after three tries, because the server bans', '// a client that keeps on asking.', 'export const limit = 3', 'export const wait = 2'];
+  const evidence = { real: p => p, shown: p => p, scrub: s => String(s ?? ''), under: async () => '', has: () => true, text: async () => file.join('\n'), labelToIndex: new Map() };
+  const seen = { files: new Map([['a.js', new Set([1, 2, 3, 4, 5])]]), commits: new Map(), authorship: new Set() };
+  const claim = quote => ({ claim: 'Retries are capped.', citations: [{ type: 'file', path: 'a.js', quote }] });
+  const run = async (quote, lines = seen) => checkBrief({ summary: '', at_risk: [claim(quote)], how_it_works: [], questions: [], successor: null }, evidence, lines, { leaving: 'Contributor 1' });
+  const joined = await run('because the server bans a client that keeps on asking.');
+  assert.equal(joined.rejected.length, 0, joined.rejected[0]?.reasons.join(' '));
+  assert.equal(joined.brief.at_risk[0].citations[0].line, 2);
+  assert.equal(joined.brief.at_risk[0].citations[0].quote, '// Retries stop after three tries, because the server bans a client that keeps on asking.');
+  assert.equal((await run('limit = 3 export const wait = 2')).rejected.length, 0, 'code on neighbouring lines was already accepted when it reads on');
+  assert.equal((await run('server bans a client that keeps on asking. export const limit')).rejected.length, 1, 'marks are not dropped across a comment and the code under it');
+  assert.equal((await run('the server bans a client', { ...seen, files: new Map([['a.js', new Set([2])]]) })).rejected.length, 1, 'the second line was never shown');
 });

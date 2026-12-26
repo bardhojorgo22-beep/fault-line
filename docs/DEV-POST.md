@@ -188,6 +188,17 @@ A model did the grading: a copy of the agent's second reader, so it is not indep
 
 **This has already stopped a release.** Version 42 looked better on the development repositories. On five held-out ones it passed 56 of 61 claims, against 54 of 55 for the live version, and it was slower. It was not deployed.
 
+**Did the fix from finding 1 help on new repositories?** Barely. Version 44 has it and version 40 does not. Both ran once on each of 15 repositories neither had seen:
+
+| 15 repositories | Version 40 | Version 44 |
+|---|---|---|
+| Claims passed | 136 of 151 (90.1%) | 140 of 154 (90.9%) |
+| Fully shown by their quotes, of those graded | 59 of 89 | 62 of 87 |
+| Agent time, median / mean | 11.4 / 11.1 s | 9.3 / 12.4 s |
+| Input tokens, total | 419,589 | 491,748 |
+
+On the first five, version 44 did worse (41 of 51 against 42 of 45). I then added ten, with the rule that all 15 count and there is no third try. So the two are about equal, and one run each proves no more. The fix stops the program from losing or refusing good claims when the model's filing is odd. In the first five runs, no filing was.
+
 The method, the raw runs, the rules written down before each comparison and one mistake (the held-out runs were later read, and replaced) are in [`eval/`](https://github.com/bardhojorgo22-beep/fault-line/tree/main/eval).
 
 ## Traces and Screenshots

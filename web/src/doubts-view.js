@@ -27,7 +27,7 @@ const where = doubtPlace;
 /** Only what is known about who wrote it. */
 export function attribution(d) {
   const who = d.type === 'commit' ? `From the message of a commit recorded under their name, ${d.date}. The code may have changed since.`
-    : d.others ? `${d.others === 1 ? 'One other person has' : `${num(d.others)} other people have`} changed this file too, so the comment may not be theirs.`
+    : d.others ? `${d.others === 1 ? 'One other person has' : `${num(d.others)} other people have`} changed this file too, so first ask whether they wrote this.`
       : 'The history shows nobody else changing this file.';
   return d.edited ? `${who} A name in it was replaced.` : who;
 }
@@ -39,8 +39,9 @@ export const askThem = run => (run.inactive ? 'If they can still be reached, ask
 // A long path wraps after a folder or before the line number.
 const breakable = text => text.split(/(?<=\/)|(?=:\d+$)/).flatMap((part, i) => (i ? [h('wbr'), part] : [part]));
 
-/** link(run, citation) -> the address on GitHub at the recorded commit. null for a run saved without this search. */
-export function doubtsSection(run, { link }) {
+/** All the doubts, as a fold of the note. fold: the note's own way of folding. link(run, citation) -> the address on GitHub
+    at the recorded commit. null for a run saved without this search. */
+export function doubtsFold(run, { fold, link }) {
   const doubts = run.doubts;
   if (!doubts) return null;
   const item = d => h('li', { class: `ag-doubt k-${d.kind}` },
@@ -53,14 +54,13 @@ export function doubtsSection(run, { link }) {
   const shown = doubts.items.slice(0, SHOWN);
   const rest = doubts.items.slice(SHOWN);
   const unlisted = doubts.found - doubts.items.length;
-  return h('section', { class: 'ag-doubts' },
-    h('h3', null, TITLE),
+  return fold(TITLE, doubts.found ? `${num(doubts.found)} found` : 'none found', h('div', { class: 'ag-doubts' },
     h('p', { class: 'muted' }, method(run.person)),
     h('p', null, summary(doubts)),
     shown.length ? list(shown) : null,
     rest.length ? h('details', { class: 'ag-rest' },
       h('summary', null, `${num(rest.length)} more`), list(rest),
-      unlisted > 0 ? h('p', { class: 'muted' }, `The other ${num(unlisted)} are not listed: these are the first ${num(doubts.items.length)}, plain admissions first and TODOs last.`) : null) : null);
+      unlisted > 0 ? h('p', { class: 'muted' }, `The other ${num(unlisted)} are not listed: these are the first ${num(doubts.items.length)}, plain admissions first and TODOs last.`) : null) : null), { part: 'doubts' });
 }
 
 /** The same for the downloaded file. plain, code and link: the file's own ways of writing text, code and addresses. */

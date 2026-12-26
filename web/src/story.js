@@ -1,6 +1,7 @@
 // What one run came to, beside its trace: the score, a doubt left in the code, and a claim that did not survive. The
 // picking is done without the DOM, so that it can be tested by hand; every line shown comes from the run itself.
 import { h, num, plural } from './dom.js';
+import { inPlainWords } from './projects.js';
 
 /** A reason as a reader needs it: what was wrong, not how the agent was told to repair it. */
 export const forReader = reason => String(reason)
@@ -62,7 +63,8 @@ export function sentBack(run) {
 }
 
 /** The doubt to show first: the search lists plain admissions first and TODOs last. */
-export const firstDoubt = run => run.doubts?.items?.[0] || null;
+/** The question a run opens with: one that has a sentence in plain words, if there is one, else the first of the list. */
+export const firstDoubt = run => { const items = run.doubts?.items || []; return items.find(d => inPlainWords(d.quote)) || items[0] || null; };
 
 const ADMITS = [/understand|not sure|unsure|no idea|don['’]t know|do not know|for some reason/i, /never|why\b|XXX|HACK|FIXME|TODO|work ?around|temporar|not implemented|don['’]t|not clear/i];
 
@@ -76,23 +78,39 @@ export function keySentence(quote) {
   return ['', String(quote), ''];
 }
 
-/** The score, in words: [big, rest] pairs. */
+/**
+ * Who did the second reading. A writer that runs out of quota mid-run can end up reading its own claims, so counting the
+ * models used is not enough. Runs recorded before this was noted can only say that there was a second reading.
+ */
+export function secondReading(run) {
+  const known = run.checks.filter(c => c.support && 'sameModel' in c.support).map(c => c.support.sameModel);
+  if (!known.length) return run.models.length === 1 ? 'same' : 'unknown';
+  return known.every(Boolean) ? 'same' : known.some(Boolean) ? 'partly' : 'other';
+}
+const READ = { other: 'A second AI read', partly: 'A second reading, partly by the same AI, took in', same: 'The same AI read again', unknown: 'A second reading took in' };
+
+/**
+ * The score, in words. A "point" is a claim, a question or the suggested successor: the program looked up the quotes of
+ * every one. The second reading takes in the claims alone, so it is counted apart, from the verdict each claim carries.
+ * -> { kept: [big, rest], read: about the second reading, or null, back: about what was sent back, or null }
+ */
 export function score(run) {
   const last = run.checks.at(-1);
   const kept = run.tally?.kept ?? last.accepted;
   const blank = (run.rejected?.length || 0) - refused(run).length;
   const all = run.tally ? run.tally.kept + run.tally.thrownOut - blank : last.claims;
-  const support = last.support;
-  const shown = run.tally?.shown ?? support?.shown ?? 0;
-  const partly = run.tally?.partly ?? support?.partly ?? 0;
+  const read = [...(run.brief?.at_risk || []), ...(run.brief?.how_it_works || [])].filter(c => c.support);
+  const shown = read.filter(c => c.support === 'shown').length;
+  const partly = read.length - shown;
   const back = sentBack(run);
+  const verdicts = read.length === 1 ? `shown ${shown ? 'in full' : 'in part'} by its quotes`
+    : !partly ? 'all shown in full by their quotes'
+      : !shown ? 'all shown only in part by their quotes'
+        : `${num(shown)} shown in full by their quotes, ${num(partly)} in part`;
   return {
-    kept: [`${kept} of ${all}`, support ? 'claims and questions in the brief passed both checks' : 'claims in the brief backed by git'],
-    detail: [
-      !support ? null : shown || !partly ? `The second reader found ${plural(shown, 'claim')} shown in full by their quotes${partly ? ` and ${num(partly)} in part` : ''}.`
-        : `The second reader found no claim shown in full by its quotes: ${plural(partly, 'claim is', 'claims are')} shown in part.`,
-      back ? `${plural(back, 'claim was', 'claims were')} sent back for the agent to correct.` : null,
-    ].filter(Boolean).join(' '),
+    kept: [`${kept} of ${all}`, `${all === 1 ? 'point is' : 'points are'} backed by the project’s own history`],
+    read: read.length ? `${READ[secondReading(run)]} the ${plural(read.length, 'claim')} among them: ${verdicts}.` : null,
+    back: back ? `${plural(back, 'point was', 'points were')} sent back for the AI to correct.` : null,
   };
 }
 

@@ -1,5 +1,5 @@
 /* "Doubts left in their files and commits": each is a quote, where it stands, what is known about who wrote it, and what to ask. */
-.ag-doubts > p { max-width: 74ch; overflow-wrap: anywhere; }
+.ag-doubts > p { overflow-wrap: anywhere; }
 .ag-doubts > p + p { margin-top: 6px; }
 .ag-doubt-list { list-style: none; margin-top: 8px; border-top: 2px solid var(--ink); }
 .ag-doubt { padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
@@ -7,8 +7,7 @@
 .ag-doubt-head a { font-family: var(--mono); font-size: 0.74rem; overflow-wrap: anywhere; min-width: 0; }
 .ag-doubt-kind { font-size: 0.74rem; font-weight: 700; padding: 0 6px; border: 1px solid var(--ink-2); border-radius: 2px; white-space: nowrap; }
 .ag-doubt.k-unknown .ag-doubt-kind { background: var(--ink); border-color: var(--ink); color: #fff; }
-.ag-doubt blockquote { margin: 5px 0 0; padding: 6px 10px; background: var(--sheet); border-left: 3px solid var(--sole); font-family: var(--mono); font-size: 0.78rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ag-doubt blockquote { margin: 5px 0 0; padding: 6px 10px; background: var(--paper); border-left: 3px solid var(--sole); font-family: var(--mono); font-size: 0.78rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ag-doubt-who { margin-top: 4px; font-size: 0.78rem; color: var(--ink-2); }
 .ag-doubt-ask { margin-top: 4px; font-size: 0.92rem; max-width: 74ch; }
-@media (max-width: 560px) { .ag-doubt-head a { padding-block: 6px; } }
-@media print { .ag-doubt { break-inside: avoid; } .ag-doubts > h3 { break-after: avoid; } .ag-doubts .ag-rest > summary { display: none; } }
+@media print { .ag-doubt.k-unknown .ag-doubt-kind { background: none; color: var(--ink); } } /* printers leave backgrounds out */

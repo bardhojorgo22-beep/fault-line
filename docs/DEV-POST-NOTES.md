@@ -4,7 +4,7 @@ The article is `docs/DEV-POST.md`. It has no hidden comments, so it can be paste
 
 ## Change these if they are no longer true
 1. **Which version is live.** Finding 1 ends with "This is version 44. The live site still runs version 40". After the
-   comparison on 25 December, put its result there, and say which version is live.
+   comparison on 26 December, put its result there, and say which version is live.
    The limits say that in version 40 a handle inside a profile link gets through: delete that once version 43 or later is live.
 2. **The picture of the page** (`docs/evidence/agent-page.jpg`): take it again when the new page is live.
 3. **An "after" picture for finding 1:** a version 44 trace with `fields_put_right` on the `verify citations` span, if one
@@ -20,7 +20,8 @@ Each is written as if you said it. Correct it or delete it.
 - Rewrite the article in your own words. That is the part only you can do.
 
 ## Good to know if a judge asks
-- The 55 filings are the ones with a refusal or an unknown field name, out of 94. The other 39 had neither.
+- All 94 filings were put through the check again. 55 of them had a refusal or an unknown field name; the other 39 had
+  neither, and neither version refuses anything in them.
 - Sentry recorded 80 refusals; putting the same filings through version 40 again gives 82. The two extra are in one filing
   (`ec838542`). The table uses the 82, so that before and after are counted the same way.
 - Still refused adds up to 39 in the table, plus the 3 refused among items never seen before: 42.

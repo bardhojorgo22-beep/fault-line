@@ -59,8 +59,19 @@ install it. **Now it is also a website:** <https://fault-line-alpha.vercel.app>
 - "Stalled" and "slowed" are explained under the headline.
 - The Jira app behaves as before; its 121 tests pass.
 
+- **The agent page was rebuilt for someone who has never seen code:** what it is, what to press and why it matters, with a plain
+  sentence over the first question. On a phone it is about 7 screens long instead of 15.
+- The first question to ask appears as soon as the repository is read, before the agent has finished.
+- The handover plan on the main page links to the agent.
+
 ## Fixed
 Found by testing this week's new code.
+- **About half of the claims our check refused were fine.** The Sentry traces showed misspelt field names and comments quoted
+  without their marks. On the same 94 saved filings, refusals went from 82 to 42, and 33 items that had been lost without a word
+  are now checked. 4,005 quotes altered on purpose: all refused.
+- **A true quote could crash a run,** if it began and ended in comments with code between them.
+- **Names in Chinese, Japanese, Korean and Thai, and usernames in profile links, were not removed** before text went to the
+  model and Sentry.
 - **Files showed as stalled although other active people had worked on them.** On the saved examples, express went from
   72 stalled files to 56, tornado from 259 to 211, flask from 113 to 108.
 - **Imports could point at the wrong file with the same name.** flask's page said a one-line test stub was imported by 43
@@ -95,6 +106,8 @@ Found by testing this week's new code.
   second model had read claims the writer read itself; the tool showing who changed a file listed only three; a successor
   could rest on one file, or on a citation that was never checked; a commit subject with a quotation mark was refused;
   requests that asked no model used up the day's live runs.
+- Agent: quotes keep their line breaks and show where they were cut; a line inside a comment is marked as one; a page whose
+  connection goes silent gives up instead of waiting for ever; one-commit contributors no longer come first to take over.
 - The endpoint forwarding the page's trace span filtered attribute names but not their values.
 - The README's command for running the site crashed on a fresh clone.
 
