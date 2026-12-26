@@ -763,6 +763,11 @@ first at the newest commit, it kept 9 of 11 points; the one shown keeps 7 of 9. 
 **Both measurements of section 48 repeated on the code as it is live:** the 94 filings give the same 678 items and 42 refusals, filing
 by filing; of the file quotes accepted, 695 true ones pass and 4,025 altered copies are all refused.
 
+**Where three trace IDs in the article come from**, as this log had not named them: `5144fcf4ca0a429ba4b400802e813893` is a tornado
+run made on the live site on 23 December (the picture "from the click to the brief"); `a780867ee0f94089b37f1f6a2f2962f1` is the flask
+run whose evidence was `@property` (`docs/agent-evals/grade-v9-saved.json`); `b5181f44e2854edaa252949061935fc4` is the flask example
+shown on the page until 26 December.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
