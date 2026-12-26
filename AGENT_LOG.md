@@ -760,6 +760,9 @@ first at the newest commit, it kept 9 of 11 points; the one shown keeps 7 of 9. 
 `fields_unknown: claims claims claims`: the model had put the evidence under `claims` instead of `citations`. A fix is on
 `next/v46`, neither live nor measured.
 
+**Both measurements of section 48 repeated on the code as it is live:** the 94 filings give the same 678 items and 42 refusals, filing
+by filing; of the file quotes accepted, 695 true ones pass and 4,025 altered copies are all refused.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
