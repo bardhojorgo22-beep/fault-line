@@ -13,6 +13,8 @@ export const MOST = 8; // items read in one section
 
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const holds = v => (Array.isArray(v) ? v.length > 0 : isObject(v) ? Object.keys(v).length > 0 : typeof v === 'string' && v.trim() !== '');
+/** Something that points at a place: evidence, whatever the field around it is called. */
+const pointsAt = v => { const list = Array.isArray(v) ? v : [v]; return list.length > 0 && list.every(x => isObject(x) && typeof x.quote === 'string' && (typeof x.path === 'string' || typeof x.sha === 'string')); };
 /** The letters of a name, without the marks around them. */
 const bare = name => String(name).replace(/^[^A-Za-z]+/, '').replace(/[^A-Za-z]+$/, '').toLowerCase();
 
@@ -61,8 +63,9 @@ export function tidyFiling(raw) {
     for (const k of known) if (Object.hasOwn(value, k)) out[k] = value[k];
     for (const [k, v] of Object.entries(value)) {
       if (known.includes(k)) continue;
-      const field = meant(k, known);
       if (!holds(v)) continue; // an empty stray field says nothing
+      // {"claim": ..., "claims": [{ path, quote }]}: seen in a real follow-up, whose seven claims were all refused as citing nothing.
+      const field = meant(k, known) ?? (known.includes('citations') && pointsAt(v) ? 'citations' : null);
       if (!field) { unknown.push(k); continue; }
       if (field === 'sha' && isObject(v)) { // {"commit": {"sha": ..., "quote": ...}}
         for (const part of ['sha', 'quote']) if (!holds(out[part]) && typeof v[part] === 'string') out[part] = v[part];

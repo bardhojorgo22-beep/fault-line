@@ -354,3 +354,13 @@ test('a comment with a link in it is found, also where the link runs over two li
   for (const quote of ['It might behave like {@link #ALLOW}. Access is checked', 'checked by {@link Filter}, once.']) assert.equal(typeof await printed('A.java', java, quote), 'object', quote);
   assert.equal((await printed('a.py', '#: Shared ones are marked. A shared one\n#: must not be changed.\n', 'A shared one must not be changed.')).quote, '#: Shared ones are marked. A shared one must not be changed.');
 });
+
+test('evidence filed under another name inside a claim is checked, and anything else there is not taken for evidence', () => {
+  // As the follow-up in the click example filed it on 26 December.
+  const real = tidyFiling({ how_it_works: [{ claim: 'Prompts strip color codes.', claims: [{ path: 'a.py', quote: 'text = strip_ansi(text)', type: 'file' }] }] });
+  assert.deepEqual(real.brief.how_it_works[0].citations, [{ type: 'file', path: 'a.py', quote: 'text = strip_ansi(text)' }]);
+  assert.deepEqual([real.mended, real.unknown], [['claims'], []]);
+  const other = tidyFiling({ how_it_works: [{ claim: 'x', claims: ['a.py says so'], notes: { quote: 'no place' } }] });
+  assert.equal(other.brief.how_it_works[0].citations, undefined);
+  assert.deepEqual(other.unknown, ['claims', 'notes']);
+});
