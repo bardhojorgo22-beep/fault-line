@@ -29,6 +29,18 @@
     { "repo": "BurntSushi/ripgrep", "commit": "496a9db8afade4e21334133af92fabff15f7cf4e", "person": "c1", "language": "Rust" },
     { "repo": "jqlang/jq", "commit": "8e5fe4a2dcb7c6c5b2f13f86684fa05410ae25d8", "person": "c1", "language": "C" }
   ],
+  "fresh3": [
+    { "repo": "sharkdp/hyperfine", "commit": "c5161524980522320c7d3425e714cc0965a869a5", "person": "c1", "language": "Rust" },
+    { "repo": "lz4/lz4", "commit": "e77959bd33ba139156219bbe939206564062a5b3", "person": "c1", "language": "C" },
+    { "repo": "marshmallow-code/marshmallow", "commit": "91094c2c2ce05ac4a1a3f8d4748843e6c928d3a4", "person": "c1", "language": "Python" },
+    { "repo": "junegunn/fzf", "commit": "1ae21f2e1d85d7a9f1065bb4f2ac1ab38df90c45", "person": "c1", "language": "Go" },
+    { "repo": "pallets/itsdangerous", "commit": "672971d66a2ef9f85151e53283113f33d642dabd", "person": "c1", "language": "Python" },
+    { "repo": "sindresorhus/execa", "commit": "6f856d55bd3ea8b3f240a7fc4502d2ac50697eec", "person": "c1", "language": "JavaScript" },
+    { "repo": "square/javapoet", "commit": "b9017a9503b76e11b4ad4c1a9f050e2d29112cb0", "person": "c1", "language": "Java" },
+    { "repo": "rack/rack", "commit": "9ea4721aa55ca62e02f2083ffa1e3a1a2cea730e", "person": "c1", "language": "Ruby" },
+    { "repo": "expressjs/multer", "commit": "2c380d06cdaacc68bbef8b36244493a3d33d6b88", "person": "c1", "language": "JavaScript" },
+    { "repo": "spf13/viper", "commit": "15bdf584bbf4b13f4234e0e8c196235b4898da7d", "person": "c1", "language": "Go" }
+  ],
   "fresh2": [
     { "repo": "encode/starlette", "commit": "a82d6354056b4a4e6454d95868677077b7fbb60d", "person": "c1", "language": "Python" },
     { "repo": "sindresorhus/got", "commit": "4167819633e1f340d1279e35a9996676dcbbc35f", "person": "c1", "language": "TypeScript" },
