@@ -1,7 +1,7 @@
 # Fault Line in plain words
 
 Read this before you talk to a judge, then say it your own way. It takes about 15 minutes. An AI helper wrote it from
-the code, the saved runs and the project notes, on 24 December 2026.
+the code, the saved runs and the project notes, on 24 December 2026, and brought up to date on 26 December.
 
 ## 1. What it does
 
@@ -18,44 +18,38 @@ recorded in Sentry, a service that keeps a timed record of what software did.
 
 ## 2. One real run, step by step
 
-This is the saved run for `psf/requests`, a well-known Python library for web requests. Open `psf/requests` under
-"Saved runs" on <https://fault-line-alpha.vercel.app/agent>. People are numbered, never named. The data is in
-`web/public/agent-runs/psf-requests.json`.
+This is the saved run for `tornadoweb/tornado`, a Python library that runs websites. It is the one that opens on
+<https://fault-line-alpha.vercel.app/agent>. People are numbered, never named. The data is in
+`web/public/agent-runs/tornadoweb-tornado.json`.
 
 **The question: what is lost if Contributor 1 leaves?**
 
-1. **The program reads the history** (2.0 seconds, no AI). It looks at 120 files. Contributor 1 is the only author of
-   34 of them. Nobody else has ever changed 13 of those 34.
-2. **The program collects what every run needs** (half a second). The list of those files, a short list of people who
-   could take over, comments that explain or warn (14) and commits that fixed something (8). 14 and 8 are the most it
-   collects.
-3. **The agent reads code.** The model asks to see lines 1 to 80 of `src/requests/models.py`, then lines 430 to 509.
-   Each such request is a **tool call**.
-4. **The agent hands in a brief** with 9 items: six claims, two questions and a successor.
-5. **Check 1, a program.** 8 items pass. 1 fails: "PreparedRequest.prepare coordinates the sequential preparation of
-   method, url, headers, cookies, body, auth, and hooks." Its quote was `def prepare(`, and that text was not in the
-   lines the agent had read.
-6. **Check 2, a second model.** It reads 5 claims beside their quotes. It says 3 are **shown** and 2 are **partly**
-   shown.
-7. **One more try.** The writing model is told why the claim failed. It does not repair that claim. It sends one claim
-   that had already passed, and the successor again. So the failed claim stays out, and what passed stays in.
+1. **The program reads the history** (2.7 seconds, no AI). It looks at 323 files. Contributor 1 counts as the only author of 279.
+2. **The program finds the first question itself, without AI.** It looks for **doubts**: comments and commit messages that
+   admit something is unsure, worked around or unfinished. It found 118. The page opens with this one: "I don't really understand
+   why."
+3. **The program collects what every run needs.** The list of those files, up to four people who could take over, comments that explain
+   or warn (14) and commits that fixed something (8). 14 and 8 are the most it collects.
+4. **The agent looks around.** The model asks for the history of `tornado/log.py`, lines 60 to 139 of it, and who else has changed
+   it. Each such request is a **tool call**.
+5. **The agent hands in a brief** with 5 items. **Check 1, a program:** 4 pass. 1 fails, the successor: it named
+   Contributor 15, but none of the files it cited shows that person's work.
+6. **One more try.** The agent reads more of the file and files 5 items. The successor fails check 1 again.
+7. **Check 2, a second model,** reads the claims about the code beside their quotes. One is refused: "Hard-coded ANSI color codes are
+   assumed when curses is not present, such as with colorama on Windows." The quoted line sets a colour and says nothing
+   about when.
 
-**The result:** 3 risks, 2 claims about what the code does, 2 questions and a successor (Contributor 121, who has
-changed 10 of the 34 files). One claim thrown out. The agent took 19.4 seconds, the whole request 21.7. It used 23,643
-**tokens** (small pieces of text) in and 1,463 out.
+**The result:** 3 risks, 2 claims about what the code does and 1 question. 7 of 9 points held, 2 were thrown out. Contributor 15 is still
+named as successor, but by the program, from its own count: they have changed 15 of the 279 files. The agent took 9.0
+seconds. It used 33,662 **tokens** (small pieces of text) in and 1,426 out.
 
-Two of its claims show what the verdicts mean:
+What the verdicts mean:
 
-- **Shown.** "prepare_auth must run last before hooks so authentication schemes like OAuth can modify the fully
-  prepared request." One of its quotes, line 447: `# Note that prepare_auth must be last to enable authentication schemes
-  such as OAuth to work on a fully prepared request.` The comment says it.
-- **Partly.** "Non-HTTP schemes such as mailto or data bypass standard URL preparation to avoid parser exceptions."
-  Quote, line 505: `if ":" in url and not url.lower().startswith("http"):`. The line shows the test, not what happens
-  next.
-
-The program also found 11 **doubts** in Contributor 1's files and commit messages: notes that admit something is
-unsure, worked around or unfinished. One reads "XXX: unsure whether this is reasonable behavior". No AI is used to
-find them.
+- **Shown** (here): "Color detection uses very broad exception handling to fall back to non-colored logs rather than breaking at
+  startup." The quote, line 72: `# Very broad exception handling because it's always better to fall back to non-colored
+  logs than to break at startup.` The comment says it.
+- **Partly** (in the `psf/requests` run): "Type definitions and type guards … are defined in the _types module." The quote shows one
+  such function, `has_read`, not all of them.
 
 ## 3. How each part works
 
@@ -94,8 +88,8 @@ You are an **author** if your score is at least 3.293 and more than 75% of the h
 Example. Ana created `billing.py` and has 5 commits on it. Ben has 2 and Cy has 1. Ana scores 4.77, Ben 3.00 and Cy
 2.79. Only Ana is an author. If Ben reaches 8 commits, Ana scores 4.47 and Ben 3.98, and both are authors.
 
-This is a **heuristic**: a useful rule of thumb. "Only author" does not mean nobody else touched the file. In the click
-saved run, Contributor 1 is the only author of 42 files, and someone else has changed 34 of them.
+This is a **heuristic**: a useful rule of thumb. "Only author" does not mean nobody else touched the file. In the
+tornado example, 15 other people have changed the file with "I don't really understand why".
 
 Two related words. A person is **inactive** if they made no commit in the year before the project's newest one. The
 **truck factor** is how many of the biggest authors must leave before fewer than half the files have an author.
@@ -107,13 +101,10 @@ Two related words. A person is **inactive** if they made no commit in the year b
   is an author of a file linked to it. Slowed: someone could take it over with some learning, or it imports a stalled
   or slowed file closely enough for the delay to reach it. This is a model, not a forecast. The page also makes a
   handover plan, and can scan private repositories after you sign in with GitHub. It uses no AI.
-- **The agent page** (`/agent`) is the Sentry entry. It opens on a **saved run**: a real run recorded earlier, free to
-  view, with no sign-in. It picks one where a check threw a claim out (`psf/requests` today). Three steps under the
-  title say what it is. On the first screen are the thrown-out claim with what it had quoted, and the trace, which
-  replays once, one row per step; a row opens to show what went in and came out. Lower down is the brief with each
-  quote linked to GitHub. It ranks the riskiest files, suggests a first week, has two fixed follow-up questions and
-  offers a download. Its screenshots of Sentry are of other runs, and say so. You can also run it live on a public
-  repository.
+- **The agent page** (`/agent`) is the Sentry entry. It says what it is in one sentence, shows a real comment and the question to ask,
+  and opens on a **saved run**: a real run recorded earlier, free to view, with no sign-in. Below are the note itself with each
+  quote linked to GitHub, what was thrown out and why, and every step as Sentry recorded it. It ranks the riskiest files, suggests a
+  first week, has two fixed follow-up questions and offers a download. You can also run it live on a public repository.
 
 The site runs on Vercel. It is **serverless**: code starts when a request arrives and is frozen after it answers. So
 the data for Sentry must be sent before the answer is closed.
@@ -244,18 +235,17 @@ Say these yourself before a judge finds them.
 
 - **The checks are limited.** Check 1 proves a quote exists, not that the claim is true. Check 2 is a model judging a
   model, and no person has graded its verdicts.
-- **Weak claims get through.** In the click run, "format_eta calculates and formats remaining time for progress bars"
-  is marked shown, on the quote `def format_eta(self) -> str:` alone.
-- **Saved runs are mixed.** 17 of their 30 claims are marked fully shown. In flask's, 0 of 5. A commit message like
-  "fix dev" serves as evidence there.
-- **The saved tornado run suggests an AI account as successor.** "Contributor 2" signs its commits
-  as an AI coding tool, so nobody can be asked. The scan now ignores such commits, but this saved run is older. It needs
-  recording again.
-- **One question in that run is backwards.** The comment says that *not* joining a thread may cause a deadlock. The
-  question asks why joining causes it. Questions are not judged.
+- **Weak claims get through.** On requests, "The models module defines the core data structures and primary objects" is marked
+  shown, on the file's own description. It is true and helps nobody much.
+- **The saved runs are five runs.** 23 of their 26 judged claims are marked fully shown. Over 15 other repositories it was 62 of
+  87, which is the fairer number.
+- **One saved follow-up answer is empty.** On click, the first follow-up kept 0 of 7 claims: the model put its evidence in a field with
+  the wrong name, and the check did not read it. The trace names the field. The fix is written but not live.
+- **Questions are not judged.** In an earlier tornado run the model asked one the wrong way round.
 - **The evaluation is narrow.** Version 39 ran on 14 public repositories, 3 runs each. Claims fully shown: 83 of 141
   (59%) on the ones used for tuning, 61 of 96 (64%) on the ones held back. The grader is a copy of the second reader, so
-  it is not independent. The live agent is version 40.
+  it is not independent. The live agent is version 44, which ran once on each of 15 other repositories: 140 of 154
+  claims passed, against 136 of 151 for version 40. That is about the same.
 - **Before-and-after numbers are mostly one run per repository.** They show a direction, not a rate.
 - **Usefulness is untested.** The notes record no newcomer trying a brief on real work.
 - **Only commits count.** Reviews, talks and pair work are invisible. A moved file looks new. A squash merge (many
@@ -292,11 +282,11 @@ claims fully shown, against 6 of 17 before. The price was fewer claims and more 
 same claim again, it changes its verdict about one time in four.
 
 **How do you know the quotes are real?** A separate script that shares no code with the check looked them up on GitHub
-on 24 December. In the five saved runs, 95 of 95 file quotes were at the stated line and 16 of 16 commit messages
+on 26 December. In the five saved runs, 54 of 54 file quotes were at the stated line and 6 of 6 commit messages
 matched.
 
 **What does it cost and how long does it take?** Nothing is billed. Sentry's estimate at list prices is a cent or two
-per conversation. The saved runs took about 14 to 41 seconds of agent time, plus the scan.
+per conversation. The saved runs took about 6 to 16 seconds of agent time, plus the scan.
 
 **What happens when a model fails?** It waits, tries again or switches. In ten live runs all finished, although 14 of
 57 requests to the writing model failed.
@@ -326,11 +316,17 @@ the agent the files the plan says to read first: against version 41, on four rep
 of 48 of them instead of 16. The share of claims fully shown fell from 86% to 80%. It is a small sample with nothing
 held back.
 
-**Then why is version 40 still the live one?** Before deploying, 40 and 42 each ran five repositories that neither was
-tuned on. Version 42 passed a smaller share of claims (56 of 61 against 54 of 55), fewer were fully shown (20 of 36
-against 27 of 35) and it was slower (30 s against 18 s). So it stayed off the site.
+**Did you ever hold a version back?** Yes. On five repositories that neither was tuned on, version 42 passed a smaller share of claims
+than version 40 (56 of 61 against 54 of 55), and it was slower (30 s against 18 s). It never went live.
 
-**What would you do next?** Have a person grade claims, record the saved runs again, and find out why covering more
+**And version 44, is it better?** Not at writing: about the same (140 of 154 against 136 of 151). It failed on the first five
+repositories, so ten more were run, with all 15 counted. It went live because the check no longer loses or refuses good claims when a
+filing is odd, and because the page is clearer.
+
+**What was the best thing tracing found?** That half of the refusals were our own check's fault. In one run the agent filed 11
+items, the check saw 4, and no error was raised. On the same 94 filings, refusals fell from 82 to 42.
+
+**What would you do next?** Have a person grade claims, and find out why covering more
 files made the claims weaker. Say only the ones you mean.
 
 ## Where the code is
