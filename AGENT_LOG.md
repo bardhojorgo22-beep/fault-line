@@ -750,6 +750,16 @@ once more, on ten further repositories, with all fifteen counted (`eval/results/
 154 (90.9%); no run of either failed. That meets the rule, narrowly, and shows no more than that the two are about equal. Median
 agent time 11.4 against 9.3 s, mean 11.1 against 12.4 s, input tokens 419,589 against 491,748.
 
+## 53. Version 44 goes live (26 December)
+
+Deployed with Joani's yes. The five examples were recorded with it; tornado at the commit the article links to (`e57c0f31`). Recorded
+first at the newest commit, it kept 9 of 11 points; the one shown keeps 7 of 9. A real run from the live page (pallets/markupsafe): 9 of
+9 claims, 14.5 s, trace `0656be4e0a434daf8f164e7beda8a5fd`.
+
+**One more misnamed field, named by the trace.** Click's first follow-up kept 0 of 7 claims. Its `verify citations` span says
+`fields_unknown: claims claims claims`: the model had put the evidence under `claims` instead of `citations`. A fix is on
+`next/v46`, neither live nor measured.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a
