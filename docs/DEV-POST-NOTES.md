@@ -2,14 +2,10 @@
 
 The article is `docs/DEV-POST.md`. It has no hidden comments, so it can be pasted into DEV as it is, after this list.
 
-## Change these if they are no longer true
-1. **Which version is live.** Finding 1 ends with "This is version 44. The live site still runs version 40". After the
-   comparison on 26 December, put its result there, and say which version is live.
-   The limits say that in version 40 a handle inside a profile link gets through: delete that once version 43 or later is live.
-2. **The picture of the page** (`docs/evidence/agent-page.jpg`): take it again when the new page is live.
-3. **An "after" picture for finding 1:** a version 44 trace with `fields_put_right` on the `verify citations` span, if one
-   of the real runs has it. Do not stage one.
-4. Image links point at the `main` branch: the new pictures must be merged there first.
+## Final on 26 December
+Version 44 is live, the numbers are final and the page picture is new. Nothing here has to change any more. One picture is still
+possible: trace `42a4a9d007274bd98277623ca8c4667a`, a real run in which version 44 put six field names right. It needs
+someone to sign in to Sentry on the laptop. The article works without it.
 
 ## Only you can confirm these
 Each is written as if you said it. Correct it or delete it.
