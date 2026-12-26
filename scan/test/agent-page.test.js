@@ -88,9 +88,11 @@ test('a doubt is quoted from the code, and no struck claim that the brief also k
   const doubt = firstDoubt(run);
   assert.equal(keySentence(doubt.quote)[1], 'I don\'t really understand why.');
   assert.equal(keySentence(doubt.quote).join(''), doubt.quote);
-  // Both claims this recording's follow-up struck have a near twin kept as shown, so neither is featured.
-  assert.ok(run.follows.some(f => f.rejected.some(r => r.by === 'second reader' && r.text)));
-  assert.equal(struck(run), null);
+  const out = struck(run);
+  assert.ok(run.rejected.some(r => r.by === 'second reader' && r.text === out.text));
+  // With a near twin kept as shown, it is not featured.
+  const twin = { ...run, follows: [], brief: { ...run.brief, at_risk: [...run.brief.at_risk, { claim: out.text, support: 'shown', citations: [] }] } };
+  assert.notEqual(struck(twin)?.text, out.text);
 });
 
 test('a struck claim is featured when the brief keeps nothing like it', () => {
@@ -132,9 +134,8 @@ test('a reason is put under a "partly" claim only when it is that claim\'s', () 
 });
 
 test('an entry the model filed with no sentence is not counted as a claim thrown out', () => {
-  const careful = bySlug('tornadoweb-tornado').run.follows.find(f => f.follow === 'careful');
-  assert.equal(careful.rejected.length, 3);
-  assert.equal(refused(careful).length, 2);
+  const { rejected } = bySlug('fastify-fastify').run;
+  assert.equal(refused({ rejected: [...rejected, { section: 'questions', text: '', reasons: ['questions: there is no text'] }] }).length, rejected.length);
   const blank = 'claim: there is no text: put one sentence in the "claim" field';
   const run = { rejected: [{ text: '', reasons: [blank] }], tally: { kept: 3, thrownOut: 1, shown: 3, partly: 0 }, checks: [{ claims: 4, accepted: 3, rejected: 1, reasons: [blank] }, { claims: 0, accepted: 0, rejected: 0, support: { notShown: 0 } }] };
   assert.equal(score(run).kept[0], '3 of 3');
@@ -148,10 +149,10 @@ test('every verdict the second reader row shows has the claim it is about', () =
       for (const k of verdicts(d).keys()) assert.ok(texts.get(k)?.length > 10, `${slug}: claim ${k} has no words`);
     }
   }
-  // On tornado the third item is the first claim about what the code does, not the third claim of the brief.
+  // On tornado the second item is the first claim about what the code does, not the second claim of the brief.
   const tornado = bySlug('tornadoweb-tornado');
   const first = tornado.spans.find(s => s.op === 'gen_ai.decide' && s.ok);
-  assert.equal(itemTexts(first, tornado.spans, tornado.run.brief).get(3), tornado.run.brief.how_it_works[0].claim);
+  assert.equal(itemTexts(first, tornado.spans, tornado.run.brief).get(2), tornado.run.brief.how_it_works[0].claim);
 });
 
 test('the download prints each place a claim cites once', () => {
@@ -199,7 +200,7 @@ test('every Sentry screenshot is small, lazy, described, and says which run it i
 
 test('a claim sent back and never put right is not reported as fixed', async () => {
   const { score, sentBack } = await import('../../web/src/story.js');
-  const run = JSON.parse(readFileSync(new URL('../../web/public/agent-runs/psf-requests.json', import.meta.url), 'utf8'));
+  const run = JSON.parse(readFileSync(new URL('../../web/public/agent-runs/pallets-flask.json', import.meta.url), 'utf8'));
   assert.equal(run.tally.thrownOut, 1);
   assert.equal(sentBack(run), 1);
   assert.equal(score(run).back, '1 point was sent back for the AI to correct.');
@@ -209,8 +210,8 @@ test('a claim sent back and never put right is not reported as fixed', async () 
 
 test('the score never says the second AI read the questions: it counts the claims that carry its verdict', () => {
   const words = {
-    'psf-requests': ['8 of 9', 'A second AI read the 5 claims among them: 3 shown in full by their quotes, 2 in part.'],
-    'pallets-flask': ['8 of 10', 'A second AI read the 5 claims among them: all shown only in part by their quotes.'],
+    'psf-requests': ['6 of 6', 'A second AI read the 4 claims among them: 3 shown in full by their quotes, 1 in part.'],
+    'tornadoweb-tornado': ['7 of 9', 'A second AI read the 5 claims among them: all shown in full by their quotes.'],
   };
   for (const { slug, run } of runs) {
     const claims = [...run.brief.at_risk, ...run.brief.how_it_works].filter(c => c.support);
@@ -223,7 +224,7 @@ test('the score never says the second AI read the questions: it counts the claim
   // Read by the writer itself, or not at all: neither is called a second AI.
   const { run } = bySlug('psf-requests');
   const by = sameModel => ({ ...run, checks: run.checks.map(c => ({ ...c, support: { ...c.support, sameModel } })) });
-  assert.match(score(by(true)).read, /^The same AI read again the 5 claims/);
+  assert.match(score(by(true)).read, /^The same AI read again the 4 claims/);
   const unread = { ...run, checks: [{ ...run.checks[0], support: null }], brief: { ...run.brief, at_risk: run.brief.at_risk.map(({ support, ...c }) => c), how_it_works: [] } };
   assert.equal(score(unread).read, null);
 });
@@ -294,9 +295,11 @@ test('a successor the program named is said to be the program\'s, once, in the d
   assert.ok(named.includes(`- Contributor 5: ${reason} The program named them, from its own count of who has changed these files: the AI gave no suggestion whose evidence held up.`));
   assert.doesNotMatch(named, /Counted by the program/);
   assert.match(named, /\[tornado\/web\.py\]\(https:/);
-  // The AI's own suggestion, as in every run so far, is still followed by the program's count.
-  assert.match(markdown(run), /Counted by the program: Contributor \d+ has changed \d+ of the 271 files only Contributor 1 wrote\./);
-  assert.doesNotMatch(markdown(run), /The program named them/);
+  // In the recorded run the program did name them. The AI's own suggestion, as on requests, is followed by the program's count.
+  assert.match(markdown(run), /The program named them/);
+  const own = markdown(bySlug('psf-requests').run);
+  assert.match(own, /Counted by the program: Contributor \d+ has changed \d+ of the \d+ files only Contributor 1 wrote\./);
+  assert.doesNotMatch(own, /The program named them/);
 });
 
 test('the plain words stand only over the very comment they were written for, in each example that opens with one', () => {

@@ -1,6 +1,7 @@
 // What one run came to, beside its trace: the score, a doubt left in the code, and a claim that did not survive. The
 // picking is done without the DOM, so that it can be tested by hand; every line shown comes from the run itself.
 import { h, num, plural } from './dom.js';
+import { inPlainWords } from './projects.js';
 
 /** A reason as a reader needs it: what was wrong, not how the agent was told to repair it. */
 export const forReader = reason => String(reason)
@@ -62,7 +63,8 @@ export function sentBack(run) {
 }
 
 /** The doubt to show first: the search lists plain admissions first and TODOs last. */
-export const firstDoubt = run => run.doubts?.items?.[0] || null;
+/** The question a run opens with: one that has a sentence in plain words, if there is one, else the first of the list. */
+export const firstDoubt = run => { const items = run.doubts?.items || []; return items.find(d => inPlainWords(d.quote)) || items[0] || null; };
 
 const ADMITS = [/understand|not sure|unsure|no idea|don['’]t know|do not know|for some reason/i, /never|why\b|XXX|HACK|FIXME|TODO|work ?around|temporar|not implemented|don['’]t|not clear/i];
 

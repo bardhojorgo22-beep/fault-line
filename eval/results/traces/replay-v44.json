@@ -239,8 +239,8 @@
      {
       "type": "file",
       "path": "src/click/_termui_impl.py",
-      "quote": "# … because `self.iter` is an iterable consumed by that generator, so it is re-entry safe. Calling `next(self.generator())` twice works and does \"what you want\".",
-      "line": 137
+      "quote": "# Iteration is defined in terms of a generator function, returned by iter(self); use that to define next(). This works because `self.iter` is an iterable consumed by that generator, so it is re-entry safe. Calling `next(self.generator())` twice works and does \"what you want\".",
+      "line": 135
      }
     ]
    },
@@ -287,8 +287,8 @@
      {
       "type": "file",
       "path": "src/click/_termui_impl.py",
-      "quote": "# … because `self.iter` is an iterable consumed by that generator, so it is re-entry safe. Calling `next(self.generator())` twice works and does \"what you want\".",
-      "line": 137
+      "quote": "# Iteration is defined in terms of a generator function, returned by iter(self); use that to define next(). This works because `self.iter` is an iterable consumed by that generator, so it is re-entry safe. Calling `next(self.generator())` twice works and does \"what you want\".",
+      "line": 135
      }
     ]
    },
@@ -384,8 +384,8 @@
      {
       "type": "file",
       "path": "src/fmt/mod.rs",
-      "quote": "// … ignore verbatim path prefixes here because they're very rare, might be impossible to reach here, and there's no good way to deal with them. If users are doing something advanced involving verbatim windows paths, they can do their …",
-      "line": 162
+      "quote": "// … letter or UNC path, and is usually followed by RootDir. There are also \"verbatim\" prefixes beginning with \"\\\\?\\\" that skip normalization. We choose to ignore verbatim path prefixes here because they're very rare, might be impossible to reach here, and there's no good way to deal with them. If users …",
+      "line": 160
      }
     ]
    },
@@ -444,8 +444,8 @@
      {
       "type": "file",
       "path": "src/fmt/mod.rs",
-      "quote": "// … ignore verbatim path prefixes here because they're very rare, might be impossible to reach here, and there's no good way to deal with them. If users are doing something advanced involving verbatim windows paths, they can do their …",
-      "line": 162
+      "quote": "// … letter or UNC path, and is usually followed by RootDir. There are also \"verbatim\" prefixes beginning with \"\\\\?\\\" that skip normalization. We choose to ignore verbatim path prefixes here because they're very rare, might be impossible to reach here, and there's no good way to deal with them. If users …",
+      "line": 160
      }
     ]
    },
@@ -637,8 +637,8 @@
      {
       "type": "file",
       "path": "tests/unity/examples/unity_config.h",
-      "quote": "* … unity_internals.h header file. We don't necessarily recommend opening that file unless you really need to. That file is proof that a cross-platform library is challenging to build. From a more positive perspective, it is also …",
-      "line": 14
+      "quote": "* … definitions. A couple are macros with arguments. They live inside the unity_internals.h header file. We don't necessarily recommend opening that file unless you really need to. That file is proof that a cross-platform library is challenging to build. From a more positive perspective, it is also …",
+      "line": 13
      }
     ]
    },
@@ -6044,8 +6044,8 @@
      {
       "type": "file",
       "path": "gson/src/main/java/com/google/gson/ReflectionAccessFilter.java",
-      "quote": "* … FilterResult#BLOCK_INACCESSIBLE prevent making inaccessible members accessible}, even if the used Java version might still allow illegal access (but logs a warning), or if {@code java} command line arguments are used to open the inaccessible packages to other parts of the application. This …",
-      "line": 28
+      "quote": "* … versions which use the Java Platform Module System (JPMS). A filter then allows to {@linkplain FilterResult#BLOCK_INACCESSIBLE prevent making inaccessible members accessible}, even if the used Java version might still allow illegal access (but logs a warning), or if {@code java} command …",
+      "line": 27
      }
     ]
    },
@@ -6718,7 +6718,7 @@
      {
       "type": "file",
       "path": "src/jinja2/environment.py",
-      "quote": "#: shared environments have this set to `True`. A shared environment : must not be modified",
+      "quote": "#: shared environments have this set to `True`. A shared environment must not be modified",
       "line": 279
      }
     ]
@@ -7468,8 +7468,8 @@
      {
       "type": "file",
       "path": "src/click/_termui_impl.py",
-      "quote": "# … because `self.iter` is an iterable consumed by that generator, so it is re-entry safe. Calling `next(self.generator())` twice works and does \"what you want\".",
-      "line": 137
+      "quote": "# Iteration is defined in terms of a generator function, returned by iter(self); use that to define next(). This works because `self.iter` is an iterable consumed by that generator, so it is re-entry safe. Calling `next(self.generator())` twice works and does \"what you want\".",
+      "line": 135
      }
     ]
    },

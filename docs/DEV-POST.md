@@ -40,9 +40,9 @@ Gemini 3.5 Flash-Lite writes and 3.1 Flash-Lite is the second reader, both on Go
 
 **https://fault-line-alpha.vercel.app/agent** (no sign-in).
 
-![The agent page on a saved run](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/agent-page.jpg)
+![The agent page: a real comment from Tornado, the question to ask, and a saved run below](https://raw.githubusercontent.com/bardhojorgo22-beep/fault-line/main/docs/evidence/agent-page.jpg)
 
-Open a saved run first. It uses no model quota, and shows the brief, the lines behind each claim, what was thrown out and the spans sent to Sentry. Live runs share a small free quota, and Google's terms close them to visitors in the EEA, UK and Switzerland.
+Open one of the real examples first. They are saved runs: they use no model quota, and show the brief, the lines behind each claim, what was thrown out and the spans sent to Sentry. Live runs share a small free quota, and Google's terms close them to visitors in the EEA, UK and Switzerland.
 
 ## Code
 
@@ -109,9 +109,9 @@ The third row is what the check is for, and all 15 are still refused. But 43 of 
 
 The cobra filing from the top now counts 11 items, and all 11 pass. Of the 33 items the check had never seen, 30 pass and 3 are refused. Nothing that passed before is refused now.
 
-**Is it just a weaker check?** One rule did get wider: a quote of a few characters now passes if it is a whole line that stands only once in the file. So every file quote it accepted was altered and tried again: a word changed, added or left out, a number changed, another file or an unknown commit named. All 4,005 altered copies were refused.
+**Is it just a weaker check?** One rule did get wider: a quote of a few characters now passes if it is a whole line that stands only once in the file. So every file quote it accepted was altered and tried again: a word changed, added or left out, a number changed, another file or an unknown commit named. All 4,025 altered copies were refused.
 
-This is version 44. The live site still runs version 40, until the two have been compared on repositories new to both.
+This is version 44, live since 26 December. On new repositories its pass rate is about the same as before (see Evaluation): the fix is for filings that go wrong, not for better writing.
 
 ### 2. The quote was real and showed nothing
 
@@ -133,7 +133,7 @@ Asking the model for better quotes did not help. So a second model now reads eac
 
 On three test repositories, one run each, another model found 6 of 17 claims fully shown before and 9 of 14 after. That is a direction, not proof. It cost half as many input tokens again (75,198 to 114,391).
 
-The model name on each `gen_ai.chat` span gave away one more thing. In a saved run the daily quota ran out, another model took over the writing, and that model then checked its own claims, while the page said "a second model". The span now records it, and the page says so.
+The model name on each `gen_ai.chat` span gave away one more thing. In one of the first saved runs the daily quota ran out, another model took over the writing, and that model then checked its own claims, while the page said "a second model". The span now records it, and the page says so.
 
 ### 3. Sentry answered 200, and the click span never appeared
 
@@ -171,7 +171,7 @@ One contributor counts as the only author of that file. (15 other people have ch
 
 This is what a handover is for. A small program, not the model, looks for comments like this one, shows the strongest above the brief and asks: "what happens there, what have you ruled out, and what should nobody change until it is understood?"
 
-The model wrote a question about it too, and got it backwards: "Why does SelectorThread.close cause a deadlock…". The comment says that *not* joining the thread may cause it. The quotes were real, so the check passed it. The second reader does not judge questions.
+In an earlier run the model wrote a question about it too, and got it backwards: "Why does SelectorThread.close cause a deadlock…". The comment says that *not* joining the thread may cause it. The quotes were real, so the check passed it. The second reader does not judge questions.
 
 ## Evaluation
 
@@ -187,6 +187,17 @@ One run says little, so version 39 was run three times on each of 14 public repo
 A model did the grading: a copy of the agent's second reader, so it is not independent. Asked twice, it changes its verdict about one time in four.
 
 **This has already stopped a release.** Version 42 looked better on the development repositories. On five held-out ones it passed 56 of 61 claims, against 54 of 55 for the live version, and it was slower. It was not deployed.
+
+**Does version 44 write better than version 40? No, about the same.** It has the fix from finding 1, version 40 does not. Both ran once on each of 15 repositories new to both:
+
+| 15 repositories | Version 40 | Version 44 |
+|---|---|---|
+| Claims passed | 136 of 151 (90.1%) | 140 of 154 (90.9%) |
+| Fully shown by their quotes, of those graded | 59 of 89 | 62 of 87 |
+| Agent time, median / mean | 11.4 / 11.1 s | 9.3 / 12.4 s |
+| Input tokens, total | 419,589 | 491,748 |
+
+On the first five, version 44 did worse (41 of 51 against 42 of 45), which failed the rule I had set. I then added ten, with a new rule: all 15 count, and there is no third try. The difference over the 15 is too small to mean anything, and it read 17% more tokens. It went live for the filings that go wrong and for a clearer page, not for this number.
 
 The method, the raw runs, the rules written down before each comparison and one mistake (the held-out runs were later read, and replaced) are in [`eval/`](https://github.com/bardhojorgo22-beep/fault-line/tree/main/eval).
 
@@ -213,7 +224,7 @@ The free plan keeps traces for 30 days, so the screenshots are the lasting recor
 | Click to brief, the large picture | `5144fcf4ca0a429ba4b400802e813893` |
 | Silent model, run failed | `a3bdb31151dc4208ace9203d4f11534d` |
 | Same stall after the fix | `d5df3176de2041edb006ef1d774c3dea` |
-| The tornado question | `ac5cfe629c844269a5d38c4bba107bfa` |
+| The tornado question, backwards | `ac5cfe629c844269a5d38c4bba107bfa` |
 
 {% enddetails %}
 
@@ -229,7 +240,7 @@ The free plan keeps traces for 30 days, so the screenshots are the lasting recor
 
 - The second reader is a model judging a model of the same family. It does not judge questions, the successor or the summary.
 - "Only author" comes from commits alone. Reviews and conversations are not seen, and a moved file counts as new.
-- Email addresses, names and handles found in the history are removed before text goes to Gemini or Sentry. A first name on its own, or a name that is also an ordinary word such as "Will", can get through. In version 40, so can a handle inside a profile link.
+- Email addresses, names and handles found in the history are removed before text goes to Gemini or Sentry. A first name on its own, or a name that is also an ordinary word such as "Will", can get through.
 - Gemini's free tier may use what it is sent to improve Google's products. The agent works on public repositories only.
 
 ## What existed before

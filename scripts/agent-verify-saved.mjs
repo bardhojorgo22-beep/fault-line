@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 const dir = fileURLToPath(new URL('../web/public/agent-runs/', import.meta.url));
 const bare = text => text.replace(/#+:?|\/\/+!?|\/\*+|\*\/|^\s*\*|(?<=\s)\*(?=\s)/gm, '').replace(/\s+/g, '').replace(/,(?=[)\]}])/g, '');
+// A cut is printed as "…", and a quote from inside a comment opens with its mark: '""" …'. Compared piece by piece around both.
+const uncut = quote => quote.replace(/^\S+(?: 0| <<)? …\n/, '').split('…');
 const files = new Map();
 // GitHub now and then times out: ask up to three times before giving up.
 const get = async (url, init) => { for (let n = 1; ; n++) { try { return await fetch(url, init); } catch (e) { if (n === 3) throw e; await new Promise(r => setTimeout(r, 2000 * n)); } } };
@@ -45,7 +47,7 @@ for (const name of readdirSync(dir).filter(f => f.endsWith('.json') && !f.endsWi
       const text = await fileAt(run.repo, run.head, c.path);
       // Names are removed from what the agent reads, so a quote holding a placeholder is compared around it.
       const near = text === null ? '' : bare(text.replace(/\r\n?/g, '\n').split('\n').slice(Math.max(0, c.line - 1), c.line + 14).join('\n'));
-      const pieces = c.quote.split(/\[(?:person|email|attribution line removed)\]|@?Contributor \d+/).map(bare).filter(Boolean);
+      const pieces = uncut(c.quote).flatMap(q => q.split(/\[(?:person|email|attribution line removed)\]|@?Contributor \d+/)).map(bare).filter(Boolean);
       if (pieces.length && pieces.every(p => near.includes(p))) total.found++;
       else console.log(`  not found: ${run.repo} ${c.path}:${c.line} ${JSON.stringify(c.quote.slice(0, 90))}`);
     } else {
