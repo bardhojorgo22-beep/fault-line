@@ -1,12 +1,13 @@
-# STATUS (updated 2026-12-26, 02:23 Tirana)
+# STATUS (updated 2026-12-26, 02:55 Tirana)
 
-**Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>, **agent version 44**, deployed 26 Dec
-with Joani's yes. Checked live in Chromium, Firefox and WebKit at desktop and phone size, all five examples, and one real run
-(9 of 9 claims, 14.5 s, trace `0656be4e0a434daf8f164e7beda8a5fd`). **No more agent changes unless something is broken** (Joani).
+**Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>, **agent version 46** (version 44 plus the
+Click fix), deployed 26 Dec with Joani's yes. Checked live in Chromium, Firefox and WebKit at desktop and phone size, all five
+examples, and one real run (8 of 8 claims). **No other changes** (Joani): only broken things are fixed, after asking.
 Only the Sentry entry is worked on: Checkpoint is submitted, and no Lineage report is uploaded.
 
 ## Roll back the live site
-From `C:\Users\HP\fault-line-deploy`: `vercel rollback https://fault-line-ra560u8du-bardhojorgo22-beeps-projects.vercel.app`
+From `C:\Users\HP\fault-line-deploy`: `vercel rollback https://fault-line-d266i5onj-bardhojorgo22-beeps-projects.vercel.app` (version
+44, before the Click fix)
 
 ## Done on 26 December
 - Version 44 against 40 on 15 repositories: 140/154 against 136/151 claims, about the same (`eval/results/compare-v44b.md`).
@@ -14,8 +15,6 @@ From `C:\Users\HP\fault-line-deploy`: `vercel rollback https://fault-line-ra560u
 - `docs/DEV-POST.md`: numbers and pictures final. `docs/DEV-POST-NOTES.md` lists what only Joani can confirm.
 
 ## Known and left as it is
-- **Click's first follow-up answer kept 0 of 7 claims:** the model filed its evidence under `claims` instead of `citations`. A small
-  fix is ready on `next/v46`, not live and not measured; it needs Joani's word.
 - On 24 Dec 14:20 the usage limit stopped the work until 26 Dec 01:30.
 
 ## Put the laptop back when you are home

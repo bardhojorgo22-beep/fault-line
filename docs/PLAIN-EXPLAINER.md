@@ -237,14 +237,13 @@ Say these yourself before a judge finds them.
   model, and no person has graded its verdicts.
 - **Weak claims get through.** On requests, "The models module defines the core data structures and primary objects" is marked
   shown, on the file's own description. It is true and helps nobody much.
-- **The saved runs are five runs.** 23 of their 26 judged claims are marked fully shown. Over 15 other repositories it was 62 of
+- **The saved runs are five runs.** 24 of their 27 judged claims are marked fully shown. Over 15 other repositories it was 62 of
   87, which is the fairer number.
-- **One saved follow-up answer is empty.** On click, the first follow-up kept 0 of 7 claims: the model put its evidence in a field with
-  the wrong name, and the check did not read it. The trace names the field. The fix is written but not live.
 - **Questions are not judged.** In an earlier tornado run the model asked one the wrong way round.
 - **The evaluation is narrow.** Version 39 ran on 14 public repositories, 3 runs each. Claims fully shown: 83 of 141
   (59%) on the ones used for tuning, 61 of 96 (64%) on the ones held back. The grader is a copy of the second reader, so
-  it is not independent. The live agent is version 44, which ran once on each of 15 other repositories: 140 of 154
+  it is not independent. The live agent is version 46: version 44 plus one small
+  fix. Version 44 ran once on each of 15 other repositories: 140 of 154
   claims passed, against 136 of 151 for version 40. That is about the same.
 - **Before-and-after numbers are mostly one run per repository.** They show a direction, not a rate.
 - **Usefulness is untested.** The notes record no newcomer trying a brief on real work.
@@ -282,7 +281,7 @@ claims fully shown, against 6 of 17 before. The price was fewer claims and more 
 same claim again, it changes its verdict about one time in four.
 
 **How do you know the quotes are real?** A separate script that shares no code with the check looked them up on GitHub
-on 26 December. In the five saved runs, 54 of 54 file quotes were at the stated line and 6 of 6 commit messages
+on 26 December. In the five saved runs, 67 of 67 file quotes were at the stated line and 6 of 6 commit messages
 matched.
 
 **What does it cost and how long does it take?** Nothing is billed. Sentry's estimate at list prices is a cent or two

@@ -56,7 +56,7 @@ When only one model is available on the free tier it does the second reading its
 - **Watching it:** [one dashboard and one monitor](docs/SENTRY-DASHBOARD.md) in Sentry (evidence quality, model
   latency and tokens, and an alert when a day's free quota is spent).
 - **Measured, with limits:** [`eval/`](eval/README.md) runs version 39 on 14 public repositories, 3 runs each, 6 of
-  them never tuned on. Claims fully shown by their quotes: 59% (development) and 64% (held out), by a model grader. The live version 44 ran once on each of 15 other
+  them never tuned on. Claims fully shown by their quotes: 59% (development) and 64% (held out), by a model grader. Version 44 (the live one, 46, differs from it by one small fix) ran once on each of 15 other
   repositories: 140 of 154 claims passed the checks, about the same as the version before it (136 of 151).
 - **Public repositories only.** The endpoint reads no cookie and holds no GitHub token, so a private repository is
   simply "not found". Email addresses, and the names and handles found in the history, are removed before anything
