@@ -1,22 +1,24 @@
-# STATUS (updated 2026-12-24 13:48 Tirana)
+# STATUS (updated 2026-12-26 01:35 Tirana)
 
 **Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent> (agent version 40, deployed
 24 Dec 11:51). Nothing on the live site has changed since. Joani is told before any further change to it.
 Run continues until 28 Dec 08:00. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
 
-## Ready, not live: version 44 (branch `next/v44`, 278 scanner and page tests pass)
+**Nothing was done from 24 Dec about 14:20 to 26 Dec 01:30.** The usage limit stopped the work, and it went on when Joani
+wrote "Try again". Checkpoint x Lineage is due Sunday 27 Dec 13:00; no code changes after today 20:00.
+
+## Ready, not live: version 44 (branch `next/v44`, 297 scanner and page tests pass)
 - **The check reads what the agent files.** Sentry's traces showed that about half of the refused claims were our own
-  program's fault: misspelt field names, comments quoted without their marks, short lines, quotes over 12 lines. On the same
-  55 filings, without the model: 82 refusals became 42, and 33 items it had never seen are now checked. 2,319 altered quotes
-  tried, none accepted. (`AGENT_LOG.md` §48, `eval/results/traces/`)
-- **`/agent` rebuilt** so a visitor who knows no code sees what it is, what to press and why. 14.8 phone screens became 7.
-- **Names:** usernames in profile links are removed. On the live site a `github.com/<username>` link inside a file can still
-  reach the model.
+  program's fault. On the same 94 filings, without the model: 82 refusals became 42, and 33 items never seen before are now
+  checked. 4,005 altered quotes tried, none accepted. (`AGENT_LOG.md` §48 and §51, `eval/results/traces/`)
+- **A true quote can stop a run on the live site** (found by a random test; no recorded run is known to have hit it). Fixed.
+- **`/agent` rebuilt** so a visitor who knows no code sees what it is, what to press and why.
+- **Names:** usernames in profile links, and names in Chinese, Japanese, Korean and Thai, are removed. On the live site both
+  can still reach the model.
 - One-commit contributors no longer rank first to take over; the plan on the main page links to the agent.
 
-**Not measured with the model yet.** 25 Dec after 09:00: version 43 against the live one (rule fixed in
-`eval/results/compare-v43.md`), then version 44 on the same repositories (`compare-v44.md`), then the five saved runs again.
-Then Joani is asked once about the whole change.
+**Being measured now (26 Dec, 01:32 on):** version 43 against the live one (rule in `eval/results/compare-v43.md`), then
+version 44 on the same repositories (`compare-v44.md`), then the five saved runs again. Then Joani is asked once.
 
 ## Also on a branch
 `next/v45`: the second reader also refuses a question that has the code the wrong way round. Test set and pass mark written

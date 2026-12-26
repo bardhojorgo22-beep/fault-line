@@ -15,6 +15,6 @@ Written before any run of version 44, 24 December at 13:18 Tirana. It does not c
   was changed because of it, and versions 40, 43 and 44 have never run on it. It stays in the set, since the set was fixed first.
 - **Also reported:** share fully shown, how many runs filed a second time, agent time, input tokens.
 - Putting it on the live site needs Joani's yes.
-- **A second correction, before any run of version 44 (26 December, 01:45 Tirana):** the code changed after this file was
+- **A second correction, before any run of version 44 (26 December, 01:33 Tirana):** the code changed after this file was
   written: what three reviewers found (`AGENT_LOG.md` §51) and better removal of names. The rule above has not changed. The
   runs are made on 26 December, not the 25th: the session stood still from 24 December 14:20 to 26 December 01:30.
