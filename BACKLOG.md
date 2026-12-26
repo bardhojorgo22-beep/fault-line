@@ -7,7 +7,7 @@ Sentry challenge (due 28 December 08:59 Tirana) and Checkpoint x Lineage (27 Dec
 The agent is frozen (Joani, 26 Dec): only broken things are fixed, and nothing goes live without asking.
 
 1. [Joani] Rewrite and post the article by 28 December 08:59.
-2. [Joani's yes] The Click follow-up fix on `next/v46`: test with the model, deploy, record Click again.
+2. DONE: the Click follow-up fix is live (version 46).
 3. [Joani, optional] Sign in to Sentry on the laptop: one more "after" picture (trace `42a4a9d0`).
 4. Check now and then that the live site and the real examples answer.
 

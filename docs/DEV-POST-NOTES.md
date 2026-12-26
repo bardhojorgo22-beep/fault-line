@@ -3,7 +3,7 @@
 The article is `docs/DEV-POST.md`. It has no hidden comments, so it can be pasted into DEV as it is, after this list.
 
 ## Final on 26 December
-Version 44 is live, the numbers are final and the page picture is new. Nothing here has to change any more. One picture is still
+Version 46 is live (version 44 plus one small fix to how a filing is read), the numbers are final and the page picture is new. Nothing here has to change any more. One picture is still
 possible: trace `42a4a9d007274bd98277623ca8c4667a`, a real run in which version 44 put six field names right. It needs
 someone to sign in to Sentry on the laptop. The article works without it.
 

@@ -768,6 +768,17 @@ run made on the live site on 23 December (the picture "from the click to the bri
 run whose evidence was `@property` (`docs/agent-evals/grade-v9-saved.json`); `b5181f44e2854edaa252949061935fc4` is the flask example
 shown on the page until 26 December.
 
+## 54. Version 46: the misnamed field, fixed (26 December, live)
+
+- **Before:** Click's first follow-up kept 0 of 7 claims. **After:** recorded once with version 46, the two follow-ups keep 1 of 1 and 3 of
+  3, the brief 11 of 11 (trace `3243ef5fc326464d91ba6aebdd7fd27c`). This time the model named its fields correctly, so that run
+  shows that nothing broke, not that the fix works.
+- **What shows the fix works:** three claims of the faulty answer are recorded whole. Version 44's check accepts 0 of 3, version 46's
+  accepts 3 of 3, against the same files.
+- **What the article measures is unchanged:** 94 filings, 678 items, 42 refused, the same verdicts; 695 true quotes pass, 4,025 altered
+  ones are refused. The 15-repository comparison was made with version 44 and not repeated.
+- A real run from the live page (pallets/markupsafe): 8 of 8 claims, 15.4 s, trace `2a418f8526874855aa002e506405be7b`.
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a

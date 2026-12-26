@@ -111,7 +111,7 @@ The cobra filing from the top now counts 11 items, and all 11 pass. Of the 33 it
 
 **Is it just a weaker check?** One rule did get wider: a quote of a few characters now passes if it is a whole line that stands only once in the file. So every file quote it accepted was altered and tried again: a word changed, added or left out, a number changed, another file or an unknown commit named. All 4,025 altered copies were refused.
 
-This is version 44, live since 26 December. On new repositories its pass rate is about the same as before (see Evaluation): the fix is for filings that go wrong, not for better writing.
+This is version 44. The live site runs version 46: the same agent, plus one more misplaced field name that a trace showed (evidence filed under `claims`). On new repositories its pass rate is about the same as before (see Evaluation): the fix is for filings that go wrong, not for better writing.
 
 ### 2. The quote was real and showed nothing
 

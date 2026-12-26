@@ -69,6 +69,7 @@ Found by testing this week's new code.
 - **About half of the claims our check refused were fine.** The Sentry traces showed misspelt field names and comments quoted
   without their marks. On the same 94 saved filings, refusals went from 82 to 42, and 33 items that had been lost without a word
   are now checked. 4,025 quotes altered on purpose: all refused.
+- **A follow-up answer could lose all its claims** when the model filed its evidence under another name. The trace named the field.
 - **A true quote could crash a run,** if it began and ended in comments with code between them.
 - **Names in Chinese, Japanese, Korean and Thai, and usernames in profile links, were not removed** before text went to the
   model and Sentry.
