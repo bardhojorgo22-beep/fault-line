@@ -67,8 +67,13 @@ shorter than a live one would be; and the grader's batches mix claims from sever
 `sets.json` pins each repository to a commit and one departing contributor.
 
 - **Development** (8 repositories): look at anything, change the agent because of it.
-- **Held out** (6 repositories): **nobody tunes on these.** Look at the totals for the set, not at its briefs. If one of
-  them ever leads to a change in the agent, move it to development and choose a new one.
+- **Held out** (`heldOut2`, 6 repositories): **nobody tunes on these.** Look at the totals for the set, not at its briefs. If
+  one of them ever leads to a change in the agent, it stops being held out: choose a new one.
+- **`heldOut`** (6 repositories) was the held-out set until 24 December. That day its saved runs were read in detail together
+  with the others, by mistake, and examples from them led to a change in version 43. The results from before then (the
+  version 39 baseline, the version 42 gate) were made while it was still held out.
+- **`fresh`** and **`fresh2`** (5 each): new repositories for one comparison between two versions, its rule written down
+  before the first run. After that comparison they may be looked at.
 
 ## Files
 
@@ -77,6 +82,8 @@ shorter than a live one would be; and the grader's batches mix claims from sever
 | `results/<version>/<set>/<owner>__<repo>.<n>.json` | One run: the numbers (`metrics`), the whole finished run as the page gets it (`run`: brief, checks, steps, token counts), the grade (`grade`), and `independent` where a second model read it |
 | `results/ledger.jsonl` | One line for every Gemini request the harness sent, and one for each that was refused |
 | `results/<version>/summary.md`, `summary.json` | Written by `summary.mjs` from the raw files |
+| `results/traces/` | Every filing of 54 runs as Sentry recorded it (`filings-24dec.jsonl`), what the checks of version 40 and version 44 say about each (`replay-*.json`), and the result of altering every accepted quote (`tamper-v44.txt`) |
+| `replay-filings.mjs`, `causes.mjs`, `lost-sections.mjs`, `refilings.mjs`, `tamper.mjs` | The scripts behind those files. No model. They need version 44's check, on the branch `next/v44-warn` until it is live |
 | `results/<version>/not-run.json` | Runs asked for that did not happen, and why |
 
 ## What each number means

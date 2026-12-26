@@ -1,34 +1,37 @@
-# STATUS (updated 2026-12-24 11:55 Tirana)
+# STATUS (updated 2026-12-26 01:35 Tirana)
 
-**Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>
-Long run in progress until 28 Dec 08:00 at the latest. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
-Work is on the branch `cloud/polish`. Any further change to the live site: Joani is told first.
+**Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent> (agent version 40, deployed
+24 Dec 11:51). Nothing on the live site has changed since. Joani is told before any further change to it.
+Run continues until 28 Dec 08:00. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
 
-## Standby test: passed (24 Dec, 01:23 to 01:48)
-Idle and unlocked on mains for 25 minutes: 49 heartbeats 30 to 32 s apart, screen on throughout, no standby and no
-network drop in the Windows logs. Not covered: lid closed, screen locked, charger unplugged (on battery it still
-sleeps after 15 minutes).
+**Nothing was done from 24 Dec about 14:20 to 26 Dec 01:30.** The usage limit stopped the work, and it went on when Joani
+wrote "Try again". **Only the Sentry entry is worked on now** (Joani, 26 Dec): Checkpoint is submitted with its video, and no
+Lineage report is uploaded.
 
-## Deployed 24 December, 11:51
-`cloud/polish` is merged into `main` and live, with the **agent still at version 40**: the new `/agent` first screen, the
-handover percentage and scan fixes, smaller fixes. Checked live: both pages in Chromium, Firefox and WebKit at 320 and
-1280 px (no errors, overflow or accessibility violations), the API, and one real run (7 of 7 passed, 23 s).
+## Where the work is (if it stops, go on from here)
+1. DONE, 02:08: over 15 repositories v40 passed 136/151 claims, v44 140/154; no failures (`compare-v44b.md`). v44 meets the rule.
+2. NOW: Joani is asked in chat for a yes to put `next/v44` live. Nothing is deployed before that.
+3. Then: the five saved runs again, and the article's numbers final by tonight (26 Dec).
 
-**Roll back** (from `C:\Users\HP\fault-line-deploy`):
-`vercel rollback https://fault-line-h6cqpsg92-bardhojorgo22-beeps-projects.vercel.app`
+## Ready, not live: version 44 (branch `next/v44`, 297 scanner and page tests pass)
+- **The check reads what the agent files.** Sentry's traces showed that about half of the refused claims were our own
+  program's fault. On the same 94 filings, without the model: 82 refusals became 42, and 33 items never seen before are now
+  checked. 4,005 altered quotes tried, none accepted. (`AGENT_LOG.md` §48 and §51, `eval/results/traces/`)
+- **A true quote can stop a run on the live site** (found by a random test; no recorded run is known to have hit it). Fixed.
+- **`/agent` rebuilt** so a visitor who knows no code sees what it is, what to press and why.
+- **Names:** usernames in profile links, and names in Chinese, Japanese, Korean and Thai, are removed. On the live site both
+  can still reach the model.
+- One-commit contributors no longer rank first to take over; the plan on the main page links to the agent.
 
-**Why version 42 is not live:** on five repositories neither version was tuned on, it passed 56 of 61 claims (92%)
-against 54 of 55 (98%) for version 40, fully shown 20 of 36 against 27 of 35, and took 30 s against 18 s. Five runs a
-side is a small sample. Details: `AGENT_LOG.md` §45.
+**Being measured now (26 Dec, 01:32 on):** version 43 against the live one (rule in `eval/results/compare-v43.md`), then
+version 44 on the same repositories (`compare-v44.md`), then the five saved runs again. Then Joani is asked once.
 
-## Your answer is needed (nothing waits on it)
-1. **Put newly recorded saved runs on the live site?** The saved tornado run still suggests an AI tool as successor. I can
-   record the five again with version 40 on a branch, and show you before anything goes live.
+## Also on a branch
+`next/v45`: the second reader also refuses a question that has the code the wrong way round. Test set and pass mark written
+beforehand (`eval/results/questions-v45.md`); needs about 16 model requests.
 
-2. **Put agent version 41 live?** It only quotes more of the code under a claim. Against the live version on five new
-   repositories: claims passed 93% (50 of 54) against 79% (42 of 53), fully shown 74% against 57%, same time, fewer
-   tokens. One run had the model misname a tool, which the live version did not do in its five. It is built and tested on
-   `next/live`. Rolling back is one command. (`AGENT_LOG.md` §46.)
+## Roll back the live site
+From `C:\Users\HP\fault-line-deploy`: `vercel rollback https://fault-line-h6cqpsg92-bardhojorgo22-beeps-projects.vercel.app`
 
 ## Put the laptop back when you are home
 - **`monitor-timeout-ac` must go back to 10.** It was set to 0 (screen never off on mains) on 24 Dec so the laptop stays
@@ -39,49 +42,15 @@ side is a small sample. Details: `AGENT_LOG.md` §45.
 - Remote Control now starts with every session (`remoteControlAtStartup: true` in `.claude\settings.json`). Keep it or
   remove it, as you like.
 
-## Changed today
-- Live: private repository names stay out of logs, risk ranking and first week, "doubts left in their files and commits",
-  accessibility and security fixes, refused claims and counters in Sentry (agent v40).
-- Evaluation of v39 on 14 public repositories, 3 runs each, all 42 finished: claims fully shown by their quotes 59%
-  (development) and 64% (held out). Harness and raw runs in `eval/`.
-- In Sentry: a dashboard of nine widgets and a monitor for the daily quota.
-- `docs/DEV-POST.md` rewritten, with screenshots and the evaluation table (about 2,800 words). README has a diagram.
-  `docs/PLAIN-EXPLAINER.md` teaches the project from the start, with judge questions.
-- Fixed: a rewrite that held only questions hid what the second reader had found.
-- Fixed and live after a Checkpoint-style review of the main page: Python imports pointed at same-named files (on
-  flask, a one-line test stub "imported by 43 files"); the handover plan now starts with source code; "After the
-  handover" says what it costs; plus smaller faults. One scan can no longer run the function out of memory.
-- **Main page numbers changed (real errors, fixed and live).** Files were shown as stalled although other active people
-  had changed them, and some imports were read wrongly or missed. Flask now says 108 stall, 38 slow (was 113 and 33);
-  express 56 and 94 (was 72 and 23); tornado 211 and 81 (was 259 and 33). The spoken video lines still hold. Record from
-  the site as it is now.
-- Live: source files under `bin/` folders count (Rust's `src/bin/` was invisible). The article is tighter (about 2,500
-  words, 12 pictures) with a new cover.
-- The laptop was on battery and asleep from 20:49 to 00:47 (charger disconnected, lid closed), so nothing ran then.
-- Fixed and live: commits an AI tool signs as itself counted as a person's (tornado's saved brief suggested one as
-  successor). Also round three's page and article fixes.
-
-- `/agent` redesigned and live: one run and its trace on the first screen; a visitor's own run fills the trace as it goes
-  (checked with one live run: 31 spans, 35 s).
-- The main page no longer makes Safari's engine report a loop; no overflow or axe findings at 320 and 1280 px in Chrome,
-  Firefox and WebKit.
-- Live: round two's page fixes (the program's question on the first screen, waterfall text, new cover) and a wider
-  removal of names from the agent's sentences.
-
-## In progress
-- Working through `BACKLOG.md` until 28 Dec 08:00.
-
 ## Broken or weak
-- The saved Flask run shows "0 of 5 claims fully shown by their quotes".
-- Safari and a real phone are untested.
-- A contributor's first name or surname written on its own is not removed before text goes to Gemini and Sentry.
+- The live saved Tornado run suggests an AI tool's account as successor. Fixed once the runs are recorded again.
+- The live page says "10 of 10 passed both checks" for Tornado; the second reader does not read questions. Fixed in v44.
+- The agent is not faster yet. 37 of 50 saved runs filed their brief twice, which costs a median of 5.7 s.
+- Safari itself and a real phone are untested (WebKit and phone sizes are).
+- A first name or surname on its own is not removed before text goes to Gemini and Sentry.
 
 ## Needed from Joani
-1. **One eligibility question about the Sentry entry**, asked in chat. Answer it before posting.
-2. **Demo video:** `docs/SUBMISSION.md` still lists it as to record. If it is recorded, add its link there and on
-   Devpost. It matters more than any remaining fix.
-3. **The DEV post, by 28 Dec 08:59 Tirana:** rewrite it in your own words. Fix or delete each `CONFIRM` sentence, then
-   post it.
-4. **26 or 27 Dec:** read the Lineage terms and privacy pages before I upload the report.
-5. **Before the Lineage upload:** the account step described in chat.
-6. **Optional:** the repository's "About" line on GitHub still describes only the Jira app.
+1. **A yes or no to the new version on the live site,** asked in chat once the comparison is done.
+2. **The DEV post, by 28 Dec 08:59:** rewrite `docs/DEV-POST.md` in your own words once its numbers are final (tonight).
+   `docs/DEV-POST-NOTES.md` lists what to confirm first.
+3. **Optional:** the repository's "About" line on GitHub still describes only the Jira app.
