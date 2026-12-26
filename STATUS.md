@@ -9,8 +9,8 @@ wrote "Try again". **Only the Sentry entry is worked on now** (Joani, 26 Dec): C
 Lineage report is uploaded.
 
 ## Where the work is (if it stops, go on from here)
-1. RUNNING: `gate43.sh`, then `gate44.sh` (`/home/hp/fl-run/`), each repeated until all runs are present. Results: `compare-v43.log`,
-   `compare-v44.log` in `eval/results/`. Free quota day ends 09:00.
+1. DONE, 01:48: v40 passed 42/45 claims, v43 44/50, v44 41/51 (`compare-v44.md`). Neither new version meets the rule. NOW: finding
+   out what differs, and whether the check fixes, name removal and page can go live with version 40's own prompts.
 2. Then: tell Joani what would change on the live site, with claims passed and time per version, and ask for a yes.
 3. Then: the five saved runs again, and the article's numbers final by tonight (26 Dec).
 
