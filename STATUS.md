@@ -1,4 +1,8 @@
-# STATUS (updated 2026-12-26, 02:55 Tirana)
+# STATUS (updated 2026-12-26, 12:39 Tirana)
+
+**The article is posted (Joani):** <https://dev.to/bardhojorgo22beep/my-agent-filed-11-items-the-check-saw-4-sentry-showed-no-error-2gfg>
+**Work has stopped.** The site and the repository are not changed after this. Until 7 January the main page and `/agent` are checked
+once a day; if something breaks, Joani is told first.
 
 **Live:** <https://fault-line-alpha.vercel.app> and <https://fault-line-alpha.vercel.app/agent>, **agent version 46** (version 44 plus the
 Click fix), deployed 26 Dec with Joani's yes. Checked live in Chromium, Firefox and WebKit at desktop and phone size, all five
@@ -31,6 +35,6 @@ From `C:\Users\HP\fault-line-deploy`: `vercel rollback https://fault-line-d266i5
 - A first name or surname on its own is not removed before text goes to Gemini and Sentry.
 
 ## Needed from Joani
-1. **The DEV post, by 28 Dec 08:59:** rewrite `docs/DEV-POST.md` in your own words and post it.
+1. DONE: the DEV post is up (26 December).
 2. **Optional:** sign in to Sentry in Chrome on the laptop, for one more picture.
 3. **Optional:** the repository's "About" line on GitHub still describes only the Jira app.
