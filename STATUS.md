@@ -5,7 +5,14 @@
 Run continues until 28 Dec 08:00. Ranked work list: `BACKLOG.md`. Older entries: `docs/STATUS-HISTORY.md`.
 
 **Nothing was done from 24 Dec about 14:20 to 26 Dec 01:30.** The usage limit stopped the work, and it went on when Joani
-wrote "Try again". Checkpoint x Lineage is due Sunday 27 Dec 13:00; no code changes after today 20:00.
+wrote "Try again". **Only the Sentry entry is worked on now** (Joani, 26 Dec): Checkpoint is submitted with its video, and no
+Lineage report is uploaded.
+
+## Where the work is (if it stops, go on from here)
+1. RUNNING: `gate43.sh`, then `gate44.sh` (`/home/hp/fl-run/`), each repeated until all runs are present. Results: `compare-v43.log`,
+   `compare-v44.log` in `eval/results/`. Free quota day ends 09:00.
+2. Then: tell Joani what would change on the live site, with claims passed and time per version, and ask for a yes.
+3. Then: the five saved runs again, and the article's numbers final by tonight (26 Dec).
 
 ## Ready, not live: version 44 (branch `next/v44`, 297 scanner and page tests pass)
 - **The check reads what the agent files.** Sentry's traces showed that about half of the refused claims were our own
@@ -43,11 +50,8 @@ From `C:\Users\HP\fault-line-deploy`: `vercel rollback https://fault-line-h6cqps
 - Safari itself and a real phone are untested (WebKit and phone sizes are).
 - A first name or surname on its own is not removed before text goes to Gemini and Sentry.
 
-## Needed from Joani (nothing waits on it)
-1. **One eligibility question about the Sentry entry**, asked in chat. Answer it before posting.
-2. **Demo video for Checkpoint** (due Sunday 27 Dec 13:00): `docs/SUBMISSION.md` still lists it as to record.
-3. **The DEV post, by 28 Dec 08:59:** rewrite `docs/DEV-POST.md` in your own words. `docs/DEV-POST-NOTES.md` lists what to
-   confirm first.
-4. **26 or 27 Dec:** read the Lineage terms and privacy pages before I upload the report.
-5. **Before the Lineage upload:** the account step described in chat.
-6. **Optional:** the repository's "About" line on GitHub still describes only the Jira app.
+## Needed from Joani
+1. **A yes or no to the new version on the live site,** asked in chat once the comparison is done.
+2. **The DEV post, by 28 Dec 08:59:** rewrite `docs/DEV-POST.md` in your own words once its numbers are final (tonight).
+   `docs/DEV-POST-NOTES.md` lists what to confirm first.
+3. **Optional:** the repository's "About" line on GitHub still describes only the Jira app.
