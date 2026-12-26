@@ -46,7 +46,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return refuse(res, 405, 'method', 'Use GET or POST.');
   if (!sameOrigin(req)) return refuse(res, 403, 'origin', 'Start the agent from the Fault Line page.');
   if (!cfg.key) return refuse(res, 503, 'off', 'The agent is not set up on this copy of the site.');
-  if (regionBlocked(req)) return refuse(res, 451, 'region', 'Live runs are not offered in the EU, UK or Switzerland: Google’s free tier does not allow it. The saved runs work everywhere.');
+  if (regionBlocked(req)) return refuse(res, 451, 'region', 'Live runs are not offered in the EU, UK or Switzerland: Google’s free tier does not allow it. The real examples work everywhere.');
   const body = await readJson(req, 16_000).catch(() => null); // not JSON, broken or too long: refused below as bad input
   let ref = parseRepo(body?.repo);
   let personId = typeof body?.person === 'string' && /^c\d{1,5}$/.test(body.person) ? body.person : null;
@@ -70,7 +70,7 @@ export default async function handler(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   const write = message => res.write(`${JSON.stringify(message)}\n`);
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(new AgentError('timeout', 'The run took too long. Try a smaller repository, or a saved run.')), RUN_MS);
+  const timer = setTimeout(() => abort.abort(new AgentError('timeout', 'The run took too long. Try a smaller repository, or a real example.')), RUN_MS);
   res.on('close', () => abort.abort(new AgentError('left', 'The visitor left.')));
   startSentry();
   let free = false; // no model was asked: the run does not count against the day's shared total
@@ -80,7 +80,7 @@ export default async function handler(req, res) {
     const known = e instanceof AgentError || e instanceof ScanError;
     free = e instanceof ScanError || e?.code === 'nothing_to_hand_over' || e?.code === 'bad_person';
     if (!known) { console.error('agent failed:', e?.name, e?.stack?.split('\n')[1]?.trim()); Sentry.captureException(e, { tags: { agent_error: 'server' } }); }
-    write({ type: 'error', code: known ? e.code : 'server', message: known ? e.message : 'The agent failed on our side. The saved runs still work.', traceId: e?.traceId });
+    write({ type: 'error', code: known ? e.code : 'server', message: known ? e.message : 'The agent failed on our side. The real examples still work.', traceId: e?.traceId });
   } finally {
     clearTimeout(timer);
     guard.done({ refund: free });
@@ -150,6 +150,18 @@ async function produce({ cfg, ref, personId, write, signal, fetchImpl, at = null
   if (person < 0) throw new AgentError('bad_person', 'That contributor is not in this repository.');
   const evidence = makeEvidence({ ref, result, ...seenByScan, fetchImpl, signal });
 
+  // What their own comments and commit messages admit is still open, from what the scan already read. No model is needed for
+  // it, so the visitor gets the first of them now, to read while the agent works; or, with none, the file that ranks highest.
+  let doubts = null;
+  if (!follow) {
+    // An extra: a run is not lost because this search failed.
+    try { doubts = findDoubts({ scan: result, ...seenByScan, who: person, scrub: evidence.scrub, keep: [ref.owner, ref.repo] }); }
+    catch (e) { console.error('doubts failed:', e?.name); Sentry.captureException(e, { tags: { agent_error: 'doubts' } }); }
+    const doubt = doubts?.items[0] ?? null;
+    const file = doubt ? null : holdings(result, seenByScan.walk, seenByScan.order, person, { top: 1 }).files[0] ?? null;
+    if (doubt || file) write({ type: 'early', repo: `${ref.owner}/${ref.repo}`, head, person: result.people[person].label, inactive: !!result.people[person].inactive, doubt, file });
+  }
+
   const run = await runAgent({
     evidence, person, key: cfg.key, models: cfg.models, repo: `${ref.owner}/${ref.repo}`, signal, fetchImpl, limits,
     conversationId: follow?.conversationId || `run_${randomBytes(9).toString('hex')}`, follow,
@@ -157,12 +169,7 @@ async function produce({ cfg, ref, personId, write, signal, fetchImpl, at = null
   });
   // What the leaver holds alone, ranked for whoever takes over. Counted from the history: no model is asked.
   if (!follow) run.holdings = holdings(result, seenByScan.walk, seenByScan.order, person, { include: citedPaths(run.brief) });
-  // What their own comments and commit messages admit is still open, from what the scan already read: no model either.
-  if (!follow) {
-    // An extra: a brief that passed the checks is not lost because this search failed.
-    try { run.doubts = findDoubts({ scan: result, ...seenByScan, who: person, scrub: evidence.scrub, keep: [ref.owner, ref.repo] }); }
-    catch (e) { console.error('doubts failed:', e?.name); Sentry.captureException(e, { tags: { agent_error: 'doubts' } }); }
-  }
+  if (doubts) run.doubts = doubts;
   if (!follow && cfg.secret) run.followToken = signFollow(cfg.secret, run, personId);
   // With the run, so that the same question answered from memory shows the trace it was answered with.
   const spans = watch.spans();

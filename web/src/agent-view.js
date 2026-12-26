@@ -2,12 +2,12 @@
 // took. Saved runs and live ones use the same code.
 import { h, append, replace, num, plural, reducedMotion, focusOn } from './dom.js';
 import { FOLLOW_UPS } from '../../api/_lib/agent/questions.js';
-import { week, whyRanked, ownerPath, METHOD, READ } from './week.js';
+import { week, whyRanked, standardQuestion, ownerPath, METHOD, READ } from './week.js';
 import { doubtsFold, doubtsMarkdown, attribution, doubtPlace, shortQuestion, askThem } from './doubts-view.js';
 import { traceView, spanTree, readingList } from './trace-view.js';
 import { readerReasons, seconds } from './trace-rows.js';
 import { struck, score, secondReading, firstDoubt, keySentence, forReader, breakable, refused, isBlank, sentBack, quotedBy } from './story.js';
-import { project } from './projects.js';
+import { project, inPlainWords } from './projects.js';
 
 export { reading } from './trace-rows.js';
 
@@ -67,7 +67,7 @@ export const longDate = iso => new Date(`${String(iso).slice(0, 10)}T00:00:00Z`)
 export function removedLabel(run) {
   const out = refused(run).length;
   const back = sentBack(run);
-  return out ? `${plural(out, 'point')} removed` : back ? `${plural(back, 'point')} sent back` : 'Nothing removed';
+  return out ? `What was taken out (${num(out)})` : back ? `What was sent back (${num(back)})` : 'What was checked';
 }
 
 /** jumps: [label, go] pairs. note: where this result came from. */
@@ -76,7 +76,7 @@ export function runHead(run, jumps, note = null) {
   return h('header', { class: 'ag-run-head' },
     h('h2', null, `What if ${run.person.replace(/ (?=\d+$)/, '\u00a0')} left ${name}?`), // the number stays beside its word
     h('p', { class: 'ag-run-facts' },
-      `People here get a number, not a name. Going by ${name}’s history, nobody but ${run.person} knows ${num(run.soleFiles)} of its ${num(run.files)} ${run.filesDropped ? 'busiest ' : ''}files well${run.inactive ? ', and they are no longer active' : ''}.`,
+      `People here get a number, not a name. Going by ${name}’s history, nobody but ${run.person} knows ${num(run.soleFiles)} of its ${num(run.files)} ${run.filesDropped ? 'busiest ' : ''}files well${run.inactive ? ', and they are no longer active' : ''}.${run.holdings && run.holdings.alone < run.holdings.total ? ' That is an estimate: others have changed some of them too.' : ''}`,
       run.filesDropped ? ` The other ${num(run.filesDropped)} files were left out.` : null, note ? ` ${note}` : null),
     h('nav', { class: 'ag-jumps', 'aria-label': 'In this example' }, jumps.map(([label, go]) => h('button', { type: 'button', onClick: go }, label))));
 }
@@ -214,21 +214,37 @@ const claimList = (run, items, key, reasons) => (items.length
   ? h('ul', { class: 'ag-claims' }, items.map(x => claim(run, x[key], x.citations, x.why, x.support, reasons.get(x[key]))))
   : h('p', { class: 'muted' }, 'Nothing that passed the check.'));
 
+/** A doubt the program found: the words, the place, and what to ask about it. run: a run, or what is known of one so far. */
+function doubtLead(run, d) {
+  const [before, key, after] = keySentence(d.quote);
+  const words = inPlainWords(d.quote);
+  return [
+    words ? h('p', { class: 'ag-plain' }, h('strong', null, 'In plain words: '), words) : null,
+    h('blockquote', null, ...quoted(before), h('mark', null, ...quoted(key)), ...quoted(after)),
+    h('p', { class: 'ag-src' }, 'Found in ', outside(doubtLink(run, d), ...breakable(doubtPlace(d))), '. ', attribution(d)),
+    h('p', { class: 'ag-then' }, h('strong', null, `${askThem(run)}: `), shortQuestion(d)),
+  ];
+}
+
+/** While the agent is still at work: what needed no model. The first doubt or, with none, the file that ranks highest.
+    early: { repo, head, person, inactive, doubt, file } */
+export function earlyView(early) {
+  const { doubt, file } = early;
+  return h('section', { class: 'ag-early' },
+    h('h3', null, 'Found already: one thing to ask'),
+    doubt ? h('div', { class: 'ag-doubt-first' }, doubtLead(early, doubt)) : [
+      h('p', null, 'Of the files only they wrote, ', outside(fileUrl(early, file.path), h('code', null, ...breakable(file.path))), ` ranks as the riskiest to lose: ${whyRanked(file).join('; ')}.`),
+      h('p', { class: 'ag-then' }, h('strong', null, `${askThem(early)}: `), ...prose(standardQuestion(file.path)))]);
+}
+
 /** What to ask the person: first the program's question about a doubt it found, then the AI's. */
 function askSection(run) {
   const d = firstDoubt(run);
   const asked = run.brief.questions;
-  const lead = d ? () => {
-    const [before, key, after] = keySentence(d.quote);
-    return h('li', { class: 'ag-claim ag-doubt-first' },
-      h('blockquote', null, ...quoted(before), h('mark', null, ...quoted(key)), ...quoted(after)),
-      h('p', { class: 'ag-src' }, 'Found in ', outside(doubtLink(run, d), ...breakable(doubtPlace(d))), '. ', attribution(d)),
-      h('p', { class: 'ag-then' }, h('strong', null, `${askThem(run)}: `), shortQuestion(d)));
-  } : null;
   return h('section', { dataset: { part: 'ask' } },
     h('h4', null, run.inactive ? 'Ask them, if they can still be reached' : 'Ask them before they leave'),
     d ? h('p', { class: 'muted' }, `The first comes from a doubt a program found in ${d.type === 'commit' ? 'the project’s history' : 'the code'}.${asked.length ? ` The AI wrote the other ${asked.length === 1 ? 'one' : num(asked.length)}.` : ''}`) : null,
-    d || asked.length ? h('ul', { class: 'ag-claims' }, lead?.(), asked.map(q => claim(run, q.question, q.citations, q.why))) : h('p', { class: 'muted' }, 'No question passed the check.'));
+    d || asked.length ? h('ul', { class: 'ag-claims' }, d ? h('li', { class: 'ag-claim ag-doubt-first' }, doubtLead(run, d)) : null, asked.map(q => claim(run, q.question, q.citations, q.why))) : h('p', { class: 'muted' }, 'No question passed the check.'));
 }
 
 /** What the program itself counted about the suggested successor, in words. */
@@ -261,6 +277,13 @@ const inlineCode = text => {
 /** Text from a repository or the model, for the downloaded file: it cannot make a link, an image, HTML or a heading. Code in
     backticks stays code. */
 const plain = text => proseParts(String(text ?? '').replace(/\s*[\r\n]+\s*/g, ' ')).map((part, i) => (i % 2 ? `\`${part}\`` : part.replace(/[\\`[\]<>]/g, '\\$&'))).join(''); // "\" and "`" too, or they undo the rest
+
+/** Code of several lines, under the point of a list it belongs to: fenced, with its line breaks. */
+const mdQuote = quote => {
+  if (!quote.includes('\n')) return ` ${inlineCode(quote)}`;
+  const fence = '`'.repeat(Math.max(3, ...(quote.match(/`+/g) || []).map(t => t.length + 1)));
+  return ['', fence, ...quote.split('\n'), fence].join('\n    ');
+};
 
 const mdPath = path => inlineCode(String(path).replace(/[\r\n]+/g, ' '));
 
@@ -305,7 +328,7 @@ function takeoverMarkdown(run) {
 }
 
 export function markdown(run) {
-  const cite = c => `  - [${plain(whereOf(c))}](${sourceLink(run, c)})${c.quote ? `: ${inlineCode(c.quote)}` : c.subject ? `: ${plain(c.subject)}` : c.contributor ? `: ${c.contributor} has changed it` : ''}`;
+  const cite = c => `  - [${plain(whereOf(c))}](${sourceLink(run, c)})${c.quote ? `:${mdQuote(c.quote)}` : c.subject ? `: ${plain(c.subject)}` : c.contributor ? `: ${c.contributor} has changed it` : ''}`;
   const part = (title, items, key) => [`## ${title}`, ...items.flatMap(x => [`- ${plain(x[key])}${x.support === 'partly' ? ' _(the quotes show only part of this)_' : ''}`, ...places(x.citations).map(cite)]), ''];
   const s = run.brief.successor;
   return [
@@ -359,13 +382,7 @@ function takeover(run) {
   const { claim, path } = plan.change;
 
   return fold('A first week for whoever takes over', 'what to read, ask and change', [
-    h('p', { class: 'muted' }, 'Put together by the program from git history, imports and the points above. No model wrote the order or the plan.'),
-    h('h5', null, `What only ${run.person} holds, riskiest first`),
-    h('p', null, heldText(run), held.folderCount > 1 ? ` Most are in ${held.folders.slice(0, 3).map(f => `${folderName(f.folder)} (${num(f.files)})`).join(', ')}.` : ''),
-    ranked(listed.slice(0, READ)),
-    listed.length > READ ? h('details', { class: 'ag-rest' }, h('summary', null, `Ranks ${listed[READ].rank} to ${listed.at(-1).rank}`), ranked(listed.slice(READ))) : null,
-    h('details', { class: 'ag-rest' }, h('summary', null, 'How this is ranked (a heuristic)'), h('p', { class: 'muted' }, METHOD)),
-    h('h5', null, 'Day by day'),
+    h('p', { class: 'muted' }, 'Put together by the program from git history, imports and this note. No model wrote the order or the plan.'),
     plan.days.map((d, i) => day(d.day, `read ${plural(d.files.length, 'file')}, ask ${plural(d.asks.length, 'question')}`, i === 0,
       label('Read'),
       h('ul', null, d.files.map(f => h('li', null, pathLink(run, f.path), f.inBrief ? null : h('span', { class: 'muted' }, ' The note says nothing about this one.')))),
@@ -379,6 +396,11 @@ function takeover(run) {
         : h('p', null, 'Make one small change in ', pathLink(run, path), ' that you would make anyway, such as a missing test or a clearer comment.'),
       h('p', null, reviewText(run))),
     day(plan.wrap.day, 'close the gaps', false, h('ul', null, closing(run).map(line => h('li', null, line)))),
+    h('h5', null, `Why these files: what only ${run.person} holds, riskiest first`),
+    h('p', null, heldText(run), held.folderCount > 1 ? ` Most are in ${held.folders.slice(0, 3).map(f => `${folderName(f.folder)} (${num(f.files)})`).join(', ')}.` : ''),
+    ranked(listed.slice(0, READ)),
+    listed.length > READ ? h('details', { class: 'ag-rest' }, h('summary', null, `Ranks ${listed[READ].rank} to ${listed.at(-1).rank}`), ranked(listed.slice(READ))) : null,
+    h('details', { class: 'ag-rest' }, h('summary', null, 'How this is ranked (a heuristic)'), h('p', { class: 'muted' }, METHOD)),
   ], { part: 'week' });
 }
 
@@ -397,9 +419,11 @@ function unfoldForPrint() {
 
 function download(run) {
   const url = URL.createObjectURL(new Blob([markdown(run)], { type: 'text/markdown' }));
-  const a = h('a', { href: url, download: `handover-${run.repo.replace('/', '-')}-${run.person.replace(/\s+/g, '-').toLowerCase()}.md` });
+  const name = `handover-${run.repo.replace('/', '-')}-${run.person.replace(/\s+/g, '-').toLowerCase()}.md`;
+  const a = h('a', { href: url, download: name });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return name;
 }
 
 /* One more question */
@@ -477,7 +501,7 @@ function followUps(run, { ids, saved = new Map(), ask = null }) {
   }
 
   const items = ids.filter(id => Object.hasOwn(FOLLOW_UPS, id)).map(id => (saved.has(id) ? recorded(id, saved.get(id)) : live(id)));
-  const el = h('section', { class: 'ag-follow', dataset: { part: 'follow' } }, h('h4', null, 'Ask the AI one more thing'),
+  const el = h('section', { class: 'ag-follow', dataset: { part: 'follow' } }, h('h4', null, slots.length ? 'Ask the AI one more thing' : `${items.length === 1 ? 'One more answer' : 'More answers'} from the AI`),
     slots.length ? h('p', { class: 'muted' }, 'Each question sets it to work again, for about as long as before. The answer is checked in the same way.') : null, items);
   return { el, open(id) { const turn = boxes.get(id); if (!turn) return; turn.open = true; goTo(turn.querySelector('summary')); } };
 }
@@ -489,6 +513,7 @@ export function noteView(run, { follow = null, spans = run.spans } = {}) {
   unfoldForPrint();
   const more = follow && follow.ids.length ? followUps(run, follow) : null;
   const title = h('h3', null, 'The handover note');
+  const about = h('p', { class: 'muted', role: 'status' }, 'The .md file is plain text, for keeping beside the code.');
   const el = h('article', { class: 'ag-note', id: 'note' },
     title,
     h('p', { class: 'ag-for' }, `For whoever takes over from ${run.person}. Written by an AI from `, outside(`${repoUrl(run)}/tree/${run.head}`, 'the project’s code and history'), '.'),
@@ -496,15 +521,15 @@ export function noteView(run, { follow = null, spans = run.spans } = {}) {
     askSection(run),
     h('section', { dataset: { part: 'risk' } }, h('h4', null, 'What is at risk'), claimList(run, risks, 'claim', reasons)),
     h('div', { class: 'ag-folds' },
+      takeover(run),
       fold('What the code does', plural(works.length, 'point'), [summary ? h('p', { class: 'ag-summary' }, ...prose(summary), h('span', { class: 'muted' }, ' (The AI’s own summary, not checked.)')) : null, claimList(run, works, 'claim', reasons)], { part: 'how' }),
       doubtsFold(run, { fold, link: doubtLink }),
-      fold('Who could take over', run.brief.successor?.contributor || 'nobody yet', successor(run), { part: 'who' }),
-      takeover(run)),
+      fold('Who could take over', run.brief.successor?.contributor || 'nobody yet', successor(run), { part: 'who' })),
     h('p', { class: 'ag-trust muted' }, 'A program looked up every quote in this note, so the quotes are real. The AI can still have understood them wrongly: open the evidence before you rely on a point.'),
     h('div', { class: 'ag-export' },
       h('button', { type: 'button', class: 'primary', onClick: () => window.print() }, 'Print or save as PDF'),
-      h('button', { type: 'button', class: 'quiet', onClick: () => download(run) }, 'Download as text (.md)'),
-      h('p', { class: 'muted' }, 'The .md file is plain text, for keeping beside the code.')),
+      h('button', { type: 'button', class: 'quiet', onClick: () => replace(about, `Your browser is saving ${download(run)}.`) }, 'Download as text (.md)'),
+      about),
     more?.el);
   return { el, title, openTurn: more && more.open };
 }

@@ -1,9 +1,14 @@
-2319 altered quotes checked, 0 accepted
+Every file quote that version 44's check accepts in the replay of all 94 filings (replay-v44.json), first as it is and then
+altered in seven ways (eval/tamper.mjs, 24 December, 14:25). The three left out are short pieces between two cut marks.
+
+692 true quotes passed; 3 did not pass on their own and were left out
+4005 altered quotes checked, 0 accepted
 {
-  'one word changed': 491,
-  'one word left out': 386,
-  'two words exchanged': 386,
-  'a word added': 432,
-  'a number changed': 136,
-  'another file named': 488
+  'one word changed': 692,
+  'one word left out': 565,
+  'two words exchanged': 565,
+  'a word added': 624,
+  'a number changed': 188,
+  'a commit never shown': 692,
+  'another file named': 679
 }

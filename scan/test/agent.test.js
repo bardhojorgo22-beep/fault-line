@@ -6,7 +6,8 @@ import { appendFileSync, writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { makeScrubber, PEOPLE_FILES } from '../../api/_lib/agent/scrub.js';
-import { checkBrief, completeSentence, codeUnder, onceEach, printedOnce, mainAuthor } from '../../api/_lib/agent/check.js';
+import { checkBrief, onceEach, printedOnce, mainAuthor } from '../../api/_lib/agent/check.js';
+import { printed, codeUnder } from '../../api/_lib/agent/lines.js';
 import { classify } from '../../api/_lib/agent/gemini.js';
 import { makeGuard, makeTicket, visitor, regionBlocked, zeroBits } from '../../api/_lib/agent/guard.js';
 import { runAgent, resetPacing, scrubDeep, forModel, fitMessages, mergeFilings, briefText, LIMITS } from '../../api/_lib/agent/run.js';
@@ -178,21 +179,24 @@ test('a quote that stops mid-sentence is finished from lines that were shown, an
     '# need when calling, so the helper stays',
     '# re-entry safe. Another sentence starts here.',
     'def stream(context):',
+    '    """Streams.',
     '    Due to the following caveat, it is safer',
     '    to pass the data in.',
+    '    """',
     '    retry(count)',
     '// A note that runs on into',
     '// a second line.',
   ];
   const all = new Set(lines.map((_, i) => i + 1));
-  const whole = (from, to = from, shown = all) => completeSentence(lines, shown, from, to, 'a.py');
+  const whole = (from, to = from, shown = all) => { const { whole: _, ...rest } = printed(lines, shown, from, to, 'a.py'); return rest; };
   assert.deepEqual(whole(1), { from: 1, quote: '# It is often safer to pass the data you need when calling, so the helper stays re-entry safe. Another sentence starts here.' });
   assert.equal(whole(3).from, 1); // it began before the quoted line
-  assert.equal(whole(1, 1, new Set([1])), null); // the rest was never shown
-  assert.equal(whole(4), null); // code
-  assert.equal(whole(5).quote, 'Due to the following caveat, it is safer to pass the data in.');
-  assert.equal(whole(6, 6, new Set([6, 7])), null); // the sentence has ended
-  assert.equal(whole(8).quote, '// A note that runs on into a second line.');
+  assert.deepEqual(whole(1, 1, new Set([1])), { from: 1, quote: '# It is often safer to pass the data you …' }, 'the rest was never shown, which is marked');
+  assert.deepEqual(whole(2, 2, new Set([2, 3])), { from: 2, quote: '# … need when calling, so the helper stays re-entry safe. Another sentence starts here.' });
+  assert.equal(whole(4).quote, 'def stream(context):'); // code
+  assert.equal(whole(6).quote, '""" …\nDue to the following caveat, it is safer to pass the data in.');
+  assert.equal(whole(7, 7, new Set([7, 8])).quote, '""" …\n… to pass the data in.');
+  assert.equal(whole(10).quote, '// A note that runs on into a second line.');
 
   const source = '# Retries are capped so that a dead\n# server cannot hold a worker.\nLIMIT = 3\n';
   const ev = { ...fakeEvidence(), text: async () => source };
@@ -209,18 +213,18 @@ const under = (source, from, path = 'a.js', shown = null) => {
 
 test('a quoted definition or condition takes the code under it, to the end of its block', () => {
   const js = ['if (!res.get("Transfer-Encoding")) {', '  res.set("Content-Length", len);', '} else {', '  chunk();', '}', 'return res;'].join('\n');
-  assert.equal(under(js, 1), 'if (!res.get("Transfer-Encoding")) { res.set("Content-Length", len);'); // not the other branch
+  assert.equal(under(js, 1), 'if (!res.get("Transfer-Encoding")) {\n  res.set("Content-Length", len);'); // not the other branch
   assert.equal(under(js, 6), null); // a whole statement
   const py = ['class A:', '    def save(self):', '        """Store it."""', '', '        self.retry(3)', '    def load(self):', '        pass'].join('\n');
-  assert.equal(under(py, 2, 'a.py'), 'def save(self): """Store it.""" self.retry(3)');
+  assert.equal(under(py, 2, 'a.py'), 'def save(self):\n    """Store it."""\n    self.retry(3)');
   const ruby = ['  if calculate?', '    headers["content-length"] = size', '  end', '  body'].join('\n');
-  assert.equal(under(ruby, 1, 'a.rb'), 'if calculate? headers["content-length"] = size');
+  assert.equal(under(ruby, 1, 'a.rb'), 'if calculate?\n  headers["content-length"] = size');
   const c = ['double set(obj *o, double n)', '{', '    o->value = n;', '    return n;', '}', 'int other;'].join('\n');
-  assert.equal(under(c, 1, 'a.c'), 'double set(obj *o, double n) { o->value = n; return n;');
+  assert.equal(under(c, 1, 'a.c'), 'double set(obj *o, double n)\n{\n    o->value = n;\n    return n;');
   const spread = ['export function merge(', '  a: A,', '): B {', '  return deep(a);', '}'].join('\n');
-  assert.equal(under(spread, 1, 'a.ts'), 'export function merge( a: A, ): B { return deep(a);');
+  assert.equal(under(spread, 1, 'a.ts'), 'export function merge(\n  a: A,\n): B {\n  return deep(a);');
   const decorated = ['@property', 'def name(self):', '    return self._name', 'other = 1'].join('\n');
-  assert.equal(under(decorated, 1, 'a.py'), '@property def name(self): return self._name');
+  assert.equal(under(decorated, 1, 'a.py'), '@property\ndef name(self):\n    return self._name');
 });
 
 test('nothing is added where there is no body, the lines were not shown, or the file is not code', () => {
@@ -228,7 +232,7 @@ test('nothing is added where there is no body, the lines were not shown, or the 
   assert.equal(under(header, 1, 'cJSON.h'), null); // a declaration in a header
   const js = ['function save() {', '  retry(3);', '  log();', '}'].join('\n');
   assert.equal(under(js, 1, 'a.js', new Set([1])), null); // the body was never shown
-  assert.equal(under(js, 1, 'a.js', new Set([1, 2])), 'function save() { retry(3);');
+  assert.equal(under(js, 1, 'a.js', new Set([1, 2])), 'function save() {\n  retry(3);');
   assert.equal(under('disable:\n  - buildtag\n', 1, '.golangci.yml'), null);
   assert.equal(under('Use it like this:\n    run()\n', 1, 'README.md'), null);
   assert.equal(under('# If the server is down:\n    wait()\n', 1, 'a.py'), null); // a comment is not a condition
@@ -244,7 +248,7 @@ test('the check: the finished citation of a definition carries its body, and sti
   const ev = { ...fakeEvidence(), text: async () => source };
   const seen = { ...seenAll(), files: new Map([['a.py', new Set([1, 2, 3, 4, 5])]]) };
   const { brief } = await checkBrief({ how_it_works: [{ claim: 'c', citations: [file('def run(self):')] }] }, ev, seen, { leaving: 0 });
-  assert.deepEqual(brief.how_it_works[0].citations, [{ type: 'file', path: 'a.py', quote: 'def run(self): return self.retry(3)', line: 2 }]);
+  assert.deepEqual(brief.how_it_works[0].citations, [{ type: 'file', path: 'a.py', quote: 'def run(self):\n    return self.retry(3)', line: 2 }]);
 });
 
 test('no quote is printed twice in one claim', async () => {
@@ -269,10 +273,10 @@ test('the quotes of one claim do not run into each other', async () => {
   const quotes = async (...said) => (await checkBrief({ how_it_works: [{ claim: 'c', citations: said.map(file) }] }, ev, seen(), { leaving: 0 })).brief.how_it_works[0].citations.map(c => [c.line, c.quote]);
   // Each takes the code under it up to where the next begins.
   assert.deepEqual(await quotes('if code > 999:', 'def status(code):', 'if not isinstance(code, int):'), [
-    [4, 'if code > 999: raise ValueError(code)'], [1, 'def status(code):'], [2, 'if not isinstance(code, int): raise TypeError(code)']]);
+    [4, 'if code > 999:\n    raise ValueError(code)'], [1, 'def status(code):'], [2, 'if not isinstance(code, int):\n    raise TypeError(code)']]);
   // A line that another quote already covers is neither grown nor printed again.
   assert.deepEqual(await quotes('def status(code): if not isinstance(code, int): raise TypeError(code)', 'if not isinstance(code, int):'),
-    [[1, 'def status(code): if not isinstance(code, int): raise TypeError(code) if code > 999: raise ValueError(code) self.code = code']]);
+    [[1, source.trim()]]);
 });
 
 test('a quote already printed above is left out of a later item, unless that item has nothing else', () => {
@@ -935,7 +939,7 @@ test('the check: a brief with fields of the wrong shape is rejected, not crashed
   for (const citations of [{ path: 'a.js' }, 'a.js', 7, [null], undefined]) {
     const out = await checkBrief({ at_risk: 'all of it', questions: [7, null, 'why'], successor: { contributor: 'Contributor 2', reason: 'knows it', citations } }, evidence, seen, { leaving: 0 });
     assert.equal(out.brief.successor, null);
-    assert.equal(out.rejected.length, 1);
+    assert.deepEqual(out.rejected.map(r => r.text), ['all of it', 'why', 'knows it'], 'a sentence with no evidence is refused, not lost');
   }
 });
 
@@ -1259,14 +1263,14 @@ const counted = (name, trace) => items('trace_metric').filter(m => m.name === na
 const total = (name, where, trace) => counted(name, trace).filter(m => Object.entries(where).every(([k, v]) => m[k] === v)).reduce((n, m) => n + m.value, 0);
 
 /** One run through the endpoint's own path, with a scripted model; -> the finished run, or what it threw. */
-async function reported(script, { verdict, models = ['gemini-3.5-flash-lite'], marker }) {
+async function reported(script, { verdict, models = ['gemini-3.5-flash-lite'], marker, message = `the ${marker} file` }) {
   const answering = typeof script === 'function' ? script : model(script, [], { verdict });
   resetPacing();
   await freshSentry();
   const fx = fixtureWithPeople();
   writeFileSync(`${fx.dir}/src/${marker}.js`, 'export const marker = 1;\n'); // a commit of its own, so no cached answer is served
   fx.git(['add', '-A']);
-  fx.git(['commit', '-q', '-m', `the ${marker} file`]);
+  fx.git(['commit', '-q', '-m', message]);
   fx.head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir }).toString().trim();
   fx.pack = fx.git(['pack-objects', '-q', '--stdout', '--revs', '--delta-base-offset', '--filter=blob:none'], 'ada', `${fx.head}\n`);
   const gh = github(fx, []);
@@ -1277,7 +1281,7 @@ async function reported(script, { verdict, models = ['gemini-3.5-flash-lite'], m
       fetchImpl: withModel(gh, answering), write: m => events.push(m) }));
   } catch (e) { failed = e; }
   await flushSentry(2000);
-  return { run: events.find(e => e.type === 'result')?.run, failed };
+  return { run: events.find(e => e.type === 'result')?.run, failed, events };
 }
 
 test('a refused claim is a warning grouped by the kind of refusal, linked to the check in the trace, and counted', { skip: !hasGit() && 'git is not available' }, async () => {
@@ -1309,6 +1313,45 @@ test('a refused claim is a warning grouped by the kind of refusal, linked to the
   assert.equal(total('fault_line.claims', { verdict: 'refused' }, run.traceId), run.tally.thrownOut);
   assert.deepEqual(counted('fault_line.runs').map(m => [m.value, m.outcome, m.kind, m['sentry.environment'], m['sentry.release']]), [[1, 'ok', 'brief', 'development', `fault-line-agent@${VERSION}`]]);
   assert.equal(counted('fault_line.quota_refusals').length, 0);
+});
+
+test('the first doubt reaches the visitor before the agent has taken a step, and also when the agent then fails', { skip: !hasGit() && 'git is not available' }, async () => {
+  const message = 'Add a delay. I do not really understand why it is needed';
+  const done = await reported([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]], { marker: 'early', message });
+  const at = done.events.findIndex(e => e.type === 'early');
+  assert.ok(at > 0 && at < done.events.findIndex(e => e.type === 'step'), 'before the first step');
+  const early = done.events[at];
+  assert.deepEqual(early.doubt, done.run.doubts.items[0], 'the same one the finished note opens with');
+  assert.deepEqual([early.repo, early.head, early.person], [done.run.repo, done.run.head, done.run.person]);
+  for (const [name, email] of Object.values(PEOPLE)) assert.ok(!JSON.stringify(early).includes(name) && !JSON.stringify(early).includes(email));
+
+  const spentDay = async () => Response.json({ error: { details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }, { status: 429 });
+  const lost = await reported(spentDay, { marker: 'early-lost', message });
+  assert.ok(lost.failed && lost.events.some(e => e.type === 'early'));
+
+  // No doubt anywhere: the file that ranks highest, as the finished note ranks it.
+  const plain = await reported([[['read_file', { path: 'src/core.js' }]], [['submit_brief', goodBrief('nobody')]]], { marker: 'early-plain' });
+  const { doubt, file } = plain.events.find(e => e.type === 'early');
+  assert.deepEqual([doubt, plain.run.doubts.found, file], [null, 0, plain.run.holdings.files[0]]);
+});
+
+test('a list filed under a name nobody knows: Sentry is warned, the model is told, and the claims come back', { skip: !hasGit() && 'git is not available' }, async () => {
+  const { questions, ...rest } = goodBrief('nobody');
+  const bodies = [];
+  const answer = model([[['read_file', { path: 'src/core.js' }]], [['submit_brief', { ...rest, worries: questions }]], [['submit_brief', { questions }]]], bodies, { verdict: () => 'shown' });
+  const { run } = await reported(answer, { marker: 'unread' });
+  assert.ok(run, 'the run finished');
+  assert.deepEqual(run.checks.map(c => [c.rejected, c.unreadItems]), [[0, questions.length], [0, 0]]);
+  assert.equal(run.brief.questions.length, questions.length, 'the questions are in the finished brief');
+  assert.match(JSON.stringify(bodies), /These fields do not exist, so nothing in them was read: worries/);
+  const warning = items('event').find(e => e.level === 'warning' && e.contexts.trace.trace_id === run.traceId);
+  assert.deepEqual([warning.message, warning.fingerprint, warning.contexts.unread_part.items], ['Part of a filing was not read by the check', ['filing-unread'], questions.length]);
+  assert.equal(total('fault_line.unread', {}, run.traceId), questions.length);
+  const verify = spans().find(x => x.name === 'verify citations' && x.trace_id === run.traceId);
+  const n = k => verify.attributes[k].value;
+  assert.deepEqual([n('claims_filed') - n('claims_total'), n('claims_unread'), verify.status], [questions.length, questions.length, 'error']);
+  const chat = spans().find(x => x.name.startsWith('chat ') && x.trace_id === run.traceId);
+  assert.match(attr(chat, 'gen_ai.tool.definitions'), /"at_risk"/, 'the trace of a wrong field name holds the right ones');
 });
 
 test('a run the model’s quota turns away is counted as that, and so is each refusal for quota', { skip: !hasGit() && 'git is not available' }, async () => {

@@ -40,6 +40,7 @@
 .ag-printed { display: none; }
 #live-error { scroll-margin-bottom: 24px; }
 .ag-run-head h2 { font-size: clamp(1.45rem, 2.4vw, 2rem); }
+:is(h2, h3, h4)[tabindex="-1"]:focus-visible { outline: none; } /* a heading that was jumped to: there is nothing on it to press */
 .ag-run-facts { margin-top: 4px; color: var(--ink-2); overflow-wrap: anywhere; text-wrap: pretty; }
 .ag-jumps { display: flex; flex-wrap: wrap; margin-top: 12px; }
 .ag-jumps button { min-height: 44px; padding: 6px 18px; border: 1px solid var(--ink); margin-left: -1px; background: transparent; font-weight: 600; line-height: 1.25; }
@@ -55,6 +56,8 @@
 .ag-waiting { padding: 16px 20px; border-left: 4px solid var(--sole); background: var(--sheet); }
 .ag-waiting.failed { border-color: var(--slowed); }
 .ag-waiting p + p { margin-top: 8px; }
+.ag-early { margin-top: 18px; }
+.ag-early h3 { font: 700 1.15rem/1.25 var(--display); margin: 0 0 10px; }
 
 /* The note: a sheet of paper */
 .ag-note { min-width: 0; padding: 22px clamp(16px, 2.4vw, 34px) 28px; border: 1px solid var(--line); background: var(--sheet); overflow-wrap: anywhere; }
@@ -70,6 +73,7 @@
 .ag-claim > .muted, .ag-claim > .ag-partly { margin-top: 3px; font-size: 0.88rem; color: var(--ink-2); }
 .ag-doubt-first blockquote { margin: 0; padding-left: 14px; border-left: 4px solid var(--sole); font-size: 1rem; line-height: 1.5; }
 .ag-doubt-first mark { background: var(--amber); color: var(--ink); padding: 1px 3px; font: 700 1.12em/1.4 var(--display); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.ag-plain { max-width: 62ch; margin-bottom: 10px; font-size: 1.04rem; }
 .ag-src { margin-top: 5px; font-size: 0.84rem; color: var(--ink-2); }
 .ag-src a { font-family: var(--mono); font-size: 0.94em; }
 .ag-claim > .ag-then { margin-top: 7px; font-size: 1.04rem; }
@@ -127,7 +131,7 @@
 .ag-removed li + li { margin-top: 12px; }
 .ag-removed s { text-decoration: line-through 1.5px var(--slowed); }
 .ag-sent-back { margin-top: 4px; padding-left: 18px; }
-.ag-quote { font-family: var(--mono); font-size: 0.84em; background: var(--tint-bad); padding: 1px 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.ag-quote { white-space: pre-wrap; font-family: var(--mono); font-size: 0.84em; background: var(--tint-bad); padding: 1px 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .ag-said { margin-top: 4px; font-size: 0.94rem; }
 .ag-score { font-size: 1.1rem; line-height: 1.25; }
 .ag-score strong { font: 800 1.9rem/1 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-right: 3px; }

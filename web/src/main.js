@@ -457,7 +457,7 @@ function show(ds, { onNames = null, namesOn = false, base = '', who = null } = {
       h('summary', null,
         h('span', { class: `folder-name ${ds.kind === 'repo' ? 'mono' : ''}` }, name),
         h('span', { class: 'folder-count' }, plural(f.fileCount, ds.words.item), f.stalls ? `, ${num(f.stalls)} would stall` : null),
-        h('span', { class: 'folder-to' }, !f.successor ? 'needs an owner' : f.successor.thin ? `needs an owner, closest is ${f.successor.label}` : `to ${f.successor.label}`)),
+        ds.kind === 'demo' ? null : h('span', { class: 'folder-to' }, !f.successor ? 'needs an owner' : f.successor.thin ? `needs an owner, closest is ${f.successor.label}` : `to ${f.successor.label}`)),
       h('div', { class: 'folder-body' },
         h('div', null,
           h('h4', null, `Why ${f.flagged.label} is flagged`),
