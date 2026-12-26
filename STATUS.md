@@ -10,7 +10,9 @@ Lineage report is uploaded.
 
 ## Where the work is (if it stops, go on from here)
 1. DONE, 02:08: over 15 repositories v40 passed 136/151 claims, v44 140/154; no failures (`compare-v44b.md`). v44 meets the rule.
-2. NOW: Joani is asked in chat for a yes to put `next/v44` live. Nothing is deployed before that.
+2. WAITING: Joani was asked in chat (26 Dec, 02:12) for a yes to merge version 44 into `main`, deploy it and replace the five saved
+   examples. Nothing is deployed before that. The release is ready and tested: branch `next/live44` (297 + 121 tests).
+   RUNNING: `S/rec.sh` records the five examples on that branch (worktree `page44`; copies in `/home/hp/fl-run/saved-26dec`).
 3. Then: the five saved runs again, and the article's numbers final by tonight (26 Dec).
 
 ## Ready, not live: version 44 (branch `next/v44`, 297 scanner and page tests pass)
@@ -53,4 +55,6 @@ From `C:\Users\HP\fault-line-deploy`: `vercel rollback https://fault-line-h6cqps
 1. **A yes or no to the new version on the live site,** asked in chat once the comparison is done.
 2. **The DEV post, by 28 Dec 08:59:** rewrite `docs/DEV-POST.md` in your own words once its numbers are final (tonight).
    `docs/DEV-POST-NOTES.md` lists what to confirm first.
-3. **Optional:** the repository's "About" line on GitHub still describes only the Jira app.
+3. **Sentry is signed out in Chrome on the laptop** since a restart on 26 Dec 01:21. One more picture waits for it: trace
+   `42a4a9d007274bd98277623ca8c4667a`, where version 44 put field names right in a real run. The article works without it.
+4. **Optional:** the repository's "About" line on GitHub still describes only the Jira app.
