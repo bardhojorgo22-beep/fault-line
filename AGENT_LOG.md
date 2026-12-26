@@ -732,6 +732,20 @@ without a project is offered the invented company.
 **The wait.** In the five saved runs the scan takes 2.0 to 4.5 s and the agent 13.6 to 41.4 s, and the program knows the first
 question to ask as soon as the scan is done. It now shows it then, instead of after the agent.
 
+## 52. Versions 43 and 44 against the live version: a better check, and still a smaller share (26 December, 01:32 to 01:48)
+
+The rule was written on 24 December, before any run (`eval/results/compare-v43.md`, `compare-v44.md`). On five repositories, one run
+each: version 40 passed 42 of 45 claims, version 43 44 of 50, version 44 41 of 51. Median agent time 12.0, 12.6 and 9.1 s. No run
+failed. **Neither new version meets the rule.**
+
+The check that refuses half as much on the same 94 filings (section 48) did not raise the share on new ones. None of these five
+runs of version 44 had a misspelt field name or a lost item, so that repair had nothing to do. Traces `e391b1cf`, `8ab1072a` and
+`b76abd32` hold what was refused: function signatures quoted from lines the agent had not been shown, and claims about
+behaviour backed by a declaration only. Those refusals are what the checks are for.
+
+The instructions to the writing model are the same in versions 40 and 44. Whether the difference is more than chance is asked
+once more, on ten further repositories, with all fifteen counted (`eval/results/compare-v44b.md`).
+
 ## Also seen
 
 Fuzzing the citation check with 40,000 random briefs found that a successor filed with one citation object instead of a

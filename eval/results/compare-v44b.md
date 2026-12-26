@@ -11,3 +11,5 @@ because the instructions to the writing model are the same in both versions, so 
   repeated, and there is no third look at this version.
 - **Also reported:** the ten alone, share fully shown, agent time, input tokens.
 - Putting it on the live site needs Joani's yes.
+- **Not quite new:** version 39 ran once on `pallets/itsdangerous` on 23 December, in the batch of ten of which only times,
+  failures and claim counts were kept. Versions 40 and 44 never have. (Added at 01:58, while the first runs were going.)
